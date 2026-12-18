@@ -1,0 +1,30 @@
+/* Diagrams drawn as inline SVG use these variables, so they follow the light/dark theme. */
+:root {
+  --guide-ink: var(--sl-color-white);
+  --guide-quiet: var(--sl-color-gray-3);
+  --guide-line: var(--sl-color-gray-4);
+  --guide-accent: var(--sl-color-accent);
+  --guide-accent-soft: var(--sl-color-accent-low);
+  --guide-band: var(--sl-color-gray-6);
+}
+/* Starlight swaps its palette in light mode: --sl-color-white is always the strongest text colour. */
+.guide-figure { margin: 1.5rem 0; }
+.guide-figure svg { width: 100%; height: auto; display: block; }
+.guide-figure figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin-top: 0.5rem; }
+pre.mermaid, .mermaid { background: transparent; text-align: center; }
+
+/* Classes for hand-drawn SVG figures */
+.guide-figure svg text { font-family: var(--sl-font); font-size: 13px; }
+.guide-figure .g-ink { fill: var(--guide-ink); }
+.guide-figure .g-quiet { fill: var(--guide-quiet); font-size: 12px; }
+.guide-figure .g-strong { font-weight: 600; }
+.guide-figure .g-code { font-family: var(--sl-font-mono); font-size: 12.5px; }
+.guide-figure .g-bar { fill: var(--guide-accent-soft); stroke: var(--guide-accent); stroke-width: 1.25; }
+.guide-figure .g-accent { fill: var(--guide-accent); }
+.guide-figure .g-dash { stroke: var(--guide-line); stroke-width: 1; stroke-dasharray: 4 4; }
+
+.guide-figure .g-link { stroke: var(--guide-line); stroke-width: 1.25; }
+.guide-figure .g-link-accent { stroke: var(--guide-accent); stroke-width: 1.5; }
+.guide-figure .g-node { fill: var(--sl-color-bg); stroke: var(--guide-quiet); stroke-width: 1.25; }
+.guide-figure .g-hub { fill: var(--guide-accent-soft); stroke: var(--guide-accent); stroke-width: 2; }
+.guide-figure .g-dashed { stroke-dasharray: 3 3; }

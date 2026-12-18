@@ -1,0 +1,75 @@
+{
+ "resourceType": "Bundle",
+ "type": "collection",
+ "entry": [
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "jamal-04",
+    "name": [
+     {
+      "family": "Uddin",
+      "given": [
+       "Jamal"
+      ]
+     }
+    ],
+    "gender": "male",
+    "birthDate": "1990-11-11"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Condition",
+    "id": "dm-j",
+    "clinicalStatus": {
+     "coding": [
+      {
+       "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+       "code": "active"
+      }
+     ]
+    },
+    "code": {
+     "coding": [
+      {
+       "system": "http://snomed.info/sct",
+       "code": "44054006"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/jamal-04"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Encounter",
+    "id": "enc-j1",
+    "status": "finished",
+    "class": {
+     "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+     "code": "AMB"
+    },
+    "type": [
+     {
+      "coding": [
+       {
+        "system": "http://snomed.info/sct",
+        "code": "185349003"
+       }
+      ]
+     }
+    ],
+    "subject": {
+     "reference": "Patient/jamal-04"
+    },
+    "period": {
+     "start": "2026-09-15T10:00:00+06:00",
+     "end": "2026-09-15T10:20:00+06:00"
+    }
+   }
+  }
+ ]
+}

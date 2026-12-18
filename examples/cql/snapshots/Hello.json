@@ -1,0 +1,10 @@
+{
+  "unfiltered": {
+    "Greeting": "Hello, CQL!",
+    "Two Plus Two": 4,
+    "Is Adult Age": true
+  },
+  "patients": {
+    "p0": {}
+  }
+}

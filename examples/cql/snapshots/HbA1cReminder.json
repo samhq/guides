@@ -1,0 +1,34 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "Recent HbA1c": [
+        {
+          "resourceType": "Observation",
+          "id": "a1c-oct",
+          "status": "final",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "4548-4"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "effectiveDateTime": "2026-10-02T09:00:00+06:00",
+          "valueQuantity": {
+            "value": 9.4,
+            "unit": "%",
+            "system": "http://unitsofmeasure.org",
+            "code": "%"
+          }
+        }
+      ],
+      "Needs HbA1c": false,
+      "Recommendation": null
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "Code In VS": true,
+      "Concept In VS": true,
+      "FHIR Concept In VS": true,
+      "FHIR Concept Equiv Code": true,
+      "Inline Code": true
+    }
+  }
+}

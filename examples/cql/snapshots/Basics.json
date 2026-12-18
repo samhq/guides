@@ -1,0 +1,154 @@
+{
+  "unfiltered": {
+    "An Integer": 42,
+    "A Long": "42",
+    "A Decimal": 3.14,
+    "A String": "Hello",
+    "A Boolean": true,
+    "A Date": "2026-11-03",
+    "A DateTime": "2026-11-03T09:30:00.000+06:00",
+    "A Time": "09:30:00",
+    "A Quantity": {
+      "value": 7.2,
+      "unit": "%"
+    },
+    "A Weight": {
+      "value": 70,
+      "unit": "kg"
+    },
+    "A Ratio": {
+      "numerator": {
+        "value": 1,
+        "unit": "mg"
+      },
+      "denominator": {
+        "value": 2,
+        "unit": "mL"
+      }
+    },
+    "A List": [
+      1,
+      2,
+      3
+    ],
+    "A Tuple": {
+      "name": "Amina",
+      "age": 38
+    },
+    "An Interval": {
+      "low": 1,
+      "high": 10,
+      "lowClosed": true,
+      "highClosed": false
+    },
+    "Integer Division": 3,
+    "Modulo": 1,
+    "Decimal Division": 3.5,
+    "Power": 1024,
+    "Round": 3.14,
+    "Truncate": 3,
+    "Abs": 5,
+    "Quantity Sum": {
+      "value": 2000,
+      "unit": "g"
+    },
+    "Convert Quantity": {
+      "value": 0.005,
+      "unit": "g"
+    },
+    "Equal": true,
+    "Not Equal": true,
+    "String Equal Case": false,
+    "String Equivalent Case": true,
+    "Null Equal": null,
+    "Null Equivalent": true,
+    "Decimal Equal": true,
+    "Compare Quantities": true,
+    "True And Null": null,
+    "False And Null": false,
+    "True Or Null": true,
+    "Not Null": null,
+    "Null Is Null": true,
+    "Coalesce": "fallback",
+    "Is True of Null": false,
+    "Implies": true,
+    "Concat": "Amina Rahman",
+    "Concat Null": null,
+    "Concat Amp": "Amina",
+    "Length": 5,
+    "Upper": "AMINA",
+    "Substring": "Hemo",
+    "StartsWith": true,
+    "Matches": true,
+    "Split": [
+      "a",
+      "b",
+      "c"
+    ],
+    "Combine": "a-b-c",
+    "PositionOf": 11,
+    "ToString": "42",
+    "ToInteger": 42,
+    "ToDecimal Bad": null,
+    "If Else": "big",
+    "Case": "diabetes range",
+    "Case Selector": "F",
+    "Exists": true,
+    "Exists Empty": false,
+    "Exists Null List": false,
+    "Count": 3,
+    "Sum": 6,
+    "Avg": 3,
+    "Min": 3,
+    "Max": "2026-06-01",
+    "First": "a",
+    "Last": "c",
+    "Indexer": "b",
+    "In": true,
+    "Contains": true,
+    "Union": [
+      1,
+      2,
+      3
+    ],
+    "Intersect": [
+      2,
+      3
+    ],
+    "Except": [
+      1,
+      3
+    ],
+    "Distinct": [
+      1,
+      2
+    ],
+    "Flatten": [
+      1,
+      2,
+      3
+    ],
+    "Singleton": "only",
+    "Includes": true,
+    "Empty Sum": null,
+    "Median": 4,
+    "AllTrue": true,
+    "AnyTrue": true,
+    "Skip": [
+      3,
+      4
+    ],
+    "Take": [
+      1,
+      2
+    ],
+    "Tail": [
+      2,
+      3
+    ],
+    "Index Of": 1
+  },
+  "patients": {
+    "p0": {}
+  }
+}

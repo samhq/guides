@@ -1,0 +1,37 @@
+{
+  "unfiltered": {
+    "Return Distinct": [
+      1,
+      2
+    ],
+    "Return All": [
+      1,
+      1,
+      2
+    ],
+    "Sort Desc": [
+      3,
+      2,
+      1
+    ],
+    "Where Simple": [
+      3,
+      2
+    ],
+    "Tuple Sort": [
+      {
+        "n": "a",
+        "v": 1
+      },
+      {
+        "n": "b",
+        "v": 2
+      }
+    ],
+    "Single Source": 8,
+    "Aggregate Product": 24
+  },
+  "patients": {
+    "p0": {}
+  }
+}

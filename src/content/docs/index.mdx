@@ -1,0 +1,49 @@
+---
+title: Health Data Guides
+description: Practical, from-zero guidebooks on health data standards. Start with FHIR, then CQL.
+template: splash
+hero:
+  tagline: Practical, from-zero guidebooks on health data standards. Written for people who are new to the topic, and tested where it matters.
+  actions:
+    - text: Start with FHIR
+      link: fhir/
+      icon: right-arrow
+    - text: Learn CQL
+      link: cql/
+      variant: minimal
+      icon: right-arrow
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## The guides
+
+<CardGrid>
+  <LinkCard
+    title="FHIR from zero"
+    description="What FHIR is, how resources, terminology, the REST API and search work, how profiles and SMART security fit in, and how to build FHIR applications and libraries. Labs in curl, Python and Java/Kotlin."
+    href="fhir/"
+  />
+  <LinkCard
+    title="CQL from zero"
+    description="Clinical Quality Language from first library to a complete quality measure, then under the hood: ELM, engines, the reference tooling and what it takes to build your own."
+    href="cql/"
+  />
+</CardGrid>
+
+## How these guides are written
+
+<CardGrid>
+  <Card title="No prior knowledge assumed" icon="open-book">
+    Each guide starts from zero and builds up, with one running example patient throughout.
+  </Card>
+  <Card title="Tested examples" icon="approve-check">
+    Every CQL example is compiled and run in CI against sample data. The results shown are real outputs.
+  </Card>
+  <Card title="Read in any order" icon="list-format">
+    Each part stands on its own page, with links to the parts it builds on. Use search to jump to any topic.
+  </Card>
+  <Card title="Open to contributions" icon="github">
+    Spotted a mistake or want to add a guide? Every page has an edit link.
+  </Card>
+</CardGrid>

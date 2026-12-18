@@ -1,0 +1,120 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "Age at Start": 37,
+      "Is Adult": true,
+      "Active Diabetes": [
+        {
+          "resourceType": "Condition",
+          "id": "dm",
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                "code": "active"
+              }
+            ]
+          },
+          "code": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "44054006",
+                "display": "Diabetes mellitus type 2"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "onsetDateTime": "2021-05-10"
+        }
+      ],
+      "Has Diabetes": true,
+      "HbA1c Tests": [
+        {
+          "resourceType": "Observation",
+          "id": "a1c-mar",
+          "status": "final",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "4548-4"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "effectiveDateTime": "2026-03-14T09:00:00+06:00",
+          "valueQuantity": {
+            "value": 8.1,
+            "unit": "%",
+            "system": "http://unitsofmeasure.org",
+            "code": "%"
+          }
+        },
+        {
+          "resourceType": "Observation",
+          "id": "a1c-oct",
+          "status": "final",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "4548-4"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "effectiveDateTime": "2026-10-02T09:00:00+06:00",
+          "valueQuantity": {
+            "value": 9.4,
+            "unit": "%",
+            "system": "http://unitsofmeasure.org",
+            "code": "%"
+          }
+        }
+      ],
+      "Most Recent HbA1c": {
+        "resourceType": "Observation",
+        "id": "a1c-oct",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/amina-01"
+        },
+        "effectiveDateTime": "2026-10-02T09:00:00+06:00",
+        "valueQuantity": {
+          "value": 9.4,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        }
+      },
+      "Most Recent HbA1c Value": {
+        "value": 9.4,
+        "unit": "%",
+        "system": "http://unitsofmeasure.org",
+        "code": "%"
+      },
+      "Poor Control": true,
+      "HbA1c Values": [
+        8.1,
+        9.4
+      ],
+      "Average HbA1c": 8.75
+    }
+  }
+}

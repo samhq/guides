@@ -1,0 +1,17 @@
+---
+title: "Where to learn more"
+description: "A suggested path after this guide: do every lab in Part 14(../14-labs-curl/), load Synthea data into a local server, then build one small app end to end."
+sidebar:
+  order: 22
+  label: "Where to learn more"
+---
+
+- **The specification.** [hl7.org/fhir/R4](https://hl7.org/fhir/R4/), and [hl7.org/fhir](https://hl7.org/fhir/) for the current release. Start with the “Getting Started” and “Developer’s Introduction” pages.
+- **The community chat.** [chat.fhir.org](https://chat.fhir.org) is where implementers and spec authors answer questions. The #implementers stream is friendly to beginners.
+- **FHIR for Research** by MITRE: [mitre.github.io/fhir-for-research](https://mitre.github.io/fhir-for-research/), a clear free course with exercises.
+- **HAPI FHIR documentation**: [hapifhir.io](https://hapifhir.io), for the Java library and server.
+- **SMART Health IT**: [docs.smarthealthit.org](https://docs.smarthealthit.org), with sandboxes for testing SMART apps.
+- **FHIR Shorthand**: [fshschool.org](https://fshschool.org), with tutorials and an online playground.
+- **HL7 courses and Connectathons**: HL7 runs paid fundamentals courses and regular Connectathons; see [hl7.org](https://www.hl7.org).
+
+A suggested path after this guide: do every lab in [Part 14](../14-labs-curl/), load Synthea data into a local server, then build one small app end to end. A patient list with a lab-results chart, using SMART login, is a good first project. After that, read one real IG closely, such as the International Patient Summary.

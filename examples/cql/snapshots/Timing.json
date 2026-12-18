@@ -1,0 +1,96 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "A": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-mar",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003",
+                  "display": "Encounter for check up"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-03-14T08:30:00+06:00",
+            "end": "2026-03-14T09:30:00+06:00"
+          }
+        },
+        {
+          "resourceType": "Encounter",
+          "id": "enc-jul",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-07-20T10:00:00+06:00",
+            "end": "2026-07-20T10:30:00+06:00"
+          }
+        }
+      ],
+      "B": [
+        "a1c-mar"
+      ],
+      "C": [
+        {
+          "resourceType": "Condition",
+          "id": "dm",
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                "code": "active"
+              }
+            ]
+          },
+          "code": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "44054006",
+                "display": "Diabetes mellitus type 2"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "onsetDateTime": "2021-05-10"
+        }
+      ],
+      "D": [
+        "metformin"
+      ],
+      "E": true
+    }
+  }
+}

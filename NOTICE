@@ -1,0 +1,13 @@
+Third-party material in this repository
+
+- examples/cql/libraries/FHIRHelpers-4.0.1.cql and examples/cql/models/*.xml
+  come from the Clinical Quality Language reference tooling
+  (https://github.com/cqframework/clinical_quality_language), licensed under the
+  Apache License 2.0.
+
+- grammars/cql.tmLanguage.json (syntax highlighting for CQL) comes from the
+  VS Code CQL extension (https://github.com/cqframework/vscode-cql), licensed
+  under the Apache License 2.0.
+
+Everything else: guide text and diagrams under CC BY 4.0 (LICENSE), code under
+MIT (LICENSE-CODE).

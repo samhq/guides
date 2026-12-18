@@ -1,0 +1,273 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "Qualifying Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-mar",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003",
+                  "display": "Encounter for check up"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-03-14T08:30:00+06:00",
+            "end": "2026-03-14T09:30:00+06:00"
+          }
+        },
+        {
+          "resourceType": "Encounter",
+          "id": "enc-jul",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-07-20T10:00:00+06:00",
+            "end": "2026-07-20T10:30:00+06:00"
+          }
+        }
+      ],
+      "Initial Population": true,
+      "Denominator": true,
+      "Numerator": true,
+      "Latest HbA1c Via Fluent": {
+        "resourceType": "Observation",
+        "id": "a1c-oct",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/amina-01"
+        },
+        "effectiveDateTime": "2026-10-02T09:00:00+06:00",
+        "valueQuantity": {
+          "value": 9.4,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        }
+      },
+      "Above 9 Check": true
+    },
+    "karim-02": {
+      "Qualifying Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-k1",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/karim-02"
+          },
+          "period": {
+            "start": "2026-05-10T08:30:00+06:00",
+            "end": "2026-05-10T09:00:00+06:00"
+          }
+        }
+      ],
+      "Initial Population": true,
+      "Denominator": true,
+      "Numerator": false,
+      "Latest HbA1c Via Fluent": {
+        "resourceType": "Observation",
+        "id": "a1c-k1",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/karim-02"
+        },
+        "effectiveDateTime": "2026-05-10T09:00:00+06:00",
+        "valueQuantity": {
+          "value": 7,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        }
+      },
+      "Above 9 Check": false
+    },
+    "rina-03": {
+      "Qualifying Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-r1",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/rina-03"
+          },
+          "period": {
+            "start": "2026-06-01T08:30:00+06:00",
+            "end": "2026-06-01T09:00:00+06:00"
+          }
+        }
+      ],
+      "Initial Population": false,
+      "Denominator": false,
+      "Numerator": true,
+      "Latest HbA1c Via Fluent": {
+        "resourceType": "Observation",
+        "id": "a1c-r1",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/rina-03"
+        },
+        "effectiveDateTime": "2026-06-01T09:00:00+06:00",
+        "valueQuantity": {
+          "value": 10.2,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        }
+      },
+      "Above 9 Check": true
+    },
+    "jamal-04": {
+      "Qualifying Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-j1",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/jamal-04"
+          },
+          "period": {
+            "start": "2026-09-15T10:00:00+06:00",
+            "end": "2026-09-15T10:20:00+06:00"
+          }
+        }
+      ],
+      "Initial Population": true,
+      "Denominator": true,
+      "Numerator": true,
+      "Latest HbA1c Via Fluent": null,
+      "Above 9 Check": null
+    },
+    "nadia-05": {
+      "Qualifying Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-n1",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/nadia-05"
+          },
+          "period": {
+            "start": "2026-02-01T10:00:00+06:00",
+            "end": "2026-02-01T10:20:00+06:00"
+          }
+        }
+      ],
+      "Initial Population": false,
+      "Denominator": false,
+      "Numerator": true,
+      "Latest HbA1c Via Fluent": null,
+      "Above 9 Check": null
+    }
+  }
+}

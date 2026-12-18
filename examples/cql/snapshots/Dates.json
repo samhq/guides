@@ -1,0 +1,100 @@
+{
+  "unfiltered": {
+    "Add Months": "2026-02-28",
+    "Add Days DT": "2027-02-01T09:30:00.000+06:00",
+    "Years Between": 37,
+    "Difference In Years": 38,
+    "Months Between": 1,
+    "Days Between": 59,
+    "Date From DT": "2026-11-03",
+    "Year From": 2026,
+    "Uncertain Compare": null,
+    "Uncertain Equal": null,
+    "Same Month": true,
+    "Same Or Before Day": true,
+    "Before": true,
+    "Days Before": true,
+    "Within": true,
+    "Today": "2026-12-18",
+    "Now Is DateTime": true,
+    "Duration Weeks": 2,
+    "Year Interval": {
+      "low": "2026-01-01T00:00:00.000+06:00",
+      "high": "2027-01-01T00:00:00.000+06:00",
+      "lowClosed": true,
+      "highClosed": false
+    },
+    "Contains Point": true,
+    "Open Contains": false,
+    "In Interval": true,
+    "During": true,
+    "Overlaps": true,
+    "Overlaps Before": true,
+    "Meets": true,
+    "Starts": true,
+    "Ends During": true,
+    "Start Of": "2026-01-01",
+    "End Of Open": 9,
+    "Width": 7,
+    "Includes": true,
+    "Union": {
+      "low": 1,
+      "high": 8,
+      "lowClosed": true,
+      "highClosed": true
+    },
+    "Intersect": {
+      "low": 4,
+      "high": 5,
+      "lowClosed": true,
+      "highClosed": true
+    },
+    "Except": {
+      "low": 1,
+      "high": 6,
+      "lowClosed": true,
+      "highClosed": false
+    },
+    "Collapse": [
+      {
+        "low": 1,
+        "high": 5,
+        "lowClosed": true,
+        "highClosed": true
+      },
+      {
+        "low": 8,
+        "high": 9,
+        "lowClosed": true,
+        "highClosed": true
+      }
+    ],
+    "Expand": [
+      {
+        "low": 1,
+        "high": 1,
+        "lowClosed": true,
+        "highClosed": true
+      },
+      {
+        "low": 2,
+        "high": 2,
+        "lowClosed": true,
+        "highClosed": true
+      },
+      {
+        "low": 3,
+        "high": 3,
+        "lowClosed": true,
+        "highClosed": true
+      }
+    ],
+    "Point From": null,
+    "Null High": true,
+    "Starts Within": true,
+    "Duration In Days": 30
+  },
+  "patients": {
+    "p0": {}
+  }
+}

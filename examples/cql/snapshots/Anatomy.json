@@ -1,0 +1,11 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "Has Diabetes": true,
+      "Helper": 9,
+      "Threshold Used": 9,
+      "Doubled": 42
+    }
+  }
+}

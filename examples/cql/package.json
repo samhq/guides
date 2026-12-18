@@ -1,0 +1,17 @@
+{
+  "name": "guides-cql-examples",
+  "private": true,
+  "type": "module",
+  "description": "Every CQL example from the CQL guide, with a script that compiles and runs them and checks the results.",
+  "scripts": {
+    "verify": "node verify.mjs",
+    "update-snapshots": "node verify.mjs --update",
+    "run": "node run.mjs"
+  },
+  "dependencies": {
+    "@cqframework/cql": "5.9.0",
+    "@lhncbc/ucum-lhc": "8.0.1",
+    "cql-exec-fhir": "2.2.0",
+    "cql-execution": "3.3.2"
+  }
+}

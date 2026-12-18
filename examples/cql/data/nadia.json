@@ -1,0 +1,50 @@
+{
+ "resourceType": "Bundle",
+ "type": "collection",
+ "entry": [
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "nadia-05",
+    "name": [
+     {
+      "family": "Islam",
+      "given": [
+       "Nadia"
+      ]
+     }
+    ],
+    "gender": "female",
+    "birthDate": "1995-01-05"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Encounter",
+    "id": "enc-n1",
+    "status": "finished",
+    "class": {
+     "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+     "code": "AMB"
+    },
+    "type": [
+     {
+      "coding": [
+       {
+        "system": "http://snomed.info/sct",
+        "code": "185349003"
+       }
+      ]
+     }
+    ],
+    "subject": {
+     "reference": "Patient/nadia-05"
+    },
+    "period": {
+     "start": "2026-02-01T10:00:00+06:00",
+     "end": "2026-02-01T10:20:00+06:00"
+    }
+   }
+  }
+ ]
+}

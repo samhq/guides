@@ -1,0 +1,15 @@
+{
+  "unfiltered": {
+    "AllTrue Empty": true,
+    "AnyTrue Empty": false,
+    "List Eq": true,
+    "List Eq Order": false,
+    "IndexOf Missing": -1,
+    "First Empty": null,
+    "List Eq Null": null,
+    "List Equiv Null": true
+  },
+  "patients": {
+    "p0": {}
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "unfiltered": {
+    "QSum": true,
+    "Prec Equiv": false,
+    "Code Eq Display": false,
+    "Code Equiv Display": true,
+    "If Null": "B",
+    "Div Zero": null,
+    "Int Overflow": null,
+    "Where Not": [
+      5
+    ]
+  },
+  "patients": {
+    "p0": {}
+  }
+}

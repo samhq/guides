@@ -1,0 +1,152 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-mar",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003",
+                  "display": "Encounter for check up"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-03-14T08:30:00+06:00",
+            "end": "2026-03-14T09:30:00+06:00"
+          }
+        },
+        {
+          "resourceType": "Encounter",
+          "id": "enc-jul",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-07-20T10:00:00+06:00",
+            "end": "2026-07-20T10:30:00+06:00"
+          }
+        }
+      ],
+      "Visits With HbA1c Same Day": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-mar",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003",
+                  "display": "Encounter for check up"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-03-14T08:30:00+06:00",
+            "end": "2026-03-14T09:30:00+06:00"
+          }
+        }
+      ],
+      "Visits Without HbA1c": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-jul",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "period": {
+            "start": "2026-07-20T10:00:00+06:00",
+            "end": "2026-07-20T10:30:00+06:00"
+          }
+        }
+      ],
+      "Visit Summaries": [
+        {
+          "id": "enc-mar",
+          "date": "2026-03-14",
+          "visitMinutes": 60
+        },
+        {
+          "id": "enc-jul",
+          "date": "2026-07-20",
+          "visitMinutes": 30
+        }
+      ],
+      "Visit Dates": [
+        "2026-03-14",
+        "2026-07-20"
+      ],
+      "Visit Count": 2,
+      "Total Visit Minutes": 90,
+      "Visit And Med Pairs": [
+        {
+          "visit": "enc-mar",
+          "medication": "metformin"
+        }
+      ],
+      "On Diabetes Medication": true,
+      "Gender": "female",
+      "First Name": "Amina",
+      "With Ids": [
+        "enc-mar"
+      ],
+      "Without Ids": [
+        "enc-jul"
+      ]
+    }
+  }
+}
