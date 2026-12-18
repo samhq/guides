@@ -76,6 +76,11 @@ code, pre, .expressive-code { font-variant-ligatures: none; }
   .right-sidebar {
     width: var(--guide-toc-width) !important;
   }
+  /* Starlight sizes the inner container from the left sidebar's width, which is wider
+     than this column and caused sideways scrolling. Fit it to the column instead. */
+  .right-sidebar .sl-container {
+    width: auto !important;
+  }
   [data-has-sidebar][data-has-toc] .main-pane {
     width: calc(100% - var(--guide-toc-width)) !important;
     /* Centre the column in the space between the two sidebars on very wide screens. */
