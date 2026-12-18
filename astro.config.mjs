@@ -51,7 +51,10 @@ export default defineConfig({
         shiki: { langs: [{ ...cqlGrammar, name: 'cql', aliases: ['CQL'] }] },
       },
       plugins: [starlightSidebarTopics(guides, { exclude: ['/'] })],
-      components: { Sidebar: './src/components/Sidebar.astro' },
+      components: {
+        Sidebar: './src/components/Sidebar.astro',
+        PageTitle: './src/components/PageTitle.astro',
+      },
     }),
   ],
 });

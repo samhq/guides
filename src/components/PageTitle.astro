@@ -1,0 +1,13 @@
+---
+// Page title, plus a search-only title that names the guide, so search results read
+// "FHIR from zero › Search". The visible heading is unchanged.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { guides } from '../../sidebar.config.mjs';
+
+const { id, entry } = Astro.locals.starlightRoute;
+const guide = guides.find((g) => g.link.replace(/\//g, '') === id.split('/')[0]);
+const searchTitle = guide ? `${guide.label} › ${entry.data.title}` : entry.data.title;
+---
+
+<Default />
+<span hidden data-pagefind-meta={`title:${searchTitle}`}></span>
