@@ -29,6 +29,35 @@ pre.mermaid, .mermaid { background: transparent; text-align: center; }
 .guide-figure .g-hub { fill: var(--guide-accent-soft); stroke: var(--guide-accent); stroke-width: 2; }
 .guide-figure .g-dashed { stroke-dasharray: 3 3; }
 
+/* Fonts: Plus Jakarta Sans for headings and titles, Inter for text, JetBrains Mono for code.
+   Served from this site (Fontsource packages), no third-party requests. */
+:root {
+  --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --guide-font-heading: 'Plus Jakarta Sans Variable', var(--__sl-font);
+}
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
+h1#_top,
+.hero h1,
+.site-title,
+.guide-card__title,
+.sl-markdown-content article.card .title {
+  font-family: var(--guide-font-heading);
+}
+h1#_top,
+.hero h1,
+.sl-markdown-content :is(h1, h2) {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sl-markdown-content :is(h3, h4, h5, h6),
+.guide-card__title,
+.site-title {
+  font-weight: 700;
+}
+/* Code ligatures off: in code, '!=' and '->' should look like what you type. */
+code, pre, .expressive-code { font-variant-ligatures: none; }
+
 /* Homepage feature cards: match the rounded guide cards. */
 .sl-markdown-content article.card { border-radius: 1rem; }
 

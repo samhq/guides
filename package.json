@@ -12,10 +12,15 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "astro": "^7.5.2",
     "astro-mermaid": "^2.2.2",
     "mermaid": "^12.4.1",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "starlight-sidebar-topics": "^0.9.0",
+    "starlight-sidebar-topics-dropdown": "^0.7.1"
   },
   "engines": {
     "node": ">=22"
