@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0b1b3a" flood-opacity="0.35"/></filter>
+  </defs>
+  <rect width="600" height="300" fill="url(#bg)"/>
+  <g opacity="0.12" fill="#fff">
+    <circle cx="520" cy="40" r="90"/><circle cx="60" cy="280" r="110"/>
+  </g>
+  <g stroke="#dbeafe" stroke-width="2.5" stroke-linecap="round" opacity="0.9">
+    <line x1="300" y1="150" x2="150" y2="80"/><line x1="300" y1="150" x2="460" y2="78"/>
+    <line x1="300" y1="150" x2="140" y2="225"/><line x1="300" y1="150" x2="465" y2="228"/>
+  </g>
+  <g filter="url(#sh)" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+    <rect x="232" y="118" width="136" height="64" rx="14" fill="#fff"/>
+    <text x="300" y="146" text-anchor="middle" font-size="18" font-weight="700" fill="#1e3a8a">Patient</text>
+    <text x="300" y="167" text-anchor="middle" font-size="12" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">amina-01</text>
+    <rect x="80" y="56" width="140" height="48" rx="12" fill="#eff6ff"/>
+    <text x="150" y="86" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">Observation</text>
+    <rect x="395" y="54" width="130" height="48" rx="12" fill="#eff6ff"/>
+    <text x="460" y="84" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">Condition</text>
+    <rect x="75" y="201" width="130" height="48" rx="12" fill="#eff6ff"/>
+    <text x="140" y="231" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">Encounter</text>
+    <rect x="378" y="204" width="174" height="48" rx="12" fill="#eff6ff"/>
+    <text x="465" y="234" text-anchor="middle" font-size="15" font-weight="600" fill="#1e40af">MedicationRequest</text>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#e0f2fe" opacity="0.85">
+    <text x="24" y="30">GET /Patient/amina-01</text>
+    <text x="576" y="288" text-anchor="end">{ "resourceType": "Patient" }</text>
+  </g>
+</svg>

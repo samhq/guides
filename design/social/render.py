@@ -1,0 +1,68 @@
+"""Render the social preview images in public/og/.
+
+Run from the repo root:  python3 design/social/render.py
+Needs Python Playwright and a Chromium/Chrome build (set CHROME to its path if it is not found).
+"""
+import asyncio, base64, os, pathlib
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "public" / "og"
+
+def uri(rel):
+    return "data:image/svg+xml;base64," + base64.b64encode((ROOT / rel).read_bytes()).decode()
+
+LOGO = uri("src/assets/logo.svg")
+
+IMAGES = {
+    "home": dict(
+        kicker="", title="Health Data Guides",
+        text="Plain-language, from-zero guidebooks on health data standards.",
+        url="samhq.github.io/guides", art=uri("design/social/pages-art.svg"), art_kind="pages",
+        glow1="#2b2f6b", glow2="#3b1d5c"),
+    "fhir": dict(
+        kicker="Health Data Guides", title="FHIR from zero",
+        text="How health data is modelled, exchanged and secured with HL7 FHIR.",
+        url="samhq.github.io/guides/fhir", art=uri("src/assets/guide-fhir.svg"), art_kind="card",
+        glow1="#173a7a", glow2="#0d4b5a"),
+    "cql": dict(
+        kicker="Health Data Guides", title="CQL from zero",
+        text="Write clinical logic in Clinical Quality Language, then build the tooling.",
+        url="samhq.github.io/guides/cql", art=uri("src/assets/guide-cql.svg"), art_kind="card",
+        glow1="#4a1d7a", glow2="#6b1747"),
+}
+
+def page(d):
+    brand = (f'<div class="brand"><img src="{LOGO}" width="52" height="52">{d["kicker"]}</div>'
+             if d["kicker"] else f'<div class="brand big"><img src="{LOGO}" width="84" height="84"></div>')
+    art = (f'<img class="pages" src="{d["art"]}">' if d["art_kind"] == "pages"
+           else f'<img class="card" src="{d["art"]}">')
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{{margin:0;width:1200px;height:630px;overflow:hidden}}
+body{{font-family:Inter,system-ui,sans-serif;color:#fff;position:relative;
+  background:radial-gradient(circle at 85% 15%,{d['glow1']} 0,transparent 55%),
+             radial-gradient(circle at 5% 105%,{d['glow2']} 0,transparent 50%),#12131a}}
+.left{{position:absolute;left:72px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center}}
+.brand{{display:flex;align-items:center;gap:16px;font-size:24px;font-weight:600;color:#c7cdfa;margin-bottom:34px}}
+h1{{font-size:72px;line-height:1.04;margin:0 0 24px;letter-spacing:-1.5px}}
+p{{font-size:28px;line-height:1.4;color:#c9cbd3;margin:0}}
+.url{{position:absolute;left:72px;bottom:50px;font-size:21px;color:#9aa0b4;font-family:ui-monospace,Menlo,monospace}}
+.pages{{position:absolute;right:20px;top:50%;width:560px;transform:translateY(-50%)}}
+.card{{position:absolute;right:-30px;top:50%;width:540px;border-radius:22px;transform:translateY(-50%) rotate(-3deg);box-shadow:0 30px 70px rgba(0,0,0,.55)}}
+</style></head><body>
+<div class="left">{brand}<h1>{d['title']}</h1><p>{d['text']}</p></div>
+<div class="url">{d['url']}</div>{art}</body></html>"""
+
+async def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+        b = await p.chromium.launch(args=["--no-sandbox"], **kw)
+        pg = await b.new_page(viewport={"width": 1200, "height": 630})
+        for name, d in IMAGES.items():
+            await pg.set_content(page(d)); await pg.wait_for_timeout(300)
+            await pg.screenshot(path=str(OUT / f"{name}.png"))
+            print("wrote", OUT / f"{name}.png")
+        await b.close()
+
+asyncio.run(main())

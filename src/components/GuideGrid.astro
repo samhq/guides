@@ -1,0 +1,10 @@
+---
+interface Props { layout?: 'stacked' | 'row' }
+const { layout = 'stacked' } = Astro.props;
+---
+<div class:list={['guide-grid', `guide-grid--${layout}`]}><slot /></div>
+<style>
+  .guide-grid { display: grid; gap: 1.5rem; margin-top: 1rem; }
+  @media (min-width: 50rem) { .guide-grid--stacked { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .guide-grid :global(> *) { margin-top: 0 !important; }
+</style>

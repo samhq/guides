@@ -14,28 +14,40 @@ hero:
       icon: right-arrow
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import GuideCard from '../../components/GuideCard.astro';
+import GuideGrid from '../../components/GuideGrid.astro';
+import fhirCover from '../../assets/guide-fhir.svg';
+import cqlCover from '../../assets/guide-cql.svg';
+
 
 ## The guides
 
-<CardGrid>
-  <LinkCard
+<GuideGrid layout="stacked">
+  <GuideCard
+    layout="stacked"
     title="FHIR from zero"
-    description="What FHIR is, how resources, terminology, the REST API and search work, how profiles and SMART security fit in, and how to build FHIR applications and libraries. Labs in curl, Python and Java/Kotlin."
+    description="Learn how health data is modelled, exchanged and secured with HL7 FHIR: resources, terminology, the REST API, search, profiles and SMART on FHIR. Then build apps and libraries."
     href="fhir/"
+    image={fhirCover}
+    imageAlt="Illustration of linked FHIR resources around a Patient"
   />
-  <LinkCard
+  <GuideCard
+    layout="stacked"
     title="CQL from zero"
-    description="Clinical Quality Language from first library to a complete quality measure, then under the hood: ELM, engines, the reference tooling and what it takes to build your own."
+    description="Write clinical logic in Clinical Quality Language, from your first library to a complete quality measure. Then go under the hood: ELM, engines and building your own tooling."
     href="cql/"
+    image={cqlCover}
+    imageAlt="Illustration of CQL code next to a timeline of intervals"
   />
-</CardGrid>
+</GuideGrid>
+
 
 ## How these guides are written
 
 <CardGrid>
   <Card title="No prior knowledge assumed" icon="open-book">
-    Each guide starts from zero and builds up, with one running example patient throughout.
+    Each guide starts from zero and builds up step by step, with worked examples on realistic patient data.
   </Card>
   <Card title="Tested examples" icon="approve-check">
     Every CQL example is compiled and run in CI against sample data. The results shown are real outputs.

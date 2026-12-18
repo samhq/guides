@@ -1,0 +1,60 @@
+---
+// A large, image-led card for a guide on the landing page.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  image: ImageMetadata;
+  imageAlt: string;
+  cta?: string;
+  layout?: 'stacked' | 'row';
+}
+const { title, description, href, image, imageAlt, cta = 'Start reading', layout = 'stacked' } = Astro.props;
+---
+
+<a class:list={['guide-card', `guide-card--${layout}`]} href={href}>
+  <div class="guide-card__media">
+    <Image src={image} alt={imageAlt} widths={[600, 1200]} sizes="(min-width: 50rem) 600px, 100vw" />
+  </div>
+  <div class="guide-card__body">
+    <h3 class="guide-card__title">{title}</h3>
+    <p class="guide-card__desc">{description}</p>
+    <span class="guide-card__cta">{cta} <span aria-hidden="true">→</span></span>
+  </div>
+</a>
+
+<style>
+  .guide-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    overflow: hidden;
+    background: var(--sl-color-bg-nav);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    height: 100%;
+  }
+  .guide-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--sl-color-accent);
+    box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.35);
+  }
+  .guide-card__media img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
+  .guide-card__body { padding: 1.5rem 1.5rem 1.75rem; display: flex; flex-direction: column; gap: 0.75rem; flex: 1; }
+  .guide-card__title { margin: 0; font-size: var(--sl-text-3xl); line-height: 1.15; color: var(--sl-color-white); }
+  .guide-card__desc { margin: 0; color: var(--sl-color-gray-2); font-size: var(--sl-text-base); line-height: 1.6; }
+  .guide-card__cta { margin-top: auto; padding-top: 0.5rem; font-weight: 600; color: var(--sl-color-accent-high); }
+  .guide-card:hover .guide-card__cta { text-decoration: underline; }
+
+  @media (min-width: 50rem) {
+    .guide-card--row { flex-direction: row; }
+    .guide-card--row .guide-card__media { flex: 0 0 50%; }
+    .guide-card--row .guide-card__media img { height: 100%; aspect-ratio: auto; min-height: 270px; }
+    .guide-card--row .guide-card__body { padding: 2rem; justify-content: center; }
+  }
+</style>

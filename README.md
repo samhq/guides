@@ -62,3 +62,7 @@ opens the file on GitHub.
 - Guide text and diagrams: [CC BY 4.0](LICENSE). You may share and adapt them with attribution.
 - Code and examples: [MIT](LICENSE-CODE).
 - Third-party files are listed in [NOTICE](NOTICE).
+
+## Social preview images
+
+`public/og/` holds the images shown when a link is shared: `home.png` for the landing page, and one per guide (`fhir.png`, `cql.png`) for every page in that guide. `src/routeData.ts` picks the image by the page's folder. To add a guide, add its entry in `design/social/render.py` and in `GUIDE_IMAGES` in `src/routeData.ts`, then run `python3 design/social/render.py` (needs Python Playwright).

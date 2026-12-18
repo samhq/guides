@@ -20,6 +20,10 @@ export default defineConfig({
     }),
     starlight({
       title: 'Health Data Guides',
+      logo: { src: './src/assets/logo.svg' },
+      favicon: '/favicon.svg',
+      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/guides/apple-touch-icon.png' } }],
+      routeMiddleware: './src/routeData.ts',
       description: 'Practical, from-zero guidebooks on health data standards: FHIR, CQL and more.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/samhq/guides' }],
       editLink: { baseUrl: 'https://github.com/samhq/guides/edit/main/' },
