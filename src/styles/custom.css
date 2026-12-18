@@ -63,3 +63,25 @@ code, pre, .expressive-code { font-variant-ligatures: none; }
 
 /* Header logo next to the site title. */
 .site-title img { height: 1.75rem; width: auto; }
+
+/* Layout: a narrower "On this page" column and a wider main column, so tables and code
+   get room. Prose keeps a comfortable line length; tables, code and diagrams use the full width. */
+:root {
+  --sl-content-width: 60rem;
+  --guide-toc-width: 17rem;
+  --guide-prose-width: 48rem;
+}
+@media (min-width: 72rem) {
+  .right-sidebar-container,
+  .right-sidebar {
+    width: var(--guide-toc-width) !important;
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    width: calc(100% - var(--guide-toc-width)) !important;
+    /* Centre the column in the space between the two sidebars on very wide screens. */
+    --sl-content-margin-inline: auto !important;
+  }
+}
+.sl-markdown-content > :is(p, ul, ol, blockquote, h2, h3, h4, h5, h6, .starlight-aside) {
+  max-width: var(--guide-prose-width);
+}
