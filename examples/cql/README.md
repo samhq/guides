@@ -1,6 +1,6 @@
 # CQL examples
 
-Every CQL example from the [CQL guide](https://samhq.github.io/guides/cql/), with
+Every CQL example from the [CQL guide](https://healthdataguides.com/cql/), with
 the sample patients and value sets they run against.
 
 - `libraries/` – the CQL libraries, plus FHIRHelpers 4.0.1

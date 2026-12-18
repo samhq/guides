@@ -1,12 +1,12 @@
 # Health Data Guides
 
 Practical, from-zero guidebooks on health data standards, published at
-**https://samhq.github.io/guides/**.
+**https://healthdataguides.com/**.
 
 | Guide | What it covers |
 | --- | --- |
-| [FHIR from zero](https://samhq.github.io/guides/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, and building FHIR apps and libraries. Labs in curl, Python and Java/Kotlin. |
-| [CQL from zero](https://samhq.github.io/guides/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
+| [FHIR from zero](https://healthdataguides.com/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, and building FHIR apps and libraries. Labs in curl, Python and Java/Kotlin. |
+| [CQL from zero](https://healthdataguides.com/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -22,7 +22,7 @@ Requires Node.js 22 or later.
 
 ```bash
 npm install
-npm run dev        # http://localhost:4321/guides/
+npm run dev        # http://localhost:4321/
 npm run build      # production build in dist/
 ```
 

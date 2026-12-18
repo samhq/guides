@@ -1,6 +1,6 @@
 # FHIR examples
 
-Runnable pieces of the [FHIR guide](https://samhq.github.io/guides/fhir/):
+Runnable pieces of the [FHIR guide](https://healthdataguides.com/fhir/):
 
 - `python/requests_basics.py` – Lab B1: create, search and page through results with plain `requests`.
 - `transaction-bundle.json` – the transaction from Part 9 (create a patient and an observation together).

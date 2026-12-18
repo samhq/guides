@@ -7,8 +7,7 @@ import { readFileSync } from 'node:fs';
 const cqlGrammar = JSON.parse(readFileSync(new URL('./grammars/cql.tmLanguage.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
-  site: 'https://samhq.github.io',
-  base: '/guides',
+  site: 'https://healthdataguides.com',
   trailingSlash: 'always',
   integrations: [
     // Must come before Starlight so ```mermaid blocks are rendered as diagrams, not code.
@@ -22,7 +21,7 @@ export default defineConfig({
       title: 'Health Data Guides',
       logo: { src: './src/assets/logo.svg' },
       favicon: '/favicon.svg',
-      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/guides/apple-touch-icon.png' } }],
+      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } }],
       routeMiddleware: './src/routeData.ts',
       description: 'Practical, from-zero guidebooks on health data standards: FHIR, CQL and more.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/samhq/guides' }],

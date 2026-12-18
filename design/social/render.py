@@ -18,17 +18,17 @@ IMAGES = {
     "home": dict(
         kicker="", title="Health Data Guides",
         text="Plain-language, from-zero guidebooks on health data standards.",
-        url="samhq.github.io/guides", art=uri("design/social/pages-art.svg"), art_kind="pages",
+        url="healthdataguides.com", art=uri("design/social/pages-art.svg"), art_kind="pages",
         glow1="#2b2f6b", glow2="#3b1d5c"),
     "fhir": dict(
         kicker="Health Data Guides", title="FHIR from zero",
         text="How health data is modelled, exchanged and secured with HL7 FHIR.",
-        url="samhq.github.io/guides/fhir", art=uri("src/assets/guide-fhir.svg"), art_kind="card",
+        url="healthdataguides.com/fhir", art=uri("src/assets/guide-fhir.svg"), art_kind="card",
         glow1="#173a7a", glow2="#0d4b5a"),
     "cql": dict(
         kicker="Health Data Guides", title="CQL from zero",
         text="Write clinical logic in Clinical Quality Language, then build the tooling.",
-        url="samhq.github.io/guides/cql", art=uri("src/assets/guide-cql.svg"), art_kind="card",
+        url="healthdataguides.com/cql", art=uri("src/assets/guide-cql.svg"), art_kind="card",
         glow1="#4a1d7a", glow2="#6b1747"),
 }
 
