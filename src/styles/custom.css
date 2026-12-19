@@ -101,3 +101,18 @@ code, pre, .expressive-code { font-variant-ligatures: none; }
   list-style: none;
   padding-inline-start: 0.25rem;
 }
+
+/* Homepage: keep the hero short, so the guides show without scrolling. */
+.hero {
+  padding-block: 1.5rem 0 !important;
+}
+.hero h1 {
+  font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 4vw), var(--sl-text-5xl)) !important;
+}
+.hero .tagline {
+  font-size: var(--sl-text-lg) !important;
+}
+.hero + .sl-markdown-content > h2:first-child,
+[data-has-hero] .sl-markdown-content > h2:first-of-type {
+  margin-top: 1rem;
+}

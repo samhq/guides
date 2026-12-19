@@ -4,10 +4,6 @@ description: Practical, from-zero guidebooks on health data standards and system
 template: splash
 hero:
   tagline: Practical, from-zero guidebooks on health data standards and systems. Written for people who are new to the topic, and tested where it matters.
-  actions:
-    - text: Browse the guides
-      link: '#the-guides'
-      icon: right-arrow
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
@@ -17,6 +13,7 @@ import fhirCover from '../../assets/guide-fhir.svg';
 import cqlCover from '../../assets/guide-cql.svg';
 import dhis2Cover from '../../assets/guide-dhis2.svg';
 import smartCover from '../../assets/guide-smart.svg';
+import terminologyCover from '../../assets/guide-terminology.svg';
 
 
 ## The guides
@@ -53,6 +50,14 @@ import smartCover from '../../assets/guide-smart.svg';
     href="smart/"
     image={smartCover}
     imageAlt="Illustration of the L1 to L4 layers next to a measles decision table"
+  />
+  <GuideCard
+    layout="stacked"
+    title="Clinical terminologies"
+    description="SNOMED CT, LOINC, ICD-10 and ICD-11 in depth: how each code system works, finding and checking codes, designing value sets, mapping local codes and working with a terminology server. Then build it all for measles and pre-eclampsia."
+    href="terminology/"
+    image={terminologyCover}
+    imageAlt="Illustration of a pre-eclampsia concept hierarchy next to a value set with SNOMED CT, ICD-10 and ICD-11 codes"
   />
 </GuideGrid>
 

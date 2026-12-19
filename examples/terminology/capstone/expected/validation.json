@@ -1,0 +1,20 @@
+{
+  "imm-1": "valid",
+  "imm-2": "valid",
+  "imm-3": "valid",
+  "imm-4": "valid",
+  "imm-5": "valid",
+  "imm-6": "not in value set",
+  "imm-7": "valid",
+  "imm-8": "not in value set",
+  "lab-1": "valid",
+  "lab-2": "valid",
+  "lab-3": "not in value set",
+  "dx-1": "valid",
+  "dx-2": "valid",
+  "dx-3": "valid",
+  "dx-4": "not in value set",
+  "dx-5": "valid",
+  "obs-1": "valid",
+  "obs-2": "valid"
+}

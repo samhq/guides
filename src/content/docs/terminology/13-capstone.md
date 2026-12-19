@@ -1,0 +1,299 @@
+---
+title: "Capstone: two clinical questions, end to end"
+description: "Put the guide together on two real problems, measles surveillance and pre-eclampsia: choose code systems, design four value sets, expand them on tx.fhir.org, validate coded records online and offline, map a clinic's local codes, use a value set in CQL decision support, and publish the local codes on your own server."
+sidebar:
+  order: 13
+  label: "13. Capstone"
+---
+
+This chapter uses everything in the guide on two clinical questions:
+
+- **Measles surveillance.** Has this child had a measles-containing vaccine? Has a suspected case been confirmed by the laboratory?
+- **Pre-eclampsia.** Does this pregnant woman have pre-eclampsia, and are her blood pressure and urine protein recorded?
+
+The two are different on purpose. Measles needs products (vaccines) and laboratory tests. Pre-eclampsia needs diagnoses and observations. Between them they use SNOMED CT, LOINC, ICD-10, ICD-11, CVX and ATC.
+
+You will choose code systems, write four value sets, expand them, check eighteen coded records against them, map a clinic's local codes to standard ones, use a value set in a CQL decision, and optionally publish the clinic's codes on your own server.
+
+The code is in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone) (MIT licence). It needs Python 3.10 or later and nothing else: the client, `tx.py` in the folder above, uses only the standard library. Step 5 also needs Node.js 22. Everything shown here was run in December 2026 against tx.fhir.org, with the versions listed in [How to use this guide](../).
+
+```mermaid
+flowchart TB
+  VS["valuesets/<br/>4 value sets"] --> EXP["expand.py<br/>on tx.fhir.org"] --> EXPECTED["expected/codes.json"]
+  REC["records.json<br/>18 coded records"] --> VAL["validate.py"]
+  EXPECTED --> VAL
+  EXPECTED --> CQL["decision.mjs<br/>(CQL)"]
+  EXPECTED --> MAP["map.py"]
+  LOCAL["local/<br/>clinic codes + map"] --> MAP
+  VAL --> VER["verify.py<br/>(CI)"]
+  MAP --> VER
+```
+
+```bash
+git clone https://github.com/samhq/guides.git
+cd guides/examples/terminology/capstone
+```
+
+## Step 1: Design the value sets and expand them
+
+### Choose the code systems
+
+Start from the data elements, not from the code systems ([Part 8](../08-value-set-design/#start-from-the-purpose)). For each element, the question is: which code systems will real records arrive in?
+
+| Data element | Value set | Code systems | Why |
+|---|---|---|---|
+| Measles-containing vaccine given | `measles-vaccines` | SNOMED CT, CVX, ATC, ICD-11 | Immunization software uses all four. SNOMED CT for clinical records, CVX from software built for the US market, ATC from medicines systems, ICD-11 extension codes for vaccines in statistics. |
+| Laboratory test that confirms measles | `measles-confirmation-tests` | LOINC | Laboratories report in LOINC. |
+| Pre-eclampsia diagnosis | `preeclampsia-conditions` | SNOMED CT, ICD-10, ICD-11 | Clinical records use SNOMED CT; hospital statistics use ICD-10 now and ICD-11 increasingly. |
+| Observations for pre-eclampsia | `preeclampsia-observations` | LOINC | Blood pressure, urine protein, pregnancy status and the laboratory tests used in assessment. |
+
+These value sets are for **checking data that arrives**, so they accept several code systems. A pick-list in a form would use one ([Part 12](../12-terminology-in-practice/#forms-capturing-codes-at-the-source)).
+
+### Write the value sets
+
+Write rules where the code system has a good hierarchy, and lists where it does not ([Part 8](../08-value-set-design/#enumerate-or-write-rules)). The pre-eclampsia value set is three rules:
+
+```json
+"compose": {
+  "include": [
+    { "system": "http://snomed.info/sct",
+      "filter": [{ "property": "constraint", "op": "=", "value": "<< 398254007 |Pre-eclampsia|" }] },
+    { "system": "http://hl7.org/fhir/sid/icd-10",
+      "filter": [{ "property": "concept", "op": "is-a", "value": "O14" }] },
+    { "system": "http://id.who.int/icd/release/11/mms",
+      "filter": [{ "property": "concept", "op": "is-a", "value": "JA24" }] }
+  ]
+}
+```
+
+Its description says that eclampsia is deliberately left out. In SNOMED CT, Eclampsia (15938005) is not under Pre-eclampsia ([Part 2](../02-core-ideas/)). A decision about pre-eclampsia might well want eclampsia too, but that is a choice to make on purpose and write down, not to fall into ([Part 8](../08-value-set-design/#document-the-value-set)).
+
+The measles vaccine value set mixes rules and a list. SNOMED CT uses the rule `<< 836382004 |Measles morbillivirus antigen-containing vaccine product|`, ATC uses is-a `J07BD`, and ICD-11 uses is-a `XM28X5`. CVX has no useful hierarchy, so its four codes are listed: 03 MMR, 04 M/R, 05 measles and 94 MMRV.
+
+The measles confirmation value set is a rule over LOINC parts: every test whose component is measles virus IgM antibody (LP39008-5) or measles virus RNA (LP39010-1). It leaves out IgG tests on purpose. IgG shows immunity, from vaccination or past infection, and does not confirm a current case ([Part 5](../05-loinc/)).
+
+### Expand them
+
+`expand.py` sends each value set to tx.fhir.org's `$expand` and saves the result in `out/`. The `out/` folder is not in the repository, because it holds the full list of SNOMED CT and LOINC descriptions for every code in each value set. The guide quotes only short examples of licensed content, and the committed files hold only codes and the few terms the guide uses ([Part 4](../04-snomed-ct-in-practice/#licensing)).
+
+```bash
+python3 expand.py
+```
+
+```text
+server: https://tx.fhir.org/r4
+
+measles-confirmation-tests: 28 codes
+  LOINC      28
+  LOINC     version 2.83
+
+measles-vaccines: 27 codes
+  ATC         6
+  CVX         4
+  ICD-11      6
+  SNOMED CT  11
+  SNOMED CT version http://snomed.info/sct/900000000000207008/version/20260701
+  CVX       version 20250715
+  ATC       version 2026
+  ICD-11    version 2026-01
+
+preeclampsia-conditions: 18 codes
+  ICD-10      5
+  ICD-11      5
+  SNOMED CT   8
+  SNOMED CT version http://snomed.info/sct/900000000000207008/version/20260701
+  ICD-10    version 2019-covid-expanded
+  ICD-11    version 2026-01
+
+preeclampsia-observations: 7 codes
+  LOINC       7
+  LOINC     version 2.83
+```
+
+Read the expansions before trusting them. Two things are worth checking here:
+
+- **The SNOMED CT vaccine rule gives 11 concepts**, including the live attenuated measles vaccines. A query on the active ingredient alone would miss them, because their ingredient is a narrower concept ([Part 4](../04-snomed-ct-in-practice/#queries-over-attributes)). The hierarchy rule catches them.
+- **ICD-11 codes come back as entity ids**, such as `479404771`, with the short code (`JA24.1`) in an extension, R4's way of carrying the R5 expansion property `classificationCode` ([Part 6](../06-icd-10-and-icd-11/#icd-11-in-fhir)). Records may use either form.
+
+`python3 expand.py --update-expected` writes the codes alone, without descriptions, to `expected/codes.json`. For ICD-11 it stores both forms of each code, so that offline checks accept either. This file is what the offline steps and CI use.
+
+## Step 2: Validate coded records
+
+`records.json` holds eighteen coded records, written to look like data from several systems. Some are right, and some have the mistakes that real data has. `validate.py` checks each one against its value set with `$validate-code` ([Part 10](../10-terminology-server-operations/#validate-code-is-this-code-valid-here)), sending the value set in the request.
+
+```bash
+python3 validate.py
+```
+
+```text
+checking against the server https://tx.fhir.org/r4
+
+imm-1  SNOMED CT 2241000221103  valid             MMR, SNOMED CT product
+imm-2  CVX       03             valid             MMR, CVX
+imm-3  CVX       05             valid             Monovalent measles, CVX (a retired vaccine, but a valid code)
+imm-4  ATC       J07BD52        valid             MMR, ATC
+imm-5  ICD-11    XM8TF3         valid             MMR, ICD-11 extension code
+                               normalised to 87842213
+imm-6  SNOMED CT 14189004       not in value set  The disease, not the vaccine
+imm-7  SNOMED CT 836382004      wrong display     Right code, wrong display
+                               record says 'MMR vaccine', code system says 'Measles morbillivirus antigen-containing vaccine product'
+imm-8  local     MR             not in value set  A local code, before mapping
+lab-1  LOINC     35276-5        valid             Measles IgM, serum
+lab-2  LOINC     108106-6       valid             Measles RNA, throat
+lab-3  LOINC     35275-7        not in value set  Measles IgG: shows immunity, does not confirm a case
+dx-1   SNOMED CT 46764007       valid             Severe pre-eclampsia, SNOMED CT
+dx-2   ICD-10    O14.1          valid             Severe pre-eclampsia, ICD-10
+dx-3   ICD-11    JA24.1         valid             Severe pre-eclampsia, ICD-11
+                               normalised to 479404771
+dx-4   SNOMED CT 15938005       not in value set  Eclampsia: excluded by design
+dx-5   ICD-10    O14            valid             An ICD-10 category with subdivisions
+obs-1  LOINC     8480-6         valid             Systolic blood pressure
+obs-2  LOINC     8480-6         wrong display     Systolic blood pressure, with a local display
+                               record says 'Systolic BP', code system says 'Systolic blood pressure'
+```
+
+What the results show:
+
+- **imm-6**: `14189004` is Measles, the disease. Someone picked the wrong concept from a search. The code is valid SNOMED CT, but it is not a vaccine, and only the value set catches the mistake.
+- **imm-7**: the code is right, but the display “MMR vaccine” is wrong for it. `836382004` covers any measles-containing vaccine, not MMR specifically. Was the code chosen too broadly, or was the display typed by hand? You cannot tell from the record. That is why a wrong display is worth flagging.
+- **imm-8**: a local code arrived without being mapped. Step 3 fixes this.
+- **lab-3**: a valid LOINC code for a test that is not in the set, by design.
+- **dx-3 and imm-5**: the server accepts ICD-11 short codes and tells you the entity id it normalised them to.
+- **dx-5**: `O14` is an ICD-10 category that has subdivisions (O14.0, O14.1, O14.2 and O14.9). The server accepts it, because it is in the code system and the value set. Many ICD-10 reporting rules want the most specific code available. If yours do, add that check yourself ([Part 6](../06-icd-10-and-icd-11/#icd-10)).
+- **obs-2**: a local display on a standard code. Common, and harmless if the code is right. Your pipeline decides whether this is a warning or nothing ([Part 12](../12-terminology-in-practice/#validation-in-a-data-pipeline)).
+
+Now the same check offline, from `expected/codes.json`:
+
+```bash
+python3 validate.py --offline
+```
+
+The results are the same for every record except two: imm-7 and obs-2 come out `valid`. The “normalised to” notes for imm-5 and dx-3 also disappear, because only the server knows both forms of an ICD-11 code. An offline code list can say whether a code is in the set, but it does not hold displays, so it cannot catch a wrong one. That is the price of working offline ([Part 11](../11-running-a-terminology-server/#offline-use-and-expansions-done-in-advance)): store displays with your expansions if you need that check.
+
+## Step 3: Map the clinic's local codes
+
+A clinic called Riverside sends data with its own codes: fifteen of them, in `local/clinic-codes.csv`, for vaccines, laboratory tests, blood pressure and diagnoses. The map to standard codes is a FHIR `ConceptMap` in `local/conceptmap.json` ([Part 9](../09-mapping/#the-fhir-conceptmap)), and the clinic's codes are a FHIR `CodeSystem` in `local/codesystem.json`.
+
+`map.py` translates every clinic code with the map, then checks every target: that it exists on the server, that its display matches, and that it is in the value set where the target is needed.
+
+```bash
+python3 map.py
+```
+
+```text
+MR         Measles-rubella vaccine              equivalent SNOMED CT 2231000221105  in measles-vaccines
+MMR        MMR vaccine                          equivalent SNOMED CT 2241000221103  in measles-vaccines
+MEAS       Measles vaccine (monovalent)         equivalent SNOMED CT 871766009      in measles-vaccines
+MCV-UNK    Measles vaccine - type not recorded  equivalent SNOMED CT 836382004      in measles-vaccines
+PENTA      Pentavalent vaccine (DTP-HepB-Hib)   unmatched  SNOMED CT -              no target (out of scope)
+LAB-MIGM   Measles IgM ELISA (serum)            equivalent LOINC     35276-5        in measles-confirmation-tests
+LAB-MPCR   Measles PCR (throat swab)            equivalent LOINC     108106-6       in measles-confirmation-tests
+LAB-MIGG   Measles IgG (immunity check)         equivalent LOINC     35275-7        valid code; not needed in a value set
+BP-SYS     Systolic BP                          equivalent LOINC     8480-6         in preeclampsia-observations
+BP-DIA     Diastolic BP                         equivalent LOINC     8462-4         in preeclampsia-observations
+UPROT      Urine protein (dipstick)             equivalent LOINC     20454-5        in preeclampsia-observations
+DX-PE      Pre-eclampsia                        equivalent SNOMED CT 398254007      in preeclampsia-conditions
+DX-PE-SEV  Severe pre-eclampsia                 equivalent SNOMED CT 46764007       in preeclampsia-conditions
+DX-ECL     Eclampsia                            equivalent SNOMED CT 15938005       valid code; not needed in a value set
+DX-PIH     Toxaemia of pregnancy                wider      SNOMED CT 48194001       valid code; not needed in a value set
+
+All 15 local codes are mapped or marked unmatched, and every target checks out on the server.
+```
+
+Look at the decisions the map records, each with a comment in the ConceptMap:
+
+- **MCV-UNK**, “type not recorded”, maps to the general measles vaccine concept, not to MMR. The record does not say which vaccine was given, and the map must not add detail that is not there.
+- **PENTA** is `unmatched`. It is a real vaccine, but outside this project's scope. Marking it unmatched says “we looked, and chose not to map it”, which is different from forgetting it.
+- **DX-PIH**, “Toxaemia of pregnancy”, maps to Pregnancy-induced hypertension with the relationship `wider`: the target means more than the old term may have meant. It is not mapped to pre-eclampsia, because nobody can tell from the code alone which patients had pre-eclampsia ([Part 9](../09-mapping/#saying-how-source-and-target-relate)).
+- **LAB-MPCR** says “throat swab”, so it maps to the throat specimen code `108106-6`. (LOINC names PCR by its method class, *NAA with probe detection*: nucleic acid amplification, which is what PCR does.) A PCR test on urine or another specimen would have a different LOINC code ([Part 5](../05-loinc/#how-to-search-loinc)).
+
+`python3 map.py --offline` checks only that each target is in its value set, using `expected/codes.json`, with no network. It cannot check that a target exists or that its display is right.
+
+Try breaking it. Change the target of `LAB-MIGM` in `local/conceptmap.json` from `35276-5` (IgM) to `35275-7` (IgG) and run `python3 map.py --offline`:
+
+```text
+Problems:
+  LAB-MIGM: target 35275-7 is not in measles-confirmation-tests
+```
+
+The script exits with an error. A map that silently sent IgG results into measles case confirmation would make every vaccinated child look like a confirmed case. This check is what stops it.
+
+## Step 4: Check everything together
+
+`verify.py` runs the offline checks in one go. It is what CI runs on every change to the repository:
+
+```bash
+python3 verify.py
+```
+
+```text
+ok   value set measles-confirmation-tests has a url, a version and a compose
+ok   value set measles-vaccines has a url, a version and a compose
+ok   value set preeclampsia-conditions has a url, a version and a compose
+ok   value set preeclampsia-observations has a url, a version and a compose
+ok   offline validation of 18 records matches expected/validation.json
+ok   every clinic code is mapped once and every target is in its value set
+ok   the map and the clinic code list have the same codes
+
+All checks pass.
+```
+
+`python3 verify.py --online` also expands each value set again on the server and compares the codes with `expected/codes.json`. In December 2026 all four matched. When a new SNOMED CT or LOINC release changes an expansion, this check fails and tells you which value set changed. Then you decide whether the new codes belong, and update `expected/codes.json` if they do ([Part 8](../08-value-set-design/#versioning-and-pinning)).
+
+## Step 5: Use a value set in a decision
+
+`decision.mjs` runs a small CQL library, `cql/PreeclampsiaCheck.cql`, that asks whether a patient has a condition in the pre-eclampsia value set. It uses the CQL tools from the CQL guide, so install those once:
+
+```bash
+(cd ../../cql && npm ci)
+node decision.mjs
+```
+
+```text
+value set codes from expected/codes.json
+
+pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOMED CT
+pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
+pt-3  ICD-11 JA24.1        Has pre-eclampsia: true   Severe pre-eclampsia, ICD-11 short code
+pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
+```
+
+Then run it with the server's expansion from Step 1 instead, with `node decision.mjs --expansion` (run `expand.py` first; it needs the network). Patient 3 now gets `false`, and the script reports the difference. The server's expansion lists the ICD-11 code only as an entity id, and the CQL engine compares codes as text. [Part 12](../12-terminology-in-practice/#decision-support-value-sets-in-cql) explains what this means for decision support in production.
+
+## Step 6 (optional): Publish the clinic's codes on your own server
+
+Other systems receiving Riverside's data need to understand its codes. Publish the code system and the map on a FHIR server, and they can use standard operations. Follow the HAPI FHIR steps in [Part 11](../11-running-a-terminology-server/#running-hapi-fhir-with-your-own-code-systems): one `docker run`, then a `PUT` each for `local/codesystem.json` and `local/conceptmap.json`.
+
+Then ask the server to translate the unmapped `PENTA`:
+
+```bash
+curl -s -H "Accept: application/fhir+json" \
+  "http://localhost:8080/fhir/ConceptMap/\$translate?url=https://healthdataguides.com/terminology/ConceptMap/riverside-clinic-to-standard&system=https://healthdataguides.com/terminology/CodeSystem/riverside-clinic&code=PENTA"
+```
+
+```json
+{ "resourceType": "Parameters", "parameter": [
+    { "name": "result", "valueBoolean": false },
+    { "name": "message", "valueString": "Only negative matches found" },
+    { "name": "match", "part": [
+        { "name": "equivalence", "valueCode": "unmatched" },
+        { "name": "concept", "valueCoding": { "system": "http://snomed.info/sct" } },
+        { "name": "source", "valueUri": "https://healthdataguides.com/terminology/ConceptMap/riverside-clinic-to-standard" } ] } ] }
+```
+
+The receiving system learns that Riverside looked at PENTA and recorded no SNOMED CT target, which is more useful than silence. When you are done, `docker rm -f hapi`.
+
+## Things to try
+
+- **Pin an older LOINC version.** Expand `measles-confirmation-tests` with the parameter `system-version` set to `http://loinc.org|2.77`, using `tx.expand` as in [Part 12](../12-terminology-in-practice/#indicators-counting-the-same-thing-every-time). You get 21 codes instead of 28. Which laboratory codes would an indicator built on 2.77 miss?
+- **Include eclampsia.** Add `<< 15938005 |Eclampsia|` to the pre-eclampsia value set, expand it again, and see which records and patients change. Then write the reason in the value set's description.
+- **Add a national code system.** If your country has its own vaccine codes, add them to `local/` as a second CodeSystem, map them, and extend `map.py`'s checks.
+- **Add a UCUM check.** Give the blood pressure records a unit, some as `mm[Hg]` and some as `mmHg`, and validate the units against `http://unitsofmeasure.org` ([Part 7](../07-other-code-systems/#ucum-units-of-measure)).
+- **Run against another server.** Set `TX` to another FHIR terminology server's base URL and run `expand.py` and `validate.py`. Compare the counts and messages. Where they differ, find out which server is right.
+
+## Sources
+
+- The capstone code, run in December 2026 against tx.fhir.org (FHIRsmith 1.2.1) with SNOMED CT International Edition 20260701, LOINC 2.83 (and 2.77), ICD-10 2019-covid-expanded, ICD-11 MMS 2026-01, CVX 20250715 and ATC 2026; HAPI FHIR v9.0.0 for step 6.
+- HL7, FHIR R4, `ValueSet/$expand`, `ValueSet/$validate-code` and `ConceptMap/$translate` ([hl7.org/fhir/R4/terminology-service.html](https://hl7.org/fhir/R4/terminology-service.html)).
+- SNOMED International, SNOMED CT browser ([browser.ihtsdotools.org](https://browser.ihtsdotools.org/)); LOINC search ([loinc.org/search](https://loinc.org/search/)); WHO ICD-11 browser ([icd.who.int/browse](https://icd.who.int/browse/2026-01/mms/en)).
+- WHO, *Measles: Vaccine-Preventable Diseases Surveillance Standards* (2018), case confirmation ([who.int](https://www.who.int/publications/m/item/vaccine-preventable-diseases-surveillance-standards-measles)); *Manual for the Laboratory-based Surveillance of Measles, Rubella, and Congenital Rubella Syndrome*, chapter 4, IgM detection for confirmation and IgG interpretation ([who.int](https://www.who.int/docs/default-source/immunization/vpd_surveillance/lab_networks/measles_rubella/manual/chapter-4.pdf)).

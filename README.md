@@ -9,6 +9,7 @@ Practical, from-zero guidebooks on health data standards and systems, published 
 | [CQL](https://healthdataguides.com/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
 | [DHIS2](https://healthdataguides.com/dhis2/) | Org units, data sets, the category model, indicators, aggregate data exchange, tracker, analytics, data quality and FHIR, then an integration that reports a measles indicator from FHIR records to the public demo. |
 | [WHO SMART Guidelines](https://healthdataguides.com/smart/) | The five layers, reading a Digital Adaptation Kit and an L3 implementation guide, decision support, indicators, data capture, country adaptation, tooling and engines, then WHO's measles recommendation run against WHO's own test patients. |
+| [Clinical terminologies](https://healthdataguides.com/terminology/) | SNOMED CT, LOINC, ICD-10 and ICD-11, UCUM, ATC and CVX in depth, value set design, mapping, terminology server operations and running a server, then value sets, validation, mapping and decision support for measles and pre-eclampsia. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -25,6 +26,10 @@ CQL versions must produce the same report from the same FHIR records. See
 The SMART Guidelines capstone in [`examples/smart`](examples/smart) downloads WHO's immunizations IG
 1.0.0 and test patients, runs the measles decision table and an indicator, and must reproduce
 WHO's own expected results. See [`examples/smart/README.md`](examples/smart/README.md).
+
+The terminology capstone in [`examples/terminology`](examples/terminology) checks its value sets,
+coded records and local code map offline on every push, from stored expansions; run with `--online`,
+it compares them with tx.fhir.org. See [`examples/terminology/README.md`](examples/terminology/README.md).
 
 ## Running the site locally
 

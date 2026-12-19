@@ -1,0 +1,134 @@
+[
+  {
+    "id": "imm-1",
+    "valueSet": "measles-vaccines",
+    "system": "http://snomed.info/sct",
+    "code": "2241000221103",
+    "note": "MMR, SNOMED CT product"
+  },
+  {
+    "id": "imm-2",
+    "valueSet": "measles-vaccines",
+    "system": "http://hl7.org/fhir/sid/cvx",
+    "code": "03",
+    "display": "MMR",
+    "note": "MMR, CVX"
+  },
+  {
+    "id": "imm-3",
+    "valueSet": "measles-vaccines",
+    "system": "http://hl7.org/fhir/sid/cvx",
+    "code": "05",
+    "display": "measles",
+    "note": "Monovalent measles, CVX (a retired vaccine, but a valid code)"
+  },
+  {
+    "id": "imm-4",
+    "valueSet": "measles-vaccines",
+    "system": "http://www.whocc.no/atc",
+    "code": "J07BD52",
+    "note": "MMR, ATC"
+  },
+  {
+    "id": "imm-5",
+    "valueSet": "measles-vaccines",
+    "system": "http://id.who.int/icd/release/11/mms",
+    "code": "XM8TF3",
+    "note": "MMR, ICD-11 extension code"
+  },
+  {
+    "id": "imm-6",
+    "valueSet": "measles-vaccines",
+    "system": "http://snomed.info/sct",
+    "code": "14189004",
+    "display": "Measles",
+    "note": "The disease, not the vaccine"
+  },
+  {
+    "id": "imm-7",
+    "valueSet": "measles-vaccines",
+    "system": "http://snomed.info/sct",
+    "code": "836382004",
+    "display": "MMR vaccine",
+    "note": "Right code, wrong display"
+  },
+  {
+    "id": "imm-8",
+    "valueSet": "measles-vaccines",
+    "system": "https://healthdataguides.com/terminology/CodeSystem/riverside-clinic",
+    "code": "MR",
+    "display": "Measles-rubella vaccine",
+    "note": "A local code, before mapping"
+  },
+  {
+    "id": "lab-1",
+    "valueSet": "measles-confirmation-tests",
+    "system": "http://loinc.org",
+    "code": "35276-5",
+    "note": "Measles IgM, serum"
+  },
+  {
+    "id": "lab-2",
+    "valueSet": "measles-confirmation-tests",
+    "system": "http://loinc.org",
+    "code": "108106-6",
+    "note": "Measles RNA, throat"
+  },
+  {
+    "id": "lab-3",
+    "valueSet": "measles-confirmation-tests",
+    "system": "http://loinc.org",
+    "code": "35275-7",
+    "note": "Measles IgG: shows immunity, does not confirm a case"
+  },
+  {
+    "id": "dx-1",
+    "valueSet": "preeclampsia-conditions",
+    "system": "http://snomed.info/sct",
+    "code": "46764007",
+    "note": "Severe pre-eclampsia, SNOMED CT"
+  },
+  {
+    "id": "dx-2",
+    "valueSet": "preeclampsia-conditions",
+    "system": "http://hl7.org/fhir/sid/icd-10",
+    "code": "O14.1",
+    "note": "Severe pre-eclampsia, ICD-10"
+  },
+  {
+    "id": "dx-3",
+    "valueSet": "preeclampsia-conditions",
+    "system": "http://id.who.int/icd/release/11/mms",
+    "code": "JA24.1",
+    "note": "Severe pre-eclampsia, ICD-11"
+  },
+  {
+    "id": "dx-4",
+    "valueSet": "preeclampsia-conditions",
+    "system": "http://snomed.info/sct",
+    "code": "15938005",
+    "note": "Eclampsia: excluded by design"
+  },
+  {
+    "id": "dx-5",
+    "valueSet": "preeclampsia-conditions",
+    "system": "http://hl7.org/fhir/sid/icd-10",
+    "code": "O14",
+    "note": "An ICD-10 category with subdivisions"
+  },
+  {
+    "id": "obs-1",
+    "valueSet": "preeclampsia-observations",
+    "system": "http://loinc.org",
+    "code": "8480-6",
+    "note": "Systolic blood pressure"
+  },
+  {
+    "id": "obs-2",
+    "valueSet": "preeclampsia-observations",
+    "system": "http://loinc.org",
+    "code": "8480-6",
+    "display": "Systolic BP",
+    "note": "Systolic blood pressure, with a local display"
+  }
+]

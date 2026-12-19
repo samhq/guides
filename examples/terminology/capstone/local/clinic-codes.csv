@@ -1,0 +1,16 @@
+code,display,used_for
+MR,Measles-rubella vaccine,immunization
+MMR,MMR vaccine,immunization
+MEAS,Measles vaccine (monovalent),immunization
+MCV-UNK,Measles vaccine - type not recorded,immunization
+PENTA,Pentavalent vaccine (DTP-HepB-Hib),immunization
+LAB-MIGM,Measles IgM ELISA (serum),lab test
+LAB-MPCR,Measles PCR (throat swab),lab test
+LAB-MIGG,Measles IgG (immunity check),lab test
+BP-SYS,Systolic BP,observation
+BP-DIA,Diastolic BP,observation
+UPROT,Urine protein (dipstick),observation
+DX-PE,Pre-eclampsia,diagnosis
+DX-PE-SEV,Severe pre-eclampsia,diagnosis
+DX-ECL,Eclampsia,diagnosis
+DX-PIH,Toxaemia of pregnancy,diagnosis

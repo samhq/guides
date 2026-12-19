@@ -1,0 +1,46 @@
+{
+  "resourceType": "ValueSet",
+  "id": "preeclampsia-conditions",
+  "url": "https://healthdataguides.com/terminology/ValueSet/preeclampsia-conditions",
+  "version": "1.0.0",
+  "name": "PreeclampsiaConditions",
+  "title": "Pre-eclampsia",
+  "status": "draft",
+  "experimental": true,
+  "description": "Pre-eclampsia and its subtypes, in SNOMED CT, ICD-10 and ICD-11. Eclampsia is deliberately not included.",
+  "copyright": "This material includes SNOMED Clinical Terms® (SNOMED CT®), used by permission of SNOMED International. All rights reserved. SNOMED CT® was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. ICD-10 and ICD-11 content © World Health Organization; ICD-11 is used under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence.",
+  "compose": {
+    "include": [
+      {
+        "system": "http://snomed.info/sct",
+        "filter": [
+          {
+            "property": "constraint",
+            "op": "=",
+            "value": "<< 398254007 |Pre-eclampsia|"
+          }
+        ]
+      },
+      {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "is-a",
+            "value": "O14"
+          }
+        ]
+      },
+      {
+        "system": "http://id.who.int/icd/release/11/mms",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "is-a",
+            "value": "JA24"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,197 @@
+---
+title: "Terminology in practice"
+description: "Where terminology work meets real systems: coded questions and answers in forms, value sets in CQL decision support, indicators that stay comparable over time, checking codes in a data pipeline, and grouping coded data by hierarchy for analytics."
+sidebar:
+  order: 12
+  label: "12. Terminology in practice"
+---
+
+The earlier parts covered the code systems, value sets, maps and servers one at a time. In a real system they all meet. A form captures a code, a pipeline checks it, decision support tests it against a value set, an indicator counts it, and an analyst groups it. A mistake at any step carries through to the end.
+
+This part follows a coded item through those steps. Each section is short and links to the guide that covers the step in full. The examples use the capstone's value sets ([Part 13](../13-capstone/)) and tx.fhir.org as it was in December 2026.
+
+## Forms: capturing codes at the source
+
+Most coded data starts in a form. Coding at the source is cheaper and more accurate than coding free text later, because the person who knows what was meant is the one choosing.
+
+**Code the question as well as the answer.** A question “Protein in urine (dipstick)” coded with LOINC 20454-5 means the same thing in every form that uses it, whatever the label says. For many questions LOINC also has an answer list ([Part 5](../05-loinc/#answer-lists)). Reusing it saves designing your own.
+
+**Bind every pick-list to a value set.** In a FHIR `Questionnaire` there are three ways to give an item its answers. They cannot be combined on one item:
+
+- `answerOption` lists the answers inside the questionnaire. Use it for short lists that belong to this form only.
+- `answerValueSet` points to a value set by URL. Use it for anything shared, long or maintained elsewhere: the form then follows updates to the value set.
+- `answerExpression` (an SDC extension) computes the answers at run time.
+
+```json
+{
+  "linkId": "diagnosis",
+  "text": "Hypertensive disorder of pregnancy",
+  "type": "choice",
+  "answerValueSet": "https://healthdataguides.com/terminology/ValueSet/preeclampsia-conditions"
+}
+```
+
+**Use one code system per pick-list.** The capstone's pre-eclampsia value set holds SNOMED CT, ICD-10 and ICD-11 codes, because records arrive coded in all three. That is right for checking incoming data, and wrong for a pick-list: a clinician would see “Severe pre-eclampsia” three times, once from each system. A form should offer one system's codes. Where data from several systems has to be accepted, use a separate value set for checking ([Part 8](../08-value-set-design/#one-code-system-or-several)).
+
+**Search long lists as the user types.** Nobody scrolls through thousands of SNOMED CT concepts. A form can call `$expand` with a `filter` parameter on each keystroke and show the matches. Here “sev” typed into a field bound to the pre-eclampsia hierarchy:
+
+```bash
+curl -s -H "Accept: application/fhir+json" \
+  "https://tx.fhir.org/r4/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20398254007&filter=sev&count=5"
+```
+
+The expansion holds one match, `46764007` Severe pre-eclampsia. Without the filter it holds eight concepts. The Structured Data Capture (SDC) implementation guide lets a questionnaire name the server to ask, with the core extension `http://hl7.org/fhir/StructureDefinition/preferredTerminologyServer`. SDC's own `sdc-questionnaire-preferredTerminologyServer` extension, used in older questionnaires, is now deprecated in favour of it.
+
+**Store what was chosen, in full.** Save the system, the code and the display shown to the user, and the code system version if you have it. Keep the display as it was: it records what the clinician saw, even if the official display changes later. If the user could not find a code and typed text instead, store the text with no coding rather than forcing the nearest code. A wrong code is harder to find and fix than an honest gap.
+
+Forms in DHIS2 use **option sets** for coded answers. The DHIS2 integration toolkit can express option sets as FHIR value sets ([DHIS2 guide, Part 12](../../dhis2/12-dhis2-and-fhir/)). The WHO SMART Guidelines build their data capture on SDC questionnaires bound to the data dictionary's value sets ([WHO SMART Guidelines guide, Part 9](../../smart/09-data-capture/)).
+
+## Decision support: value sets in CQL
+
+Decision support asks questions like “does this patient have pre-eclampsia?”. In CQL (Clinical Quality Language, the HL7 language for clinical logic) the question names a value set, never a single code ([CQL guide, Part 10](../../cql/10-terminology-in-cql/#declaring-terminology)):
+
+```cql
+valueset "Pre-eclampsia": 'https://healthdataguides.com/terminology/ValueSet/preeclampsia-conditions'
+
+context Patient
+
+define "Has pre-eclampsia":
+  exists [Condition: "Pre-eclampsia"]
+```
+
+The CQL engine does not read the value set's rules. It needs the list of codes: an expansion, from a terminology server or shipped with the logic ([CQL guide](../../cql/10-terminology-in-cql/#how-value-sets-get-expanded)). It then compares each record's system and code with that list, exactly, as text. Whatever is wrong with the expansion is wrong with the decision.
+
+The capstone's `decision.mjs` runs this library against four patients, using the CQL tools from the CQL guide. The first run gives the engine the capstone's own code list, which holds each ICD-11 code in both forms: the entity id and the short code ([Part 6](../06-icd-10-and-icd-11/#icd-11-in-fhir)).
+
+```bash
+node decision.mjs
+```
+
+```text
+value set codes from expected/codes.json
+
+pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOMED CT
+pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
+pt-3  ICD-11 JA24.1        Has pre-eclampsia: true   Severe pre-eclampsia, ICD-11 short code
+pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
+```
+
+The second run gives the engine tx.fhir.org's expansion, as it is:
+
+```bash
+node decision.mjs --expansion
+```
+
+```text
+value set codes from out/preeclampsia-conditions.json (the server's expansion)
+
+pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOMED CT
+pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
+pt-3  ICD-11 JA24.1        Has pre-eclampsia: false  Severe pre-eclampsia, ICD-11 short code
+pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
+
+1 patient(s) did not get the expected answer.
+```
+
+The script exits with an error status here on purpose, so that a test run would fail. (Both runs also print a logging line from the CQL tools first, `kotlin-logging: initializing...`, which you can ignore.)
+
+The server's expansion lists ICD-11 codes as entity ids (`479404771` for severe pre-eclampsia), with the short code only in an extension (R4's way of carrying the R5 expansion property `classificationCode`). The patient's record says `JA24.1`. Both mean the same thing, but the engine compares text, so the patient with severe pre-eclampsia is missed, and nothing reports an error. A server's `$validate-code` would have accepted `JA24.1`, because the server knows both forms. A plain list does not.
+
+This is a general rule for decision support. Test the logic with the expansion it will really use in production, and with records coded the way real records are coded. Pin the value set and code system versions, so the logic does not change when a code system is updated ([Part 8](../08-value-set-design/#versioning-and-pinning)). The WHO SMART Guidelines ship expansions with their decision logic for this reason ([WHO SMART Guidelines guide, Part 7](../../smart/07-decision-support/)).
+
+## Indicators: counting the same thing every time
+
+An indicator such as “proportion of children with a measles test result confirmed by the laboratory” depends on value sets for its numerator and denominator. If a value set's expansion changes, the indicator changes, even when nothing changed in the population.
+
+The capstone's measles confirmation test value set is written as a rule over LOINC parts ([Part 8](../08-value-set-design/)). Expanded against two LOINC versions, the same rule gives different lists:
+
+Run from `examples/terminology/`:
+
+```python
+import json, tx
+vs = json.load(open("capstone/valuesets/measles-confirmation-tests.json"))
+for version in ["2.77", "2.83"]:
+    e = tx.expand(vs, **{"system-version": "http://loinc.org|" + version})
+    print(version, e["expansion"]["total"])
+```
+
+```text
+2.77 21
+2.83 28
+```
+
+LOINC added seven measles test codes between the two versions. A laboratory that starts using one of the new codes is counted under the 2.83 expansion and missed under the 2.77 one. Neither answer is wrong. What is wrong is comparing two years of an indicator without knowing which expansion produced each.
+
+For indicators:
+
+- **Pin the expansion for each reporting period**, and record the code system versions used (the `used-codesystem` parameters of the expansion) with the results.
+- **Review value sets before each reporting period**, not after a surprising number appears.
+- **When a value set must change, say so** in the indicator's metadata, and if you can, recalculate the previous period with the new expansion so the trend stays comparable.
+
+In DHIS2, coded data is usually aggregated before it reaches the indicator: a data element counts cases, and the coding happens upstream, in the facility system or the integration ([DHIS2 guide, Part 7](../../dhis2/07-indicators/)). The value set decisions are still there. They have moved into the integration, where they are easy to forget. WHO SMART Guidelines indicators are written as FHIR `Measure` resources with CQL, so their value sets are visible in the logic ([WHO SMART Guidelines guide, Part 8](../../smart/08-indicators/)).
+
+## Validation in a data pipeline
+
+Data arriving from other systems should be checked before it is used. Checking codes is a large part of that, and a terminology server does most of the work ([Part 10](../10-terminology-server-operations/#validate-code-is-this-code-valid-here)). For each coded element, check:
+
+1. **The code system is one you expect.** An unknown system URI is often a typo, such as `http://snomed.info/sct/` with a trailing slash, or `http://loinc.org/` instead of `http://loinc.org`.
+2. **The code exists** in that system, in the version you support.
+3. **The code is active**, or, if it is inactive, whether a replacement exists ([Part 4](../04-snomed-ct-in-practice/#inactive-concepts)). Old records keep inactive codes. New records should not use them.
+4. **The display matches the code.** A record with code `35276-5` and display “Measles virus IgG” has a mistake in one of the two, and you cannot tell which. Treat it as a warning to investigate, not as a choice between them.
+5. **The code is in the element's value set**, if the element has one.
+6. **Units are valid UCUM**: `mm[Hg]`, not `mmHg` ([Part 7](../07-other-code-systems/#ucum-units-of-measure)).
+
+Decide in advance what each failure does. Rejecting the whole record loses good data along with the bad. Accepting everything hides problems until analysis. A common middle way: reject records whose codes do not exist, flag wrong displays and inactive codes for review, and count each kind of failure by source system. A sudden rise in failures from one source usually means its configuration changed.
+
+The capstone's `validate.py` makes checks 2, 4 and 5 on its sample records, online with `$validate-code` (which also reports inactive codes), and checks membership offline from stored expansions ([Part 13, step 2](../13-capstone/#step-2-validate-coded-records)). Cache the server's answers: in most data, the same few hundred codes appear again and again.
+
+## Analytics: grouping by hierarchy
+
+Analysis rarely wants each code counted separately. It wants groups: all pre-eclampsia, severe pre-eclampsia of any kind. A terminology with a hierarchy makes these groups reliable, because “all kinds of X” is a query, not a list someone typed.
+
+The example folder's `rollup.py` defines each reporting group as an ECL expression ([Part 4](../04-snomed-ct-in-practice/#the-expression-constraint-language)), expands each one once, and counts seven diagnosis records:
+
+```python
+GROUPS = {
+    "Any pre-eclampsia": "<< 398254007 |Pre-eclampsia|",
+    "Severe pre-eclampsia (any kind)": "<< 46764007 |Severe pre-eclampsia|",
+    "Eclampsia": "<< 15938005 |Eclampsia|",
+}
+```
+
+```text
+46764007   Any pre-eclampsia, Severe pre-eclampsia (any kind)
+95605009   Any pre-eclampsia, Severe pre-eclampsia (any kind)
+41114007   Any pre-eclampsia
+398254007  Any pre-eclampsia
+46764007   Any pre-eclampsia, Severe pre-eclampsia (any kind)
+15938005   Eclampsia
+38341003   (no group)
+
+Any pre-eclampsia                5
+Severe pre-eclampsia (any kind)  3
+Eclampsia                        1
+```
+
+Four things are worth noticing.
+
+- **HELLP syndrome (95605009) counts as severe pre-eclampsia.** Its name does not say so, but in SNOMED CT it is a child of Severe pre-eclampsia ([Part 2](../02-core-ideas/)). A group made by searching names for “severe” would miss it.
+- **Eclampsia is not in “Any pre-eclampsia”.** SNOMED CT does not place it under pre-eclampsia, although clinically it usually follows it. If your report needs both, say so in the group's definition. Do not assume the hierarchy matches your report's intention.
+- **The groups nest, so the counts do not add up.** Five records with any pre-eclampsia include the three severe ones. Present nested groups as nested, or define groups that do not overlap.
+- **Some codes fall outside every group.** `38341003` is Hypertensive disorder, an ancestor of pre-eclampsia, two levels up. The record says less than the groups need, and no grouping can add detail that was never recorded. Report these as “unspecified” rather than dropping them.
+
+Other code systems group differently. ICD-10 groups by code structure: everything starting with O14 is pre-eclampsia, and chapters and blocks give larger groups ([Part 6](../06-icd-10-and-icd-11/#icd-10)). ICD-11 has chapters and blocks too, but its post-coordinated clusters mean a code can carry detail that a simple prefix test ignores. LOINC groups through its parts and its hierarchy ([Part 5](../05-loinc/)). When data arrives in several systems, map to one system before grouping ([Part 9](../09-mapping/)), or define each group in every system you receive.
+
+Two practical points for analytics:
+
+- **Expand once, then join.** Expand each group on the server, store the codes in a table, and join your data to it in the database. Calling the server for each record is slow and unnecessary.
+- **Grouping by SNOMED CT hierarchy needs a licence.** The Global Patient Set gives codes and terms, not the hierarchy ([Part 4](../04-snomed-ct-in-practice/#licensing)). In a non-member country, check your licence before building analytics on SNOMED CT relationships.
+
+## Sources
+
+- HL7, *Structured Data Capture* implementation guide, terminology binding, `answerValueSet` and `answerExpression` ([hl7.org/fhir/uv/sdc](https://hl7.org/fhir/uv/sdc/)); extension `sdc-questionnaire-preferredTerminologyServer`, marked deprecated in favour of the core `preferredTerminologyServer` extension ([hl7.org](https://hl7.org/fhir/uv/sdc/en/StructureDefinition-sdc-questionnaire-preferredTerminologyServer.html)).
+- HL7, FHIR R4, `Questionnaire` ([hl7.org/fhir/R4/questionnaire.html](https://hl7.org/fhir/R4/questionnaire.html)) and `ValueSet/$expand`, `filter` parameter ([hl7.org/fhir/R4/valueset-operation-expand.html](https://hl7.org/fhir/R4/valueset-operation-expand.html)).
+- HL7, *Clinical Quality Language* specification, terminology and value sets ([cql.hl7.org](https://cql.hl7.org/)).
+- CSIRO, *Smart Forms* documentation, terminology binding ([smartforms.csiro.au](https://smartforms.csiro.au/docs/sdc/terminology)).
+- SNOMED International, *Data Analytics with SNOMED CT* ([docs.snomed.org](https://docs.snomed.org/snomed-ct-practical-guides/snomed-ct-data-analytics-guide)).
+- Results from tx.fhir.org (FHIRsmith 1.2.1; SNOMED CT International Edition 20260701; LOINC 2.77 and 2.83; ICD-11 MMS 2026-01) and from the CQL reference tools used in the CQL guide, December 2026.

@@ -1,0 +1,47 @@
+# Clinical terminology examples
+
+Code from the [clinical terminologies guide](https://healthdataguides.com/terminology/).
+
+- `tx.py` – a small FHIR terminology client using only the Python standard library: `lookup`, `validate_code`, `expand` (guide, Part 10)
+- `rollup.py` – group coded diagnoses by SNOMED CT hierarchy for analytics (guide, Part 12)
+- `capstone/` – value sets, validation, mapping and decision support for measles and pre-eclampsia (guide, Part 13)
+
+Requires Python 3.10+. The server is `https://tx.fhir.org/r4` unless the `TX` environment variable names another FHIR terminology server. tx.fhir.org is a shared community service: use it for learning and testing, not in production.
+
+```bash
+python3 -c "import tx; print(tx.lookup('http://loinc.org', '8480-6')['display'][0])"
+python3 rollup.py
+```
+
+## Capstone
+
+| File | What it is |
+|---|---|
+| `valuesets/` | four FHIR value sets: measles vaccines, measles confirmation tests, pre-eclampsia conditions, pre-eclampsia observations |
+| `records.json` | eighteen coded records to check, some deliberately wrong |
+| `local/` | a clinic's local codes (CSV and FHIR CodeSystem) and the ConceptMap to standard codes |
+| `expand.py` | expands each value set on the server and saves the result in `out/`; `--update-expected` saves the codes to `expected/codes.json` |
+| `validate.py` | checks the records with `$validate-code`; `--offline` uses `expected/codes.json` |
+| `map.py` | translates the local codes with the ConceptMap and checks each target; `--offline` needs no network |
+| `decision.mjs` | runs `cql/PreeclampsiaCheck.cql` with the value set, using the CQL tools in `../cql`; `--expansion` uses the server's expansion from `out/` |
+| `verify.py` | all offline checks, run in CI; `--online` also compares today's expansions with `expected/codes.json` |
+| `expected/` | the codes in each value set (codes only) and the expected validation results |
+
+```bash
+cd capstone
+python3 expand.py
+python3 validate.py
+python3 validate.py --offline
+python3 map.py
+python3 verify.py
+(cd ../../cql && npm ci)      # once, for the CQL translator and engine
+node decision.mjs
+```
+
+`out/` is not committed: it holds the full SNOMED CT and LOINC descriptions for every code in each value set. The committed files hold only codes and the few terms the guide quotes; `expected/codes.json` holds codes only.
+
+## Licence
+
+Code: MIT. The value sets and maps here are examples for learning, not clinical content to use as is.
+
+The codes and terms in the value sets, the map and the records come from code systems that keep their own licences, which this repository's licences do not cover. Each value set and the ConceptMap carry the owners' notices in their `copyright` element, and [`NOTICE`](../../NOTICE) has them in full: SNOMED CT (used by permission of SNOMED International), LOINC (© Regenstrief Institute, Inc., free under https://loinc.org/license), ICD-10 and ICD-11 (© World Health Organization; ICD-11 under CC BY-ND 3.0 IGO), ATC (© WHO Collaborating Centre for Drug Statistics Methodology) and CVX (published by the US CDC).

@@ -1,0 +1,49 @@
+{
+  "resourceType": "ValueSet",
+  "id": "preeclampsia-observations",
+  "url": "https://healthdataguides.com/terminology/ValueSet/preeclampsia-observations",
+  "version": "1.0.0",
+  "name": "PreeclampsiaObservations",
+  "title": "Observations for pre-eclampsia screening",
+  "status": "draft",
+  "experimental": true,
+  "description": "The LOINC codes an antenatal form uses to record blood pressure, urine protein and pregnancy status.",
+  "copyright": "This material contains content from LOINC (https://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the license at https://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute, Inc.",
+  "compose": {
+    "include": [
+      {
+        "system": "http://loinc.org",
+        "concept": [
+          {
+            "code": "85354-9",
+            "display": "Blood pressure panel with all children optional"
+          },
+          {
+            "code": "8480-6",
+            "display": "Systolic blood pressure"
+          },
+          {
+            "code": "8462-4",
+            "display": "Diastolic blood pressure"
+          },
+          {
+            "code": "20454-5",
+            "display": "Protein [Presence] in Urine by Test strip"
+          },
+          {
+            "code": "2890-2",
+            "display": "Protein/Creatinine [Mass Ratio] in Urine"
+          },
+          {
+            "code": "2889-4",
+            "display": "Protein [Mass/time] in 24 hour Urine"
+          },
+          {
+            "code": "82810-3",
+            "display": "Pregnancy status"
+          }
+        ]
+      }
+    ]
+  }
+}

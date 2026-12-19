@@ -1,0 +1,192 @@
+{
+  "resourceType": "ConceptMap",
+  "id": "riverside-clinic-to-standard",
+  "url": "https://healthdataguides.com/terminology/ConceptMap/riverside-clinic-to-standard",
+  "version": "1.0.0",
+  "name": "RiversideClinicToStandard",
+  "title": "Riverside clinic codes to SNOMED CT and LOINC",
+  "status": "draft",
+  "experimental": true,
+  "description": "Maps the local codes of a fictional clinic to SNOMED CT and LOINC. Every local code appears in exactly one group, with a target or as unmatched.",
+  "copyright": "This material includes SNOMED Clinical Terms® (SNOMED CT®), used by permission of SNOMED International. All rights reserved. SNOMED CT® was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the license at https://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute, Inc.",
+  "group": [
+    {
+      "source": "https://healthdataguides.com/terminology/CodeSystem/riverside-clinic",
+      "target": "http://snomed.info/sct",
+      "element": [
+        {
+          "code": "MR",
+          "display": "Measles-rubella vaccine",
+          "target": [
+            {
+              "code": "2231000221105",
+              "display": "Live attenuated Measles morbillivirus and Rubella virus antigens only vaccine product",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "MMR",
+          "display": "MMR vaccine",
+          "target": [
+            {
+              "code": "2241000221103",
+              "display": "Live attenuated Measles morbillivirus and Mumps orthorubulavirus and Rubella virus antigens only vaccine product",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "MEAS",
+          "display": "Measles vaccine (monovalent)",
+          "target": [
+            {
+              "code": "871766009",
+              "display": "Live attenuated Measles morbillivirus antigen only vaccine product",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "MCV-UNK",
+          "display": "Measles vaccine - type not recorded",
+          "target": [
+            {
+              "code": "836382004",
+              "display": "Measles morbillivirus antigen-containing vaccine product",
+              "equivalence": "equivalent",
+              "comment": "The record says only that a measles vaccine was given; the general concept is the honest target."
+            }
+          ]
+        },
+        {
+          "code": "PENTA",
+          "display": "Pentavalent vaccine (DTP-HepB-Hib)",
+          "target": [
+            {
+              "equivalence": "unmatched",
+              "comment": "Out of scope for this map, which covers measles and pre-eclampsia only."
+            }
+          ]
+        },
+        {
+          "code": "DX-PE",
+          "display": "Pre-eclampsia",
+          "target": [
+            {
+              "code": "398254007",
+              "display": "Pre-eclampsia",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "DX-PE-SEV",
+          "display": "Severe pre-eclampsia",
+          "target": [
+            {
+              "code": "46764007",
+              "display": "Severe pre-eclampsia",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "DX-ECL",
+          "display": "Eclampsia",
+          "target": [
+            {
+              "code": "15938005",
+              "display": "Eclampsia",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "DX-PIH",
+          "display": "Toxaemia of pregnancy",
+          "target": [
+            {
+              "code": "48194001",
+              "display": "Pregnancy-induced hypertension",
+              "equivalence": "wider",
+              "comment": "Old term. SNOMED CT lists it as a synonym of pre-eclampsia, but clinicians at this clinic used it for any raised blood pressure in pregnancy, so the map goes to the broader concept and the record needs review."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "https://healthdataguides.com/terminology/CodeSystem/riverside-clinic",
+      "target": "http://loinc.org",
+      "element": [
+        {
+          "code": "LAB-MIGM",
+          "display": "Measles IgM ELISA (serum)",
+          "target": [
+            {
+              "code": "35276-5",
+              "display": "Measles virus IgM Ab [Presence] in Serum by Immunoassay",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "LAB-MPCR",
+          "display": "Measles PCR (throat swab)",
+          "target": [
+            {
+              "code": "108106-6",
+              "display": "Measles virus RNA [Presence] in Throat by NAA with probe detection",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "LAB-MIGG",
+          "display": "Measles IgG (immunity check)",
+          "target": [
+            {
+              "code": "35275-7",
+              "display": "Measles virus IgG Ab [Presence] in Serum by Immunoassay",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "BP-SYS",
+          "display": "Systolic BP",
+          "target": [
+            {
+              "code": "8480-6",
+              "display": "Systolic blood pressure",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "BP-DIA",
+          "display": "Diastolic BP",
+          "target": [
+            {
+              "code": "8462-4",
+              "display": "Diastolic blood pressure",
+              "equivalence": "equivalent"
+            }
+          ]
+        },
+        {
+          "code": "UPROT",
+          "display": "Urine protein (dipstick)",
+          "target": [
+            {
+              "code": "20454-5",
+              "display": "Protein [Presence] in Urine by Test strip",
+              "equivalence": "equivalent"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

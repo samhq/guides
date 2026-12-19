@@ -51,6 +51,11 @@ IMAGES = {
         text="From WHO guideline to working software: DAKs, L3 IGs and engines.",
         url="healthdataguides.com/smart", art=uri("src/assets/guide-smart.svg"), art_kind="card",
         glow1="#0f4d2a", glow2="#06493a"),
+    "terminology": dict(
+        kicker="Health Data Guides", title="Clinical terminologies",
+        text="SNOMED CT, LOINC and ICD in depth: value sets, mapping and terminology servers.",
+        url="healthdataguides.com/terminology", art=uri("src/assets/guide-terminology.svg"), art_kind="card",
+        glow1="#6b1024", glow2="#5c1414"),
 }
 
 def page(d):

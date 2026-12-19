@@ -66,6 +66,25 @@ jobs:
       - run: node fetch.mjs && node verify.mjs
         working-directory: examples/smart/capstone
 
+  verify-terminology:
+    name: Verify terminology capstone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: examples/cql/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+        working-directory: examples/cql
+      # Offline checks only: the expansions are stored in expected/, so CI needs no terminology server.
+      - run: python3 verify.py && node decision.mjs
+        working-directory: examples/terminology/capstone
+
   build:
     name: Build site
     runs-on: ubuntu-latest
@@ -88,7 +107,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, verify-smart, build]
+    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

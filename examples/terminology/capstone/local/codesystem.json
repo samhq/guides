@@ -1,0 +1,76 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "riverside-clinic",
+  "url": "https://healthdataguides.com/terminology/CodeSystem/riverside-clinic",
+  "version": "1.0.0",
+  "name": "RiversideClinicCodes",
+  "title": "Riverside clinic local codes",
+  "status": "draft",
+  "experimental": true,
+  "description": "The local codes of a fictional clinic, used in the capstone of the clinical terminologies guide. Generated from clinic-codes.csv.",
+  "caseSensitive": true,
+  "content": "complete",
+  "count": 15,
+  "concept": [
+    {
+      "code": "MR",
+      "display": "Measles-rubella vaccine"
+    },
+    {
+      "code": "MMR",
+      "display": "MMR vaccine"
+    },
+    {
+      "code": "MEAS",
+      "display": "Measles vaccine (monovalent)"
+    },
+    {
+      "code": "MCV-UNK",
+      "display": "Measles vaccine - type not recorded"
+    },
+    {
+      "code": "PENTA",
+      "display": "Pentavalent vaccine (DTP-HepB-Hib)"
+    },
+    {
+      "code": "LAB-MIGM",
+      "display": "Measles IgM ELISA (serum)"
+    },
+    {
+      "code": "LAB-MPCR",
+      "display": "Measles PCR (throat swab)"
+    },
+    {
+      "code": "LAB-MIGG",
+      "display": "Measles IgG (immunity check)"
+    },
+    {
+      "code": "BP-SYS",
+      "display": "Systolic BP"
+    },
+    {
+      "code": "BP-DIA",
+      "display": "Diastolic BP"
+    },
+    {
+      "code": "UPROT",
+      "display": "Urine protein (dipstick)"
+    },
+    {
+      "code": "DX-PE",
+      "display": "Pre-eclampsia"
+    },
+    {
+      "code": "DX-PE-SEV",
+      "display": "Severe pre-eclampsia"
+    },
+    {
+      "code": "DX-ECL",
+      "display": "Eclampsia"
+    },
+    {
+      "code": "DX-PIH",
+      "display": "Toxaemia of pregnancy"
+    }
+  ]
+}

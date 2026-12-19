@@ -66,4 +66,19 @@ export const guides = [
       { label: 'Reference', items: pages('smart', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'Terminologies',
+    link: '/terminology/',
+    icon: 'random',
+    attrs: { 'data-guide': 'terminology' },
+    items: [
+      'terminology',
+      { label: 'Foundations', items: pages('terminology', ['01-why-terminology-matters', '02-core-ideas']) },
+      { label: 'Code systems', items: pages('terminology', ['03-snomed-ct-the-model', '04-snomed-ct-in-practice', '05-loinc', '06-icd-10-and-icd-11', '07-other-code-systems']) },
+      { label: 'Value sets and maps', items: pages('terminology', ['08-value-set-design', '09-mapping']) },
+      { label: 'Terminology servers', items: pages('terminology', ['10-terminology-server-operations', '11-running-a-terminology-server']) },
+      { label: 'Putting it together', items: pages('terminology', ['12-terminology-in-practice', '13-capstone']) },
+      { label: 'Reference', items: pages('terminology', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];

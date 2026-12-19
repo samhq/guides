@@ -17,7 +17,7 @@ const { title, description, href, image, imageAlt, cta = 'Start reading', layout
 
 <a class:list={['guide-card', `guide-card--${layout}`]} href={href}>
   <div class="guide-card__media">
-    <Image src={image} alt={imageAlt} widths={[600, 1200]} sizes="(min-width: 50rem) 600px, 100vw" />
+    <Image src={image} alt={imageAlt} widths={[600, 1200]} sizes="(min-width: 72rem) 400px, (min-width: 50rem) 600px, 100vw" />
   </div>
   <div class="guide-card__body">
     <h3 class="guide-card__title">{title}</h3>
@@ -45,11 +45,19 @@ const { title, description, href, image, imageAlt, cta = 'Start reading', layout
     box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.35);
   }
   .guide-card__media img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
+  /* Starlight's content styles add a top margin between siblings; the card does its own spacing. */
+  .guide-card > * { margin-top: 0 !important; }
   .guide-card__body { padding: 1.5rem 1.5rem 1.75rem; display: flex; flex-direction: column; gap: 0.75rem; flex: 1; }
   .guide-card__title { margin: 0; font-size: var(--sl-text-3xl); line-height: 1.15; color: var(--sl-color-white); }
   .guide-card__desc { margin: 0; color: var(--sl-color-gray-2); font-size: var(--sl-text-base); line-height: 1.6; }
   .guide-card__cta { margin-top: auto; padding-top: 0.5rem; font-weight: 600; color: var(--sl-color-accent-high); }
   .guide-card:hover .guide-card__cta { text-decoration: underline; }
+
+  @media (min-width: 72rem) {
+    .guide-card--stacked .guide-card__body { padding: 1.1rem 1.25rem 1.25rem; gap: 0.5rem; }
+    .guide-card--stacked .guide-card__title { font-size: var(--sl-text-2xl); }
+    .guide-card--stacked .guide-card__desc { font-size: var(--sl-text-sm); }
+  }
 
   @media (min-width: 50rem) {
     .guide-card--row { flex-direction: row; }

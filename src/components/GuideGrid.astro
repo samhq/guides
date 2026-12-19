@@ -6,5 +6,7 @@ const { layout = 'stacked' } = Astro.props;
 <style>
   .guide-grid { display: grid; gap: 1.5rem; margin-top: 1rem; }
   @media (min-width: 50rem) { .guide-grid--stacked { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Three across on wide screens, so the first row of guides shows without scrolling. */
+  @media (min-width: 72rem) { .guide-grid--stacked { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
   .guide-grid :global(> *) { margin-top: 0 !important; }
 </style>

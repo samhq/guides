@@ -9,5 +9,26 @@ Third-party material in this repository
   VS Code CQL extension (https://github.com/cqframework/vscode-cql), licensed
   under the Apache License 2.0.
 
+- The clinical terminologies guide (src/content/docs/terminology) and its
+  examples (examples/terminology) quote short examples of codes and terms from
+  code systems that keep their own licences. These are not covered by this
+  repository's licences:
+  - This material includes SNOMED Clinical Terms (SNOMED CT), used by
+    permission of SNOMED International. All rights reserved. SNOMED CT was
+    originally created by the College of American Pathologists. "SNOMED" and
+    "SNOMED CT" are registered trademarks of SNOMED International.
+  - This material contains content from LOINC (https://loinc.org). LOINC is
+    copyright Regenstrief Institute, Inc. and the Logical Observation
+    Identifiers Names and Codes (LOINC) Committee and is available at no cost
+    under the license at https://loinc.org/license. LOINC is a registered
+    United States trademark of Regenstrief Institute, Inc.
+  - ICD-10 and ICD-11 content is copyright World Health Organization; ICD-11 is
+    used under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence.
+  - ATC codes are copyright WHO Collaborating Centre for Drug Statistics
+    Methodology, Oslo. UCUM is copyright Regenstrief Institute, Inc. and The
+    UCUM Organization, used under the UCUM licence (https://ucum.org/license).
+    CVX codes are published by the US Centers for Disease Control and
+    Prevention.
+
 Everything else: guide text and diagrams under CC BY 4.0 (LICENSE), code under
 MIT (LICENSE-CODE).
