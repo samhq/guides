@@ -32,18 +32,18 @@ IMAGES = {
         url="healthdataguides.com", art=uri("design/social/pages-art.svg"), art_kind="pages",
         glow1="#2b2f6b", glow2="#3b1d5c"),
     "fhir": dict(
-        kicker="Health Data Guides", title="FHIR from zero",
+        kicker="Health Data Guides", title="FHIR",
         text="How health data is modelled, exchanged and secured with HL7 FHIR.",
         url="healthdataguides.com/fhir", art=uri("src/assets/guide-fhir.svg"), art_kind="card",
         glow1="#173a7a", glow2="#0d4b5a"),
     "cql": dict(
-        kicker="Health Data Guides", title="CQL from zero",
+        kicker="Health Data Guides", title="CQL",
         text="Write clinical logic in Clinical Quality Language, then build the tooling.",
         url="healthdataguides.com/cql", art=uri("src/assets/guide-cql.svg"), art_kind="card",
         glow1="#4a1d7a", glow2="#6b1747"),
     "dhis2": dict(
-        kicker="Health Data Guides", title="DHIS2 from zero",
-        text="Report indicators into national health systems, and get the mapping right.", title_size=64,
+        kicker="Health Data Guides", title="DHIS2",
+        text="Report indicators into national health systems, and get the mapping right.",
         url="healthdataguides.com/dhis2", art=uri("src/assets/guide-dhis2.svg"), art_kind="card",
         glow1="#6b3a0c", glow2="#6e2410"),
 }

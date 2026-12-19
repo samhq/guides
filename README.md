@@ -1,12 +1,13 @@
 # Health Data Guides
 
-Practical, from-zero guidebooks on health data standards, published at
+Practical, from-zero guidebooks on health data standards and systems, published at
 **https://healthdataguides.com/**.
 
 | Guide | What it covers |
 | --- | --- |
-| [FHIR from zero](https://healthdataguides.com/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, and building FHIR apps and libraries. Labs in curl, Python and Java/Kotlin. |
-| [CQL from zero](https://healthdataguides.com/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
+| [FHIR](https://healthdataguides.com/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, and building FHIR apps and libraries. Labs in curl, Python and Java/Kotlin. |
+| [CQL](https://healthdataguides.com/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
+| [DHIS2](https://healthdataguides.com/dhis2/) | Org units, data sets, the category model, indicators, aggregate data exchange, tracker, analytics, data quality and FHIR, then an integration that reports a measles indicator from FHIR records to the public demo. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -15,6 +16,10 @@ The guides assume no prior knowledge of the topic, only some programming.
 Every CQL example in the CQL guide lives in [`examples/cql`](examples/cql) and is
 compiled with the reference CQL translator and run against sample patients on every
 push. If an edit changes a result, CI fails. See [`examples/cql/README.md`](examples/cql/README.md).
+
+The DHIS2 capstone in [`examples/dhis2`](examples/dhis2) is checked the same way: its Python and
+CQL versions must produce the same report from the same FHIR records. See
+[`examples/dhis2/README.md`](examples/dhis2/README.md).
 
 ## Running the site locally
 

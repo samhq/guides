@@ -4,7 +4,7 @@ const pages = (guide, names) => names.map((n) => `${guide}/${n}`);
 
 export const guides = [
   {
-    label: 'FHIR from zero',
+    label: 'FHIR',
     link: '/fhir/',
     icon: 'open-book',
     attrs: { 'data-guide': 'fhir' },
@@ -20,7 +20,7 @@ export const guides = [
     ],
   },
   {
-    label: 'CQL from zero',
+    label: 'CQL',
     link: '/cql/',
     icon: 'seti:code-search',
     attrs: { 'data-guide': 'cql' },
@@ -36,7 +36,7 @@ export const guides = [
     ],
   },
   {
-    label: 'DHIS2 from zero',
+    label: 'DHIS2',
     link: '/dhis2/',
     icon: 'random',
     attrs: { 'data-guide': 'dhis2' },

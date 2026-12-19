@@ -20,7 +20,7 @@ By the end you will be able to:
 
 ## How this guide relates to the FHIR guide
 
-CQL usually runs over FHIR data, so you need some FHIR. This guide is standalone: [Part 2](./02-just-enough-fhir/) explains the FHIR you need in a few pages. Whenever a topic needs more depth, the text points to the companion guide, *FHIR from zero: a practical guidebook*, by part number. For example: “see [FHIR guide, Part 6](../fhir/06-terminology/)” for terminology.
+CQL usually runs over FHIR data, so you need some FHIR. This guide is standalone: [Part 2](./02-just-enough-fhir/) explains the FHIR you need in a few pages. Whenever a topic needs more depth, the text points to the companion [FHIR guide](../fhir/) by part number. For example: “see [FHIR guide, Part 6](../fhir/06-terminology/)” for terminology.
 
 ## How the guide is organised
 
