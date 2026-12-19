@@ -1,0 +1,1753 @@
+[
+ {
+  "resourceType": "Bundle",
+  "id": "aminata",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/aminata",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "aminata",
+     "name": [
+      {
+       "given": [
+        "Aminata"
+       ]
+      }
+     ],
+     "birthDate": "2026-01-10"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/aminata-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "aminata-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/aminata"
+     },
+     "period": {
+      "start": "2026-11-05T09:20:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/aminata-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "aminata-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/aminata"
+     },
+     "encounter": {
+      "reference": "Encounter/aminata-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-05T09:20:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "fatmata",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/fatmata",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "fatmata",
+     "name": [
+      {
+       "given": [
+        "Fatmata"
+       ]
+      }
+     ],
+     "birthDate": "2025-12-20"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/fatmata-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "fatmata-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/fatmata"
+     },
+     "period": {
+      "start": "2026-11-12T10:05:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/fatmata-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "fatmata-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/fatmata"
+     },
+     "encounter": {
+      "reference": "Encounter/fatmata-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-12T10:05:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "ibrahim",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/ibrahim",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "ibrahim",
+     "name": [
+      {
+       "given": [
+        "Ibrahim"
+       ]
+      }
+     ],
+     "birthDate": "2025-11-30"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/ibrahim-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "ibrahim-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/ibrahim"
+     },
+     "period": {
+      "start": "2026-11-29T11:40:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/ibrahim-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "ibrahim-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/ibrahim"
+     },
+     "encounter": {
+      "reference": "Encounter/ibrahim-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-29T11:40:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "mohamed",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/mohamed",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "mohamed",
+     "name": [
+      {
+       "given": [
+        "Mohamed"
+       ]
+      }
+     ],
+     "birthDate": "2026-02-03"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/mohamed-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "mohamed-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "FLD"
+     },
+     "subject": {
+      "reference": "Patient/mohamed"
+     },
+     "period": {
+      "start": "2026-11-18T08:30:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/mohamed-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "mohamed-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/mohamed"
+     },
+     "encounter": {
+      "reference": "Encounter/mohamed-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-18T08:30:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "hawa",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/hawa",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "hawa",
+     "name": [
+      {
+       "given": [
+        "Hawa"
+       ]
+      }
+     ],
+     "birthDate": "2025-12-01"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/hawa-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "hawa-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "FLD"
+     },
+     "subject": {
+      "reference": "Patient/hawa"
+     },
+     "period": {
+      "start": "2026-11-20T09:00:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/hawa-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "hawa-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "05",
+        "display": "measles"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/hawa"
+     },
+     "encounter": {
+      "reference": "Encounter/hawa-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-20T09:00:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "abu",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/abu",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "abu",
+     "name": [
+      {
+       "given": [
+        "Abu"
+       ]
+      }
+     ],
+     "birthDate": "2025-11-15"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/abu-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "abu-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/abu"
+     },
+     "period": {
+      "start": "2026-11-15T10:15:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/abu-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "abu-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/abu"
+     },
+     "encounter": {
+      "reference": "Encounter/abu-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-15T10:15:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "mariama",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/mariama",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "mariama",
+     "name": [
+      {
+       "given": [
+        "Mariama"
+       ]
+      }
+     ],
+     "birthDate": "2024-08-08"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/mariama-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "mariama-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "FLD"
+     },
+     "subject": {
+      "reference": "Patient/mariama"
+     },
+     "period": {
+      "start": "2026-11-22T12:10:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/mariama-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "mariama-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/mariama"
+     },
+     "encounter": {
+      "reference": "Encounter/mariama-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-22T12:10:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "kadiatu",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/kadiatu",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "kadiatu",
+     "name": [
+      {
+       "given": [
+        "Kadiatu"
+       ]
+      }
+     ],
+     "birthDate": "2025-01-14"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/kadiatu-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "kadiatu-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/kadiatu"
+     },
+     "period": {
+      "start": "2026-02-11T09:00:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/kadiatu-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "kadiatu-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/kadiatu"
+     },
+     "encounter": {
+      "reference": "Encounter/kadiatu-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-02-11T09:00:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/kadiatu-mcv2-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "kadiatu-mcv2-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/kadiatu"
+     },
+     "period": {
+      "start": "2026-11-10T09:30:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/kadiatu-mcv2",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "kadiatu-mcv2",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/kadiatu"
+     },
+     "encounter": {
+      "reference": "Encounter/kadiatu-mcv2-enc"
+     },
+     "occurrenceDateTime": "2026-11-10T09:30:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 2
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "sorie",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/sorie",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "sorie",
+     "name": [
+      {
+       "given": [
+        "Sorie"
+       ]
+      }
+     ],
+     "birthDate": "2026-01-25"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/sorie-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "sorie-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/sorie"
+     },
+     "period": {
+      "start": "2026-10-31T15:45:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/sorie-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "sorie-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/sorie"
+     },
+     "encounter": {
+      "reference": "Encounter/sorie-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-10-31T15:45:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "isata",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/isata",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "isata",
+     "name": [
+      {
+       "given": [
+        "Isata"
+       ]
+      }
+     ],
+     "birthDate": "2026-02-14"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/isata-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "isata-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/isata"
+     },
+     "period": {
+      "start": "2026-11-14T09:10:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/isata-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "isata-mcv1",
+     "status": "not-done",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/isata"
+     },
+     "encounter": {
+      "reference": "Encounter/isata-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-14T09:10:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ],
+     "statusReason": {
+      "text": "Vaccine out of stock"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "musu",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/musu",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "musu",
+     "name": [
+      {
+       "given": [
+        "Musu"
+       ]
+      }
+     ],
+     "birthDate": "2026-09-02"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/musu-pcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "musu-pcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/musu"
+     },
+     "period": {
+      "start": "2026-11-09T10:00:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/musu-pcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "musu-pcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "133",
+        "display": "PCV13"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/musu"
+     },
+     "encounter": {
+      "reference": "Encounter/musu-pcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-09T10:00:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "alusine",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/alusine",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "alusine",
+     "name": [
+      {
+       "given": [
+        "Alusine"
+       ]
+      }
+     ],
+     "birthDate": "2026-01-30"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/alusine-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "alusine-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "HH"
+     },
+     "subject": {
+      "reference": "Patient/alusine"
+     },
+     "period": {
+      "start": "2026-11-25T14:00:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/alusine-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "alusine-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/alusine"
+     },
+     "encounter": {
+      "reference": "Encounter/alusine-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-25T14:00:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "zainab",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/zainab",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "zainab",
+     "name": [
+      {
+       "given": [
+        "Zainab"
+       ]
+      }
+     ],
+     "birthDate": "2025-12-31"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/njandama-mchp",
+    "resource": {
+     "resourceType": "Location",
+     "id": "njandama-mchp",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_167609"
+      }
+     ],
+     "status": "active",
+     "name": "Njandama MCHP"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/zainab-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "zainab-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/zainab"
+     },
+     "period": {
+      "start": "2026-11-30T10:30:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/njandama-mchp"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/zainab-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "zainab-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/zainab"
+     },
+     "encounter": {
+      "reference": "Encounter/zainab-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-30T10:30:00Z",
+     "location": {
+      "reference": "Location/njandama-mchp"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "fatou",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/fatou",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "fatou",
+     "name": [
+      {
+       "given": [
+        "Fatou"
+       ]
+      }
+     ],
+     "birthDate": "2026-02-20"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/njandama-mchp",
+    "resource": {
+     "resourceType": "Location",
+     "id": "njandama-mchp",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_167609"
+      }
+     ],
+     "status": "active",
+     "name": "Njandama MCHP"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/fatou-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "fatou-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "FLD"
+     },
+     "subject": {
+      "reference": "Patient/fatou"
+     },
+     "period": {
+      "start": "2026-11-01"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/njandama-mchp"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/fatou-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "fatou-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/fatou"
+     },
+     "encounter": {
+      "reference": "Encounter/fatou-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-01",
+     "location": {
+      "reference": "Location/njandama-mchp"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "kumba",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/kumba",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "kumba",
+     "name": [
+      {
+       "given": [
+        "Kumba"
+       ]
+      }
+     ],
+     "birthDate": "2026-01-05"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/kumba-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "kumba-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/kumba"
+     },
+     "period": {
+      "start": "2026-12-01"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/kumba-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "kumba-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/kumba"
+     },
+     "encounter": {
+      "reference": "Encounter/kumba-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-12-01",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "lansana",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/lansana",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "lansana",
+     "name": [
+      {
+       "given": [
+        "Lansana"
+       ]
+      }
+     ],
+     "birthDate": "2026-01-18"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/lansana-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "lansana-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/lansana"
+     },
+     "period": {
+      "start": "2026-11"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/lansana-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "lansana-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/lansana"
+     },
+     "encounter": {
+      "reference": "Encounter/lansana-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "memuna",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/memuna",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "memuna",
+     "name": [
+      {
+       "given": [
+        "Memuna"
+       ]
+      }
+     ],
+     "birthDate": "2026-02"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/memuna-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "memuna-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/memuna"
+     },
+     "period": {
+      "start": "2026-11-20T11:00:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/memuna-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "memuna-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/memuna"
+     },
+     "encounter": {
+      "reference": "Encounter/memuna-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-20T11:00:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "resourceType": "Bundle",
+  "id": "yusufu",
+  "type": "collection",
+  "entry": [
+   {
+    "fullUrl": "https://example.org/fhir/Patient/yusufu",
+    "resource": {
+     "resourceType": "Patient",
+     "id": "yusufu",
+     "name": [
+      {
+       "given": [
+        "Yusufu"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Location/ngelehun-chc",
+    "resource": {
+     "resourceType": "Location",
+     "id": "ngelehun-chc",
+     "identifier": [
+      {
+       "system": "https://example.org/dhis2/orgunit-code",
+       "value": "OU_559"
+      }
+     ],
+     "status": "active",
+     "name": "Ngelehun CHC"
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Encounter/yusufu-mcv1-enc",
+    "resource": {
+     "resourceType": "Encounter",
+     "id": "yusufu-mcv1-enc",
+     "status": "finished",
+     "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB"
+     },
+     "subject": {
+      "reference": "Patient/yusufu"
+     },
+     "period": {
+      "start": "2026-11-26T09:45:00Z"
+     },
+     "location": [
+      {
+       "location": {
+        "reference": "Location/ngelehun-chc"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "fullUrl": "https://example.org/fhir/Immunization/yusufu-mcv1",
+    "resource": {
+     "resourceType": "Immunization",
+     "id": "yusufu-mcv1",
+     "status": "completed",
+     "vaccineCode": {
+      "coding": [
+       {
+        "system": "http://hl7.org/fhir/sid/cvx",
+        "code": "04",
+        "display": "measles and rubella"
+       }
+      ]
+     },
+     "patient": {
+      "reference": "Patient/yusufu"
+     },
+     "encounter": {
+      "reference": "Encounter/yusufu-mcv1-enc"
+     },
+     "occurrenceDateTime": "2026-11-26T09:45:00Z",
+     "location": {
+      "reference": "Location/ngelehun-chc"
+     },
+     "protocolApplied": [
+      {
+       "doseNumberPositiveInt": 1
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

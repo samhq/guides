@@ -17,7 +17,17 @@ const {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODELS = join(here, "models");
-const LIBS = join(here, "libraries");
+const LIB_DIRS = [join(here, "libraries")];
+
+/** Let another example folder (such as examples/dhis2/capstone) supply its own libraries. */
+export function addLibraryDir(dir) { if (!LIB_DIRS.includes(dir)) LIB_DIRS.push(dir); }
+
+function findLibrary(id, version) {
+  for (const d of LIB_DIRS) {
+    for (const f of [join(d, `${id}-${version}.cql`), join(d, `${id}.cql`)]) if (existsSync(f)) return f;
+  }
+  return null;
+}
 
 function makeLibraryManager() {
   const modelManager = new ModelManager(new NamespaceManager());
@@ -37,10 +47,8 @@ function makeLibraryManager() {
   const libraryManager = new LibraryManager(modelManager, CqlCompilerOptions.defaultOptions(), null, ucumService);
   libraryManager.librarySourceLoader.registerProvider(
     createLibrarySourceProvider((id, system, version) => {
-      for (const f of [join(LIBS, `${id}-${version}.cql`), join(LIBS, `${id}.cql`)]) {
-        if (existsSync(f)) return stringAsSource(readFileSync(f, "utf8"));
-      }
-      return null;
+      const f = findLibrary(id, version);
+      return f ? stringAsSource(readFileSync(f, "utf8")) : null;
     }),
   );
   return libraryManager;
@@ -52,7 +60,7 @@ const elmCache = new Map();
 /** Translate a library by name. Returns { elm, errors, warnings }. */
 export function translate(name) {
   if (elmCache.has(name)) return elmCache.get(name);
-  const file = existsSync(join(LIBS, `${name}.cql`)) ? join(LIBS, `${name}.cql`) : join(LIBS, `${name}-4.0.1.cql`);
+  const file = findLibrary(name, "4.0.1");
   const t = CqlTranslator.fromText(readFileSync(file, "utf8"), libraryManager);
   const list = (x) => Array.from(x.asJsReadonlyArrayView ? x.asJsReadonlyArrayView() : x);
   const fmt = (e) => `${name}: ${e.message}`;

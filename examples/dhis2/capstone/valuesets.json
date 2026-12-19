@@ -1,0 +1,10 @@
+{
+  "https://example.org/fhir/ValueSet/measles-containing-vaccines": {
+    "": [
+      { "system": "http://hl7.org/fhir/sid/cvx", "code": "03" },
+      { "system": "http://hl7.org/fhir/sid/cvx", "code": "04" },
+      { "system": "http://hl7.org/fhir/sid/cvx", "code": "05" },
+      { "system": "http://hl7.org/fhir/sid/cvx", "code": "94" }
+    ]
+  }
+}

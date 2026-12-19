@@ -35,4 +35,20 @@ export const guides = [
       { label: 'Reference', items: pages('cql', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'DHIS2 from zero',
+    link: '/dhis2/',
+    icon: 'random',
+    attrs: { 'data-guide': 'dhis2' },
+    items: [
+      'dhis2',
+      { label: 'Foundations', items: pages('dhis2', ['01-what-is-dhis2', '02-talking-to-dhis2', '03-org-units']) },
+      { label: 'The aggregate data model', items: pages('dhis2', ['04-data-elements-data-sets-and-periods', '05-category-model', '06-category-model-in-practice', '07-indicators']) },
+      { label: 'Moving data', items: pages('dhis2', ['08-aggregate-data-exchange', '09-tracker-basics']) },
+      { label: 'Using the data', items: pages('dhis2', ['10-analytics', '11-data-quality']) },
+      { label: 'Standards', items: pages('dhis2', ['12-dhis2-and-fhir']) },
+      { label: 'Putting it together', items: pages('dhis2', ['13-designing-an-integration', '14-capstone']) },
+      { label: 'Reference', items: pages('dhis2', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];

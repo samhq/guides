@@ -1,16 +1,12 @@
 ---
 title: Health Data Guides
-description: Practical, from-zero guidebooks on health data standards. Start with FHIR, then CQL.
+description: Practical, from-zero guidebooks on health data standards and systems, written for people new to the topic.
 template: splash
 hero:
   tagline: Practical, from-zero guidebooks on health data standards. Written for people who are new to the topic, and tested where it matters.
   actions:
-    - text: Start with FHIR
-      link: fhir/
-      icon: right-arrow
-    - text: Learn CQL
-      link: cql/
-      variant: minimal
+    - text: Browse the guides
+      link: '#the-guides'
       icon: right-arrow
 ---
 
@@ -19,6 +15,7 @@ import GuideCard from '../../components/GuideCard.astro';
 import GuideGrid from '../../components/GuideGrid.astro';
 import fhirCover from '../../assets/guide-fhir.svg';
 import cqlCover from '../../assets/guide-cql.svg';
+import dhis2Cover from '../../assets/guide-dhis2.svg';
 
 
 ## The guides
@@ -40,6 +37,14 @@ import cqlCover from '../../assets/guide-cql.svg';
     image={cqlCover}
     imageAlt="Illustration of CQL code next to a timeline of intervals"
   />
+  <GuideCard
+    layout="stacked"
+    title="DHIS2 from zero"
+    description="How national health information systems work: org units, the category model, indicators and data exchange. Then report indicators from FHIR records without getting the mapping wrong."
+    href="dhis2/"
+    image={dhis2Cover}
+    imageAlt="Illustration of an org unit tree next to a measles coverage chart"
+  />
 </GuideGrid>
 
 
@@ -47,10 +52,10 @@ import cqlCover from '../../assets/guide-cql.svg';
 
 <CardGrid>
   <Card title="No prior knowledge assumed" icon="open-book">
-    Each guide starts from zero and builds up step by step, with worked examples on realistic patient data.
+    Each guide starts from zero and builds up step by step, with worked examples on realistic data.
   </Card>
   <Card title="Tested examples" icon="approve-check">
-    Every CQL example is compiled and run in CI against sample data. The results shown are real outputs.
+    Code examples run in CI against sample data, and API calls were run against live servers. The results shown are real outputs.
   </Card>
   <Card title="Read in any order" icon="list-format">
     Each part stands on its own page, with links to the parts it builds on. Use search to jump to any topic.

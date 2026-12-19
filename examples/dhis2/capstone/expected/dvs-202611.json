@@ -1,0 +1,31 @@
+{
+  "dataSet": "BfMAe6Itzgt",
+  "period": "202611",
+  "attributeOptionCombo": "HllvX50cXC0",
+  "dataValues": [
+    {
+      "dataElement": "YtbsuPPo010",
+      "categoryOptionCombo": "Prlt0C1RF0s",
+      "value": "3",
+      "orgUnit": "DiszpKrYNg8"
+    },
+    {
+      "dataElement": "YtbsuPPo010",
+      "categoryOptionCombo": "V6L425pT3A0",
+      "value": "2",
+      "orgUnit": "DiszpKrYNg8"
+    },
+    {
+      "dataElement": "YtbsuPPo010",
+      "categoryOptionCombo": "psbwp3CQEhs",
+      "value": "1",
+      "orgUnit": "DiszpKrYNg8"
+    },
+    {
+      "dataElement": "YtbsuPPo010",
+      "categoryOptionCombo": "hEFKSsPV5et",
+      "value": "1",
+      "orgUnit": "DiszpKrYNg8"
+    }
+  ]
+}

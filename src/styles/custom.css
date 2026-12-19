@@ -95,3 +95,9 @@ code, pre, .expressive-code { font-variant-ligatures: none; }
 .sl-markdown-content > :is(p, ul, ol, blockquote, h2, h3, h4, h5, h6, .starlight-aside) {
   max-width: var(--guide-prose-width);
 }
+
+/* Task lists ("- [ ]") show a checkbox, so drop the bullet. */
+.sl-markdown-content ul:has(> li > input[type='checkbox']) {
+  list-style: none;
+  padding-inline-start: 0.25rem;
+}

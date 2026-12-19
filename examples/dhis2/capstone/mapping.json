@@ -1,0 +1,16 @@
+{
+  "checkedAgainst": "DHIS2 2.43.3, play.im.dhis2.org/stable-2-43-3, 2026-12-19",
+  "dataSet": "BfMAe6Itzgt",
+  "dataElement": "YtbsuPPo010",
+  "categoryCombo": "dzjKKQq0cSO",
+  "attributeOptionCombo": "HllvX50cXC0",
+  "orgUnits": {
+    "OU_559": "DiszpKrYNg8"
+  },
+  "cells": [
+    { "session": "FIXED",    "ageGroup": "<1y", "options": ["qkPbeWaFsnU", "btOyqprQ9e8"], "coc": "Prlt0C1RF0s", "cocCode": "COC_292" },
+    { "session": "OUTREACH", "ageGroup": "<1y", "options": ["wbrDrL2aYEc", "btOyqprQ9e8"], "coc": "V6L425pT3A0", "cocCode": "COC_290" },
+    { "session": "FIXED",    "ageGroup": ">1y", "options": ["qkPbeWaFsnU", "GEqzEKCHoGA"], "coc": "psbwp3CQEhs", "cocCode": "COC_291" },
+    { "session": "OUTREACH", "ageGroup": ">1y", "options": ["wbrDrL2aYEc", "GEqzEKCHoGA"], "coc": "hEFKSsPV5et", "cocCode": "COC_289" }
+  ]
+}

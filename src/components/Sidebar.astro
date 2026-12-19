@@ -19,6 +19,10 @@ const guide = Astro.locals.starlightRoute.id.split('/')[0];
     --guide-a: #6d28d9;
     --guide-b: #be185d;
   }
+  [data-guide='dhis2'] {
+    --guide-a: #b45309;
+    --guide-b: #c2410c;
+  }
   .guide-switcher .starlight-sidebar-topics-dropdown-button-icon,
   .guide-switcher .starlight-sidebar-topics-dropdown-icon {
     background: linear-gradient(135deg, var(--guide-a), var(--guide-b)) !important;
@@ -28,6 +32,25 @@ const guide = Astro.locals.starlightRoute.id.split('/')[0];
   /* The button's outline used the site accent; use the guide's first colour instead. */
   .guide-switcher .starlight-sidebar-topics-dropdown-button {
     --sl-color-text-accent: var(--guide-a);
+  }
+  /* CQL and DHIS2 have custom icons (Starlight has no built-in ones), drawn over the placeholder icon. */
+  .guide-switcher[data-guide='dhis2'] .starlight-sidebar-topics-dropdown-button-icon,
+  a[data-guide='dhis2'] .starlight-sidebar-topics-dropdown-icon {
+    position: relative;
+  }
+  .guide-switcher[data-guide='dhis2'] .starlight-sidebar-topics-dropdown-button-icon svg,
+  a[data-guide='dhis2'] .starlight-sidebar-topics-dropdown-icon svg {
+    visibility: hidden;
+  }
+  /* DHIS2: a bar chart over a baseline. */
+  .guide-switcher[data-guide='dhis2'] .starlight-sidebar-topics-dropdown-button-icon::after,
+  a[data-guide='dhis2'] .starlight-sidebar-topics-dropdown-icon::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h18M6 16v-4M10 16V8M14 16v-6M18 16V5'/%3E%3C/svg%3E") center / 1.05em no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h18M6 16v-4M10 16V8M14 16v-6M18 16V5'/%3E%3C/svg%3E") center / 1.05em no-repeat;
   }
   /* CQL: a code-brackets icon (Starlight has no built-in one), drawn over the placeholder icon. */
   .guide-switcher[data-guide='cql'] .starlight-sidebar-topics-dropdown-button-icon,

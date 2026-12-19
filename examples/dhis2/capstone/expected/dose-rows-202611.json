@@ -1,0 +1,86 @@
+[
+  {
+    "immunization": "abu-mcv1",
+    "facility": "OU_559",
+    "session": "FIXED",
+    "ageInMonths": 12,
+    "ageGroup": ">1y"
+  },
+  {
+    "immunization": "alusine-mcv1",
+    "facility": "OU_559",
+    "session": null,
+    "ageInMonths": 9,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "aminata-mcv1",
+    "facility": "OU_559",
+    "session": "FIXED",
+    "ageInMonths": 9,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "fatmata-mcv1",
+    "facility": "OU_559",
+    "session": "FIXED",
+    "ageInMonths": 10,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "fatou-mcv1",
+    "facility": "OU_167609",
+    "session": "OUTREACH",
+    "ageInMonths": 8,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "hawa-mcv1",
+    "facility": "OU_559",
+    "session": "OUTREACH",
+    "ageInMonths": 11,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "ibrahim-mcv1",
+    "facility": "OU_559",
+    "session": "FIXED",
+    "ageInMonths": 11,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "mariama-mcv1",
+    "facility": "OU_559",
+    "session": "OUTREACH",
+    "ageInMonths": 27,
+    "ageGroup": ">1y"
+  },
+  {
+    "immunization": "memuna-mcv1",
+    "facility": "OU_559",
+    "session": "FIXED",
+    "ageInMonths": null,
+    "ageGroup": null
+  },
+  {
+    "immunization": "mohamed-mcv1",
+    "facility": "OU_559",
+    "session": "OUTREACH",
+    "ageInMonths": 9,
+    "ageGroup": "<1y"
+  },
+  {
+    "immunization": "yusufu-mcv1",
+    "facility": "OU_559",
+    "session": "FIXED",
+    "ageInMonths": null,
+    "ageGroup": null
+  },
+  {
+    "immunization": "zainab-mcv1",
+    "facility": "OU_167609",
+    "session": "FIXED",
+    "ageInMonths": 11,
+    "ageGroup": "<1y"
+  }
+]

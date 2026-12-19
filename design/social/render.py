@@ -41,6 +41,11 @@ IMAGES = {
         text="Write clinical logic in Clinical Quality Language, then build the tooling.",
         url="healthdataguides.com/cql", art=uri("src/assets/guide-cql.svg"), art_kind="card",
         glow1="#4a1d7a", glow2="#6b1747"),
+    "dhis2": dict(
+        kicker="Health Data Guides", title="DHIS2 from zero",
+        text="Report indicators into national health systems, and get the mapping right.", title_size=64,
+        url="healthdataguides.com/dhis2", art=uri("src/assets/guide-dhis2.svg"), art_kind="card",
+        glow1="#6b3a0c", glow2="#6e2410"),
 }
 
 def page(d):
@@ -61,7 +66,7 @@ p{{font-size:28px;line-height:1.4;color:#c9cbd3;margin:0}}
 .pages{{position:absolute;right:20px;top:50%;width:560px;transform:translateY(-50%)}}
 .card{{position:absolute;right:-30px;top:50%;width:540px;border-radius:22px;transform:translateY(-50%) rotate(-3deg);box-shadow:0 30px 70px rgba(0,0,0,.55)}}
 </style></head><body>
-<div class="left">{brand}<h1>{d['title']}</h1><p>{d['text']}</p></div>
+<div class="left">{brand}<h1 style="font-size:{d.get('title_size', 74)}px">{d['title']}</h1><p>{d['text']}</p></div>
 <div class="url">{d['url']}</div>{art}</body></html>"""
 
 async def main():

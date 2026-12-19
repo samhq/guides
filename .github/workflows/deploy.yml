@@ -32,6 +32,24 @@ jobs:
       - run: npm ci
       - run: npm run verify
 
+  verify-dhis2:
+    name: Verify DHIS2 capstone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: examples/cql/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+        working-directory: examples/cql
+      - run: python3 verify.py
+        working-directory: examples/dhis2/capstone
+
   build:
     name: Build site
     runs-on: ubuntu-latest
@@ -54,7 +72,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, build]
+    needs: [verify-cql, verify-dhis2, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
