@@ -22,6 +22,7 @@ Requires Node.js 22 or later.
 
 ```bash
 npm install
+npx playwright install chromium   # once: used to draw the diagrams at build time
 npm run dev        # http://localhost:4321/
 npm run build      # production build in dist/
 ```
@@ -29,7 +30,10 @@ npm run build      # production build in dist/
 The site is built with [Astro Starlight](https://starlight.astro.build). Search,
 light and dark themes, and navigation are built in. Diagrams are written as
 [Mermaid](https://mermaid.js.org) code blocks or inline SVG, so they are plain text
-you can edit.
+you can edit. Mermaid blocks are drawn to SVG when the site is built
+(`plugins/mermaid-prerender.mjs`), in a light and a dark version, so readers' browsers
+never run Mermaid. To use an existing Chrome instead of Playwright's, set `CHROME` to its
+path.
 
 ## Repository layout
 
@@ -42,6 +46,7 @@ examples/
   cql/               tested CQL libraries, sample data, verify script
   fhir/              Python and transaction examples from the FHIR guide
 grammars/            CQL syntax highlighting
+plugins/             build-time Mermaid rendering
 .github/workflows/   build, verify and deploy to GitHub Pages
 ```
 

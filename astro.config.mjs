@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import mermaid from 'astro-mermaid';
+import mermaidPrerender from './plugins/mermaid-prerender.mjs';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import { guides } from './sidebar.config.mjs';
 import { readFileSync } from 'node:fs';
@@ -12,13 +12,8 @@ export default defineConfig({
   site: 'https://healthdataguides.com',
   trailingSlash: 'always',
   integrations: [
-    // Must come before Starlight so ```mermaid blocks are rendered as diagrams, not code.
-    mermaid({
-      theme: 'neutral',
-      autoTheme: true,
-      enableLog: false,
-      mermaidConfig: { flowchart: { wrappingWidth: 280 }, fontFamily: '"Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
-    }),
+    // Diagrams are drawn to SVG at build time; no Mermaid runs in readers' browsers.
+    mermaidPrerender(),
     starlight({
       title: 'Health Data Guides',
       logo: { src: './src/assets/logo.svg' },

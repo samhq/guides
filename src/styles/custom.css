@@ -11,7 +11,12 @@
 .guide-figure { margin: 1.5rem 0; }
 .guide-figure svg { width: 100%; height: auto; display: block; }
 .guide-figure figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin-top: 0.5rem; }
-pre.mermaid, .mermaid { background: transparent; text-align: center; }
+/* Pre-rendered Mermaid diagrams: a light and a dark SVG; show the one for the current theme. */
+.mermaid-figure { margin: 1.5rem 0; text-align: center; overflow-x: auto; }
+.mermaid-figure svg { max-width: 100%; height: auto; }
+.mermaid-dark { display: none; }
+:root[data-theme='dark'] .mermaid-light { display: none; }
+:root[data-theme='dark'] .mermaid-dark { display: block; }
 
 /* Classes for hand-drawn SVG figures */
 .guide-figure svg text { font-family: var(--sl-font); font-size: 13px; }
