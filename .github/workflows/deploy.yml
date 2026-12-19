@@ -50,6 +50,22 @@ jobs:
       - run: python3 verify.py
         working-directory: examples/dhis2/capstone
 
+  verify-smart:
+    name: Verify SMART Guidelines capstone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: examples/cql/package-lock.json
+      - run: npm ci
+        working-directory: examples/cql
+      # Downloads WHO's immunizations IG 1.0.0 package and test patients, then checks the results.
+      - run: node fetch.mjs && node verify.mjs
+        working-directory: examples/smart/capstone
+
   build:
     name: Build site
     runs-on: ubuntu-latest
@@ -72,7 +88,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, build]
+    needs: [verify-cql, verify-dhis2, verify-smart, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

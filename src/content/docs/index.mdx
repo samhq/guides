@@ -16,6 +16,7 @@ import GuideGrid from '../../components/GuideGrid.astro';
 import fhirCover from '../../assets/guide-fhir.svg';
 import cqlCover from '../../assets/guide-cql.svg';
 import dhis2Cover from '../../assets/guide-dhis2.svg';
+import smartCover from '../../assets/guide-smart.svg';
 
 
 ## The guides
@@ -44,6 +45,14 @@ import dhis2Cover from '../../assets/guide-dhis2.svg';
     href="dhis2/"
     image={dhis2Cover}
     imageAlt="Illustration of an org unit tree next to a measles coverage chart"
+  />
+  <GuideCard
+    layout="stacked"
+    title="WHO SMART Guidelines"
+    description="How a WHO guideline becomes software: the five layers, Digital Adaptation Kits and L3 implementation guides, decision support, indicators and country adaptation. Then run a WHO recommendation against WHO's own test patients."
+    href="smart/"
+    image={smartCover}
+    imageAlt="Illustration of the L1 to L4 layers next to a measles decision table"
   />
 </GuideGrid>
 

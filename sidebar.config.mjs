@@ -51,4 +51,19 @@ export const guides = [
       { label: 'Reference', items: pages('dhis2', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'SMART Guidelines',
+    link: '/smart/',
+    icon: 'random',
+    attrs: { 'data-guide': 'smart' },
+    items: [
+      'smart',
+      { label: 'Foundations', items: pages('smart', ['01-why-smart-guidelines', '02-the-five-layers', '03-just-enough-fhir-cql-and-fsh']) },
+      { label: 'The DAK (L2)', items: pages('smart', ['04-reading-a-dak-context', '05-reading-a-dak-data-and-logic']) },
+      { label: 'The IG (L3)', items: pages('smart', ['06-reading-an-l3-ig', '07-decision-support', '08-indicators', '09-data-capture']) },
+      { label: 'From IG to software', items: pages('smart', ['10-country-adaptation', '11-the-tooling', '12-implementing-l3-in-software']) },
+      { label: 'Putting it together', items: pages('smart', ['13-capstone']) },
+      { label: 'Reference', items: pages('smart', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];

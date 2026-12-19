@@ -8,6 +8,7 @@ Practical, from-zero guidebooks on health data standards and systems, published 
 | [FHIR](https://healthdataguides.com/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, and building FHIR apps and libraries. Labs in curl, Python and Java/Kotlin. |
 | [CQL](https://healthdataguides.com/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
 | [DHIS2](https://healthdataguides.com/dhis2/) | Org units, data sets, the category model, indicators, aggregate data exchange, tracker, analytics, data quality and FHIR, then an integration that reports a measles indicator from FHIR records to the public demo. |
+| [WHO SMART Guidelines](https://healthdataguides.com/smart/) | The five layers, reading a Digital Adaptation Kit and an L3 implementation guide, decision support, indicators, data capture, country adaptation, tooling and engines, then WHO's measles recommendation run against WHO's own test patients. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -20,6 +21,10 @@ push. If an edit changes a result, CI fails. See [`examples/cql/README.md`](exam
 The DHIS2 capstone in [`examples/dhis2`](examples/dhis2) is checked the same way: its Python and
 CQL versions must produce the same report from the same FHIR records. See
 [`examples/dhis2/README.md`](examples/dhis2/README.md).
+
+The SMART Guidelines capstone in [`examples/smart`](examples/smart) downloads WHO's immunizations IG
+1.0.0 and test patients, runs the measles decision table and an indicator, and must reproduce
+WHO's own expected results. See [`examples/smart/README.md`](examples/smart/README.md).
 
 ## Running the site locally
 

@@ -46,6 +46,11 @@ IMAGES = {
         text="Report indicators into national health systems, and get the mapping right.",
         url="healthdataguides.com/dhis2", art=uri("src/assets/guide-dhis2.svg"), art_kind="card",
         glow1="#6b3a0c", glow2="#6e2410"),
+    "smart": dict(
+        kicker="Health Data Guides", title="WHO SMART Guidelines",
+        text="From WHO guideline to working software: DAKs, L3 IGs and engines.",
+        url="healthdataguides.com/smart", art=uri("src/assets/guide-smart.svg"), art_kind="card",
+        glow1="#0f4d2a", glow2="#06493a"),
 }
 
 def page(d):
