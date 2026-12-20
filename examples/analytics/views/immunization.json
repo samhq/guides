@@ -1,0 +1,19 @@
+{
+  "resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition",
+  "name": "immunization",
+  "status": "active",
+  "resource": "Immunization",
+  "constant": [{ "name": "cvx", "valueUri": "http://hl7.org/fhir/sid/cvx" }],
+  "select": [
+    {
+      "column": [
+        { "name": "immunization_id", "path": "getResourceKey()", "type": "string" },
+        { "name": "patient_id", "path": "patient.getReferenceKey(Patient)", "type": "string" },
+        { "name": "status", "path": "status", "type": "code" },
+        { "name": "cvx_code", "path": "vaccineCode.coding.where(system = %cvx).code.first()", "type": "code" },
+        { "name": "occurred_at", "path": "occurrence.ofType(dateTime)", "type": "dateTime" },
+        { "name": "recorded_at", "path": "recorded", "type": "dateTime" }
+      ]
+    }
+  ]
+}

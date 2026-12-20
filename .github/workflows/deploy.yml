@@ -23,8 +23,8 @@ jobs:
       run:
         working-directory: examples/cql
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -36,13 +36,13 @@ jobs:
     name: Verify DHIS2 capstone
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: examples/cql/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: npm ci
@@ -54,8 +54,8 @@ jobs:
     name: Verify SMART Guidelines capstone
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -70,13 +70,13 @@ jobs:
     name: Verify terminology capstone
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: examples/cql/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: npm ci
@@ -85,14 +85,41 @@ jobs:
       - run: python3 verify.py && node decision.mjs
         working-directory: examples/terminology/capstone
 
+  verify-analytics:
+    name: Verify analytics capstone
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/analytics
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: examples/analytics/requirements.txt
+      - uses: actions/cache@v5
+        with:
+          path: examples/analytics/data/synthea-v4.0.0.jar
+          key: synthea-v4.0.0
+      - run: pip install -r requirements.txt
+      # Generates the synthetic records from scratch with fixed seeds, runs the whole pipeline,
+      # and compares every output with expected/.
+      - run: python3 run.py && python3 verify.py
+      - run: python3 tests/test_models.py && python3 tests/test_viewrun.py && python3 tests/compare_runners.py
+
   build:
     name: Build site
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0 # full history, for "last updated" dates
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -107,7 +134,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, build]
+    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

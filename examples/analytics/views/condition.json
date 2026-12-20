@@ -1,0 +1,19 @@
+{
+  "resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition",
+  "name": "condition",
+  "status": "active",
+  "resource": "Condition",
+  "constant": [{ "name": "sct", "valueUri": "http://snomed.info/sct" }],
+  "select": [
+    {
+      "column": [
+        { "name": "condition_id", "path": "getResourceKey()", "type": "string" },
+        { "name": "patient_id", "path": "subject.getReferenceKey(Patient)", "type": "string" },
+        { "name": "snomed_code", "path": "code.coding.where(system = %sct).code.first()", "type": "code" },
+        { "name": "clinical_status", "path": "clinicalStatus.coding.code.first()", "type": "code" },
+        { "name": "onset_at", "path": "onset.ofType(dateTime)", "type": "dateTime" },
+        { "name": "abated_at", "path": "abatement.ofType(dateTime)", "type": "dateTime" }
+      ]
+    }
+  ]
+}

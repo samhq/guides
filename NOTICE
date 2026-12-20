@@ -9,9 +9,17 @@ Third-party material in this repository
   VS Code CQL extension (https://github.com/cqframework/vscode-cql), licensed
   under the Apache License 2.0.
 
+- examples/analytics/geography.csv is extracted from Synthea's geography data
+  (https://github.com/synthetichealth/synthea, geography/demographics.csv),
+  licensed under the Apache License 2.0. The synthetic records the analytics
+  examples generate, and the expected outputs derived from them, come from
+  Synthea, whose generated data is in the public domain.
+
 - The clinical terminologies guide (src/content/docs/terminology) and its
-  examples (examples/terminology) quote short examples of codes and terms from
-  code systems that keep their own licences. These are not covered by this
+  examples (examples/terminology), and the health data analytics and privacy
+  guide (src/content/docs/analytics) and its examples (examples/analytics),
+  quote short examples of codes and terms from code systems that keep their
+  own licences. These are not covered by this
   repository's licences:
   - This material includes SNOMED Clinical Terms (SNOMED CT), used by
     permission of SNOMED International. All rights reserved. SNOMED CT was

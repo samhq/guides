@@ -1,0 +1,24 @@
+{
+  "resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition",
+  "name": "patient",
+  "status": "active",
+  "resource": "Patient",
+  "select": [
+    {
+      "column": [
+        { "name": "patient_id", "path": "getResourceKey()", "type": "string" },
+        { "name": "gender", "path": "gender", "type": "code" },
+        { "name": "birth_date", "path": "birthDate", "type": "date" },
+        { "name": "deceased_at", "path": "deceased.ofType(dateTime)", "type": "dateTime" }
+      ]
+    },
+    {
+      "forEachOrNull": "address.where(use = 'home' or use.empty()).first()",
+      "column": [
+        { "name": "city", "path": "city", "type": "string" },
+        { "name": "state", "path": "state", "type": "string" },
+        { "name": "postal_code", "path": "postalCode", "type": "string" }
+      ]
+    }
+  ]
+}

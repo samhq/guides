@@ -1,8 +1,8 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 
-// Pick a social preview image by guide: pages under fhir/, cql/, dhis2/, smart/ and terminology/ get their
+// Pick a social preview image by guide: pages under fhir/, cql/, dhis2/, smart/, terminology/ and analytics/ get their
 // guide's image, everything else gets the general one (public/og/*.png).
-const GUIDE_IMAGES: Record<string, string> = { fhir: 'fhir', cql: 'cql', dhis2: 'dhis2', smart: 'smart', terminology: 'terminology' };
+const GUIDE_IMAGES: Record<string, string> = { fhir: 'fhir', cql: 'cql', dhis2: 'dhis2', smart: 'smart', terminology: 'terminology', analytics: 'analytics' };
 
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;

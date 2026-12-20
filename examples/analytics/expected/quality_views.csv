@@ -1,0 +1,10 @@
+dimension,check,failing,total,result
+completeness,patients with a birth date,0,4771,ok
+completeness,patients whose city maps to a district,0,4771,ok
+completeness,district-months with immunizations received,0,121,ok
+timeliness,immunizations recorded within 30 days,0,0,ok
+consistency,doses given before birth,0,66462,ok
+consistency,doses given after death,0,66462,ok
+consistency,"duplicate doses (same child, vaccine and day)",0,66462,ok
+consistency,blood pressure readings out of range,11,10087,warn
+outliers,district-months with an outlying number of immunizations,4,121,warn

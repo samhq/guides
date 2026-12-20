@@ -10,6 +10,7 @@ Practical, from-zero guidebooks on health data standards and systems, published 
 | [DHIS2](https://healthdataguides.com/dhis2/) | Org units, data sets, the category model, indicators, aggregate data exchange, tracker, analytics, data quality and FHIR, then an integration that reports a measles indicator from FHIR records to the public demo. |
 | [WHO SMART Guidelines](https://healthdataguides.com/smart/) | The five layers, reading a Digital Adaptation Kit and an L3 implementation guide, decision support, indicators, data capture, country adaptation, tooling and engines, then WHO's measles recommendation run against WHO's own test patients. |
 | [Clinical terminologies](https://healthdataguides.com/terminology/) | SNOMED CT, LOINC, ICD-10 and ICD-11, UCUM, ATC and CVX in depth, value set design, mapping, terminology server operations and running a server, then value sets, validation, mapping and decision support for measles and pre-eclampsia. |
+| [Analytics and privacy](https://healthdataguides.com/analytics/) | Why health data is hard to analyse, records to tables, SQL-on-FHIR views, cohorts and indicators, OMOP, data quality, privacy principles, de-identification and releasing aggregates safely, then a pipeline from synthetic FHIR records to suppressed tables. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -30,6 +31,12 @@ WHO's own expected results. See [`examples/smart/README.md`](examples/smart/READ
 The terminology capstone in [`examples/terminology`](examples/terminology) checks its value sets,
 coded records and local code map offline on every push, from stored expansions; run with `--online`,
 it compares them with tx.fhir.org. See [`examples/terminology/README.md`](examples/terminology/README.md).
+
+The analytics capstone in [`examples/analytics`](examples/analytics) generates synthetic patients with
+Synthea from fixed seeds on every push, runs the whole pipeline (views, models, quality checks,
+de-identification and suppressed releases) and compares every output with stored expected files. It
+also runs the official SQL-on-FHIR tests and checks its view runner against an independent one. See
+[`examples/analytics/README.md`](examples/analytics/README.md).
 
 ## Running the site locally
 
@@ -69,7 +76,7 @@ plugins/             build-time Mermaid rendering
 
 1. Create a folder under `src/content/docs/`, for example `src/content/docs/sql-on-fhir/`,
    with an `index.md` and one Markdown file per part.
-2. Add a sidebar group for it in `astro.config.mjs`.
+2. Add a sidebar group for it in `sidebar.config.mjs`.
 3. Add a card for it on the landing page, `src/content/docs/index.mdx`.
 
 ## Contributing

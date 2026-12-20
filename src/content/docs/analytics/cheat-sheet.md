@@ -1,0 +1,148 @@
+---
+title: "Cheat sheet"
+description: "Cheat sheet for the health data analytics and privacy guide: pipeline layers, ViewDefinition keys, DuckDB patterns, indicator definitions, data quality checks, privacy terms, de-identification techniques and release rules."
+sidebar:
+  order: 21
+  label: "Cheat sheet"
+---
+
+Checked in December 2026 with DuckDB 2.0.1, SQL on FHIR 2.0.0, Synthea v4.0.0, fhirpathpy 3.0.3 and pysof 0.2.13.
+
+## The pipeline
+
+| Layer | Grain | Holds | Part |
+|---|---|---|---|
+| Raw | As received | NDJSON or source tables, never edited | [2](../02-from-records-to-tables/) |
+| Views | One row per resource (or per repeated element) | Flat columns chosen by ViewDefinitions | [3](../03-sql-on-fhir/) |
+| Staging | One clean row per thing | Types, codes, filters, places attached | [4](../04-modelling/#staging-one-clean-row-per-thing) |
+| Cohorts | One row per person per period | Who is in the denominator and numerator | [4](../04-modelling/#cohorts-one-row-per-person-per-period) |
+| Indicators | One row per place per period | Numerator, denominator; percentage last | [4](../04-modelling/#indicators-counts-by-place-and-period), [6](../06-indicators/) |
+| Releases | As published | Suppressed or generalised outputs | [9](../09-de-identification/), [10](../10-releasing-aggregates/) |
+
+Quality checks run on the views, before the models; a `stop` check fails the pipeline ([Part 7](../07-data-quality/#building-checks-into-a-pipeline)).
+
+## ViewDefinition keys (SQL on FHIR 2.0.0)
+
+| Key | Does |
+|---|---|
+| `resource` | The FHIR resource type the view reads |
+| `select[].column[]` | Columns: `name`, `path` (FHIRPath), optional `type`, `collection` |
+| `where[].path` | Keep only resources where the FHIRPath is true |
+| `forEach` | One row per item of a repeated element; resources with none are dropped |
+| `forEachOrNull` | Like `forEach`, but keeps a row of nulls when there are none |
+| `unionAll` | Stack rows from several selects with the same columns |
+| `constant` | Named values used in paths as `%name` |
+| `getResourceKey()` | A key for this resource, for joins |
+| `getReferenceKey(Type)` | The key of the resource a reference points to |
+
+Views cannot join, sort, aggregate or limit: that happens in SQL afterwards ([Part 3](../03-sql-on-fhir/#what-views-cannot-do)).
+
+## DuckDB patterns
+
+```sql
+-- read NDJSON or Parquet directly
+SELECT count(*) FROM read_json('data/synthea/children/fhir/Immunization.ndjson');
+SELECT * FROM 'data/views/immunization.parquet' LIMIT 5;
+
+-- set the time zone before any date arithmetic on timestamps
+SET TimeZone = 'UTC';
+
+-- conditional counts
+count(*) FILTER (WHERE has_mcv1)
+
+-- latest reading per person, ties broken deterministically
+row_number() OVER (PARTITION BY period, patient_id ORDER BY measured_at DESC, observation_id)
+
+-- every place in every period, even with no data
+FROM period CROSS JOIN district LEFT JOIN cohort USING (...)
+
+-- upsert a new batch; never let an older copy overwrite a newer one
+MERGE INTO raw_resource AS t USING batch AS s
+  ON t.resource_type = s.resource_type AND t.id = s.id
+WHEN MATCHED AND s.last_updated > t.last_updated THEN UPDATE
+  SET last_updated = s.last_updated, resource = s.resource
+WHEN NOT MATCHED THEN INSERT VALUES (s.resource_type, s.id, s.last_updated, s.resource);
+
+-- write a sorted Parquet file
+COPY (SELECT * FROM v ORDER BY ALL) TO 'out.parquet' (FORMAT parquet);
+```
+
+## Defining an indicator
+
+| Part of the definition | MCV1 coverage | Hypertension control |
+|---|---|---|
+| Denominator | Children aged 12–23 months at the end of the month, alive | Adults 18–85 with active hypertension and a reading in the past 12 months |
+| Numerator | With a measles-containing dose at ≥ 9 months, on or before month end | Most recent reading < 140 systolic and < 90 diastolic |
+| Exclusions | Doses not completed (`entered-in-error`, `not-done`) | Readings not final, or implausible |
+| Stratifiers | District (by month) | District (by month) |
+| Reported alongside | | Adults with no reading in the window |
+| Attribution | Residence | Residence |
+
+Aggregate counts, then divide. Never average percentages ([Part 6](../06-indicators/#aggregating-by-place-and-period)).
+
+## Data quality checks
+
+| Dimension | Example check | Typical action |
+|---|---|---|
+| Completeness | Every district-month has data | stop |
+| Completeness | Required fields filled (birth date, place) | warn |
+| Timeliness | Recorded within 30 days of the event | warn |
+| Consistency | No events before birth or after death | stop |
+| Consistency | No duplicates (same person, event and day, ignoring ids) | stop |
+| Consistency | Measurements within plausible ranges | warn, and exclude |
+| Outliers | Modified z-score above 3.5 | warn, and investigate |
+| External | Denominators against census projections | report |
+
+Test the checks on data with faults you planted ([Part 7](../07-data-quality/#run-on-data-with-known-faults)).
+
+## Privacy terms
+
+| Kind of field | Examples | Treatment |
+|---|---|---|
+| Direct identifier | Name, ID number, phone, address, record number | Never extract; replace ids with keyed pseudonyms |
+| Quasi-identifier | Birth date, sex, place, event dates, rare conditions | Generalise, shift, measure k |
+| Sensitive attribute | Diagnoses, results, treatments | Check attribute disclosure: at least two outcomes in each group (l-diversity) |
+| Free text | Notes, comments | Leave out |
+
+| Framework | Key points | Part |
+|---|---|---|
+| GDPR (EU) | Health is special category data; pseudonymised data usually still personal; anonymous data out of scope | [8](../08-privacy-principles/#gdpr-european-union) |
+| HIPAA (US) | Safe Harbor (18 identifiers) or Expert Determination; limited data set under agreement | [8](../08-privacy-principles/#hipaa-united-states) |
+| No comprehensive law | Health laws, ethics review (CIOMS), national policy, agreements | [8](../08-privacy-principles/#countries-without-comprehensive-data-protection-laws) |
+
+Not legal advice: ask your data protection officer, ethics committee or lawyer.
+
+## De-identification techniques
+
+| Technique | Protects against | Watch for | Part |
+|---|---|---|---|
+| Keyed hash (HMAC) | Rebuilding pseudonyms from known ids | Key management; key scope decides linkability | [9](../09-de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) |
+| Plain hash | Nothing, for guessable ids | Never use for identifiers | [9](../09-de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) |
+| Date shifting | Exact date matching | Breaks calendar analysis; a window and the exact intervals are still clues | [9](../09-de-identification/#date-shifting) |
+| Generalisation | Linking on detailed quasi-identifiers | Loss of detail, especially in small populations | [9](../09-de-identification/#generalisation-and-suppression) |
+| Local suppression | Rare combinations | Bias if the removed rows differ; totals elsewhere can reveal what was removed | [9](../09-de-identification/#generalisation-and-suppression) |
+| k-anonymity | Identity disclosure | Measure over every released column; attribute disclosure; other releases | [9](../09-de-identification/#what-k-anonymity-does-not-protect) |
+| Differential privacy | Any attacker, given a budget | Noise swamps small counts; use a vetted library | [9](../09-de-identification/#differential-privacy-in-outline) |
+
+## Release rules for tables
+
+1. Hide a cell if the count **or its complement** is below the threshold; hide its percentage too. Apply the test to every count column.
+2. Hide a place in **every period** if it fails in any, or pool it into a published group.
+3. Check the **sum of hidden cells** that each total reveals, and hide more until it passes.
+4. If rounding, derive **everything** from rounded counts; never print exact percentages beside them.
+5. Publish **every** place and period, so absent rows reveal nothing.
+6. Check **all published outputs together**, tables and extracts, for differencing: filters, periods, geographies.
+7. Suppress **in the pipeline**, never in the dashboard's display layer; publish from one release folder only.
+8. Have someone else **try to recover** a hidden value before anything leaves.
+
+CMS rule, for reference: no cell from 1 to 10, and none derivable; 0 is allowed ([Part 10](../10-releasing-aggregates/#primary-suppression)).
+
+## The capstone in five commands
+
+```bash
+cd examples/analytics
+pip install -r requirements.txt
+python3 run.py                      # generate, load, build, check, de-identify, release
+python3 verify.py                   # compare outputs with expected/
+python3 tests/test_models.py        # model edge cases
+```

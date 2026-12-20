@@ -1,0 +1,35 @@
+{
+  "resourceType": "Measure",
+  "id": "mcv1-coverage",
+  "url": "https://healthdataguides.com/analytics/Measure/mcv1-coverage",
+  "version": "1.0.0",
+  "name": "MCV1Coverage",
+  "title": "MCV1 coverage among children aged 12 to 23 months",
+  "status": "draft",
+  "experimental": true,
+  "description": "Children aged 12 to 23 months on the last day of the period who have had at least one dose of measles-containing vaccine, given at or after 9 months of age.",
+  "library": ["https://healthdataguides.com/analytics/Library/MCV1Coverage"],
+  "scoring": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-scoring", "code": "proportion" }] },
+  "improvementNotation": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-improvement-notation", "code": "increase" }] },
+  "group": [
+    {
+      "population": [
+        {
+          "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "initial-population" }] },
+          "criteria": { "language": "text/cql-identifier", "expression": "Initial Population" }
+        },
+        {
+          "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "denominator" }] },
+          "criteria": { "language": "text/cql-identifier", "expression": "Denominator" }
+        },
+        {
+          "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "numerator" }] },
+          "criteria": { "language": "text/cql-identifier", "expression": "Numerator" }
+        }
+      ],
+      "stratifier": [
+        { "code": { "text": "district" }, "criteria": { "language": "text/cql-identifier", "expression": "District" } }
+      ]
+    }
+  ]
+}

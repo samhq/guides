@@ -81,4 +81,19 @@ export const guides = [
       { label: 'Reference', items: pages('terminology', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'Analytics',
+    link: '/analytics/',
+    icon: 'random',
+    attrs: { 'data-guide': 'analytics' },
+    items: [
+      'analytics',
+      { label: 'Foundations', items: pages('analytics', ['01-why-health-data-is-hard', '02-from-records-to-tables']) },
+      { label: 'Views and models', items: pages('analytics', ['03-sql-on-fhir', '04-modelling', '05-research-data-models']) },
+      { label: 'Indicators and quality', items: pages('analytics', ['06-indicators', '07-data-quality']) },
+      { label: 'Privacy', items: pages('analytics', ['08-privacy-principles', '09-de-identification', '10-releasing-aggregates']) },
+      { label: 'Putting it together', items: pages('analytics', ['11-capstone']) },
+      { label: 'Reference', items: pages('analytics', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];

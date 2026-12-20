@@ -1,0 +1,35 @@
+{
+  "resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition",
+  "name": "blood_pressure",
+  "status": "active",
+  "resource": "Observation",
+  "constant": [
+    { "name": "loinc", "valueUri": "http://loinc.org" },
+    { "name": "bp_panel", "valueCode": "85354-9" },
+    { "name": "systolic", "valueCode": "8480-6" },
+    { "name": "diastolic", "valueCode": "8462-4" }
+  ],
+  "where": [
+    { "path": "code.coding.where(system = %loinc and code = %bp_panel).exists()" }
+  ],
+  "select": [
+    {
+      "column": [
+        { "name": "observation_id", "path": "getResourceKey()", "type": "string" },
+        { "name": "patient_id", "path": "subject.getReferenceKey(Patient)", "type": "string" },
+        { "name": "status", "path": "status", "type": "code" },
+        { "name": "measured_at", "path": "effective.ofType(dateTime)", "type": "dateTime" },
+        {
+          "name": "systolic_mmhg",
+          "path": "component.where(code.coding.where(system = %loinc and code = %systolic).exists()).value.ofType(Quantity).value.first()",
+          "type": "decimal"
+        },
+        {
+          "name": "diastolic_mmhg",
+          "path": "component.where(code.coding.where(system = %loinc and code = %diastolic).exists()).value.ofType(Quantity).value.first()",
+          "type": "decimal"
+        }
+      ]
+    }
+  ]
+}

@@ -56,6 +56,11 @@ IMAGES = {
         text="SNOMED CT, LOINC and ICD in depth: value sets, mapping and terminology servers.",
         url="healthdataguides.com/terminology", art=uri("src/assets/guide-terminology.svg"), art_kind="card",
         glow1="#6b1024", glow2="#5c1414"),
+    "analytics": dict(
+        kicker="Health Data Guides", title="Analytics and privacy",
+        text="Turn health records into trustworthy indicators, and share them without exposing patients.",
+        url="healthdataguides.com/analytics", art=uri("src/assets/guide-analytics.svg"), art_kind="card",
+        glow1="#2b3a52", glow2="#1f2a3d"),
 }
 
 def page(d):
