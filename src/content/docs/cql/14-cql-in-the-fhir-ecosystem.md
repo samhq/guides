@@ -95,7 +95,7 @@ A **Measure** says which library to use and which definitions are the population
 - **Scoring** types: `proportion` (numerator over denominator, the most common), `ratio`, `continuous-variable` (such as average length of stay) and `cohort` (just a list of patients).
 - **Populations** for proportion measures: initial population, denominator, denominator exclusion, denominator exception, numerator and numerator exclusion. Each points to a Boolean CQL definition by name. `text/cql-identifier` means “the expression is the name of a definition.”
 - **improvementNotation** says whether a higher or lower score is better. For “poor control,” lower is better, so `decrease`.
-- **Stratifiers** break results down by group, such as age band, and **supplementalData** asks for extra facts per patient. Both also point to CQL definitions.
+- **Stratifiers** break results down by group, such as age band, and **supplementalData** asks for extra facts per patient. Both also point to CQL definitions. Before publishing stratified results, check that small groups cannot identify patients ([analytics guide, Part 10](../../analytics/10-releasing-aggregates/)).
 
 ## Evaluating a measure
 
@@ -212,4 +212,4 @@ Prefer `text/cql-identifier` pointing to named definitions. The logic then lives
 
 ## WHO SMART Guidelines
 
-WHO’s digital adaptation kits turn guidelines into FHIR IGs. Decision tables become PlanDefinitions with CQL conditions, and indicators become Measures with CQL populations. If you work in global health, these IGs are excellent real-world CQL to study.
+WHO’s digital adaptation kits turn guidelines into FHIR IGs. Decision tables become PlanDefinitions with CQL conditions, and indicators become Measures with CQL populations. If you work in global health, these IGs are excellent real-world CQL to study; the [WHO SMART Guidelines guide](../../smart/) reads one end to end, and the [DHIS2 guide](../../dhis2/12-dhis2-and-fhir/#who-smart-guidelines-measures-and-dhis2-indicators) follows an indicator into a national HMIS.

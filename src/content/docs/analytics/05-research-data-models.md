@@ -78,7 +78,7 @@ person_id  measurement_date  systolic  unit_source_value
 
 The same query runs unchanged on any OMOP database, which is the whole point. Because every database uses the same standard concepts, and `concept_ancestor` holds the hierarchy between them, a study can ask for “hypertension and all its descendants” the way the [clinical terminologies guide](../../terminology/04-snomed-ct-in-practice/#the-expression-constraint-language) does with SNOMED CT.
 
-The vocabularies are downloaded from OHDSI's **Athena** site. They are free, under the Apache 2.0 licence for OHDSI's own content, but some source vocabularies inside them need their own licence: CPT-4, for example, is distributed without descriptions, and you add them with your own UMLS account. SNOMED CT's licence ([terminologies guide](../../terminology/04-snomed-ct-in-practice/#licensing)) also applies to its content inside OMOP.
+The vocabularies are downloaded from OHDSI's **Athena** site. They are free, under the Apache 2.0 licence for OHDSI's own content, but some source vocabularies inside them need their own licence: CPT-4, for example, is distributed without descriptions, and you add them with your own UMLS account. SNOMED CT's licence ([terminologies guide](../../terminology/04-snomed-ct-in-practice/#licensing)) also applies to its content inside OMOP. OHDSI also says the vocabularies are for building OMOP databases for research and analytics, not for the care of individual patients, and CPT-4 descriptions obtained this way are for use within OHDSI programmes unless you hold a licence from the American Medical Association. Leave restricted vocabularies unticked in Athena unless you hold their licences.
 
 ## The OHDSI tools
 

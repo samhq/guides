@@ -88,6 +88,7 @@ opens the file on GitHub.
 
 - Guide text and diagrams: [CC BY 4.0](LICENSE). You may share and adapt them with attribution.
 - Code and examples: [MIT](LICENSE-CODE).
+- Third-party material (codes and terms from code systems, short quotations from specifications, and a few copied files) stays under its owners' terms, listed in [NOTICE](NOTICE). Each guide's Sources page ends with a summary of the terms of the resources it uses.
 - Third-party files are listed in [NOTICE](NOTICE).
 
 ## Social preview images

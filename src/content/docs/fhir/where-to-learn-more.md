@@ -13,5 +13,6 @@ sidebar:
 - **SMART Health IT**: [docs.smarthealthit.org](https://docs.smarthealthit.org), with sandboxes for testing SMART apps.
 - **FHIR Shorthand**: [fshschool.org](https://fshschool.org), with tutorials and an online playground.
 - **HL7 courses and Connectathons**: HL7 runs paid fundamentals courses and regular Connectathons; see [hl7.org](https://www.hl7.org).
+- **On this site:** the [CQL guide](../../cql/) for logic over FHIR data; the [clinical terminologies guide](../../terminology/) for the code systems and value sets; the [WHO SMART Guidelines guide](../../smart/) for guidelines published as FHIR IGs; the [DHIS2 guide](../../dhis2/), whose [Part 12](../../dhis2/12-dhis2-and-fhir/) shows where FHIR meets a national HMIS; and the [analytics and privacy guide](../../analytics/) for turning FHIR data into indicators and sharing them safely.
 
 A suggested path after this guide: do every lab in [Part 14](../14-labs-curl/), load Synthea data into a local server, then build one small app end to end. A patient list with a lab-results chart, using SMART login, is a good first project. After that, read one real IG closely, such as the International Patient Summary.

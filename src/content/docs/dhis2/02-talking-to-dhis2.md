@@ -44,7 +44,7 @@ A token acts with the permissions of the user who created it, so create it for a
 
 **OAuth2** is also supported, for apps that act on behalf of a logged-in user.
 
-For a production integration, ask the HMIS team for a dedicated user with a PAT. On the demo, basic authentication with the published demo login is fine.
+For a production integration, ask the HMIS team for a dedicated user with a PAT. On the demo, basic authentication with the published demo login is fine. The demo is public and reset regularly, so treat anything you send there as visible to everyone, and never send real data.
 
 ### Two surprises
 

@@ -203,16 +203,17 @@ SNOMED International and WHO have worked together formally since 2010:
 
 - **SNOMED CT to ICD-10.** SNOMED International publishes a map from SNOMED CT to WHO's ICD-10, as a map reference set in the International Edition (`447562003 |SNOMED CT to ICD-10 extended map|`). It is maintained with every release: in July 2026, 84 newly mapped concepts were added. Its targets can depend on rules, such as the patient's age or sex, and it comes with map advice ([Part 9](../09-mapping/#snomed-ct-to-icd-10)).
 - **SNOMED CT to ICD-11.** SNOMED International's members named a map from SNOMED CT to ICD-11 MMS as their first priority. SNOMED International has produced an initial automated map, available for review, and in October 2024 WHO and SNOMED International announced that they are exploring a joint, sustainable framework to link the two.
-- **ICD-10 to ICD-11.** WHO publishes mapping tables between ICD-10 and ICD-11 in the ICD-11 download area, to help countries move.
+- **ICD-10 to ICD-11.** WHO publishes mapping tables between ICD-10 and ICD-11 in the ICD-11 download area, to help countries move. They come under WHO's terms for the download area; building your own mappings or crosswalks of ICD-11 needs a separate written agreement with WHO (see the licence section below).
 
 The usual design for a country that uses both: record in SNOMED CT where the system is clinical, map to ICD for reporting, and keep ICD as the code system for systems that only report statistics, such as death registration and hospital discharge summaries.
 
 ## Licence
 
-ICD-11 is distributed under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence. You may use it, in commercial and non-commercial systems, with attribution; you may not distribute modified versions of it. WHO's licence agreement, linked from the ICD-11 site, sets out the details, including how to request permission for translations and national modifications. ICD-10 has its own WHO licence terms.
+ICD-11 is distributed under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence. You may use it, in commercial and non-commercial systems, with attribution; you may not distribute modified versions of it. WHO's licence agreement, linked from the ICD-11 site, sets out the details, including how to request permission for translations and national modifications. ICD-10 is not under an open licence: it is copyright WHO, and using it in a product or distributing it needs WHO's permission, or a licence from a national body that holds one (the NHS, for example, sublicenses ICD-10 for use in the United Kingdom). National modifications such as ICD-10-CM have their own terms.
 
 ## Sources
 
+- WHO, *Copyright, licensing and permissions*, including permission for commercial use and the licensing of WHO classifications ([who.int](https://www.who.int/copyright)); NHS England TRUD, *ICD-10 licence*, a WHO sublicence for the United Kingdom ([isd.hscic.gov.uk](https://isd.hscic.gov.uk/trud/users/guest/filters/0/licence/22)).
 - WHO, *International Classification of Diseases* ([who.int](https://www.who.int/standards/classifications/classification-of-diseases)) and *ICD-11 Fact Sheet 2026* ([icd.who.int](https://icd.who.int/en/docs/ICD11_Fact_Sheet_2026.pdf)).
 - WHO, *ICD-11 Reference Guide*: code structure, block codes, stem codes, extension codes and post-coordination, foundation component and tabular lists, chapter structure ([icdcdn.who.int](https://icdcdn.who.int/icd11referenceguide/en/html/index.html); PDF, December 2026).
 - WHO ICD-API container 2.6.0 with the 2026-01 English release, run locally in December 2026: `codeinfo`, entity and `autocode` requests as shown.

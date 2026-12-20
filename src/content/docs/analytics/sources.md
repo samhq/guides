@@ -90,3 +90,36 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 ## Test runs
 
 - The capstone in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics): `run.py` from scratch in about five and a half minutes on two CPU cores; `verify.py` matches all eight outputs; 4 model tests pass; the view runner passes 136 of 144 official tests, with the 8 failures limited to `lowBoundary` and `highBoundary`; pysof 0.2.13 produces identical tables for all four views. CI repeats all of this on every change.
+
+## Licences and terms of use
+
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| Synthea | Software under Apache 2.0; generated data described by the project as public domain; the records contain SNOMED CT, LOINC and RxNorm codes, which keep their own terms | Use the synthetic records freely for learning and examples; the codes inside them follow the rows above |
+| SQL on FHIR | The 2.0.0 package used here declares CC0-1.0; the 3.0 ballot is CC0; the reference implementation and test suite are MIT | Free to use and implement |
+| DuckDB, fhirpathpy, pysof | MIT | Free to use and embed, keeping the licence notice |
+| OMOP Standardized Vocabularies (OHDSI Athena) | OHDSI's content under Apache 2.0, intended for building OMOP databases for analytics and not for individual patient care. Several vocabularies need their own licence: CPT-4 descriptions only through a UMLS key, and for use limited to OHDSI programmes unless you hold an AMA licence; MedDRA and other commercial vocabularies only with proof of a licence. SNOMED CT inside the download keeps SNOMED's terms | Free for research analytics; deselect the restricted vocabularies unless you hold their licences, and check SNOMED CT for your country. See [Part 5](../05-research-data-models/) |
+| Eunomia (OHDSI) | R package under Apache 2.0; the `Synthea27NjParquet` sample used here is Synthea-derived and includes a subset of the Standardized Vocabularies | Free for practice; the vocabulary subset follows the OMOP row above |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/04-snomed-ct-in-practice/#licensing) |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/05-loinc/#licence) |
+| CVX (CDC) | Public domain | Free to use |
+| WHO publications | CC BY-NC-SA 3.0 IGO unless stated otherwise | Non-commercial reuse with attribution; commercial use needs WHO's permission |
+| OpenDP | MIT | Free to use |
+| τ-ARGUS (Statistics Netherlands) | EUPL-1.2 | Free to use; changes you distribute stay under the EUPL |
+| Laws, court judgments and government guidance (GDPR, HIPAA, HHS, NIST, CMS) | Public legal and government texts | Read and quote freely; they are not legal advice for your case either |
+
+Where these terms come from:
+
+- Synthea licence and NOTICE ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea/blob/master/NOTICE)); Synthea wiki, *Digital Public Good* page, on the public-domain status of generated data ([github.com](https://github.com/synthetichealth/synthea/wiki/DPG)).
+- *SQL on FHIR* 2.0.0 package metadata (`org.sql-on-fhir.ig`); HL7, *SQL on FHIR* 3.0.0 ballot change log, on the licences ([build.fhir.org](https://build.fhir.org/ig/HL7/sql-on-fhir/en/changes.html)).
+- package metadata on PyPI, and the fhirpath-py repository licence ([github.com](https://github.com/beda-software/fhirpath-py)).
+- HL7 Terminology, *OHDSI Standardized Vocabularies*, licence notes ([terminology.hl7.org](https://build.fhir.org/ig/HL7/UTG/en/ECS_MR-OMOP.html)); OHDSI, CPT-4 end-user agreement ([ohdsi.org](https://www.ohdsi.org/?p=3672)) and MedDRA end-user agreement ([ohdsi.org](https://www.ohdsi.org/?p=3678)).
+- OHDSI, *Eunomia* package description and README ([github.com/OHDSI/Eunomia](https://github.com/OHDSI/Eunomia)).
+- SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)), *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)) and the GPS expansion announcement, 11 March 2026 ([snomed.org](https://www.snomed.org/news/snomed-international-significantly-expands-the-scope-of-the-global-patient-set)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
+- NLM, *CVX source information*: restriction level 0, public domain ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/sourcereleasedocs/cvx.html)).
+- WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)); WHO, *Data quality assurance* modules, licence statements ([who.int](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa)).
+- OpenDP repository licence ([github.com/opendp/opendp](https://github.com/opendp/opendp)).
+- τ-ARGUS repository licence ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)).

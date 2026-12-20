@@ -113,4 +113,4 @@ FHIR also has resources that support security and trust:
 - **Consent** records a patient’s choices about data sharing or treatment.
 - **Security labels** in `meta.security`, such as confidentiality codes, mark sensitive data so servers can filter it.
 
-FHIR provides the *data structures*. Your server and policies decide how they are enforced. Ask your FHIR server vendor exactly which parts of access control they implement, because this varies more than any other area.
+FHIR provides the *data structures*. Your server and policies decide how they are enforced. Ask your FHIR server vendor exactly which parts of access control they implement, because this varies more than any other area. For the principles behind them (purpose, consent, minimisation and governance) and for de-identifying data before it is shared, see the [analytics and privacy guide](../../analytics/08-privacy-principles/).

@@ -76,6 +76,10 @@ The measles confirmation value set is a rule over LOINC parts: every test whose 
 
 `expand.py` sends each value set to tx.fhir.org's `$expand` and saves the result in `out/`. The `out/` folder is not in the repository, because it holds the full list of SNOMED CT and LOINC descriptions for every code in each value set. The guide quotes only short examples of licensed content, and the committed files hold only codes and the few terms the guide uses ([Part 4](../04-snomed-ct-in-practice/#licensing)).
 
+:::caution[Licences for the SNOMED CT rules]
+The SNOMED CT rule `<< 836382004` asks the server to walk SNOMED CT's hierarchy, which is licensed content. Running it against tx.fhir.org to learn is evaluation. Running value sets like these in a real system needs an Affiliate Licence: free in SNOMED International member countries, with fees in many others ([Part 4](../04-snomed-ct-in-practice/#licensing)). The ICD-11 and ATC rules have their owners' terms too ([Part 6](../06-icd-10-and-icd-11/#licence), [Part 7](../07-other-code-systems/#atc-medicines-by-class)).
+:::
+
 ```bash
 python3 expand.py
 ```

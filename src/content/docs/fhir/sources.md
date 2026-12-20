@@ -14,3 +14,33 @@ Version and release facts in this guide were checked in December 2026 against:
 - [fhir.resources on PyPI](https://pypi.org/project/fhir.resources/) (R5 default, R4B sub-package), tested with version 8.4.0
 - [Smile CDR / HAPI FHIR 8.12.0 release webinar, August 2026](https://www.smiledigitalhealth.com/events/smile-cdr-2026-08-r01-evolution-webinar)
 - [SQL on FHIR specification (continuous build)](https://build.fhir.org/ig/FHIR/sql-on-fhir-v2)
+
+## Licences and terms of use
+
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| HL7 Terminology (THO) | CC0 for content HL7 developed; third-party code systems listed there keep their own terms | Free to use; check each external code system separately |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/04-snomed-ct-in-practice/#licensing) |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/05-loinc/#licence) |
+| ICD-11 and ICD-10 (WHO) | ICD-11: CC BY-ND 3.0 IGO and WHO's ICD-11 licence agreement; systems must show code, title and URI; mappings, crosswalks and translations need a separate written agreement with WHO. ICD-10: copyright WHO, not openly licensed; WHO licenses it for commercial products, for internal use in an organisation's systems, and for non-commercial research, and some national bodies sublicense it | ICD-11 can be used in any system with attribution, but not modified and redistributed. Building ICD-10 into a system needs a licence from WHO or a national body. See the [terminologies guide, Part 6](../../terminology/06-icd-10-and-icd-11/#licence) |
+| UCUM | Copyright Regenstrief Institute, free under the UCUM licence; no modified versions | Keep the copyright notice and use the units unchanged |
+| Public HAPI FHIR test server | Free, open test server; its operators state it is not for production, must not hold personal health information, and is regularly purged and reloaded | Never send real patient data; expect your test data to disappear |
+| tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
+| Ontoserver (CSIRO) | Commercial licence; evaluation licences available; free in Australia through the Australian Digital Health Agency | Budget for a licence outside Australia |
+| Synthea | Software under Apache 2.0; generated data described by the project as public domain; the records contain SNOMED CT, LOINC and RxNorm codes, which keep their own terms | Use the synthetic records freely for learning and examples; the codes inside them follow the rows above |
+
+Where these terms come from:
+
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- HL7, *THO License* ([terminology.hl7.org](https://terminology.hl7.org/license.html)).
+- SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)), *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)) and the GPS expansion announcement, 11 March 2026 ([snomed.org](https://www.snomed.org/news/snomed-international-significantly-expands-the-scope-of-the-global-patient-set)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
+- WHO, *ICD-11 Terms of Use and License Agreement*, sections 1.2–1.3 ([icd.who.int](https://icd.who.int/en/docs/ICD11-license.pdf)); WHO, *Frequently asked questions: licensing ICD-10* ([cdn.who.int](https://cdn.who.int/media/docs/default-source/publishing-policies/copyright/who-faq-licensing-icd-10.pdf)); WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)).
+- Regenstrief Institute, *UCUM License* ([ucum.org](https://ucum.org/license)).
+- HAPI FHIR public test server home page ([hapi.fhir.org](https://hapi.fhir.org/)).
+- FHIR IG registry, terminology server list and its user warning ([fhir.github.io](https://fhir.github.io/ig-registry/tx-servers.json)); HL7, *FHIR Terminology Ecosystem IG* ([hl7.org](https://hl7.org/fhir/uv/tx-ecosystem/ecosystem.html)).
+- CSIRO, *Ontoserver licences* ([ontoserver.csiro.au](https://ontoserver.csiro.au/docs/6/licenses.html)) and *FAQs* ([ontoserver.csiro.au](https://ontoserver.csiro.au/site/faqs/)).
+- Synthea licence and NOTICE ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea/blob/master/NOTICE)); Synthea wiki, *Digital Public Good* page, on the public-domain status of generated data ([github.com](https://github.com/synthetichealth/synthea/wiki/DPG)).

@@ -180,7 +180,7 @@ Note what the program indicator does *not* do: it does not split doses into Fixe
 
 Sometimes a ministry asks for case-based data instead of counts: individual vaccination records into a DHIS2 immunisation tracker, say. That is a bigger decision than it looks:
 
-- **Privacy.** Individual records are personal health information. Sending them needs a legal basis, an agreement and safeguards that counts do not.
+- **Privacy.** Individual records are personal health information. Sending them needs a legal basis, an agreement and safeguards that counts do not ([analytics and privacy guide, Part 8](../../analytics/08-privacy-principles/)).
 - **Identity.** You must match people across systems so a child is not registered twice. That usually needs a national ID or a client registry.
 - **Access control.** Tracker has its own rules: which org units a user may search, program **ownership** (which facility is responsible for an enrollment), and sharing settings.
 - **Volume and synchronisation.** Records change, merge and get corrected. Keeping two record systems in step is much harder than sending monthly totals.

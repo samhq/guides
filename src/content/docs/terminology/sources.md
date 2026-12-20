@@ -89,3 +89,43 @@ Checked in December 2026. Every code, count, request and response in the guide c
 - WHO ICD-API container 2.6.0, run locally with the 2026-01 English release.
 - HAPI FHIR v9.0.0, run locally with the capstone's code system and concept map.
 - The capstone in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone), online against tx.fhir.org and offline in CI.
+
+## Licences and terms of use
+
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See [Part 4](../04-snomed-ct-in-practice/#licensing) |
+| SNOMED CT Browser (SNOMED International) | Free to anyone for reference purposes, after accepting its licence agreement; its interface and APIs are not for production systems | Look things up; do not build a system on it |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See [Part 5](../05-loinc/#licence) |
+| ICD-11 and ICD-10 (WHO) | ICD-11: CC BY-ND 3.0 IGO and WHO's ICD-11 licence agreement; systems must show code, title and URI; mappings, crosswalks and translations need a separate written agreement with WHO. ICD-10: copyright WHO, not openly licensed; WHO licenses it for commercial products, for internal use in an organisation's systems, and for non-commercial research, and some national bodies sublicense it | ICD-11 can be used in any system with attribution, but not modified and redistributed. Building ICD-10 into a system needs a licence from WHO or a national body. See [Part 6](../06-icd-10-and-icd-11/#licence) |
+| WHO ICD-API and its container | Royalty-free licence to use it within your applications, under WHO's ICD-11 licence agreement, accepted when you install the container; it may not be sold as a standalone product, modified or reverse-engineered | Use it inside your system as delivered, with WHO's attribution |
+| ATC classification (WHO Collaborating Centre, Oslo) | Copyright of the Centre; a reference to the Centre is required; no commercial copying or distribution of the index, and no changes to it, without permission | Ask the Centre before building the index into a product. See [Part 7](../07-other-code-systems/#atc-medicines-by-class) |
+| UCUM | Copyright Regenstrief Institute, free under the UCUM licence; no modified versions | Keep the copyright notice and use the units unchanged |
+| CVX (CDC) | Public domain | Free to use |
+| RxNorm (US NLM) | The full release needs a free UMLS licence, and some sources inside it carry extra restrictions; the Current Prescribable Content subset needs no licence and is public domain. NLM asks products using RxNorm to include its acknowledgement statement | Use the free subset, or get a UMLS licence and check each source's restriction level |
+| UMLS Metathesaurus (US NLM) | Free licence and account; annual usage report; source vocabularies carry their own restrictions | Needed for VSAC, the full RxNorm and the US edition of SNOMED CT through NLM |
+| HL7 Terminology (THO) | CC0 for content HL7 developed; third-party code systems listed there keep their own terms | Free to use; check each external code system separately |
+| tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
+| Snowstorm (SNOMED International) | Software under Apache 2.0 | The software is free; the SNOMED CT content you load needs a licence |
+| Ontoserver (CSIRO) | Commercial licence; evaluation licences available; free in Australia through the Australian Digital Health Agency | Budget for a licence outside Australia |
+| Open Concept Lab | Core software repositories under MPL 2.0 | Content hosted there keeps each publisher's terms |
+
+Where these terms come from:
+
+- SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)), *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)) and the GPS expansion announcement, 11 March 2026 ([snomed.org](https://www.snomed.org/news/snomed-international-significantly-expands-the-scope-of-the-global-patient-set)).
+- SNOMED International, *SNOMED CT Browser* landing page and browser guide ([browser.ihtsdotools.org](https://browser.ihtsdotools.org); [docs.snomed.org](https://docs.snomed.org/snomed-ct-user-guides/snomed-ct-browser-guide)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
+- WHO, *ICD-11 Terms of Use and License Agreement*, sections 1.2–1.3 ([icd.who.int](https://icd.who.int/en/docs/ICD11-license.pdf)); WHO, *Frequently asked questions: licensing ICD-10* ([cdn.who.int](https://cdn.who.int/media/docs/default-source/publishing-policies/copyright/who-faq-licensing-icd-10.pdf)); WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)).
+- WHO, *ICD-11 Terms of Use and License Agreement*, sections 2.3–2.4 ([icd.who.int](https://icd.who.int/en/docs/ICD11-license.pdf)).
+- WHO Collaborating Centre for Drug Statistics Methodology, *Copyright/Disclaimer* ([atcddd.fhi.no](https://atcddd.fhi.no/atc/)).
+- Regenstrief Institute, *UCUM License* ([ucum.org](https://ucum.org/license)).
+- NLM, *CVX source information*: restriction level 0, public domain ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/sourcereleasedocs/cvx.html)).
+- NLM, *RxNorm Terms of Service* ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html)) and *Current Prescribable Content* ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/docs/prescribe.html)).
+- NLM, *UMLS licensing and access* ([nlm.nih.gov](https://www.nlm.nih.gov/databases/umls.html)).
+- HL7, *THO License* ([terminology.hl7.org](https://terminology.hl7.org/license.html)).
+- FHIR IG registry, terminology server list and its user warning ([fhir.github.io](https://fhir.github.io/ig-registry/tx-servers.json)); HL7, *FHIR Terminology Ecosystem IG* ([hl7.org](https://hl7.org/fhir/uv/tx-ecosystem/ecosystem.html)).
+- SNOMED International, *Snowstorm* repository licence ([github.com](https://github.com/IHTSDO/snowstorm)).
+- CSIRO, *Ontoserver licences* ([ontoserver.csiro.au](https://ontoserver.csiro.au/docs/6/licenses.html)) and *FAQs* ([ontoserver.csiro.au](https://ontoserver.csiro.au/site/faqs/)).
+- Open Concept Lab repositories, such as oclapi2 ([github.com/OpenConceptLab](https://github.com/OpenConceptLab)).

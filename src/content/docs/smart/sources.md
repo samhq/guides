@@ -67,3 +67,29 @@ Checked in December 2026. Every artifact, count and result in the guide comes fr
 
 - [examples/smart](https://github.com/samhq/guides/tree/main/examples/smart) in this site's repository: `read_dak.py` and the capstone, with a test that runs in CI. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
 - WHO's content is not copied into this repository: the capstone downloads it when it runs. This guide's text is CC BY 4.0 and its code MIT. The excerpts of WHO content shown in the guide (CQL, FSH, FML, FHIR JSON, spreadsheet rows, test cases and guidance text) stay under WHO's licence, CC BY-NC-SA 3.0 IGO, and are excluded from the guide's CC BY 4.0 licence.
+
+## Licences and terms of use
+
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| WHO SMART Guidelines (DAKs and implementation guides) | The immunizations IG: WHO content under CC BY-NC-SA 3.0 IGO and repository software under 3-clause BSD. WHO's repositories are not consistent (SMART Base states CC BY 3.0 IGO; package metadata says CC0) | Non-commercial reuse and adaptation with attribution, under the same licence; commercial use needs WHO's permission. Check each repository's licence and, when in doubt, follow the stricter. See the [SMART guide, Part 2](../02-the-five-layers/#licences) |
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| Clinical Quality Language specification (HL7) | Copyright HL7, all rights reserved; use governed by HL7's intellectual property policy | Read and implement it; quote only short attributed passages, and do not republish parts without HL7's written permission |
+| ICD-11 and ICD-10 (WHO) | ICD-11: CC BY-ND 3.0 IGO and WHO's ICD-11 licence agreement; systems must show code, title and URI; mappings, crosswalks and translations need a separate written agreement with WHO. ICD-10: copyright WHO, not openly licensed; WHO licenses it for commercial products, for internal use in an organisation's systems, and for non-commercial research, and some national bodies sublicense it | ICD-11 can be used in any system with attribution, but not modified and redistributed. Building ICD-10 into a system needs a licence from WHO or a national body. See the [terminologies guide, Part 6](../../terminology/06-icd-10-and-icd-11/#licence) |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/04-snomed-ct-in-practice/#licensing) |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/05-loinc/#licence) |
+| Public HAPI FHIR test server | Free, open test server; its operators state it is not for production, must not hold personal health information, and is regularly purged and reloaded | Never send real patient data; expect your test data to disappear |
+| tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
+
+Where these terms come from:
+
+- WHO immunizations IG repository, `LICENSE.md` ([github.com](https://github.com/WorldHealthOrganization/smart-immunizations)); WHO SMART Base repository, `LICENSE.md` ([github.com](https://github.com/WorldHealthOrganization/smart-base)).
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- HL7, *Clinical Quality Language Specification*, licence page ([cql.hl7.org](https://cql.hl7.org/license.html)).
+- WHO, *ICD-11 Terms of Use and License Agreement*, sections 1.2–1.3 ([icd.who.int](https://icd.who.int/en/docs/ICD11-license.pdf)); WHO, *Frequently asked questions: licensing ICD-10* ([cdn.who.int](https://cdn.who.int/media/docs/default-source/publishing-policies/copyright/who-faq-licensing-icd-10.pdf)); WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)).
+- SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)), *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)) and the GPS expansion announcement, 11 March 2026 ([snomed.org](https://www.snomed.org/news/snomed-international-significantly-expands-the-scope-of-the-global-patient-set)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
+- HAPI FHIR public test server home page ([hapi.fhir.org](https://hapi.fhir.org/)).
+- FHIR IG registry, terminology server list and its user warning ([fhir.github.io](https://fhir.github.io/ig-registry/tx-servers.json)); HL7, *FHIR Terminology Ecosystem IG* ([hl7.org](https://hl7.org/fhir/uv/tx-ecosystem/ecosystem.html)).

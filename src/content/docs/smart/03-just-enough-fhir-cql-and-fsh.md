@@ -29,7 +29,7 @@ An L3 implementation guide is written in three languages: **FHIR** for data and 
 
 **4. Profiles and extensions narrow and extend the base.** A **profile** is a set of constraints on a resource for a use case, written as a `StructureDefinition`. An **extension** adds an element the base resource does not have. A **logical model** is a `StructureDefinition` that describes a data structure without being a FHIR resource itself; SMART IGs use them to represent the DAK's data dictionary. See [profiles and IGs](../../fhir/10-profiles-and-igs/).
 
-**5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. See [terminology](../../fhir/06-terminology/).
+**5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. See [terminology](../../fhir/06-terminology/) in the FHIR guide, and the [clinical terminologies guide](../../terminology/) for ICD-11, SNOMED CT and LOINC themselves.
 
 ### Implementation guides and packages
 

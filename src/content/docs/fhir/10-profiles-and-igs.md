@@ -109,7 +109,7 @@ IGs worth knowing about:
 | Bulk Data Access | Exporting large datasets ([Part 13](../13-beyond-basic-rest/)) |
 | Structured Data Capture (SDC) | Smart forms: Questionnaires that pre-fill and extract data |
 | Clinical Practice Guidelines (CPG) | Computable guidelines and decision support |
-| WHO SMART Guidelines | WHO recommendations (antenatal care, immunisation and more) as FHIR IGs |
+| WHO SMART Guidelines | WHO recommendations (antenatal care, immunisation and more) as FHIR IGs ([WHO SMART Guidelines guide](../../smart/)) |
 | IHE profiles (PDQm, PIXm, MHD, mCSD and others) | Patient lookup, identity cross-referencing, document sharing, facility and worker registries |
 | US Core, AU Base, and other national base IGs | Country-level profiles that local systems must follow |
 

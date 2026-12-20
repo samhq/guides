@@ -103,7 +103,7 @@ FHIR is now the default choice for new health data exchange. Some examples:
 
 - **Regulation.** US regulations require certified health IT to provide FHIR APIs. The EU’s European Health Data Space work builds on FHIR. India’s ABDM programme uses FHIR for its health records.
 - **Big tech and cloud.** Google Cloud, Microsoft Azure and AWS each offer managed FHIR servers. Apple Health can import records over FHIR.
-- **Global health.** WHO’s SMART Guidelines encode clinical guidance as FHIR artefacts. Many open-source platforms for low-resource settings are built on FHIR.
-- **Research.** Researchers use FHIR to pull data from clinical systems for studies and analytics.
+- **Global health.** WHO’s SMART Guidelines encode clinical guidance as FHIR artefacts ([WHO SMART Guidelines guide](../../smart/)). Many open-source platforms for low-resource settings are built on FHIR.
+- **Research.** Researchers use FHIR to pull data from clinical systems for studies and analytics ([analytics and privacy guide](../../analytics/)).
 
 The practical upshot: FHIR knowledge transfers. Learn it once and you can read health APIs in many countries and products.

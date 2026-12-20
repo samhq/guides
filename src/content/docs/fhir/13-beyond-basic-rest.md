@@ -76,7 +76,7 @@ sequenceDiagram
 3. **When done** you get 200 and a JSON manifest listing output files, one or more per resource type.
 4. **Download** each file. Files are **NDJSON** (newline-delimited JSON): one resource per line, easy to stream into a database or data lake.
 
-Export levels: `[base]/$export` exports everything, `[base]/Patient/$export` exports all patients’ data, and `[base]/Group/[id]/$export` exports one cohort. Bulk Data is usually authorised with SMART Backend Services ([Part 12](../12-security/)). It is the standard way to feed analytics platforms, registries and research.
+Export levels: `[base]/$export` exports everything, `[base]/Patient/$export` exports all patients’ data, and `[base]/Group/[id]/$export` exports one cohort. Bulk Data is usually authorised with SMART Backend Services ([Part 12](../12-security/)). It is the standard way to feed analytics platforms, registries and research; the [analytics guide](../../analytics/02-from-records-to-tables/) loads bulk exports incrementally.
 
 ## Subscriptions: getting notified of changes
 
@@ -130,4 +130,4 @@ FHIR’s nested JSON is awkward for spreadsheets, dashboards and SQL. The [SQL o
 }
 ```
 
-A runner applies the view to FHIR data, often NDJSON from a Bulk export. It produces rows you can query with ordinary SQL in DuckDB, Spark, BigQuery or a relational database. Views are portable: one definition works on any compliant runner. This is quickly becoming the standard bridge between FHIR and analytics.
+A runner applies the view to FHIR data, often NDJSON from a Bulk export. It produces rows you can query with ordinary SQL in DuckDB, Spark, BigQuery or a relational database. Views are portable: one definition works on any compliant runner. This is quickly becoming the standard bridge between FHIR and analytics. The [analytics guide](../../analytics/03-sql-on-fhir/) builds and tests views step by step, then models indicators from them.

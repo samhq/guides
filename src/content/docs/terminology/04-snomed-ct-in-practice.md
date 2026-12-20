@@ -144,7 +144,7 @@ Some things to know about versions:
 
 To find a concept by hand, use a browser:
 
-- The **SNOMED International SNOMED CT Browser**, at [browser.ihtsdotools.org](https://browser.ihtsdotools.org/), shows the International Edition and several national editions. For each concept it shows the descriptions, the stated and inferred relationships, the hierarchy, refset memberships and maps, including the map to ICD-10. It is the best way to learn SNOMED CT. Use it in a browser: it is a reference tool, not an API for software.
+- The **SNOMED International SNOMED CT Browser**, at [browser.ihtsdotools.org](https://browser.ihtsdotools.org/), shows the International Edition and several national editions. For each concept it shows the descriptions, the stated and inferred relationships, the hierarchy, refset memberships and maps, including the map to ICD-10. It is the best way to learn SNOMED CT. Use it in a browser: it is a reference tool, not an API for software. SNOMED International offers it to anyone for reference purposes under its own licence agreement, which you accept on the landing page, and says its interface and APIs are not for production systems.
 - **National browsers**, run by member countries for their editions.
 
 To search from software, use a terminology server's `$expand` with a text `filter`, inside an ECL that limits the hierarchy. Search for “preeclampsia” among clinical findings:

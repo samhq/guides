@@ -8,7 +8,7 @@
   "status": "draft",
   "experimental": true,
   "description": "Maps the local codes of a fictional clinic to SNOMED CT and LOINC. Every local code appears in exactly one group, with a target or as unmatched.",
-  "copyright": "This material includes SNOMED Clinical Terms® (SNOMED CT®), used by permission of SNOMED International. All rights reserved. SNOMED CT® was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the license at https://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute, Inc.",
+  "copyright": "SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under the Creative Commons Attribution-NoDerivatives 4.0 International licence (https://www.snomed.org/gps). SNOMED CT was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. Using SNOMED CT's hierarchy or relationships needs an Affiliate Licence.",
   "group": [
     {
       "source": "https://healthdataguides.com/terminology/CodeSystem/riverside-clinic",

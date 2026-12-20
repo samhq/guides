@@ -29,7 +29,7 @@ Every code system has a **system URI** that you put in `Coding.system`. Use exac
 | HL7 code systems | Small lists defined by HL7, such as observation categories | `http://terminology.hl7.org/CodeSystem/...` |
 | FHIR code systems | Lists built into the spec, such as gender | `http://hl7.org/fhir/...` (e.g. `http://hl7.org/fhir/administrative-gender`) |
 
-Two cautions. **Licensing:** SNOMED CT is free in member countries and needs a licence elsewhere; LOINC and UCUM are free to use under their own terms. Check before you ship. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
+Two cautions. **Licensing:** SNOMED CT is free in member countries and needs a licence elsewhere; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
 
 ## CodeSystem, ValueSet and ConceptMap
 
@@ -106,6 +106,6 @@ A **terminology server** is a FHIR server that understands code systems. It answ
 | `CodeSystem/$subsumes` | Is code A a kind of code B? | Useful for “all kinds of diabetes” logic |
 | `ConceptMap/$translate` | What is this code in another system? | Local code to LOINC |
 
-Useful servers to know: HL7’s public **tx.fhir.org** (used by the official validator), CSIRO’s **Ontoserver**, and SNOMED International’s open-source **Snowstorm**. Many national programmes run their own.
+Useful servers to know: HL7’s public **tx.fhir.org** (used by the official validator), CSIRO’s **Ontoserver**, and SNOMED International’s open-source **Snowstorm**. Many national programmes run their own. Their terms differ: tx.fhir.org is for learning and testing, not production; Ontoserver needs a commercial licence outside Australia; Snowstorm is open source, but the SNOMED CT content you load into it needs a licence. The terminologies guide shows how to [run one yourself](../../terminology/11-running-a-terminology-server/).
 
 The `$expand` operation with `filter` is the standard way to build a type-ahead search box for diagnoses or tests. You will use it in almost every data-entry app.

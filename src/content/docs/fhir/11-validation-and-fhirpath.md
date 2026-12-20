@@ -37,7 +37,7 @@ java -jar validator_cli.jar amina.json -version 4.0.1 \
   -profile http://hl7.org/fhir/uv/ips/StructureDefinition/Patient-uv-ips
 ```
 
-It downloads packages automatically and checks codes against the public terminology server `tx.fhir.org`. Add `-tx n/a` to work offline, at the cost of skipping most code checks. There is also a web version at [validator.fhir.org](https://validator.fhir.org).
+It downloads packages automatically and checks codes against the public terminology server `tx.fhir.org`. Add `-tx n/a` to work offline, at the cost of skipping most code checks. There is also a web version at [validator.fhir.org](https://validator.fhir.org). Both are for development: tx.fhir.org is not meant for production systems, so a validator in a live pipeline needs a terminology server of your own ([terminologies guide, Part 11](../../terminology/11-running-a-terminology-server/)).
 
 The output is an OperationOutcome-style list of errors, warnings and information messages. **Errors** mean the resource is invalid. **Warnings** are worth reading, since many point at real interoperability problems.
 
@@ -98,7 +98,7 @@ A few ideas make FHIRPath predictable:
 - **SearchParameter definitions.** Each search parameter’s `expression` is FHIRPath, saying which element it indexes.
 - **FHIRPath Patch** for partial updates.
 - **SDC forms**, for calculated fields and enable-when logic.
-- **SQL on FHIR** view definitions, for analytics ([Part 13](../13-beyond-basic-rest/)).
+- **SQL on FHIR** view definitions, for analytics ([Part 13](../13-beyond-basic-rest/), and the [analytics guide](../../analytics/03-sql-on-fhir/)).
 - **CQL**, which shares much of its path syntax with FHIRPath.
 
 Good libraries exist for most stacks: [fhirpath.js](https://github.com/HL7/fhirpath.js) for JavaScript, HAPI’s FHIRPath engine for Java and Kotlin, and `fhirpathpy` for Python. The spec is at [hl7.org/fhirpath](https://hl7.org/fhirpath/).

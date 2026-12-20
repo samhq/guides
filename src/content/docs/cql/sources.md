@@ -17,3 +17,27 @@ Checked in December 2026:
 - [cql-tests](https://github.com/cqframework/cql-tests) and [cql-tests-runner](https://github.com/cqframework/cql-tests-runner)
 - [eCQI Resource Center CQL tools page](https://ecqi.healthit.gov/cql/tools-resources)
 - [cql-execution](https://github.com/cqframework/cql-execution) and npm packages `@cqframework/cql` 5.9.0, `cql-execution` and `cql-exec-fhir`, used to test the examples
+
+## Licences and terms of use
+
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| Clinical Quality Language specification (HL7) | Copyright HL7, all rights reserved; use governed by HL7's intellectual property policy | Read and implement it; quote only short attributed passages, and do not republish parts without HL7's written permission |
+| CQL reference tooling (cqframework) | Apache 2.0 | Use, modify and embed freely, keeping the licence and notices |
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| VSAC value sets (US NLM) | Access needs a free UMLS licence and account | Each value set's codes keep their code systems' terms |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/04-snomed-ct-in-practice/#licensing) |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/05-loinc/#licence) |
+| tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
+
+Where these terms come from:
+
+- HL7, *Clinical Quality Language Specification*, licence page ([cql.hl7.org](https://cql.hl7.org/license.html)).
+- cqframework, *clinical_quality_language* repository licence ([github.com](https://github.com/cqframework/clinical_quality_language)).
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- NLM, *VSAC FAQ* ([nlm.nih.gov](https://www.nlm.nih.gov/vsac/support/faq/faq.html)).
+- SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)), *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)) and the GPS expansion announcement, 11 March 2026 ([snomed.org](https://www.snomed.org/news/snomed-international-significantly-expands-the-scope-of-the-global-patient-set)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
+- FHIR IG registry, terminology server list and its user warning ([fhir.github.io](https://fhir.github.io/ig-registry/tx-servers.json)); HL7, *FHIR Terminology Ecosystem IG* ([hl7.org](https://hl7.org/fhir/uv/tx-ecosystem/ecosystem.html)).

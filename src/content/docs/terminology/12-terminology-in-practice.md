@@ -147,7 +147,7 @@ The capstone's `validate.py` makes checks 2, 4 and 5 on its sample records, onli
 
 ## Analytics: grouping by hierarchy
 
-Analysis rarely wants each code counted separately. It wants groups: all pre-eclampsia, severe pre-eclampsia of any kind. A terminology with a hierarchy makes these groups reliable, because “all kinds of X” is a query, not a list someone typed.
+Analysis rarely wants each code counted separately. It wants groups: all pre-eclampsia, severe pre-eclampsia of any kind. A terminology with a hierarchy makes these groups reliable, because “all kinds of X” is a query, not a list someone typed. (The [analytics guide](../../analytics/) builds a whole pipeline around value sets like these; its [Part 5](../../analytics/05-research-data-models/) shows how OMOP stores standard concepts for research.)
 
 The example folder's `rollup.py` defines each reporting group as an ECL expression ([Part 4](../04-snomed-ct-in-practice/#the-expression-constraint-language)), expands each one once, and counts seven diagnosis records:
 

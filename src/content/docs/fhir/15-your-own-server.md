@@ -57,7 +57,7 @@ for f in output/fhir/[A-Z]*_*.json; do
 done
 ```
 
-Synthea’s default population is American, with US codes such as RxNorm. That is fine for learning the API. For local realism, you would generate data that matches your own country’s profiles and terminology.
+Synthea’s default population is American, with US codes such as RxNorm. That is fine for learning the API. For local realism, you would generate data that matches your own country’s profiles and terminology. Synthea's software is Apache 2.0 and the project describes the generated records as public domain; the SNOMED CT, LOINC and RxNorm codes inside them still carry their own terms ([terminologies guide](../../terminology/)).
 
 ## Testing tools
 

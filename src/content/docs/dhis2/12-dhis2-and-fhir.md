@@ -139,7 +139,7 @@ Turning that into a DHIS2 data value set is a lookup per stratum: stratum to COC
 
 ## WHO SMART Guidelines measures and DHIS2 indicators
 
-**WHO SMART Guidelines** publish WHO recommendations in machine-readable layers: narrative guidance, a **Digital Adaptation Kit** (DAK) that lists data elements, decision logic and indicators in spreadsheets, and FHIR IGs that turn those into profiles, CQL libraries and Measures. The CQL guide has a [short introduction](../../cql/14-cql-in-the-fhir-ecosystem/#who-smart-guidelines).
+**WHO SMART Guidelines** publish WHO recommendations in machine-readable layers: narrative guidance, a **Digital Adaptation Kit** (DAK) that lists data elements, decision logic and indicators in spreadsheets, and FHIR IGs that turn those into profiles, CQL libraries and Measures. The CQL guide has a [short introduction](../../cql/14-cql-in-the-fhir-ecosystem/#who-smart-guidelines), and the [WHO SMART Guidelines guide](../../smart/) covers them in full.
 
 The immunization IG defines **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose” (version 0.2.0, draft, June 2025). Put it next to the demo's indicator:
 

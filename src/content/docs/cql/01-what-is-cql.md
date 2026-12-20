@@ -88,10 +88,10 @@ A **translator** (also called the compiler) turns CQL into ELM. It checks syntax
 
 - **Electronic clinical quality measures (eCQMs).** US federal quality reporting programmes have used CQL-based measures since 2019. Newer measures are FHIR-based digital quality measures (dQMs).
 - **Clinical decision support.** CQL drives CDS Hooks services and FHIR PlanDefinitions that suggest actions inside clinical systems.
-- **WHO SMART Guidelines.** WHO publishes digital adaptation kits whose decision logic and indicators are written in CQL, for antenatal care, immunisation, HIV and more.
+- **WHO SMART Guidelines.** WHO publishes digital adaptation kits whose decision logic and indicators are written in CQL, for antenatal care, immunisation, HIV and more ([WHO SMART Guidelines guide](../../smart/)).
 - **Payer workflows.** The Da Vinci Documentation Templates and Rules (DTR) IG uses CQL to pre-fill prior authorisation forms from the patient record.
 - **Smart forms.** Structured Data Capture questionnaires can use CQL to pre-populate answers and calculate scores.
-- **Research and analytics.** Cohort definitions and population queries over FHIR data.
+- **Research and analytics.** Cohort definitions and population queries over FHIR data ([analytics guide](../../analytics/04-modelling/) for the same ideas in SQL).
 
 ## Versions
 

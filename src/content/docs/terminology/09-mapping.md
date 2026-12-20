@@ -124,7 +124,7 @@ Its structure handles the hard shapes above. For each SNOMED CT concept, map rec
 
 So mapping a SNOMED CT record to ICD-10 is not a lookup but a small program: it needs the patient's age and sex, and sometimes other facts in the record. Where the map cannot decide, it says so, and a coder must. The map is a good starting point for statistics from clinical data, and not a replacement for trained coders where coding has legal or financial weight.
 
-The SNOMED CT browser shows each concept's ICD-10 map. To use it in software you need the release files or a terminology server that exposes the map; tx.fhir.org lists the map reference set but did not translate through it when tested.
+The SNOMED CT browser shows each concept's ICD-10 map. To use it in software you need the release files or a terminology server that exposes the map; tx.fhir.org lists the map reference set but did not translate through it when tested. Using the map in a system needs both a SNOMED CT licence and the right to use ICD-10, which WHO or a national body licenses ([Part 6](../06-icd-10-and-icd-11/#licence)).
 
 ## Keeping maps maintained
 

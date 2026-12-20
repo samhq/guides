@@ -8,7 +8,7 @@
   "status": "draft",
   "experimental": true,
   "description": "Any code, in any of four code systems, for a vaccine that contains measles antigen. For checking immunization records, whichever system they were coded in.",
-  "copyright": "This material includes SNOMED Clinical Terms® (SNOMED CT®), used by permission of SNOMED International. All rights reserved. SNOMED CT® was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. CVX codes are published by the US Centers for Disease Control and Prevention. ATC codes © WHO Collaborating Centre for Drug Statistics Methodology, Oslo. ICD-10 and ICD-11 content © World Health Organization; ICD-11 is used under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence.",
+  "copyright": "SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under the Creative Commons Attribution-NoDerivatives 4.0 International licence (https://www.snomed.org/gps). SNOMED CT was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. Using SNOMED CT's hierarchy or relationships, as this value set's rules do, needs an Affiliate Licence.",
   "compose": {
     "include": [
       {

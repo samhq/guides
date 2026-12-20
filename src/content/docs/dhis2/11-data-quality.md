@@ -14,6 +14,8 @@ The checks follow the dimensions in WHO's data-quality guidance:
 - **Internal consistency**: do related numbers agree with each other (validation rules), and with the same facility's history (outliers)?
 - **External consistency**: do the numbers agree with other sources, such as surveys and population estimates?
 
+The [analytics guide's data quality chapter](../../analytics/07-data-quality/) applies the same dimensions to record-level data, before it is aggregated.
+
 ## Validation rules in action
 
 [Part 7](../07-indicators/) showed how validation rules are defined. Here they are running. The quickest way to run them for one form is the data set validation endpoint, which is what the data entry app calls when someone clicks “Run validation”:
@@ -66,7 +68,7 @@ The two CHCs in Kakua chiefdom each report about 30 times their normal monthly d
 The analytics endpoint offers two algorithms:
 
 - **Z-score** (`Z_SCORE`): distance from the mean, in standard deviations. Simple, but one huge outlier inflates the mean and standard deviation and can hide itself.
-- **Modified z-score** (`MODIFIED_Z_SCORE`): the same idea using the median and the median absolute deviation, which are not dragged around by the outliers you are looking for. A threshold of 3.5 is a common choice.
+- **Modified z-score** (`MODIFIED_Z_SCORE`): the same idea using the median and the median absolute deviation, which are not dragged around by the outliers you are looking for. A threshold of 3.5 is a common choice. The [analytics guide](../../analytics/07-data-quality/#outliers) shows how one bad month can widen the spread and hide a real outlier elsewhere.
 
 The older `GET /api/outlierDetection` endpoint has both of those (it spells the second `MOD_Z_SCORE`) and two more:
 

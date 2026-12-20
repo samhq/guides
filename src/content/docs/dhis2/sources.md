@@ -30,3 +30,29 @@ Checked in December 2026. Every API call and response in the guide was run again
 
 - [examples/dhis2](https://github.com/samhq/guides/tree/main/examples/dhis2) in this site's repository: `cocmap.py` and the capstone, with an offline test that runs in CI.
 - The CQL examples use the tooling listed in the [CQL guide's sources](../../cql/sources/).
+
+## Licences and terms of use
+
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| DHIS2 software | 3-clause BSD licence | Free to install, use and modify |
+| WHO and DHIS2 metadata packages | Copyright University of Oslo, under CC BY 4.0 | Reuse and adapt with attribution |
+| DHIS2 play demo servers | Public, with a published login; reset regularly, according to the DHIS2 community; no licence stated for the demo database | For learning only. Anything you enter is visible to anyone; never enter real data or depend on it staying |
+| IHE profiles, such as mADX | Copyright IHE International. IHE grants a royalty-free licence to reproduce and distribute its profiles; newer profiles published on GitHub are marked CC BY 4.0, while the mADX supplement carries only IHE's copyright notice | Copy and implement; ask IHE before adapting the text |
+| WHO SMART Guidelines (DAKs and implementation guides) | The immunizations IG: WHO content under CC BY-NC-SA 3.0 IGO and repository software under 3-clause BSD. WHO's repositories are not consistent (SMART Base states CC BY 3.0 IGO; package metadata says CC0) | Non-commercial reuse and adaptation with attribution, under the same licence; commercial use needs WHO's permission. Check each repository's licence and, when in doubt, follow the stricter. See the [SMART guide, Part 2](../../smart/02-the-five-layers/#licences) |
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| Clinical Quality Language specification (HL7) | Copyright HL7, all rights reserved; use governed by HL7's intellectual property policy | Read and implement it; quote only short attributed passages, and do not republish parts without HL7's written permission |
+| CVX (CDC) | Public domain | Free to use |
+
+Where these terms come from:
+
+- DHIS2, *About* ([dhis2.org](https://dhis2.org/about/)).
+- DHIS2, *Metadata Package License* ([dhis2.org](https://dhis2.org/?p=6045)).
+- DHIS2, *Demo* ([dhis2.org/demo](https://dhis2.org/demo/)); DHIS2 Community of Practice, on the nightly reset ([community.dhis2.org](https://community.dhis2.org/t/using-dhis2-demo-server/37006)).
+- IHE General Introduction, *Copyright licenses* ([profiles.ihe.net](https://profiles.ihe.net/GeneralIntro/ch-9.html)); IHE, *IHE.github.io* README ([github.com/IHE](https://github.com/IHE/IHE.github.io)); IHE QRPH mADX supplement ([ihe.net](https://www.ihe.net/uploadedFiles/Documents/QRPH/IHE_QRPH_Suppl_mADX.pdf)).
+- WHO immunizations IG repository, `LICENSE.md` ([github.com](https://github.com/WorldHealthOrganization/smart-immunizations)); WHO SMART Base repository, `LICENSE.md` ([github.com](https://github.com/WorldHealthOrganization/smart-base)).
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- HL7, *Clinical Quality Language Specification*, licence page ([cql.hl7.org](https://cql.hl7.org/license.html)).
+- NLM, *CVX source information*: restriction level 0, public domain ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/sourcereleasedocs/cvx.html)).

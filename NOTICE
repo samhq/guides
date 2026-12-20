@@ -1,42 +1,126 @@
 Third-party material in this repository
 
-- examples/cql/libraries/FHIRHelpers-4.0.1.cql and examples/cql/models/*.xml
-  come from the Clinical Quality Language reference tooling
-  (https://github.com/cqframework/clinical_quality_language), licensed under the
-  Apache License 2.0.
+The guide text and diagrams are licensed under CC BY 4.0 (LICENSE) and the code
+under MIT (LICENSE-CODE), except for the third-party material listed below,
+which stays under its owners' terms. Those terms are not changed by this
+repository's licences, and anyone reusing this material must follow them.
+Nothing here is legal advice.
+
+Files copied from other projects
+
+These files are unmodified copies. The Apache License 2.0 is reproduced in
+third_party/Apache-2.0.txt.
+
+- examples/cql/libraries/FHIRHelpers-4.0.1.cql and
+  examples/cql/models/fhir-modelinfo-4.0.1.xml come from the Clinical Quality
+  Language reference tooling (https://github.com/cqframework/clinical_quality_language,
+  quick/src/main/resources/org/hl7/fhir/), and
+  examples/cql/models/system-modelinfo.xml from the same repository
+  (cql/src/commonMain/resources/org/hl7/elm/r1/). Licensed under the Apache
+  License 2.0.
 
 - grammars/cql.tmLanguage.json (syntax highlighting for CQL) comes from the
-  VS Code CQL extension (https://github.com/cqframework/vscode-cql), licensed
-  under the Apache License 2.0.
+  VS Code CQL extension (https://github.com/cqframework/vscode-cql,
+  syntaxes/cql.tmLanguage.json), licensed under the Apache License 2.0.
 
 - examples/analytics/geography.csv is extracted from Synthea's geography data
   (https://github.com/synthetichealth/synthea, geography/demographics.csv),
-  licensed under the Apache License 2.0. The synthetic records the analytics
-  examples generate, and the expected outputs derived from them, come from
-  Synthea, whose generated data is in the public domain.
+  licensed under the Apache License 2.0. Synthea's NOTICE says its code and
+  data contain RxNorm Current Prescribable Content (public domain, from the US
+  National Library of Medicine), LOINC content (see below) and SNOMED CT
+  content used under fair use for research and nonprofit education.
 
-- The clinical terminologies guide (src/content/docs/terminology) and its
-  examples (examples/terminology), and the health data analytics and privacy
-  guide (src/content/docs/analytics) and its examples (examples/analytics),
-  quote short examples of codes and terms from code systems that keep their
-  own licences. These are not covered by this
-  repository's licences:
-  - This material includes SNOMED Clinical Terms (SNOMED CT), used by
-    permission of SNOMED International. All rights reserved. SNOMED CT was
-    originally created by the College of American Pathologists. "SNOMED" and
-    "SNOMED CT" are registered trademarks of SNOMED International.
-  - This material contains content from LOINC (https://loinc.org). LOINC is
-    copyright Regenstrief Institute, Inc. and the Logical Observation
-    Identifiers Names and Codes (LOINC) Committee and is available at no cost
-    under the license at https://loinc.org/license. LOINC is a registered
-    United States trademark of Regenstrief Institute, Inc.
-  - ICD-10 and ICD-11 content is copyright World Health Organization; ICD-11 is
-    used under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence.
-  - ATC codes are copyright WHO Collaborating Centre for Drug Statistics
-    Methodology, Oslo. UCUM is copyright Regenstrief Institute, Inc. and The
-    UCUM Organization, used under the UCUM licence (https://ucum.org/license).
-    CVX codes are published by the US Centers for Disease Control and
-    Prevention.
+- The synthetic patient records the analytics and FHIR examples generate, and
+  the expected outputs derived from them, come from Synthea; the project
+  describes its generated data as public domain. The codes inside those
+  records keep their code systems' terms, listed below.
 
-Everything else: guide text and diagrams under CC BY 4.0 (LICENSE), code under
-MIT (LICENSE-CODE).
+Fonts
+
+The site bundles Inter, JetBrains Mono and Plus Jakarta Sans (through the
+@fontsource-variable packages), each under the SIL Open Font License 1.1. The
+licence texts, with each font's copyright notice, are in third_party/OFL-1.1-*.txt.
+
+Codes and terms from code systems
+
+All six guides and their examples quote short examples of codes and terms from
+code systems that keep their own licences:
+
+- SNOMED CT: concept identifiers, fully specified names and preferred terms
+  are copyright SNOMED International, from the SNOMED CT Global Patient Set
+  (https://www.snomed.org/gps), used under the Creative Commons
+  Attribution-NoDerivatives 4.0 International licence. The Global Patient Set
+  does not include synonyms, relationships or the hierarchy. The clinical
+  terminologies guide shows a few synonyms, defining relationships and
+  hierarchy query results to explain how SNOMED CT works; these are short
+  quotations for teaching, are not covered by the Global Patient Set licence,
+  and may not be reused from here. SNOMED CT was originally created by the
+  College of American Pathologists. "SNOMED" and "SNOMED CT" are registered
+  trademarks of SNOMED International. Using SNOMED CT's hierarchy,
+  relationships or reference sets in a system of your own needs an Affiliate
+  Licence (see the clinical terminologies guide, Part 4).
+- This material contains content from LOINC (https://loinc.org). LOINC is
+  copyright Regenstrief Institute, Inc. and the Logical Observation Identifiers
+  Names and Codes (LOINC) Committee and is available at no cost under the
+  license at https://loinc.org/license. LOINC is a registered United States
+  trademark of Regenstrief Institute, Inc.
+- International Classification of Diseases, Eleventh Revision (ICD-11), World
+  Health Organization (WHO) 2019, used under the Creative Commons
+  Attribution-NoDerivatives 3.0 IGO licence (https://icd.who.int/en/docs/ICD11-license.pdf).
+  Codes are shown with their titles. Mappings, crosswalks and translations of
+  ICD-11 need a separate written agreement with WHO; the guides describe WHO's
+  own mapping tables but do not reproduce them.
+- ICD-10 is copyright World Health Organization and is not openly licensed.
+  WHO licenses it for commercial products, for internal use in an
+  organisation's information systems and, by registration, for non-commercial
+  research; some national bodies sublicense it. ICD-10 codes appear here only
+  as short examples.
+- ATC codes are copyright WHO Collaborating Centre for Drug Statistics
+  Methodology, Oslo; commercial copying or distribution of the ATC index, and
+  changes to it, need the Centre's permission.
+- UCUM is copyright Regenstrief Institute, Inc., used under the UCUM licence
+  (https://ucum.org/license), which forbids modified versions.
+- CVX codes are published by the US Centers for Disease Control and Prevention
+  and are in the public domain.
+- HL7 Terminology (THO): content developed by HL7 is CC0; third-party code
+  systems listed in THO keep their own terms.
+
+Short quotations from specifications and guidance
+
+The guides quote short passages, code fragments and table rows from the
+following, with attribution, to explain them. The quoted material stays under
+its owners' terms and is not relicensed under CC BY 4.0:
+
+- WHO SMART Guidelines content (digital adaptation kits, FHIR shorthand, CQL,
+  value sets and test data from WHO's implementation guide repositories):
+  copyright World Health Organization. The immunizations implementation guide
+  states CC BY-NC-SA 3.0 IGO for content and the 3-clause BSD licence for
+  software; WHO's other SMART repositories state other licences (SMART Base:
+  CC BY 3.0 IGO). The SMART Guidelines capstone downloads WHO's content when it
+  runs instead of copying it into this repository.
+- WHO publications, such as the Data Quality Assurance toolkit: copyright
+  World Health Organization, under CC BY-NC-SA 3.0 IGO unless stated otherwise.
+- HL7 specifications: FHIR is dedicated to the public domain under CC0 1.0.
+  The Clinical Quality Language specification is copyright Health Level Seven
+  International, all rights reserved, its use governed by HL7's intellectual
+  property policy; only short, attributed passages are quoted. SQL on FHIR:
+  the 2.0.0 package used here declares CC0-1.0, the 3.0 ballot is CC0, and the
+  reference implementation and test suite are MIT-licensed.
+- IHE profiles, such as mADX: copyright IHE International, which grants a
+  royalty-free licence to reproduce and distribute its profiles (IHE General
+  Introduction, chapter 9); newer profiles published on GitHub are marked
+  CC BY 4.0.
+- Responses recorded from public demonstration servers (the DHIS2 play demo,
+  the public HAPI FHIR server, tx.fhir.org), quoted as examples of output.
+  Organisation unit names, identifiers and metadata from the DHIS2 demo
+  database (Sierra Leone) appear in the DHIS2 guide and its examples; DHIS2
+  publishes no separate licence for the demo database.
+
+Trademarks
+
+HL7, FHIR and the FHIR flame are registered trademarks of Health Level Seven
+International. "SNOMED" and "SNOMED CT" are registered trademarks of SNOMED
+International. LOINC is a registered United States trademark of Regenstrief
+Institute, Inc. Other names may be trademarks of their owners. They are used
+here only to refer to the standards, products and organisations they name;
+their use does not imply endorsement of these guides.

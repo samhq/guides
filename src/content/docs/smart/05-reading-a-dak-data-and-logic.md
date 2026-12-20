@@ -167,7 +167,7 @@ The indicator table defines what the programme counts, so that an HMIS can be fi
 - an **ID** and **name**;
 - a **definition**;
 - a **numerator** and **denominator**, each with a description and a **computation** written in data dictionary terms;
-- **disaggregations**, the ways the result is split;
+- **disaggregations**, the ways the result is split (small groups need care before results are published: [analytics guide, Part 10](../../analytics/10-releasing-aggregates/));
 - **references** and annotations.
 
 IMMZ.IND.12, the one this guide and the DHIS2 guide use:
