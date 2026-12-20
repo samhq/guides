@@ -1,0 +1,116 @@
+---
+// Suggested orders for reading the guides. Each guide stands on its own;
+// these paths are for readers who are new to the whole field.
+const guides = {
+  fhir: { name: 'FHIR', href: 'fhir/' },
+  cql: { name: 'CQL', href: 'cql/' },
+  dhis2: { name: 'DHIS2', href: 'dhis2/' },
+  smart: { name: 'WHO SMART Guidelines', href: 'smart/' },
+  terminology: { name: 'Clinical terminologies', href: 'terminology/' },
+  analytics: { name: 'Analytics and privacy', href: 'analytics/' },
+} as const;
+type Key = keyof typeof guides;
+interface Step { guide: Key; note?: string }
+interface Path { title: string; who: string; steps: Step[]; wide?: boolean }
+
+const paths: Path[] = [
+  {
+    title: 'New to all of it',
+    who: 'The whole field, in an order where each guide builds on the ones before it. WHO SMART Guidelines draws on all four guides before it, so it comes late.',
+    steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
+    wide: true,
+  },
+  {
+    title: 'Building clinical software',
+    who: 'Apps that store and exchange patient records, check codes and run clinical rules or quality measures.',
+    steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }],
+  },
+  {
+    title: 'Public health programmes',
+    who: 'National reporting, indicators and putting WHO recommendations into a country’s systems.',
+    steps: [{ guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
+  },
+  {
+    title: 'Data analysis and research',
+    who: 'Turning records into tables and indicators you can trust, and sharing them safely.',
+    steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'analytics' }],
+  },
+];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<div class="paths">
+  {paths.map((p) => (
+    <section class:list={['path', { 'path--wide': p.wide }]}>
+      <h3 class="path__title">{p.title}</h3>
+      <p class="path__who">{p.who}</p>
+      <ol class="path__steps">
+        {p.steps.map((s, i) => (
+          <li class="path__step" data-guide={s.guide}>
+            <a href={base + guides[s.guide].href}>
+              <span class="path__num">{i + 1}</span>
+              <span class="path__name">{guides[s.guide].name}</span>
+              {s.note && <span class="path__note">{s.note}</span>}
+              <span class="path__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</div>
+
+<style>
+  .paths { display: grid; gap: 1.25rem; margin-top: 1rem; }
+  @media (min-width: 50rem) { .paths { grid-template-columns: repeat(3, minmax(0, 1fr)); } .path--wide { grid-column: 1 / -1; } }
+  .paths :global(> *) { margin-top: 0 !important; }
+  .path {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+    background: var(--sl-color-bg);
+  }
+  .path__title { font-size: var(--sl-text-lg); margin: 0; }
+  .path__who { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); margin: 0.35rem 0 0.9rem; }
+  .path__steps { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 0.4rem; align-items: center; }
+  .path:not(.path--wide) .path__steps { flex-direction: column; align-items: stretch; }
+  .path__step { margin: 0 !important; display: flex; align-items: center; gap: 0.4rem; }
+  /* The numbers give the order, so the long path needs no separators between pills. */
+  .path--wide .path__steps { gap: 0.5rem; }
+  .path--wide .path__step a { gap: 0.4rem; padding-right: 0.65rem; }
+  .path__step a {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.35rem 0.75rem 0.35rem 0.35rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    color: var(--sl-color-white);
+    text-decoration: none;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    flex: 1;
+  }
+  .path__step a { transition: border-color 0.15s ease, background-color 0.15s ease; }
+  .path__step a:hover, .path__step a:focus-visible {
+    border-color: var(--guide-a);
+    background: color-mix(in srgb, var(--guide-a) 12%, transparent);
+  }
+  .path__step a:focus-visible { outline: 2px solid var(--guide-a); outline-offset: 2px; }
+  .path__go { color: var(--sl-color-gray-3); font-weight: 400; transition: transform 0.15s ease, color 0.15s ease; }
+  .path__step a:hover .path__go, .path__step a:focus-visible .path__go { color: var(--guide-a); transform: translateX(3px); }
+  :root[data-theme='dark'] .path__step a:hover .path__go { color: var(--sl-color-white); }
+  .path:not(.path--wide) .path__go { margin-left: auto; }
+  .path:not(.path--wide) .path__note + .path__go { margin-left: 0.5rem; }
+  .path__num {
+    display: inline-grid; place-items: center;
+    width: 1.5rem; height: 1.5rem; border-radius: 999px;
+    background: linear-gradient(135deg, var(--guide-a), var(--guide-b));
+    color: #fff; font-size: 0.75rem;
+  }
+  .path__note { color: var(--sl-color-gray-3); font-weight: 400; margin-left: auto; padding-left: 0.5rem; }
+  /* Same colours as each guide's switcher in the sidebar. */
+  .path__step[data-guide='fhir'] { --guide-a: #1d4ed8; --guide-b: #0e7490; }
+  .path__step[data-guide='cql'] { --guide-a: #6d28d9; --guide-b: #be185d; }
+  .path__step[data-guide='dhis2'] { --guide-a: #b45309; --guide-b: #c2410c; }
+  .path__step[data-guide='smart'] { --guide-a: #15803d; --guide-b: #047857; }
+  .path__step[data-guide='terminology'] { --guide-a: #be123c; --guide-b: #b91c1c; }
+  .path__step[data-guide='analytics'] { --guide-a: #475569; --guide-b: #334155; }
+</style>

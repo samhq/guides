@@ -1,14 +1,15 @@
 ---
 title: Health Data Guides
-description: Practical, from-zero guidebooks on health data standards and systems, written for people new to the topic.
+description: Practical guidebooks on health data standards and systems, written for people new to the topic. Each guide stands on its own, with suggested learning paths for newcomers.
 template: splash
 hero:
-  tagline: Practical, from-zero guidebooks on health data standards and systems. Written for people who are new to the topic, and tested where it matters.
+  tagline: Practical guidebooks on health data standards and systems, written for people who are new to the topic and tested where it matters. Every guide stands on its own; if the whole field is new to you, there is a suggested order.<br><a class="hero-path-link" href="#learning-paths">See the learning paths <span aria-hidden="true">↓</span></a>
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 import GuideCard from '../../components/GuideCard.astro';
 import GuideGrid from '../../components/GuideGrid.astro';
+import LearningPaths from '../../components/LearningPaths.astro';
 import fhirCover from '../../assets/guide-fhir.svg';
 import cqlCover from '../../assets/guide-cql.svg';
 import dhis2Cover from '../../assets/guide-dhis2.svg';
@@ -69,6 +70,13 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     imageAlt="Illustration of a district coverage table with suppressed cells next to a pipeline from FHIR records to indicators"
   />
 </GuideGrid>
+
+
+## Learning paths
+
+Every guide starts from zero and explains, in place, the little it needs from the others, so you can begin with whichever one your work needs. If health data is new to you altogether, these paths give an order that builds up. Within a guide, skip any part you already know.
+
+<LearningPaths />
 
 
 ## How these guides are written
