@@ -31,7 +31,7 @@ export default defineConfig({
         },
       ],
       routeMiddleware: './src/routeData.ts',
-      description: 'Practical, from-zero guidebooks on health data standards: FHIR, CQL and more.',
+      description: 'Practical guidebooks on health data standards and systems, written for people new to the topic.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/samhq/guides' }],
       editLink: { baseUrl: 'https://github.com/samhq/guides/edit/main/' },
       lastUpdated: true,
@@ -45,10 +45,11 @@ export default defineConfig({
       expressiveCode: {
         shiki: { langs: [{ ...cqlGrammar, name: 'cql', aliases: ['CQL'] }] },
       },
-      plugins: [starlightSidebarTopics(guides, { exclude: ['/'] })],
+      plugins: [starlightSidebarTopics(guides, { exclude: ['/', '/privacy'] })],
       components: {
         Sidebar: './src/components/Sidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
+        Footer: './src/components/Footer.astro',
       },
     }),
   ],

@@ -1,0 +1,29 @@
+---
+// Starlight's footer, plus a line with the licences and a link to the privacy page.
+import Default from '@astrojs/starlight/components/Footer.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Default><slot /></Default>
+<p class="site-footer">
+  Text <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code MIT;
+  third-party material keeps its own terms (<a href="https://github.com/samhq/guides/blob/main/NOTICE">NOTICE</a>).
+  <span class="site-footer__sep" aria-hidden="true">·</span>
+  <a href={`${base}privacy/`}>Privacy</a>
+  <span class="site-footer__sep" aria-hidden="true">·</span>
+  <a href="https://github.com/samhq/guides">Source on GitHub</a>
+</p>
+
+<style>
+  .site-footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    text-align: center;
+  }
+  .site-footer a { color: var(--sl-color-gray-2); }
+  .site-footer a:hover { color: var(--sl-color-white); }
+  .site-footer__sep { margin: 0 0.4rem; }
+</style>

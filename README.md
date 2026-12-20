@@ -1,6 +1,6 @@
 # Health Data Guides
 
-Practical, from-zero guidebooks on health data standards and systems, published at
+Practical guidebooks on health data standards and systems, written for people new to the topic, published at
 **https://healthdataguides.com/**.
 
 | Guide | What it covers |
@@ -89,8 +89,23 @@ opens the file on GitHub.
 - Guide text and diagrams: [CC BY 4.0](LICENSE). You may share and adapt them with attribution.
 - Code and examples: [MIT](LICENSE-CODE).
 - Third-party material (codes and terms from code systems, short quotations from specifications, and a few copied files) stays under its owners' terms, listed in [NOTICE](NOTICE). Each guide's Sources page ends with a summary of the terms of the resources it uses.
-- Third-party files are listed in [NOTICE](NOTICE).
 
 ## Social preview images
 
-`public/og/` holds the images shown when a link is shared: `home.png` for the landing page, and one per guide (`fhir.png`, `cql.png`) for every page in that guide. `src/routeData.ts` picks the image by the page's folder. To add a guide, add its entry in `design/social/render.py` and in `GUIDE_IMAGES` in `src/routeData.ts`, then run `python3 design/social/render.py` (needs Python Playwright).
+`public/og/` holds the images shown when a link is shared: `home.png` for the landing page, and one per guide (`fhir.png`, `cql.png`) for every page in that guide. `src/routeData.ts` picks the image by the page's folder. To add a guide, add its entry in `design/social/render.py` and in `GUIDE_IMAGES` in `src/routeData.ts`, then run `python3 design/social/render.py` (needs Python Playwright). Each image's URL carries a short hash of the file (`?v=…`), so link previews that cache by URL pick up a changed image.
+
+The card art in `src/assets/guide-*.svg` uses no SVG filters (such as `feDropShadow`): Safari on iPhone and iPad draws filtered parts of an SVG image blurry, so shadows are drawn as plain shapes.
+
+## Privacy and visit counts
+
+The site counts page views with Cloudflare Web Analytics, which uses no cookies. The
+[privacy page](https://healthdataguides.com/privacy/) (`src/content/docs/privacy.md`)
+says what is recorded; update it before the site starts recording anything new.
+
+`.github/workflows/stats.yml` runs daily and copies the last few days of counts to
+the `stats` branch (`pageviews.csv`, and `summary.json` with totals per guide), because
+Cloudflare keeps full detail for only about a week. Nothing on the site reads these
+files yet. `summary.json` sets `ready_to_show` once at least four guides have 1,000
+visits each and every guide has at least 500, counted since counting began. The workflow needs two repository secrets, `CLOUDFLARE_API_TOKEN` (an API token
+with Account Analytics: Read) and `CLOUDFLARE_ACCOUNT_ID`; without them it skips.
+Run `scripts/stats/snapshot.py --help` for the details.

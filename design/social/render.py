@@ -28,7 +28,7 @@ FONTS = "".join([
 IMAGES = {
     "home": dict(
         kicker="", title="Health Data Guides",
-        text="Plain-language, from-zero guidebooks on health data standards.",
+        text="Practical guidebooks on health data standards and systems, for people new to the topic.",
         url="healthdataguides.com", art=uri("design/social/pages-art.svg"), art_kind="pages",
         glow1="#2b2f6b", glow2="#3b1d5c"),
     "fhir": dict(
