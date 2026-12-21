@@ -41,6 +41,12 @@ The site bundles Inter, JetBrains Mono and Plus Jakarta Sans (through the
 @fontsource-variable packages), each under the SIL Open Font License 1.1. The
 licence texts, with each font's copyright notice, are in third_party/OFL-1.1-*.txt.
 
+QR codes
+
+The "Your progress" page draws QR codes with uqr (https://github.com/unjs/uqr),
+which is bundled into the site's JavaScript and licensed under the MIT License;
+its licence text is in third_party/MIT-uqr.txt.
+
 Codes and terms from code systems
 
 All six guides and their examples quote short examples of codes and terms from

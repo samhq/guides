@@ -1,0 +1,49 @@
+---
+// The "Your progress" page. progress.ts fills it in from this browser's storage.
+---
+
+<div id="hdg-progress-page" class="hdg-progress-page">
+  <div class="hdg-import" role="region" aria-label="Progress from another device" hidden>
+    <p class="hdg-import__text"></p>
+    <div class="hdg-actions">
+      <button type="button" class="hdg-btn hdg-btn--primary hdg-import__add">Add to this device</button>
+      <button type="button" class="hdg-btn hdg-import__cancel">Not now</button>
+    </div>
+  </div>
+
+  <p class="hdg-summary"></p>
+  <div class="hdg-guides"><p>Loading your progress…</p></div>
+
+  <h2 id="use-on-another-device">Use on another device</h2>
+  <p>
+    Your progress is saved only in this browser. To carry it to your phone or another
+    computer, show a code and scan it there, or save a backup file and open it on the other
+    device. Pages finished on either device are combined, nothing is removed.
+  </p>
+  <div class="hdg-actions">
+    <button type="button" class="hdg-btn hdg-btn--primary hdg-make-link">Show code and link</button>
+    <button type="button" class="hdg-btn hdg-download">Save a backup file</button>
+    <button type="button" class="hdg-btn hdg-restore">Restore from a backup file</button>
+    <input class="hdg-restore-file" type="file" accept="application/json,.json" hidden />
+  </div>
+  <div class="hdg-share" hidden>
+    <div class="hdg-share__qr" aria-label="QR code for your progress link" role="img"></div>
+    <div class="hdg-share__side">
+      <p>Scan this with the other device's camera, or send yourself the link.</p>
+      <div class="hdg-share__row">
+        <input class="hdg-share__link" type="text" readonly aria-label="Progress link" />
+        <button type="button" class="hdg-btn hdg-share__copy">Copy</button>
+      </div>
+      <p class="hdg-share__note">
+        The link lists the pages you have finished, in the part after “#”, which browsers never
+        send to a website. Anyone you give it to can see that list.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="clear">Clear your progress</h2>
+  <p>Removes everything this browser has saved about your reading. It cannot be undone.</p>
+  <div class="hdg-actions">
+    <button type="button" class="hdg-btn hdg-btn--danger hdg-clear">Clear my progress</button>
+  </div>
+</div>

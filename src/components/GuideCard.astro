@@ -11,18 +11,24 @@ interface Props {
   imageAlt: string;
   cta?: string;
   layout?: 'stacked' | 'row';
+  /** Guide key, such as "fhir"; the reader's progress in it is shown on the card. */
+  guide?: string;
 }
-const { title, description, href, image, imageAlt, cta = 'Start reading', layout = 'stacked' } = Astro.props;
+const { title, description, href, image, imageAlt, cta = 'Start reading', layout = 'stacked', guide } = Astro.props;
 ---
 
-<a class:list={['guide-card', `guide-card--${layout}`]} href={href}>
+<a class:list={['guide-card', `guide-card--${layout}`]} href={href} data-guide={guide}>
   <div class="guide-card__media">
     <Image src={image} alt={imageAlt} widths={[600, 1200]} sizes="(min-width: 72rem) 400px, (min-width: 50rem) 600px, 100vw" />
   </div>
   <div class="guide-card__body">
     <h3 class="guide-card__title">{title}</h3>
     <p class="guide-card__desc">{description}</p>
-    <span class="guide-card__cta">{cta} <span aria-hidden="true">→</span></span>
+    <div class="guide-card__progress" hidden>
+      <div class="guide-card__bar"><span></span></div>
+      <span class="guide-card__count"></span>
+    </div>
+    <span class="guide-card__cta"><span class="guide-card__cta-text">{cta}</span> <span aria-hidden="true">→</span></span>
   </div>
 </a>
 
@@ -52,6 +58,11 @@ const { title, description, href, image, imageAlt, cta = 'Start reading', layout
   .guide-card__desc { margin: 0; color: var(--sl-color-gray-2); font-size: var(--sl-text-base); line-height: 1.6; }
   .guide-card__cta { margin-top: auto; padding-top: 0.5rem; font-weight: 600; color: var(--sl-color-accent-high); }
   .guide-card:hover .guide-card__cta { text-decoration: underline; }
+  /* Reading progress, filled in by progress.ts for returning readers. */
+  .guide-card__progress { display: flex; align-items: center; gap: 0.6rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .guide-card__progress[hidden] { display: none; }
+  .guide-card__bar { flex: 1; height: 0.35rem; border-radius: 999px; background: var(--sl-color-gray-5); overflow: hidden; }
+  .guide-card__bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--hdg-color-done); }
 
   @media (min-width: 72rem) {
     .guide-card--stacked .guide-card__body { padding: 1.1rem 1.25rem 1.25rem; gap: 0.5rem; }

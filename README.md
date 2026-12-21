@@ -109,3 +109,20 @@ files yet. `summary.json` sets `ready_to_show` once at least four guides have 1,
 visits each and every guide has at least 500, counted since counting began. The workflow needs two repository secrets, `CLOUDFLARE_API_TOKEN` (an API token
 with Account Analytics: Read) and `CLOUDFLARE_ACCOUNT_ID`; without them it skips.
 Run `scripts/stats/snapshot.py --help` for the details.
+
+## Reading progress and link marks
+
+Readers' progress is kept only in their browser's local storage (`hdg-progress`); nothing
+is sent anywhere. `src/scripts/progress-head.js` is inlined into every page's head and
+turns the saved progress into a few CSS rules, so sidebar ticks and ticks on links appear
+before the page is drawn, without scanning the page. `src/scripts/progress.ts` (loaded by
+`src/components/Footer.astro`) records visits, runs "Mark as done" and the "Next" shortcut,
+and fills in the guide switcher, the homepage and the
+[Your progress](https://healthdataguides.com/progress/) page.
+`src/pages/progress-manifest.json.ts` lists each guide's pages for the percentages, taken
+from `sidebar.config.mjs`: every group except "Reference" counts.
+
+`plugins/link-marks.mjs` marks links at build time: links to other sites get the class
+`ext-link` (an arrow icon in `custom.css`, and "(external site)" for screen readers), and
+links to pages on this site get `data-page` with the page's id, which the progress styles use.
+

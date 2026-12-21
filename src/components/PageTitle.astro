@@ -1,6 +1,7 @@
 ---
 // Page title, plus a search-only title that names the guide, so search results read
-// "FHIR › Search". The visible heading is unchanged.
+// "FHIR › Search". The visible heading is unchanged. Guide pages also get a notice, shown
+// by progress.ts, when the page changed after the reader marked it done.
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import { guides } from '../../sidebar.config.mjs';
 
@@ -11,3 +12,11 @@ const searchTitle = guide ? `${guide.label} › ${entry.data.title}` : entry.dat
 
 <Default />
 <span hidden data-pagefind-meta={`title:${searchTitle}`}></span>
+{
+  guide && (
+    <p id="hdg-updated" class="hdg-updated" hidden data-pagefind-ignore>
+      This page was updated on <span class="hdg-updated__date" />, after you marked it done.
+      <button type="button">I've read the update</button>
+    </p>
+  )
+}

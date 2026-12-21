@@ -1,9 +1,39 @@
 ---
-// Starlight's footer, plus a line with the licences and a link to the privacy page.
+// Starlight's footer, plus the reading-progress button on guide pages, and a line with
+// the licences and a link to the privacy page on every page.
 import Default from '@astrojs/starlight/components/Footer.astro';
+import { guides } from '../../sidebar.config.mjs';
+
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const { id, entry, lastUpdated } = Astro.locals.starlightRoute;
+const guide = guides.find((g) => g.link.replace(/\//g, '') === id.split('/')[0]);
+const title = entry.data.sidebar?.label ?? entry.data.title;
 ---
 
+{
+  guide && (
+    <div class="hdg-page-progress">
+      <div
+        id="hdg-page"
+        hidden
+        data-id={id}
+        data-title={title}
+        data-guide={guide.label}
+        data-updated={lastUpdated?.toISOString()}
+      />
+      <button id="hdg-done" class="hdg-done" type="button" aria-pressed="false">
+        <svg class="hdg-done__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12.5 2.8 2.8L16.5 9.5" />
+        </svg>
+        <span class="hdg-done__label">Mark as done</span>
+      </button>
+      <span class="hdg-done__hint">
+        Saved only in this browser. <a href={`${base}progress/`}>Your progress</a>
+      </span>
+    </div>
+  )
+}
 <Default><slot /></Default>
 <p class="site-footer">
   Text <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code MIT;
@@ -11,8 +41,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <span class="site-footer__sep" aria-hidden="true">·</span>
   <a href={`${base}privacy/`}>Privacy</a>
   <span class="site-footer__sep" aria-hidden="true">·</span>
+  <a href={`${base}progress/`}>Your progress</a>
+  <span class="site-footer__sep" aria-hidden="true">·</span>
   <a href="https://github.com/samhq/guides">Source on GitHub</a>
 </p>
+
+<script>
+  import '../scripts/progress.ts';
+</script>
 
 <style>
   .site-footer {

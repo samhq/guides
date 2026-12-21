@@ -4,7 +4,7 @@ description: What Health Data Guides records when you read it, and what it does 
 template: splash
 ---
 
-Health Data Guides has no accounts, no forms, no advertising and no cookies. It counts page views without identifying anyone, and the company that hosts it keeps standard server logs. This page explains both, and what stays in your own browser.
+Health Data Guides has no accounts, no forms, no advertising and no cookies, and your reading progress never leaves your browser. It counts page views without identifying anyone, and the company that hosts it keeps standard server logs. This page explains both, and what stays in your own browser.
 
 ## Page view counts
 
@@ -30,6 +30,7 @@ The site is hosted on [GitHub Pages](https://docs.github.com/en/pages). GitHub r
 ## What stays in your browser
 
 - **Search** runs entirely in your browser. What you type is never sent anywhere.
+- **Reading progress**: the pages you have opened and marked as done, and the last page you read, are saved in your browser's local storage. They are never sent to us or anyone else. The [Your progress](/progress/) page shows them and can clear them. If you move your progress to another device with its link or code, the list of finished pages travels in the part of the link after “#”, which browsers do not send to websites; the site removes it from the address bar as soon as the page opens. A backup file stays wherever you save it.
 - **Light or dark theme**: your choice is saved in your browser's local storage, so the site remembers it. It is never sent to us.
 - **Sidebar state**: which sidebar sections are open, and how far the sidebar is scrolled, are kept in your browser's session storage while you move between pages, and cleared when you close the tab.
 - **Fonts, images and diagrams** are served from this site. Nothing is loaded from other sites except the Cloudflare script above.

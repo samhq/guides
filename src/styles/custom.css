@@ -140,3 +140,237 @@ code, pre, .expressive-code { font-variant-ligatures: none; }
 :root[data-theme='light'] .hero .tagline .hero-path-link:hover { color: #fff; }
 .hero .tagline .hero-path-link span { transition: transform 0.15s ease; }
 .hero .tagline .hero-path-link:hover span { transform: translateY(2px); }
+
+/* ---------- Reading progress ----------
+   progress-head.js switches these marks on per page by setting the custom properties
+   below; progress.ts handles the button, percentages and the "Your progress" page. */
+:root {
+  --hdg-color-done: #16a34a;
+  --hdg-color-opened: var(--sl-color-gray-4);
+  --hdg-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.7 7.7-5.5 5.5a1 1 0 0 1-1.4 0l-2.5-2.5a1 1 0 1 1 1.4-1.4l1.8 1.8 4.8-4.8a1 1 0 1 1 1.4 1.4Z'/%3E%3C/svg%3E");
+  --hdg-icon-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3C/svg%3E");
+}
+:root[data-theme='dark'] { --hdg-color-done: #4ade80; }
+
+/* Sidebar: a tick for finished pages, a dot for opened ones. Not on the guide switcher's
+   items, which link to each guide's start page too. */
+#starlight__sidebar a:not(.starlight-sidebar-topics-dropdown-item)::after {
+  content: '';
+  flex: none;
+  width: var(--hdg-w, 0);
+  height: 0.95em;
+  margin-inline-start: auto;
+  padding-inline-start: 0;
+  background: var(--hdg-c, transparent);
+  -webkit-mask: var(--hdg-m, none) center / contain no-repeat;
+  mask: var(--hdg-m, none) center / contain no-repeat;
+}
+#starlight__sidebar ul ul a { display: flex; align-items: center; gap: 0.5rem; }
+#starlight__sidebar a[aria-current='page']::after { background: currentColor; }
+
+/* Links in the text to pages the reader has finished. */
+.sl-markdown-content a[data-page]::after {
+  content: '';
+  display: inline-block;
+  width: var(--hdg-lw, 0);
+  height: 0.8em;
+  margin-inline-start: var(--hdg-lm, 0);
+  vertical-align: -0.05em;
+  background: var(--hdg-color-done);
+  -webkit-mask: var(--hdg-icon-check) center / contain no-repeat;
+  mask: var(--hdg-icon-check) center / contain no-repeat;
+}
+
+/* Links to other sites: an "opens another site" arrow, drawn by CSS from a class set at build time. */
+.sl-markdown-content a.ext-link::after {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-start: 0.2em;
+  vertical-align: 0.05em;
+  background: currentColor;
+  opacity: 0.75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* "Mark as done" at the end of a guide page. */
+.hdg-page-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 3rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background: var(--sl-color-bg-nav);
+}
+.hdg-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem 0.45rem 0.75rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 999px;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hdg-done:hover { border-color: var(--hdg-color-done); }
+.hdg-done:focus-visible { outline: 2px solid var(--hdg-color-done); outline-offset: 2px; }
+.hdg-done__icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hdg-done__icon path { opacity: 0; }
+.hdg-done[aria-pressed='true'] { border-color: var(--hdg-color-done); background: color-mix(in srgb, var(--hdg-color-done) 14%, transparent); }
+.hdg-done[aria-pressed='true'] .hdg-done__icon { color: var(--hdg-color-done); }
+.hdg-done[aria-pressed='true'] .hdg-done__icon circle { fill: currentColor; }
+.hdg-done[aria-pressed='true'] .hdg-done__icon path { opacity: 1; stroke: var(--sl-color-bg); }
+.hdg-done__hint { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.hdg-done__hint a { color: var(--sl-color-text-accent); }
+
+/* "Updated since you marked it done", under the page title. */
+.hdg-updated {
+  margin-top: 1rem !important;
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 3px solid var(--sl-color-orange);
+  border-radius: 0.25rem;
+  background: var(--sl-color-orange-low);
+  color: var(--sl-color-orange-high);
+  font-size: var(--sl-text-sm);
+}
+.hdg-updated[hidden] { display: none; }
+.hdg-updated button {
+  margin-inline-start: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The toast after "Next", with Undo. */
+.hdg-toast {
+  position: fixed;
+  z-index: 50;
+  inset-inline: 1rem;
+  bottom: 1.25rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--sl-color-gray-1);
+  color: var(--sl-color-black);
+  font-size: var(--sl-text-sm);
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+}
+.hdg-toast__undo {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Guide switcher: a ring round each guide's icon shows how much of it is done. */
+.starlight-sidebar-topics-dropdown-icon { position: relative; }
+.hdg-ring {
+  position: absolute;
+  inset: -4px;
+  padding: 2px;
+  border-radius: calc(0.25rem + 4px);
+  background: conic-gradient(var(--hdg-color-done) calc(var(--hdg-p, 0) * 1%), var(--sl-color-gray-5) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* Homepage. */
+.hdg-continue {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background: var(--sl-color-bg-nav);
+  font-size: var(--sl-text-sm);
+}
+.hdg-continue[hidden] { display: none; }
+.hdg-continue__page { font-weight: 600; }
+.hdg-continue__sep { margin: 0 0.35rem; color: var(--sl-color-gray-4); }
+.hdg-continue__all { white-space: nowrap; }
+.path__step.is-done .path__num { font-size: 0; }
+.path__step.is-done .path__num::before {
+  content: '';
+  width: 0.85rem;
+  height: 0.85rem;
+  background: #fff;
+  -webkit-mask: var(--hdg-icon-check) center / contain no-repeat;
+  mask: var(--hdg-icon-check) center / contain no-repeat;
+}
+.path__step.is-started .path__num { position: relative; }
+.path__step.is-started .path__num::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  background: conic-gradient(var(--hdg-color-done) calc(var(--hdg-p, 0) * 1%), var(--sl-color-gray-5) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+
+/* The "Your progress" page. */
+.hdg-progress-page { max-width: 48rem; }
+.hdg-summary { font-size: var(--sl-text-lg); }
+.hdg-guides { display: grid; gap: 1rem; }
+.hdg-guide { padding: 1rem 1.25rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.75rem; background: var(--sl-color-bg-nav); }
+.hdg-guide > * + * { margin-top: 0.6rem; }
+.hdg-guide__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.hdg-guide__head h3 { margin: 0; font-size: var(--sl-text-xl); }
+.hdg-guide__head h3 a { text-decoration: none; color: var(--sl-color-white); }
+.hdg-guide__count { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.hdg-guide__next { font-size: var(--sl-text-sm); }
+.hdg-bar { height: 0.45rem; border-radius: 999px; background: var(--sl-color-gray-5); overflow: hidden; }
+.hdg-bar span { display: block; height: 100%; border-radius: inherit; background: var(--hdg-color-done); }
+.hdg-guide summary { cursor: pointer; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.hdg-items { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.hdg-items li { display: flex; align-items: center; gap: 0.6rem; margin: 0 !important; padding: 0.2rem 0; font-size: var(--sl-text-sm); }
+.hdg-items input { width: 1rem; height: 1rem; accent-color: var(--hdg-color-done); flex: none; }
+.hdg-item--done a { color: var(--sl-color-gray-2); }
+.hdg-item__note { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.hdg-items__heading { margin-top: 0.75rem !important; font-size: var(--sl-text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--sl-color-gray-3); }
+.hdg-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.hdg-btn {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 999px;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.hdg-btn:hover { border-color: var(--sl-color-accent); }
+.hdg-btn--primary { border-color: var(--sl-color-accent); background: var(--sl-color-accent); color: #fff; }
+.hdg-actions > .hdg-btn { margin: 0 !important; }
+.hdg-btn--danger:hover { border-color: var(--sl-color-red); color: var(--sl-color-red); }
+.hdg-import { padding: 1rem 1.25rem; border: 1px solid var(--sl-color-accent); border-radius: 0.75rem; background: var(--sl-color-accent-low); }
+.hdg-import[hidden], .hdg-share[hidden] { display: none; }
+.hdg-share { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+.hdg-share__qr { width: 13rem; flex: none; padding: 0.5rem; border-radius: 0.5rem; background: #fff; }
+.hdg-share__qr svg { display: block; width: 100%; height: auto; }
+.hdg-share__side { flex: 1 1 16rem; }
+.hdg-share__row { display: flex; gap: 0.5rem; }
+.hdg-share__link { flex: 1; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.4rem; background: var(--sl-color-bg); color: var(--sl-color-gray-2); font: inherit; font-size: var(--sl-text-xs); }
+.hdg-share__note { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }

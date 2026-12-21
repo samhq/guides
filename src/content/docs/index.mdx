@@ -10,6 +10,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 import GuideCard from '../../components/GuideCard.astro';
 import GuideGrid from '../../components/GuideGrid.astro';
 import LearningPaths from '../../components/LearningPaths.astro';
+import ContinueReading from '../../components/ContinueReading.astro';
 import fhirCover from '../../assets/guide-fhir.svg';
 import cqlCover from '../../assets/guide-cql.svg';
 import dhis2Cover from '../../assets/guide-dhis2.svg';
@@ -17,6 +18,8 @@ import smartCover from '../../assets/guide-smart.svg';
 import terminologyCover from '../../assets/guide-terminology.svg';
 import analyticsCover from '../../assets/guide-analytics.svg';
 
+
+<ContinueReading />
 
 ## The guides
 
@@ -26,6 +29,7 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     title="FHIR"
     description="Learn how health data is modelled, exchanged and secured with HL7 FHIR: resources, terminology, the REST API, search, profiles and SMART on FHIR. Then build apps and libraries."
     href="fhir/"
+    guide="fhir"
     image={fhirCover}
     imageAlt="Illustration of linked FHIR resources around a Patient"
   />
@@ -34,6 +38,7 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     title="CQL"
     description="Write clinical logic in Clinical Quality Language, from your first library to a complete quality measure. Then go under the hood: ELM, engines and building your own tooling."
     href="cql/"
+    guide="cql"
     image={cqlCover}
     imageAlt="Illustration of CQL code next to a timeline of intervals"
   />
@@ -42,6 +47,7 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     title="DHIS2"
     description="How national health information systems work: org units, the category model, indicators and data exchange. Then report indicators from FHIR records without getting the mapping wrong."
     href="dhis2/"
+    guide="dhis2"
     image={dhis2Cover}
     imageAlt="Illustration of an org unit tree next to a measles coverage chart"
   />
@@ -50,6 +56,7 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     title="WHO SMART Guidelines"
     description="How a WHO guideline becomes software: the five layers, Digital Adaptation Kits and L3 implementation guides, decision support, indicators and country adaptation. Then run a WHO recommendation against WHO's own test patients."
     href="smart/"
+    guide="smart"
     image={smartCover}
     imageAlt="Illustration of the L1 to L4 layers next to a measles decision table"
   />
@@ -58,6 +65,7 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     title="Clinical terminologies"
     description="SNOMED CT, LOINC, ICD-10 and ICD-11 in depth: how each code system works, finding and checking codes, designing value sets, mapping local codes and working with a terminology server. Then build it all for measles and pre-eclampsia."
     href="terminology/"
+    guide="terminology"
     image={terminologyCover}
     imageAlt="Illustration of a pre-eclampsia concept hierarchy next to a value set with SNOMED CT, ICD-10 and ICD-11 codes"
   />
@@ -66,6 +74,7 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     title="Analytics and privacy"
     description="Turn health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients: SQL-on-FHIR, OMOP, pseudonymisation and small-cell suppression. Then build the whole pipeline on synthetic data."
     href="analytics/"
+    guide="analytics"
     image={analyticsCover}
     imageAlt="Illustration of a district coverage table with suppressed cells next to a pipeline from FHIR records to indicators"
   />
