@@ -21,9 +21,6 @@ flowchart TD
 
 *Each arrow is a Reference element, named on the line. Nothing points from Patient to her Observations, which is why you search for them: `GET /Observation?subject=Patient/amina-01`.*
 
-
-Each arrow is a Reference element, named on the line. Nothing points from Patient to her Observations, which is why you search for them.
-
 ## The shapes of a reference
 
 A Reference has four optional parts:
