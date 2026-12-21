@@ -21,7 +21,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./01-why-smart-guidelines/) explains the problem SMART Guidelines solve, and [Part 2](./02-the-five-layers/) the five layers. [Part 3](./03-just-enough-fhir-cql-and-fsh/) gives you just enough FHIR, CQL and FHIR Shorthand to read the rest. Parts 4 and 5 read a **DAK**, the L2 layer. Parts 6 to 9 read the **L3 implementation guide**: its artifacts in general, then decision support, indicators and data capture. Parts 10 to 12 cover what happens next: country adaptation, the tooling, and running L3 content in software. [Part 13](./13-capstone/) is the capstone.
+[Part 1](./why-smart-guidelines/) explains the problem SMART Guidelines solve, and [Part 2](./the-five-layers/) the five layers. [Part 3](./just-enough-fhir-cql-and-fsh/) gives you just enough FHIR, CQL and FHIR Shorthand to read the rest. Parts 4 and 5 read a **DAK**, the L2 layer. Parts 6 to 9 read the **L3 implementation guide**: its artifacts in general, then decision support, indicators and data capture. Parts 10 to 12 cover what happens next: country adaptation, the tooling, and running L3 content in software. [Part 13](./capstone/) is the capstone.
 
 If you only have an afternoon, read Parts 1, 2, 5 and 7, then do the capstone.
 
@@ -33,16 +33,16 @@ This guide follows one recommendation from start to finish:
 
 That recommendation comes from WHO's 2017 measles position paper (L1). It appears as a decision table in the **WHO Digital Adaptation Kit for Immunizations** (L2), and as a `PlanDefinition` with CQL in the **WHO Immunizations implementation guide** (L3). It is small enough to follow line by line, and it already shows most of what makes guidelines hard to turn into software: an age threshold, a count of earlier doses, a spacing rule between live vaccines, and a message for the health worker.
 
-The same IG also defines the indicator **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose”, which the [DHIS2 guide](../dhis2/12-dhis2-and-fhir/) uses as its running example. The two guides meet in Part 8.
+The same IG also defines the indicator **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose”, which the [DHIS2 guide](../dhis2/dhis2-and-fhir/) uses as its running example. The two guides meet in Part 8.
 
 ## Setting up
 
 Most chapters only need a web browser: every artifact discussed is published, and you can open it while you read. The hands-on parts need more:
 
 - **git**, to clone the IG source repositories from GitHub.
-- **Node.js 22 or later**, for the capstone's CQL engine (the same tooling as the [CQL guide](../cql/17-existing-tooling/)).
+- **Node.js 22 or later**, for the capstone's CQL engine (the same tooling as the [CQL guide](../cql/existing-tooling/)).
 - **Python 3.10 or later**, with `openpyxl` (`pip install openpyxl`) to read the DAK spreadsheets.
-- **Java 17 or later** and **Ruby with Jekyll**, only if you want to build an IG yourself in [Part 11](./11-the-tooling/).
+- **Java 17 or later** and **Ruby with Jekyll**, only if you want to build an IG yourself in [Part 11](./the-tooling/).
 - **Docker**, only for the optional HAPI FHIR server in Part 13.
 
 Clone the immunizations IG source at the release this guide uses:

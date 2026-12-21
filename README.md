@@ -79,6 +79,23 @@ plugins/             build-time Mermaid rendering
 2. Add a sidebar group for it in `sidebar.config.mjs`.
 3. Add a card for it on the landing page, `src/content/docs/index.mdx`.
 
+## Page names and part numbers
+
+Page files, and so page addresses, are named by topic, not number: `fhir/security.md` is
+served at `/fhir/security/`. The reading order lives only in `sidebar.config.mjs`, so a part
+can be added or moved without changing any address.
+
+Part numbers live in each page's `sidebar.label` (`"12. Security"`). When you insert or
+move a part, renumber the labels to match the sidebar order. Links whose text ends in a part
+number, such as `[Part 12](../security/)` or `[FHIR Part 12](../../fhir/security/)`, get the
+target's current number when the site is built (`plugins/link-marks.mjs`), so they never go
+stale; part numbers written as plain text have to be updated by hand.
+
+Never rename a page that is already published. If you must, add the old and new ids to
+`src/legacy-pages.json`: `plugins/legacy-redirects.mjs` then serves a page at the old
+address that forwards to the new one, and readers' saved progress is carried over. The file
+already lists the numbered addresses the guides used until December 2026.
+
 ## Contributing
 
 Corrections and improvements are welcome. Every page has an "Edit page" link that

@@ -2,19 +2,24 @@
 //
 // - Links to other sites get the class `ext-link` (styled with an icon in custom.css) and a
 //   visually hidden "(external site)" for screen readers.
-// - Links to pages on this site get `data-page="<page id>"`, such as `data-page="fhir/08-search"`,
+// - Links to pages on this site get `data-page="<page id>"`, such as `data-page="fhir/search"`,
 //   resolved from relative links. The reading-progress styles use it to tick links to
 //   pages the reader has finished.
-import { readdirSync } from 'node:fs';
+// - A link whose text ends in a part number, such as "Part 12" or "FHIR Part 12", gets the
+//   target page's current number from its sidebar label, so renumbering parts never leaves
+//   stale numbers in links.
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
 
 const SITE = 'https://healthdataguides.com';
 const DOCS = fileURLToPath(new URL('../src/content/docs/', import.meta.url));
 
-// Page ids as Starlight names them: "fhir/08-search", "fhir" for fhir/index.md, "" for the home page.
+// Page ids as Starlight names them: "fhir/search", "fhir" for fhir/index.md, "" for the home page.
 function pageIds() {
   const ids = new Set();
+  const numbers = new Map(); // page id -> part number from its sidebar label, such as "12"
+
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
@@ -22,11 +27,14 @@ function pageIds() {
       else if (/\.mdx?$/.test(e.name)) {
         const id = relative(DOCS, p).split(sep).join('/').replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
         ids.add(id);
+        const frontmatter = readFileSync(p, 'utf8').split(/\n---\s*\n/)[0];
+        const label = frontmatter.match(/^sidebar:[\s\S]*?\n\s+label:\s*["']?(\d+[a-z]?)\.\s/m);
+        if (label) numbers.set(id, label[1]);
       }
     }
   };
   walk(DOCS);
-  return ids;
+  return { ids, numbers };
 }
 
 function pageUrlFor(fileURL) {
@@ -37,7 +45,7 @@ function pageUrlFor(fileURL) {
   return new URL(id ? `/${id}/` : '/', SITE);
 }
 
-function hastPlugin(ids) {
+function hastPlugin({ ids, numbers }) {
   return {
     name: 'link-marks',
     element: {
@@ -69,7 +77,14 @@ function hastPlugin(ids) {
         const id = decodeURIComponent(url.pathname).replace(/^\/|\/$/g, '');
         // A link to a section of the same page is not a link to another page.
         if (base && url.pathname === base.pathname) return;
-        if (id && ids.has(id)) ctx.setProperty(node, 'dataPage', id);
+        if (!id || !ids.has(id)) return;
+        ctx.setProperty(node, 'dataPage', id);
+        const number = numbers.get(id);
+        const only = node.children?.length === 1 ? node.children[0] : null;
+        if (number && only?.type === 'text') {
+          const m = only.value.match(/^(.*\bPart )(\d+[a-z]?)$/);
+          if (m && m[2] !== number) ctx.replaceNode(only, { type: 'text', value: m[1] + number });
+        }
       },
     },
   };

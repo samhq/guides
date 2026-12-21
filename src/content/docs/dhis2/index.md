@@ -21,7 +21,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./01-what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./02-talking-to-dhis2/) sets you up with the API, which every later chapter uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./08-aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./12-dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./13-designing-an-integration/) turns everything into a design method, and [Part 14](./14-capstone/) is the capstone project.
+[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later chapter uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, and [Part 14](./capstone/) is the capstone project.
 
 If you only have an afternoon, read Parts 1, 2, 5 and 6, then do the capstone in Part 14.
 

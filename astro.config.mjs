@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaidPrerender from './plugins/mermaid-prerender.mjs';
 import linkMarks from './plugins/link-marks.mjs';
+import legacyRedirects from './plugins/legacy-redirects.mjs';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import { guides } from './sidebar.config.mjs';
 import { readFileSync } from 'node:fs';
@@ -19,6 +20,8 @@ export default defineConfig({
     mermaidPrerender(),
     // Links are marked as external or internal at build time; see plugins/link-marks.mjs.
     linkMarks(),
+    // Old numbered page addresses forward to the new ones; see plugins/legacy-redirects.mjs.
+    legacyRedirects(),
     starlight({
       title: 'Health Data Guides',
       logo: { src: './src/assets/logo.svg' },

@@ -8,7 +8,7 @@ sidebar:
 
 This guide takes you from “codes are just numbers” to “I can choose the right code system for a data element, find and check codes, design value sets, map local codes, and work with a terminology server.” It assumes you know a little programming and can send an HTTP request. It assumes nothing about clinical terminology.
 
-The [FHIR guide](../fhir/06-terminology/) already explains, at a basic level, the FHIR resources that carry terminology: `CodeSystem`, `ValueSet`, `ConceptMap` and bindings. This guide goes deeper into the code systems themselves and into the work of using them. Where it needs a FHIR detail, it links to the FHIR guide instead of repeating it.
+The [FHIR guide](../fhir/terminology/) already explains, at a basic level, the FHIR resources that carry terminology: `CodeSystem`, `ValueSet`, `ConceptMap` and bindings. This guide goes deeper into the code systems themselves and into the work of using them. Where it needs a FHIR detail, it links to the FHIR guide instead of repeating it.
 
 By the end you will be able to:
 
@@ -24,7 +24,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./01-why-terminology-matters/) shows why terminology matters, and [Part 2](./02-core-ideas/) gives you the core ideas every later chapter uses. Parts 3 to 7 cover the code systems: SNOMED CT in two chapters, then LOINC, ICD, and the other systems you will meet. Parts 8 and 9 are about the two jobs you will do most often: designing **value sets** and **mapping** codes. Parts 10 and 11 cover **terminology servers**, first the operations and then running one. [Part 12](./12-terminology-in-practice/) puts terminology to work in forms, decision support, indicators, validation and analytics, and [Part 13](./13-capstone/) is the capstone.
+[Part 1](./why-terminology-matters/) shows why terminology matters, and [Part 2](./core-ideas/) gives you the core ideas every later chapter uses. Parts 3 to 7 cover the code systems: SNOMED CT in two chapters, then LOINC, ICD, and the other systems you will meet. Parts 8 and 9 are about the two jobs you will do most often: designing **value sets** and **mapping** codes. Parts 10 and 11 cover **terminology servers**, first the operations and then running one. [Part 12](./terminology-in-practice/) puts terminology to work in forms, decision support, indicators, validation and analytics, and [Part 13](./capstone/) is the capstone.
 
 If you only have an afternoon, read Parts 1, 2, 8 and 10, then do the capstone.
 
@@ -38,7 +38,7 @@ The guide follows two clinical topics from start to finish.
 
 ## Setting up
 
-Most chapters need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.10 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. Docker is optional, for running a terminology server yourself in [Part 11](./11-running-a-terminology-server/).
+Most chapters need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.10 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. Docker is optional, for running a terminology server yourself in [Part 11](./running-a-terminology-server/).
 
 The hands-on parts use **tx.fhir.org**, the public FHIR terminology server run by HL7, which hosts SNOMED CT, LOINC, ICD-10, ICD-11, UCUM, ATC, CVX and more. You need no account. Try it now:
 
@@ -71,9 +71,9 @@ curl -s -H "Accept: application/fhir+json" \
         {
 ```
 
-The answer is a FHIR `Parameters` resource: a list of named values. Further down it gives the display, *Systolic blood pressure*, and the code's properties. [Part 10](./10-terminology-server-operations/) explains every operation and its answer.
+The answer is a FHIR `Parameters` resource: a list of named values. Further down it gives the display, *Systolic blood pressure*, and the code's properties. [Part 10](./terminology-server-operations/) explains every operation and its answer.
 
-The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell will treat it as a variable. Every request in this guide does that. tx.fhir.org is a shared service run for the FHIR community: use it for learning and testing, not as the terminology server for a production system ([Part 11](./11-running-a-terminology-server/) covers what to use instead).
+The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell will treat it as a variable. Every request in this guide does that. tx.fhir.org is a shared service run for the FHIR community: use it for learning and testing, not as the terminology server for a production system ([Part 11](./running-a-terminology-server/) covers what to use instead).
 
 ## Conventions
 
@@ -83,8 +83,8 @@ The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell
   - ICD-11 MMS 2026-01, and WHO's ICD-10 2019 edition;
   - UCUM 2.2, ATC 2026 and CVX as of 15 July 2025.
 
-  Code systems release new versions often: SNOMED CT International every month, LOINC twice a year, ICD-11 every year. Your results may differ slightly from those printed here. That is not an error, and [Part 8](./08-value-set-design/) explains how to design for it.
-- **Licences.** SNOMED CT, LOINC and ICD-11 each have their own licence. This guide quotes only short examples of their content, to explain how they work, and points you to the official browsers for the rest. [Part 4](./04-snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, and each code system's chapter covers its own.
+  Code systems release new versions often: SNOMED CT International every month, LOINC twice a year, ICD-11 every year. Your results may differ slightly from those printed here. That is not an error, and [Part 8](./value-set-design/) explains how to design for it.
+- **Licences.** SNOMED CT, LOINC and ICD-11 each have their own licence. This guide quotes only short examples of their content, to explain how they work, and points you to the official browsers for the rest. [Part 4](./snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, and each code system's chapter covers its own.
 
   The codes and terms quoted here are not covered by this site's CC BY 4.0 licence; they remain under their owners' licences. SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under CC BY-ND 4.0; the few relationships, synonyms and hierarchy query results shown to explain SNOMED CT are quoted for teaching and are not licensed for reuse; SNOMED CT was originally created by the College of American Pathologists, and “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org); LOINC is copyright © Regenstrief Institute, Inc. and the LOINC Committee and is available at no cost under the license at https://loinc.org/license; LOINC® is a registered United States trademark of Regenstrief Institute, Inc. ICD-10 and ICD-11 content is © World Health Organization; ICD-11 is cited as International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under CC BY-ND 3.0 IGO. ATC codes are © WHO Collaborating Centre for Drug Statistics Methodology; UCUM is © Regenstrief Institute, Inc.
 - **Code examples** in the text look like `398254007 |Pre-eclampsia|`: the code, then its name between vertical bars. This is how SNOMED CT writes them, and the guide uses it for other code systems too where it helps.
@@ -94,4 +94,4 @@ The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell
 
 - tx.fhir.org, the HL7 FHIR terminology server ([tx.fhir.org](https://tx.fhir.org/)); code system versions from its `metadata?mode=terminology` endpoint, December 2026.
 - HL7 FHIR R4, *Terminology Service* ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/terminology-service.html)).
-- The FHIR guide on this site, [Terminology](../fhir/06-terminology/).
+- The FHIR guide on this site, [Terminology](../fhir/terminology/).

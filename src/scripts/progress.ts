@@ -3,7 +3,12 @@
 // the page appears; this module records visits, runs the "Mark as done" button and the
 // "Next" shortcut, and fills in percentages, the homepage and the "Your progress" page.
 
+import legacyPages from '../legacy-pages.json';
+
 const KEY = 'hdg-progress';
+// Page ids changed in December 2026 (fhir/12-security became fhir/security). Progress saved
+// before then is carried over once, using the same map as the old-address redirects.
+const LEGACY = legacyPages as Record<string, string>;
 
 interface PageRec {
   o?: string; // first opened
@@ -17,7 +22,7 @@ interface LastPage {
   at: string;
 }
 interface Store {
-  v: 1;
+  v: 1 | 2;
   pages: Record<string, PageRec>;
   last?: LastPage;
 }
@@ -48,6 +53,19 @@ const href = (id: string) => (id ? `/${id}/` : '/');
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+// Renames old page ids in a store (saved progress or a backup file) to the current ones.
+function migrate(s: Store): Store {
+  if (s.v === 2) return s;
+  const pages: Record<string, PageRec> = {};
+  for (const [id, rec] of Object.entries(s.pages)) {
+    const to = LEGACY[id] ?? id;
+    const mine = pages[to];
+    pages[to] = mine ? { ...rec, ...mine, d: mine.d ?? rec.d } : rec;
+  }
+  const last = s.last ? { ...s.last, id: LEGACY[s.last.id] ?? s.last.id } : undefined;
+  return { v: 2, pages, last };
+}
+
 function load(): Store {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -55,7 +73,7 @@ function load(): Store {
   } catch {
     /* unreadable storage: start empty */
   }
-  return { v: 1, pages: {} };
+  return { v: 2, pages: {} };
 }
 
 function save(s: Store) {
@@ -266,11 +284,14 @@ async function initHome() {
 
 /* ---------- Moving progress between devices ---------- */
 
-// Short page codes keep the link and QR code small: "fhir~_,01,02,14b,sources".
+// Short page codes keep the link and QR code small: "fhir~_,k3p,0zq". Each code is three
+// characters of a hash of the page's name, so it doesn't change when pages move around.
 const shortOf = (id: string) => {
-  const base = id.split('/')[1] ?? '';
-  const m = base.match(/^(\d+[a-z]?)-/);
-  return m ? m[1] : base || '_';
+  const name = id.split('/')[1] ?? '';
+  if (!name) return '_';
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(36).padStart(3, '0').slice(-3);
 };
 
 function allPages(m: Manifest) {
@@ -278,7 +299,7 @@ function allPages(m: Manifest) {
 }
 
 function encodeTransfer(m: Manifest, s: Store) {
-  const parts = ['1'];
+  const parts = ['2'];
   for (const g of m.guides) {
     const done = [g.start, ...g.counted, ...g.reference].filter((p) => s.pages[p.id]?.d).map((p) => shortOf(p.id));
     if (done.length) parts.push(`${g.key}~${done.join(',')}`);
@@ -289,7 +310,7 @@ function encodeTransfer(m: Manifest, s: Store) {
 
 function decodeTransfer(m: Manifest, code: string) {
   const parts = code.split('.');
-  if (parts.shift() !== '1') return null;
+  if (parts.shift() !== '2') return null;
   const byShort = new Map(allPages(m).map((p) => [`${p.guide.key}~${shortOf(p.id)}`, p]));
   const ids = new Map(allPages(m).map((p) => [p.id, p]));
   const done: string[] = [];
@@ -409,7 +430,7 @@ async function initProgressPage(root: HTMLElement) {
         `This link carries progress from another device: ${t.done.length} finished pages. Add it to this device?`;
       banner.querySelector('.hdg-import__add')!.addEventListener('click', () => {
         const s = load();
-        const other: Store = { v: 1, pages: Object.fromEntries(t.done.map((id) => [id, { d: now() }])), last: t.last };
+        const other: Store = { v: 2, pages: Object.fromEntries(t.done.map((id) => [id, { d: now() }])), last: t.last };
         const added = mergeStore(s, other);
         save(s);
         banner.hidden = true;
@@ -458,7 +479,7 @@ async function initProgressPage(root: HTMLElement) {
       const other = JSON.parse(await f.text());
       if (!other || typeof other.pages !== 'object') throw new Error('not a progress file');
       const s = load();
-      const added = mergeStore(s, other);
+      const added = mergeStore(s, migrate({ v: other.v ?? 1, pages: other.pages, last: other.last }));
       save(s);
       toast(added ? `Restored ${added} finished pages.` : 'Nothing new: this device already had all of it.');
     } catch {
@@ -474,7 +495,7 @@ async function initProgressPage(root: HTMLElement) {
     } catch {
       /* ignore */
     }
-    applyCss({ v: 1, pages: {} });
+    applyCss({ v: 2, pages: {} });
     document.dispatchEvent(new CustomEvent('hdg:progress'));
     toast('Progress cleared on this device.');
   });
@@ -483,6 +504,13 @@ async function initProgressPage(root: HTMLElement) {
 /* ---------- Start ---------- */
 
 function start() {
+  // Carry over progress saved under the old page ids, once.
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (raw && raw.pages && raw.v !== 2) save(migrate(raw as Store));
+  } catch {
+    /* nothing to carry over */
+  }
   const page = document.getElementById('hdg-page');
   if (page) initGuidePage(page);
   const items = [...document.querySelectorAll<HTMLAnchorElement>('.starlight-sidebar-topics-dropdown-item[data-guide]')];

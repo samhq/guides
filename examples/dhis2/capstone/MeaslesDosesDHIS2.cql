@@ -8,7 +8,7 @@
  * completed, not subpotent, a measles-containing vaccine, dose number 1,
  * given during the measurement period. Age and place follow DHIS2 instead:
  * age at the dose, and the facility where the dose was given.
- * See https://healthdataguides.com/dhis2/14-capstone/
+ * See https://healthdataguides.com/dhis2/capstone/
  */
 library MeaslesDosesDHIS2 version '1.0.0'
 

@@ -12,14 +12,14 @@ Checked in December 2026 with DuckDB 2.0.1, SQL on FHIR 2.0.0, Synthea v4.0.0, f
 
 | Layer | Grain | Holds | Part |
 |---|---|---|---|
-| Raw | As received | NDJSON or source tables, never edited | [2](../02-from-records-to-tables/) |
-| Views | One row per resource (or per repeated element) | Flat columns chosen by ViewDefinitions | [3](../03-sql-on-fhir/) |
-| Staging | One clean row per thing | Types, codes, filters, places attached | [4](../04-modelling/#staging-one-clean-row-per-thing) |
-| Cohorts | One row per person per period | Who is in the denominator and numerator | [4](../04-modelling/#cohorts-one-row-per-person-per-period) |
-| Indicators | One row per place per period | Numerator, denominator; percentage last | [4](../04-modelling/#indicators-counts-by-place-and-period), [6](../06-indicators/) |
-| Releases | As published | Suppressed or generalised outputs | [9](../09-de-identification/), [10](../10-releasing-aggregates/) |
+| Raw | As received | NDJSON or source tables, never edited | [2](../from-records-to-tables/) |
+| Views | One row per resource (or per repeated element) | Flat columns chosen by ViewDefinitions | [3](../sql-on-fhir/) |
+| Staging | One clean row per thing | Types, codes, filters, places attached | [4](../modelling/#staging-one-clean-row-per-thing) |
+| Cohorts | One row per person per period | Who is in the denominator and numerator | [4](../modelling/#cohorts-one-row-per-person-per-period) |
+| Indicators | One row per place per period | Numerator, denominator; percentage last | [4](../modelling/#indicators-counts-by-place-and-period), [6](../indicators/) |
+| Releases | As published | Suppressed or generalised outputs | [9](../de-identification/), [10](../releasing-aggregates/) |
 
-Quality checks run on the views, before the models; a `stop` check fails the pipeline ([Part 7](../07-data-quality/#building-checks-into-a-pipeline)).
+Quality checks run on the views, before the models; a `stop` check fails the pipeline ([Part 7](../data-quality/#building-checks-into-a-pipeline)).
 
 ## ViewDefinition keys (SQL on FHIR 2.0.0)
 
@@ -35,7 +35,7 @@ Quality checks run on the views, before the models; a `stop` check fails the pip
 | `getResourceKey()` | A key for this resource, for joins |
 | `getReferenceKey(Type)` | The key of the resource a reference points to |
 
-Views cannot join, sort, aggregate or limit: that happens in SQL afterwards ([Part 3](../03-sql-on-fhir/#what-views-cannot-do)).
+Views cannot join, sort, aggregate or limit: that happens in SQL afterwards ([Part 3](../sql-on-fhir/#what-views-cannot-do)).
 
 ## DuckDB patterns
 
@@ -78,7 +78,7 @@ COPY (SELECT * FROM v ORDER BY ALL) TO 'out.parquet' (FORMAT parquet);
 | Reported alongside | | Adults with no reading in the window |
 | Attribution | Residence | Residence |
 
-Aggregate counts, then divide. Never average percentages ([Part 6](../06-indicators/#aggregating-by-place-and-period)).
+Aggregate counts, then divide. Never average percentages ([Part 6](../indicators/#aggregating-by-place-and-period)).
 
 ## Data quality checks
 
@@ -93,7 +93,7 @@ Aggregate counts, then divide. Never average percentages ([Part 6](../06-indicat
 | Outliers | Modified z-score above 3.5 | warn, and investigate |
 | External | Denominators against census projections | report |
 
-Test the checks on data with faults you planted ([Part 7](../07-data-quality/#run-on-data-with-known-faults)).
+Test the checks on data with faults you planted ([Part 7](../data-quality/#run-on-data-with-known-faults)).
 
 ## Privacy terms
 
@@ -106,9 +106,9 @@ Test the checks on data with faults you planted ([Part 7](../07-data-quality/#ru
 
 | Framework | Key points | Part |
 |---|---|---|
-| GDPR (EU) | Health is special category data; pseudonymised data usually still personal; anonymous data out of scope | [8](../08-privacy-principles/#gdpr-european-union) |
-| HIPAA (US) | Safe Harbor (18 identifiers) or Expert Determination; limited data set under agreement | [8](../08-privacy-principles/#hipaa-united-states) |
-| No comprehensive law | Health laws, ethics review (CIOMS), national policy, agreements | [8](../08-privacy-principles/#countries-without-comprehensive-data-protection-laws) |
+| GDPR (EU) | Health is special category data; pseudonymised data usually still personal; anonymous data out of scope | [8](../privacy-principles/#gdpr-european-union) |
+| HIPAA (US) | Safe Harbor (18 identifiers) or Expert Determination; limited data set under agreement | [8](../privacy-principles/#hipaa-united-states) |
+| No comprehensive law | Health laws, ethics review (CIOMS), national policy, agreements | [8](../privacy-principles/#countries-without-comprehensive-data-protection-laws) |
 
 Not legal advice: ask your data protection officer, ethics committee or lawyer.
 
@@ -116,13 +116,13 @@ Not legal advice: ask your data protection officer, ethics committee or lawyer.
 
 | Technique | Protects against | Watch for | Part |
 |---|---|---|---|
-| Keyed hash (HMAC) | Rebuilding pseudonyms from known ids | Key management; key scope decides linkability | [9](../09-de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) |
-| Plain hash | Nothing, for guessable ids | Never use for identifiers | [9](../09-de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) |
-| Date shifting | Exact date matching | Breaks calendar analysis; a window and the exact intervals are still clues | [9](../09-de-identification/#date-shifting) |
-| Generalisation | Linking on detailed quasi-identifiers | Loss of detail, especially in small populations | [9](../09-de-identification/#generalisation-and-suppression) |
-| Local suppression | Rare combinations | Bias if the removed rows differ; totals elsewhere can reveal what was removed | [9](../09-de-identification/#generalisation-and-suppression) |
-| k-anonymity | Identity disclosure | Measure over every released column; attribute disclosure; other releases | [9](../09-de-identification/#what-k-anonymity-does-not-protect) |
-| Differential privacy | Any attacker, given a budget | Noise swamps small counts; use a vetted library | [9](../09-de-identification/#differential-privacy-in-outline) |
+| Keyed hash (HMAC) | Rebuilding pseudonyms from known ids | Key management; key scope decides linkability | [9](../de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) |
+| Plain hash | Nothing, for guessable ids | Never use for identifiers | [9](../de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) |
+| Date shifting | Exact date matching | Breaks calendar analysis; a window and the exact intervals are still clues | [9](../de-identification/#date-shifting) |
+| Generalisation | Linking on detailed quasi-identifiers | Loss of detail, especially in small populations | [9](../de-identification/#generalisation-and-suppression) |
+| Local suppression | Rare combinations | Bias if the removed rows differ; totals elsewhere can reveal what was removed | [9](../de-identification/#generalisation-and-suppression) |
+| k-anonymity | Identity disclosure | Measure over every released column; attribute disclosure; other releases | [9](../de-identification/#what-k-anonymity-does-not-protect) |
+| Differential privacy | Any attacker, given a budget | Noise swamps small counts; use a vetted library | [9](../de-identification/#differential-privacy-in-outline) |
 
 ## Release rules for tables
 
@@ -135,7 +135,7 @@ Not legal advice: ask your data protection officer, ethics committee or lawyer.
 7. Suppress **in the pipeline**, never in the dashboard's display layer; publish from one release folder only.
 8. Have someone else **try to recover** a hidden value before anything leaves.
 
-CMS rule, for reference: no cell from 1 to 10, and none derivable; 0 is allowed ([Part 10](../10-releasing-aggregates/#primary-suppression)).
+CMS rule, for reference: no cell from 1 to 10, and none derivable; 0 is allowed ([Part 10](../releasing-aggregates/#primary-suppression)).
 
 ## The capstone in five commands
 

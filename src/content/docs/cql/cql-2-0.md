@@ -1,0 +1,74 @@
+---
+title: "What’s new in CQL 2.0"
+description: "CQL 2.0, published in 2026 as trial use, adds features without breaking existing 1.5 libraries. At the same time, CQL 1.5.3 was reaffirmed as the ANSI normative standard."
+sidebar:
+  order: 19
+  label: "19. What’s new in CQL 2.0"
+---
+
+CQL 2.0, published in 2026 as trial use, adds features without breaking existing 1.5 libraries. At the same time, CQL 1.5.3 was reaffirmed as the ANSI normative standard. For now, write production logic in 1.5 unless your tools and partners have adopted 2.0, and use 2.0 features where the tooling supports them.
+
+## Directives
+
+Directives set translator options from inside the library. The first is a default comparison precision:
+
+```cql
+#DefaultComparisonPrecision: minutes
+```
+
+All date and time comparisons without an explicit precision are then done to the minute. This reduces surprises from data recorded with seconds or milliseconds. Adding `default included libraries` applies it to included libraries that do not set their own.
+
+## Model enhancements
+
+- **Qualified models and aliases:** `using hl7.fhir.us.core.USCore version '7.0.0' called USC`.
+- **Models defined in CQL itself,** with new statements:
+  - `define type` declares a structured type, with fields and a base type.
+  - `define context` declares a context: `define context Patient of type FHIR.Patient with key { id }`.
+  - `define conversion` declares an implicit or explicit conversion:
+
+    ```cql
+    define implicit conversion
+      from FHIR.Period to Interval<System.DateTime>
+      using FHIRHelpers.ToInterval
+    ```
+
+These let a model be described in CQL rather than only in a separate model info file. The reference tooling is also moving towards generating model info directly from FHIR StructureDefinitions.
+
+## Parameter enhancements
+
+- **Parameter constraints:** expressions that must be true before a library can be used, such as “the measurement period must be one year.”
+- **Parameter binding:** pass a value into an included library’s parameter when you include it:
+
+  ```cql
+  include ColorectalCancerElements called CCE
+    bind { AsOf: end of "Measurement Period" }
+  ```
+
+  This makes the link explicit, instead of relying on matching names ([Part 12](../functions-libraries-and-reuse/)), and lets you pass a computed value such as a date derived from your own parameters.
+
+## Terminology enhancements
+
+- **`~in` and `~contains`:** membership using equivalence rather than equality. `'a' ~in { 'A', 'B', 'C' }` is `true`. For value sets and code systems, they make the terminology meaning explicit: `"Some Code" ~in "Inpatient Encounter"`.
+- **`~contains` in retrieves:** supports “not done” patterns with direct reference codes, a long-standing gap in quality measures.
+
+## New functions
+
+- `Round` on quantities: `Round(2.54 'cm')` gives `3 'cm'`.
+- `MatchesFull`: a regular expression match that must cover the whole string. `Matches` follows FHIRPath’s partial matching.
+- `Slice`: a general form of `Skip`, `Take` and `Tail`. `Slice({ 1, 2, 3, 4, 5 }, 1, 3)` gives `{ 2, 3 }`.
+- Others added during reconciliation include `Comparable`, `repeatAll` and an order-preserving combine.
+
+## Alignment and messages
+
+- **FHIRPath alignment:** CQL 2.0 adds mappings for capabilities that FHIRPath R3 adopted from CQL, keeping the two languages consistent.
+- **Message codes:** a standard catalogue of information, warning and error messages, so tools report problems consistently.
+
+## Should you use 2.0 now?
+
+| If you are... | Advice |
+| --- | --- |
+| Writing measures for a reporting programme | Use the CQL version the programme mandates, usually 1.5 |
+| Building internal decision support | 1.5 is safest; adopt 2.0 features once your engine supports them |
+| Building an engine or translator | Target 1.5 conformance first; design your type system so 2.0’s model definitions and parameter binding fit later |
+
+The [CQL specification](https://cql.hl7.org) marks every 2.0 addition as trial use and keeps a full change log.

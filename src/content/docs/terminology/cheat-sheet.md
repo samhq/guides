@@ -12,16 +12,16 @@ Checked in December 2026 against tx.fhir.org, with SNOMED CT International Editi
 
 | Data | First choice | Also common | Part |
 |---|---|---|---|
-| Diagnoses and problems, in clinical records | SNOMED CT | ICD-10, ICD-11 | [3](../03-snomed-ct-the-model/), [6](../06-icd-10-and-icd-11/) |
-| Diagnoses for statistics, mortality, billing | ICD-10 or ICD-11 | National modifications (ICD-10-CM and others) | [6](../06-icd-10-and-icd-11/) |
-| Procedures | SNOMED CT | National procedure classifications | [3](../03-snomed-ct-the-model/) |
-| Laboratory tests and clinical measurements (the question) | LOINC | | [5](../05-loinc/) |
-| Laboratory results that are coded (the answer) | SNOMED CT, LOINC answer lists | | [5](../05-loinc/#answer-lists) |
-| Units of measure | UCUM | | [7](../07-other-code-systems/#ucum-units-of-measure) |
-| Medicines by class | ATC | | [7](../07-other-code-systems/) |
-| Medicinal products and vaccines | SNOMED CT, national product lists | CVX (US origin), ICD-11 extension codes | [7](../07-other-code-systems/) |
-| Questionnaire questions | LOINC | Local codes | [5](../05-loinc/#panels-and-forms) |
-| Administrative lists (status, gender, encounter type) | FHIR and HL7 code systems | National lists | [FHIR guide](../../fhir/06-terminology/) |
+| Diagnoses and problems, in clinical records | SNOMED CT | ICD-10, ICD-11 | [3](../snomed-ct-the-model/), [6](../icd-10-and-icd-11/) |
+| Diagnoses for statistics, mortality, billing | ICD-10 or ICD-11 | National modifications (ICD-10-CM and others) | [6](../icd-10-and-icd-11/) |
+| Procedures | SNOMED CT | National procedure classifications | [3](../snomed-ct-the-model/) |
+| Laboratory tests and clinical measurements (the question) | LOINC | | [5](../loinc/) |
+| Laboratory results that are coded (the answer) | SNOMED CT, LOINC answer lists | | [5](../loinc/#answer-lists) |
+| Units of measure | UCUM | | [7](../other-code-systems/#ucum-units-of-measure) |
+| Medicines by class | ATC | | [7](../other-code-systems/) |
+| Medicinal products and vaccines | SNOMED CT, national product lists | CVX (US origin), ICD-11 extension codes | [7](../other-code-systems/) |
+| Questionnaire questions | LOINC | Local codes | [5](../loinc/#panels-and-forms) |
+| Administrative lists (status, gender, encounter type) | FHIR and HL7 code systems | National lists | [FHIR guide](../../fhir/terminology/) |
 
 ## System URIs
 
@@ -87,7 +87,7 @@ curl -s -H "Accept: application/fhir+json" "$TX/CodeSystem/\$subsumes?system=htt
 curl -s -H "Accept: application/fhir+json" "$TX/ConceptMap/\$translate?url=<map url>&system=<source system>&code=<code>"
 ```
 
-To check a code against a value set the server does not hold, `POST` to `ValueSet/$validate-code` with the value set inside a `Parameters` resource. The examples' `tx.py` does this ([Part 10](../10-terminology-server-operations/)).
+To check a code against a value set the server does not hold, `POST` to `ValueSet/$validate-code` with the value set inside a `Parameters` resource. The examples' `tx.py` does this ([Part 10](../terminology-server-operations/)).
 
 Useful `$expand` parameters: `filter` (text search), `count` and `offset` (paging), `excludeNested`, `activeOnly`, `displayLanguage`, `system-version` (for example `http://loinc.org|2.77`).
 
@@ -146,7 +146,7 @@ FHIR R5 uses `equivalent`, `source-is-narrower-than-target`, `source-is-broader-
 | ATC | WHO Collaborating Centre copyright | Reference the Centre; no commercial copying of the index |
 | CVX | Published by CDC, free to use | |
 
-[Part 4](../04-snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, including what it means for low- and middle-income countries.
+[Part 4](../snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, including what it means for low- and middle-income countries.
 
 ## Capstone commands
 

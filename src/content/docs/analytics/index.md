@@ -23,7 +23,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./01-why-health-data-is-hard/) shows why health data is hard to analyse. [Part 2](./02-from-records-to-tables/) gets records into tables, and [Part 3](./03-sql-on-fhir/) does it the standard way for FHIR, with SQL-on-FHIR views. [Part 4](./04-modelling/) builds cohorts and indicators on top, and [Part 5](./05-research-data-models/) looks at OMOP, the model research networks use. [Part 6](./06-indicators/) is about indicators themselves, and [Part 7](./07-data-quality/) about checking the data behind them. Parts [8](./08-privacy-principles/), [9](./09-de-identification/) and [10](./10-releasing-aggregates/) cover privacy: the principles, de-identifying records, and publishing aggregates. [Part 11](./11-capstone/), the **capstone**, puts it all together: one pipeline, from simulated records to tables you could publish, whose code the earlier chapters build piece by piece.
+[Part 1](./why-health-data-is-hard/) shows why health data is hard to analyse. [Part 2](./from-records-to-tables/) gets records into tables, and [Part 3](./sql-on-fhir/) does it the standard way for FHIR, with SQL-on-FHIR views. [Part 4](./modelling/) builds cohorts and indicators on top, and [Part 5](./research-data-models/) looks at OMOP, the model research networks use. [Part 6](./indicators/) is about indicators themselves, and [Part 7](./data-quality/) about checking the data behind them. Parts [8](./privacy-principles/), [9](./de-identification/) and [10](./releasing-aggregates/) cover privacy: the principles, de-identifying records, and publishing aggregates. [Part 11](./capstone/), the **capstone**, puts it all together: one pipeline, from simulated records to tables you could publish, whose code the earlier chapters build piece by piece.
 
 If you only have an afternoon, read Parts 1, 4, 7 and 10, then run the capstone.
 
@@ -63,7 +63,7 @@ Then run the rest of the pipeline once, so that every table the chapters query e
 python3 run.py --skip-generate
 ```
 
-It takes about two minutes. [Part 11](./11-capstone/) explains each step.
+It takes about two minutes. [Part 11](./capstone/) explains each step.
 
 Then try a first query. DuckDB reads the NDJSON files directly:
 
@@ -89,14 +89,14 @@ duckdb.sql("""
 └────────────────────────────────┴───────┘
 ```
 
-Each row of the file is a whole FHIR `Immunization` resource, and `->>` pulls one value out of it by its JSON path. [Part 2](./02-from-records-to-tables/) explains why you usually flatten the records into tables first, instead of querying JSON like this.
+Each row of the file is a whole FHIR `Immunization` resource, and `->>` pulls one value out of it by its JSON path. [Part 2](./from-records-to-tables/) explains why you usually flatten the records into tables first, instead of querying JSON like this.
 
 ## Conventions
 
-- **Versions.** Everything here was run in December 2026 with DuckDB 2.0.1, Synthea v4.0.0, fhirpathpy 3.0.3 and pysof 0.2.13. SQL-on-FHIR examples follow version 2.0.0 of the specification, and [Part 3](./03-sql-on-fhir/) notes what changes in the 3.0.0 ballot. Your numbers will match the guide's exactly if you use the same versions and set DuckDB's time zone to UTC (`SET TimeZone = 'UTC';`) before any query on dates: the capstone checks its outputs on every change, in continuous integration (CI).
-- **Unsuppressed numbers, on purpose.** The chapters quote exact counts for small districts, including some that [Part 10](./10-releasing-aggregates/) then hides. That is safe only because the data is synthetic. With real data, those numbers would stay inside the controlled setting.
+- **Versions.** Everything here was run in December 2026 with DuckDB 2.0.1, Synthea v4.0.0, fhirpathpy 3.0.3 and pysof 0.2.13. SQL-on-FHIR examples follow version 2.0.0 of the specification, and [Part 3](./sql-on-fhir/) notes what changes in the 3.0.0 ballot. Your numbers will match the guide's exactly if you use the same versions and set DuckDB's time zone to UTC (`SET TimeZone = 'UTC';`) before any query on dates: the capstone checks its outputs on every change, in continuous integration (CI).
+- **Unsuppressed numbers, on purpose.** The chapters quote exact counts for small districts, including some that [Part 10](./releasing-aggregates/) then hides. That is safe only because the data is synthetic. With real data, those numbers would stay inside the controlled setting.
 - **SQL** is DuckDB's dialect, which is close to PostgreSQL's. Where another engine differs in a way that matters, the text says so.
-- **Not legal advice.** [Part 8](./08-privacy-principles/) describes the main privacy laws so you can find your way around them. What applies to your data is a question for your organisation's data protection officer or lawyer.
+- **Not legal advice.** [Part 8](./privacy-principles/) describes the main privacy laws so you can find your way around them. What applies to your data is a question for your organisation's data protection officer or lawyer.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
 
 ## Sources
