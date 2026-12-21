@@ -1,0 +1,5 @@
+source_code,source_code_description,target_concept_id,target_name,domain,standard_concept
+FLU-VAX,Seasonal flu jab,40213154,"Influenza, seasonal, injectable, preservative free",Drug,S
+HB,Haemoglobin,3000963,Hemoglobin,Measurement,S
+TEMP-O,"Temperature, oral",3006322,Oral temperature,Measurement,S
+XRAY-CH,Chest X-ray,0,(no match),,

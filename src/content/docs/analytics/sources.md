@@ -21,7 +21,7 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 | SQL on FHIR | 2.0.0 (9 October 2024); 3.0.0 ballot and 3.1.0 continuous build read for what is changing |
 | SQL on FHIR test suite | github.com/FHIR/sql-on-fhir.js, commit 7fba790, 144 tests |
 | FHIR | R4 (4.0.1) |
-| OMOP CDM | 5.4; Eunomia `Synthea27NjParquet` sample |
+| OMOP CDM | 5.5 and 5.4; Eunomia `GiBleed` (CDM 5.5) and `Synthea27NjParquet` (CDM 5.4) samples, EunomiaDatasets commit 3d349dc |
 | PostgreSQL | 19 (named, not run) |
 | Apache Spark | 4.2.0 (named, not run) |
 | OpenDP | 0.15.1 (named, not run) |
@@ -33,7 +33,7 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 - HL7, *FHIR Bulk Data Access* ([hl7.org/fhir/uv/bulkdata](https://hl7.org/fhir/uv/bulkdata/)); NDJSON ([github.com/ndjson/ndjson-spec](https://github.com/ndjson/ndjson-spec)).
 - HL7, *FHIR to OMOP* IG 1.0.0, informative, April 2026 ([hl7.org/fhir/uv/omop](https://hl7.org/fhir/uv/omop/INFORMATIVE1/en/)).
 - HL7, *Quality Measure Implementation Guide* ([hl7.org/fhir/us/cqfmeasures](https://hl7.org/fhir/us/cqfmeasures/)).
-- OHDSI, *OMOP Common Data Model* 5.4 ([ohdsi.github.io/CommonDataModel](https://ohdsi.github.io/CommonDataModel/)).
+- OHDSI, *OMOP Common Data Model* 5.4 and 5.5, and its data model conventions ([ohdsi.github.io/CommonDataModel](https://ohdsi.github.io/CommonDataModel/)); *OMOP CDM v5.5 release*, OHDSI Forums, 28 August 2026 ([forums.ohdsi.org](https://forums.ohdsi.org/t/omop-cdm-v5-5-release/25881)).
 - Apache Parquet file format ([parquet.apache.org/docs](https://parquet.apache.org/docs/)).
 - DHIS2, *Data value sets* API ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-master/data.html)).
 - Krawczyk H, Bellare M, Canetti R. *HMAC: Keyed-Hashing for Message Authentication*. RFC 2104, 1997 ([rfc-editor.org](https://www.rfc-editor.org/rfc/rfc2104)).
@@ -43,7 +43,7 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 - Synthea ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea)), Apache 2.0, generated data in the public domain; Walonoski J, et al. *JAMIA* 2018;25(3):230–238. doi:10.1093/jamia/ocx079.
 - DuckDB ([duckdb.org](https://duckdb.org/docs/stable/)), MIT; release announcements for 1.4.0, 1.5.2 and 2.0.1.
 - fhirpathpy ([pypi.org/project/fhirpathpy](https://pypi.org/project/fhirpathpy/)); pysof ([pypi.org/project/pysof](https://pypi.org/project/pysof/)).
-- OHDSI Data Quality Dashboard, Athena, EunomiaDatasets ([github.com/OHDSI](https://github.com/OHDSI)).
+- OHDSI Data Quality Dashboard (24 check types, about 4,000 checks), Achilles, ATLAS, HADES, WhiteRabbit and Rabbit-in-a-Hat, Usagi, Athena, EunomiaDatasets ([github.com/OHDSI](https://github.com/OHDSI)).
 - OpenDP ([docs.opendp.org](https://docs.opendp.org)), MIT.
 - τ-ARGUS ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)); sdcTable 0.34.0 ([cran.r-project.org](https://cran.r-project.org/web/packages/sdcTable/refman/sdcTable.html)).
 - PostgreSQL 19 ([postgresql.org](https://www.postgresql.org/about/news/postgresql-19-released-3449/)); Apache Spark 4.2.0 ([spark.apache.org](https://spark.apache.org/releases/spark-release-4-2-0.html)).
@@ -85,11 +85,11 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 - Abowd JM, et al. The 2020 Census Disclosure Avoidance System TopDown Algorithm. *Harvard Data Science Review* 2022.
 - Hundepool A, et al. *Statistical Disclosure Control*. Wiley, 2012.
 - Desai T, Ritchie F, Welpton R. *Five Safes: designing data access for research*. UWE, 2016; Green E, Ritchie F. The present and future of the Five Safes framework. *Journal of Privacy and Confidentiality* 2023;13(2).
-- OHDSI, *The Book of OHDSI* ([book.ohdsi.org](https://book.ohdsi.org/)).
+- OHDSI, *The Book of OHDSI*, CC0 ([book.ohdsi.org](https://book.ohdsi.org/)): chapters 4 to 6 (data model, vocabularies, ETL), 10 and 11 (cohorts, characterisation), 12 (population-level estimation) and 15 (data quality).
 
 ## Test runs
 
-- The capstone in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics): `run.py` from scratch in about five and a half minutes on two CPU cores; `verify.py` matches all eight outputs; 4 model tests pass; the view runner passes 136 of 144 official tests, with the 8 failures limited to `lowBoundary` and `highBoundary`; pysof 0.2.13 produces identical tables for all four views. CI repeats all of this on every change.
+- The capstone in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics): `run.py` from scratch in about five and a half minutes on two CPU cores; `verify.py` matches all eight outputs; `omop/run.py` and `omop/verify.py` match all 23 OMOP outputs; 4 model tests pass; the view runner passes 136 of 144 official tests, with the 8 failures limited to `lowBoundary` and `highBoundary`; pysof 0.2.13 produces identical tables for all four views. CI repeats all of this on every change.
 
 ## Licences and terms of use
 
@@ -101,7 +101,7 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | SQL on FHIR | The 2.0.0 package used here declares CC0-1.0; the 3.0 ballot is CC0; the reference implementation and test suite are MIT | Free to use and implement |
 | DuckDB, fhirpathpy, pysof | MIT | Free to use and embed, keeping the licence notice |
 | OMOP Standardized Vocabularies (OHDSI Athena) | OHDSI's content under Apache 2.0, intended for building OMOP databases for analytics and not for individual patient care. Several vocabularies need their own licence: CPT-4 descriptions only through a UMLS key, and for use limited to OHDSI programmes unless you hold an AMA licence; MedDRA and other commercial vocabularies only with proof of a licence. SNOMED CT inside the download keeps SNOMED's terms | Free for research analytics; deselect the restricted vocabularies unless you hold their licences, and check SNOMED CT for your country. See [Part 5](../research-data-models/) |
-| Eunomia (OHDSI) | R package under Apache 2.0; the `Synthea27NjParquet` sample used here is Synthea-derived and includes a subset of the Standardized Vocabularies | Free for practice; the vocabulary subset follows the OMOP row above |
+| Eunomia (OHDSI) | R package and EunomiaDatasets repository under Apache 2.0; the `GiBleed` and `Synthea27NjParquet` samples used here are Synthea-derived and include subsets of the Standardized Vocabularies. GiBleed's subset includes `concept_ancestor`, which for conditions is SNOMED CT's hierarchy | Free for practice; the vocabulary subsets follow the OMOP row above. In a real system, SNOMED CT's hierarchy needs a SNOMED CT licence: the free Global Patient Set does not include it. See [Part 13](../omop-vocabularies/#the-hierarchy) |
 | SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing) |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/loinc/#licence) |
 | CVX (CDC) | Public domain | Free to use |

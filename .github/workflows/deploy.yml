@@ -111,6 +111,15 @@ jobs:
       # and compares every output with expected/.
       - run: python3 run.py && python3 verify.py
       - run: python3 tests/test_models.py && python3 tests/test_viewrun.py && python3 tests/compare_runners.py
+      # The OMOP parts: two OHDSI sample databases (downloaded from a fixed commit and checked by
+      # hash), the queries, an ETL from the views above into OMOP, and the quality checks.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            examples/analytics/data/omop/GiBleed_5.5.zip
+            examples/analytics/data/omop/Synthea27NjParquet.zip
+          key: eunomia-3d349dcd
+      - run: python3 omop/run.py && python3 omop/verify.py
 
   build:
     name: Build site

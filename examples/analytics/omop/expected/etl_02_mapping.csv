@@ -1,0 +1,4 @@
+source_vocabulary,codes,codes_mapped,records,records_mapped,percent_records_mapped
+CVX,13,11,66462,55522,83.5
+LOINC,2,2,20174,20174,100.0
+SNOMED,291,194,38247,25293,66.1

@@ -35,6 +35,14 @@ third_party/Apache-2.0.txt.
   describes its generated data as public domain. The codes inside those
   records keep their code systems' terms, listed below.
 
+- examples/analytics/omop/expected/ holds query results derived from OHDSI's
+  EunomiaDatasets (https://github.com/OHDSI/EunomiaDatasets), GiBleed and
+  Synthea27NjParquet, licensed under the Apache License 2.0. The samples
+  themselves are downloaded when the examples run, from a fixed commit, and are
+  not copied into this repository. They include subsets of the OMOP
+  Standardized Vocabularies, whose terms are summarised on the analytics
+  guide's Sources page.
+
 Fonts
 
 The site bundles Inter, JetBrains Mono and Plus Jakarta Sans (through the
@@ -58,7 +66,8 @@ code systems that keep their own licences:
   Attribution-NoDerivatives 4.0 International licence. The Global Patient Set
   does not include synonyms, relationships or the hierarchy. The clinical
   terminologies guide shows a few synonyms, defining relationships and
-  hierarchy query results to explain how SNOMED CT works; these are short
+  hierarchy query results to explain how SNOMED CT works, and the analytics
+  guide's OMOP parts show a few hierarchy query results from OHDSI's samples; these are short
   quotations for teaching, are not covered by the Global Patient Set licence,
   and may not be reused from here. SNOMED CT was originally created by the
   College of American Pathologists. "SNOMED" and "SNOMED CT" are registered
@@ -86,6 +95,13 @@ code systems that keep their own licences:
   changes to it, need the Centre's permission.
 - UCUM is copyright Regenstrief Institute, Inc., used under the UCUM licence
   (https://ucum.org/license), which forbids modified versions.
+- ICD-10-CM (the US clinical modification of ICD-10) is published free of
+  charge by the US National Center for Health Statistics, as an adaptation of
+  ICD-10 made with WHO's permission; ICD-10-CM codes appear here only as short
+  examples. National
+  Drug Codes (NDC) are published by the US Food and Drug Administration, and
+  RxNorm by the US National Library of Medicine; the parts of both shown here
+  are in the public domain.
 - CVX codes are published by the US Centers for Disease Control and Prevention
   and are in the public domain.
 - HL7 Terminology (THO): content developed by HL7 is CC0; third-party code
@@ -104,6 +120,9 @@ its owners' terms and is not relicensed under CC BY 4.0:
   software; WHO's other SMART repositories state other licences (SMART Base:
   CC BY 3.0 IGO). The SMART Guidelines capstone downloads WHO's content when it
   runs instead of copying it into this repository.
+- The Book of OHDSI is dedicated to the public domain under CC0 1.0. The OMOP
+  Common Data Model documentation and OHDSI's tools are licensed under the
+  Apache License 2.0.
 - WHO publications, such as the Data Quality Assurance toolkit: copyright
   World Health Organization, under CC BY-NC-SA 3.0 IGO unless stated otherwise.
 - HL7 specifications: FHIR is dedicated to the public domain under CC0 1.0.

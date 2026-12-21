@@ -93,6 +93,7 @@ export const guides = [
       { label: 'Indicators and quality', items: pages('analytics', ['indicators', 'data-quality']) },
       { label: 'Privacy', items: pages('analytics', ['privacy-principles', 'de-identification', 'releasing-aggregates']) },
       { label: 'Putting it together', items: pages('analytics', ['capstone']) },
+      { label: 'OMOP in depth', items: pages('analytics', ['omop-tables', 'omop-vocabularies', 'omop-etl', 'omop-cohorts']) },
       { label: 'Reference', items: pages('analytics', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },

@@ -1,0 +1,5 @@
+event_date,table,concept_id,concept_name,type_concept_id,source_value
+1986-03-23,condition_occurrence,30753,Esophagitis,32020,16761005
+1987-01-17,condition_occurrence,80180,Osteoarthritis,32020,396275006
+1987-01-17,drug_exposure,1118084,celecoxib,38000177,00025152531
+1987-04-14,condition_occurrence,192671,Gastrointestinal hemorrhage,32020,K92.2

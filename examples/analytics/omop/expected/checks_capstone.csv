@@ -1,0 +1,10 @@
+check,category,table,failing,total,failing_pct,status
+person_id is unique,Conformance,person,0,4771,0.0,pass
+person_id exists in person,Conformance,observation_period,0,4771,0.0,pass
+person_id exists in person,Conformance,condition_occurrence,0,28496,0.0,pass
+every person has an observation period,Completeness,person,0,4771,0.0,pass
+condition concept is standard (or 0),Conformance,condition_occurrence,0,28496,0.0,pass
+condition records mapped to a concept,Completeness,condition_occurrence,12954,28496,45.46,fail
+condition starts inside an observation period,Plausibility,condition_occurrence,0,28496,0.0,pass
+condition starts on or after birth,Plausibility,condition_occurrence,0,28496,0.0,pass
+blood pressure between 20 and 300 mmHg,Plausibility,measurement,0,20174,0.0,pass

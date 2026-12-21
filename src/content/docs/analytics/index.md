@@ -14,7 +14,7 @@ By the end you will be able to:
 - Design the path from records to tables: extract, load and transform, incremental updates, files or databases, Parquet, and which engine to use.
 - Flatten FHIR data with **SQL-on-FHIR ViewDefinitions**, and know what views can and cannot do.
 - Model data in layers, from views to patient-level cohorts to aggregate indicators, with time windows, reporting periods and tests.
-- Explain what the **OMOP Common Data Model** and the OHDSI tools are for, and how they differ from FHIR.
+- Explain what the **OMOP Common Data Model** and the OHDSI tools are for, and how they differ from FHIR; query OMOP tables and vocabularies, convert FHIR data to OMOP with a mapping report, and define cohorts the way OHDSI does.
 - Define an indicator precisely (numerator, denominator, stratifiers), express it as a FHIR `Measure`, aggregate it by place and period, and report it to a health management information system such as DHIS2.
 - Check data quality with the dimensions WHO uses, and build the checks into a pipeline so bad data stops it.
 - Apply privacy principles (identifiers and quasi-identifiers, purpose, minimisation, governance) and find your way around the main legal frameworks.
@@ -23,7 +23,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./why-health-data-is-hard/) shows why health data is hard to analyse. [Part 2](./from-records-to-tables/) gets records into tables, and [Part 3](./sql-on-fhir/) does it the standard way for FHIR, with SQL-on-FHIR views. [Part 4](./modelling/) builds cohorts and indicators on top, and [Part 5](./research-data-models/) looks at OMOP, the model research networks use. [Part 6](./indicators/) is about indicators themselves, and [Part 7](./data-quality/) about checking the data behind them. Parts [8](./privacy-principles/), [9](./de-identification/) and [10](./releasing-aggregates/) cover privacy: the principles, de-identifying records, and publishing aggregates. [Part 11](./capstone/), the **capstone**, puts it all together: one pipeline, from simulated records to tables you could publish, whose code the earlier chapters build piece by piece.
+[Part 1](./why-health-data-is-hard/) shows why health data is hard to analyse. [Part 2](./from-records-to-tables/) gets records into tables, and [Part 3](./sql-on-fhir/) does it the standard way for FHIR, with SQL-on-FHIR views. [Part 4](./modelling/) builds cohorts and indicators on top, and [Part 5](./research-data-models/) looks at OMOP, the model research networks use. [Part 6](./indicators/) is about indicators themselves, and [Part 7](./data-quality/) about checking the data behind them. Parts [8](./privacy-principles/), [9](./de-identification/) and [10](./releasing-aggregates/) cover privacy: the principles, de-identifying records, and publishing aggregates. [Part 11](./capstone/), the **capstone**, puts it all together: one pipeline, from simulated records to tables you could publish, whose code the earlier chapters build piece by piece. Parts [12](./omop-tables/) to [15](./omop-cohorts/), **OMOP in depth**, are optional and come after it: they query real OMOP sample databases, convert the capstone's records to OMOP, and define cohorts and run quality checks the way OHDSI does.
 
 If you only have an afternoon, read Parts 1, 4, 7 and 10, then run the capstone.
 

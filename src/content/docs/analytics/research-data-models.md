@@ -10,7 +10,7 @@ The capstone builds its own small models for its own two indicators. That is the
 
 ## OMOP and OHDSI
 
-OMOP stands for the Observational Medical Outcomes Partnership, the project that created the model. It is now maintained by **OHDSI** (Observational Health Data Sciences and Informatics, pronounced “Odyssey”), an open international collaboration that also builds the tools around it. The current version of the model is **CDM 5.4**. Version 6.0 exists, but OHDSI's own release notes say it is not supported by OHDSI tools or methods, and new implementations should use 5.4.
+OMOP stands for the Observational Medical Outcomes Partnership, the project that created the model. It is now maintained by **OHDSI** (Observational Health Data Sciences and Informatics, pronounced “Odyssey”), an open international collaboration that also builds the tools around it. The current version of the model is **CDM 5.5**, released in August 2026: a small, non-breaking update to 5.4, which most tools and published studies were written for, and whose analysis code works unchanged on 5.5 ([Part 12](../omop-tables/#what-changed-in-cdm-55) lists the changes). Version 6.0 exists, but OHDSI's release notes say it is not supported by OHDSI tools or methods; new implementations should use the 5.x line.
 
 The idea is simple. Each organisation converts its own data into OMOP's tables, once, with an ETL process. Researchers then write an analysis (a cohort definition, a study) once, and send it to every organisation in the network. Each runs it locally, on its own data, and returns only the aggregate results. Patient-level data never leaves the organisation that holds it. This is called a **federated network**.
 
@@ -85,7 +85,7 @@ The vocabularies are downloaded from OHDSI's **Athena** site. They are free, und
 OHDSI builds open-source tools for every stage:
 
 - **For the ETL**: **WhiteRabbit** scans a source database and reports its tables, fields and value frequencies; **Rabbit-in-a-Hat** uses that scan to design and document the mapping to OMOP tables (it documents, it does not generate code); **Usagi** helps map local codes to standard concepts.
-- **For checking**: **Achilles** characterises a whole OMOP database (counts, distributions, trends); the **Data Quality Dashboard** runs over 3,300 parameterised checks organised by the Kahn framework of conformance, completeness and plausibility.
+- **For checking**: **Achilles** characterises a whole OMOP database (counts, distributions, trends); the **Data Quality Dashboard** runs about 4,000 parameterised checks organised by the Kahn framework of conformance, completeness and plausibility.
 - **For analysis**: **ATLAS** is a web application for defining concept sets and cohorts and running analyses without code; **HADES** is a collection of R packages for complete observational studies.
 - **For learning**: **Eunomia** provides small synthetic OMOP datasets, like the one above. OHDSI's ETL-Synthea project converts Synthea's CSV output into OMOP.
 
@@ -143,12 +143,18 @@ WHERE i.status = 'completed';
 
 (`8507` and `8532` are OMOP's standard concepts for male and female. A real conversion also needs a `person_id` that stays the same when the data is reloaded, rather than a row number.)
 
+## Going further
+
+Parts [12](../omop-tables/) to [15](../omop-cohorts/), **OMOP in depth**, come after the capstone and work with real OMOP databases: querying the tables and vocabularies of an OHDSI sample, converting the capstone's records to OMOP with a mapping report, and defining cohorts and running quality checks.
+
 ## When to use OMOP
 
 Consider OMOP when you want to join a research network, run published OHDSI studies, or use the OHDSI tools on your own data. For routine programme indicators reported to an HMIS, OMOP is usually more than you need: the conversion is a project in itself, and the indicators of [Part 6](../indicators/) are simpler to build directly from FHIR views. The two are not exclusive: the same raw FHIR can feed both.
 
 ## Sources
 
+- OHDSI Forums, *OMOP CDM v5.5 release*, 28 August 2026 ([forums.ohdsi.org](https://forums.ohdsi.org/t/omop-cdm-v5-5-release/25881)).
+- OHDSI, *DataQualityDashboard*, README: 24 check types, about 4,000 checks ([github.com/OHDSI/DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard)).
 - OHDSI, *OMOP Common Data Model*, release v5.4 and its notes, including the v6.0 support statement ([github.com/OHDSI/CommonDataModel](https://github.com/OHDSI/CommonDataModel/releases)); CDM documentation ([ohdsi.github.io/CommonDataModel](https://ohdsi.github.io/CommonDataModel/)).
 - OHDSI, *The Book of OHDSI*: standardised vocabularies, ETL, data quality, glossary ([book.ohdsi.org](https://book.ohdsi.org/)); *Software tools* ([ohdsi.org](https://www.ohdsi.org/software-tools/)).
 - OHDSI, Athena vocabulary download and the CPT-4 end user agreement ([athena.ohdsi.org](https://athena.ohdsi.org/)); HL7 Terminology, *OHDSI Standardized Vocabularies*, licence notes ([terminology.hl7.org](https://terminology.hl7.org/CodeSystem-OMOP.html)).

@@ -137,7 +137,23 @@ Not legal advice: ask your data protection officer, ethics committee or lawyer.
 
 CMS rule, for reference: no cell from 1 to 10, and none derivable; 0 is allowed ([Part 10](../releasing-aggregates/#primary-suppression)).
 
-## The capstone in five commands
+## OMOP patterns
+
+| Task | SQL pattern |
+|---|---|
+| Name of a concept | `join concept c on c.concept_id = t.condition_concept_id` |
+| Source code to standard concept | `concept` (source) → `concept_relationship` where `relationship_id = 'Maps to'` → `concept` (target, `standard_concept = 'S'`) |
+| A concept and its descendants | `where condition_concept_id in (select descendant_concept_id from concept_ancestor where ancestor_concept_id = 192671)` |
+| Drug products to an ingredient | `join concept_ancestor ca on ca.descendant_concept_id = drug_concept_id` and the ingredient as `ancestor_concept_id`; or use `drug_era` |
+| Records inside observation | `exists (select 1 from observation_period op where op.person_id = t.person_id and t.event_date between op.observation_period_start_date and op.observation_period_end_date)` |
+| New users | first era of the drug, with at least 365 days of observation before it |
+| Incidence rate | people with the outcome ÷ person-years at risk × 1,000 |
+
+Code columns: `_concept_id` is the standard concept, for analysis; `_source_concept_id` the source code's own concept; `_source_value` the code as written. `0` means no matching concept. Records go to the table of their standard concept's **domain** ([Part 12](../omop-tables/), [Part 13](../omop-vocabularies/)).
+
+An ETL report shows rows per table, mapping rates **by records**, the top unmapped codes and every source row left out ([Part 14](../omop-etl/#the-report)).
+
+## The capstone in a few commands
 
 ```bash
 cd examples/analytics
@@ -145,4 +161,6 @@ pip install -r requirements.txt
 python3 run.py                      # generate, load, build, check, de-identify, release
 python3 verify.py                   # compare outputs with expected/
 python3 tests/test_models.py        # model edge cases
+python3 omop/run.py                 # OMOP in depth: samples, queries, ETL and checks
+python3 omop/verify.py              # compare OMOP outputs with omop/expected/
 ```

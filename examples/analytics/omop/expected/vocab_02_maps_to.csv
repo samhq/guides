@@ -1,0 +1,5 @@
+source_vocabulary,source_code,source_name,standard_concept_id,standard_name,domain
+ICD10CM,K92.2,"Gastrointestinal hemorrhage, unspecified",192671,Gastrointestinal hemorrhage,Condition
+NDC,00025152531,celecoxib 200 MG Oral Capsule [Celebrex],1118088,celecoxib 200 MG Oral Capsule [Celebrex],Drug
+NDC,00781178901,Diclofenac Sodium 75 MG Delayed Release Oral Tablet,40162359,Diclofenac Sodium 75 MG Delayed Release Oral Tablet,Drug
+SNOMED,275272006,Brain damage - traumatic,4132546,Traumatic brain injury,Condition
