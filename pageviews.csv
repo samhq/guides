@@ -30,3 +30,15 @@ date,path,referrer_host,referrer_path,pageviews
 2026-12-19,/smart/,,,1
 2026-12-19,/terminology/,healthdataguides.com,/,1
 2026-12-19,/terminology/01-why-terminology-matters/,healthdataguides.com,/terminology/,1
+2026-12-20,/,,,15
+2026-12-20,/,healthdataguides.com,/,1
+2026-12-20,/,healthdataguides.com,/cql/,4
+2026-12-20,/,healthdataguides.com,/privacy/,1
+2026-12-20,/,healthdataguides.com,/smart/,3
+2026-12-20,/,healthdataguides.com,/terminology/01-why-terminology-matters/,1
+2026-12-20,/cql/,healthdataguides.com,/,1
+2026-12-20,/fhir/,healthdataguides.com,/,1
+2026-12-20,/privacy/,healthdataguides.com,/fhir/,1
+2026-12-20,/smart/,healthdataguides.com,/,1
+2026-12-20,/terminology/,,,3
+2026-12-20,/terminology/01-why-terminology-matters/,healthdataguides.com,/terminology/,1

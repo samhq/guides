@@ -1,23 +1,23 @@
 {
-  "generated": "2026-12-20T11:24:57+00:00",
+  "generated": "2026-12-21T08:49:52+00:00",
   "first_day": "2026-12-18",
-  "last_day": "2026-12-19",
+  "last_day": "2026-12-20",
   "site": {
-    "pageviews": 74,
-    "visits": 37
+    "pageviews": 107,
+    "visits": 55
   },
   "guides": {
     "fhir": {
-      "pageviews": 14,
-      "visits": 4,
-      "pageviews_30d": 14,
-      "visits_30d": 4
+      "pageviews": 15,
+      "visits": 5,
+      "pageviews_30d": 15,
+      "visits_30d": 5
     },
     "cql": {
-      "pageviews": 17,
-      "visits": 3,
-      "pageviews_30d": 17,
-      "visits_30d": 3
+      "pageviews": 18,
+      "visits": 4,
+      "pageviews_30d": 18,
+      "visits_30d": 4
     },
     "dhis2": {
       "pageviews": 1,
@@ -26,16 +26,16 @@
       "visits_30d": 1
     },
     "smart": {
-      "pageviews": 1,
-      "visits": 1,
-      "pageviews_30d": 1,
-      "visits_30d": 1
+      "pageviews": 2,
+      "visits": 2,
+      "pageviews_30d": 2,
+      "visits_30d": 2
     },
     "terminology": {
-      "pageviews": 2,
-      "visits": 1,
-      "pageviews_30d": 2,
-      "visits_30d": 1
+      "pageviews": 6,
+      "visits": 4,
+      "pageviews_30d": 6,
+      "visits_30d": 4
     },
     "analytics": {
       "pageviews": 0,
