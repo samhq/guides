@@ -1,12 +1,12 @@
 ---
 title: "Hands-on labs: Python"
-description: "Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same local server and identifiers. Each lab here is also a script with checks in `examples/fhir/labs/` (`lab_b1.py`, `lab_b2.py`, `lab_b3.py`), run in CI against a fresh server; this page was tested with `requests` 2.34, `fhir.resources` 8.4.0 and `fhirpy` 2.3.3."
+description: "Lab B: FHIR from Python, three ways: plain HTTP with requests, typed models with fhir.resources, and the fhirpy client library."
 sidebar:
   order: 17
   label: "17. Labs: Python"
 ---
 
-Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same server and identifiers.
+Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same local server and identifiers. Each lab here is also a script with checks in `examples/fhir/labs/` (`lab_b1.py`, `lab_b2.py`, `lab_b3.py`), run in CI against a fresh server; this page was tested with `requests` 2.34, `fhir.resources` 8.4.0 and `fhirpy` 2.3.3.
 
 
 There are three common approaches in Python. Start with plain HTTP, because it shows you exactly what goes over the wire.

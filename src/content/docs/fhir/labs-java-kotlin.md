@@ -1,12 +1,12 @@
 ---
 title: "Hands-on labs: Java and Kotlin with HAPI FHIR"
-description: "Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages. Use the same local server. Like Labs A and B, this lab runs in the guide's CI on every push: `examples/fhir/labs/java` is a Maven project with the Java steps in `LabC.java` and the Kotlin step in `LabCKotlin.kt`, each with checks. From that folder: `mvn compile exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir` (use `labc.LabCKotlinKt` for Kotlin)."
+description: "Lab C: FHIR from Java and Kotlin with HAPI FHIR: build, parse and serialise resources, talk to a server with the generic client, and validate."
 sidebar:
   order: 18
   label: "18. Labs: Java and Kotlin"
 ---
 
-Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages.
+Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages. Use the same local server. Like Labs A and B, this lab runs in the guide's CI on every push: `examples/fhir/labs/java` is a Maven project with the Java steps in `LabC.java` and the Kotlin step in `LabCKotlin.kt`, each with checks. From that folder: `mvn compile exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir` (use `labc.LabCKotlinKt` for Kotlin).
 
 
 [HAPI FHIR](https://hapifhir.io) is the most widely used FHIR library on the JVM. It provides model classes for every FHIR version, JSON and XML parsers, a REST client, a validator and a full server framework.
