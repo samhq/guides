@@ -101,7 +101,7 @@ jobs:
               sushi --version | head -1; jekyll --version; jq --version
               python -c "import requests, fhir.resources, fhirpy, cryptography, openpyxl, duckdb, fhirpathpy, pysof"
               test -f "$FHIR_VALIDATOR_JAR" && test -f "$IG_PUBLISHER_JAR" && test -f "$SYNTHEA_JAR"
-              cd examples/fhir/labs/java && mvn -o -q -B compile dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/deps && echo "Lab C compiles, and has its run-time libraries, offline"
+              cd examples/fhir/labs/java && mvn -o -q -B compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/deps && echo "Lab C compiles, and has its run-time libraries, offline"
               cd /workspace/examples/cql && npm run --silent verify | tail -1'
       - name: Check the PostGIS image
         run: |
