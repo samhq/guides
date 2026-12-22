@@ -34,6 +34,10 @@ The demo is shared and public. Anyone with the demo login can change it, and it 
 
 ## Setting up
 
+:::tip[Nothing to install]
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile dhis2 up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the empty DHIS2 for Part 15, at `localhost:8080`.
+:::
+
 You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.10 or later, and Node.js 22 or later for its CQL version. Part 15 also needs Docker, to run an empty DHIS2 on your computer.
 
 The demo's address changes when a new DHIS2 version comes out. The short address `https://play.dhis2.org/demo` always redirects to the current stable version, so start by asking where it points:

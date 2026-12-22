@@ -1,0 +1,28 @@
+{
+  "name": "Health Data Guides: WHO SMART Guidelines",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "smart-fhir"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [
+    8080
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "FHIR, DHIS2, SMART or terminology server",
+      "onAutoForward": "silent"
+    }
+  }
+}

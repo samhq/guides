@@ -39,6 +39,10 @@ docker run -d --name fhir -p 8080:8080 \
   hapiproject/hapi:v9.0.0-1
 ```
 
+:::note[In the workbench]
+The `fhir` profile already runs this server, with these packages installed; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 HAPI downloads both packages from the FHIR package registry when it starts. Then, from `examples/fhir`, compile the IG and run the day:
 
 ```bash

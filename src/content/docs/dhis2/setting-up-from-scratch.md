@@ -29,12 +29,16 @@ cd examples/dhis2/setup
 docker compose up -d
 ```
 
+:::note[In the workbench]
+The `dhis2` profile already runs DHIS2 and its database at `localhost:8080`; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 `docker-compose.yml` starts DHIS2 2.43.3 and the PostgreSQL database (with PostGIS) it needs:
 
 ```yaml
 services:
   db:
-    image: postgis/postgis:16-3.4
+    image: ghcr.io/samhq/guides-postgis:16-3
     environment:
       POSTGRES_USER: dhis
       POSTGRES_PASSWORD: dhis
@@ -50,7 +54,7 @@ services:
       - dhis2-home:/opt/dhis2
 ```
 
-`dhis.conf` tells DHIS2 how to reach its database; `dhis2.home` tells it where `dhis.conf` is. (Setting only a `DHIS2_HOME` environment variable did not work with this image when we tried it; the `dhis2.home` option does.) After about a minute, DHIS2 answers at `http://localhost:8080`, with the user `admin` and the password `district`. On any instance others can reach, change that password first.
+The database image is PostgreSQL 16 with PostGIS, built by this site for both Intel and ARM computers from the official `postgres` image; the usual `postgis/postgis` image is published for Intel only, and runs slowly under emulation on Apple Silicon. `dhis.conf` tells DHIS2 how to reach its database; `dhis2.home` tells it where `dhis.conf` is. (Setting only a `DHIS2_HOME` environment variable did not work with this image when we tried it; the `dhis2.home` option does.) After about a minute, DHIS2 answers at `http://localhost:8080`, with the user `admin` and the password `district`. On any instance others can reach, change that password first.
 
 An empty DHIS2 really is empty: one user, no org units, no data elements, and a single category combo, `default` (UID `bjDvmb4bfuf`, the same in every instance). Everything else comes from the file.
 
@@ -307,6 +311,6 @@ A control rate of 104%: analytics computes whatever was stored. The district fig
 ## Sources
 
 - DHIS2 documentation, 2.43: metadata import (`importMode`, `importStrategy`, `atomicMode`), system identifiers (`/api/system/id`), maintenance (`/api/maintenance/categoryOptionComboUpdate`), data analysis (`/api/dataAnalysis/validationRules`), analytics tables and the analytics API ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).
-- DHIS2 documentation: [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html) and [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker); images `dhis2/core:2.43.3` and `postgis/postgis:16-3.4` on Docker Hub.
+- DHIS2 documentation: [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html) and [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker); the image `dhis2/core:2.43.3` on Docker Hub, and the official `postgres:16` image, with PostGIS added, for the database.
 - DHIS2 metadata package installation guides, for example the [hypertension registry](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html) and [TB HMIS](https://docs.dhis2.org/en/implement/health/tuberculosis/tb-hmis/installation.html) packages, for org unit placeholders and assignment.
 - The set-up in `examples/dhis2/setup/`, run against an empty DHIS2 2.43.3 and, with `--validate-only`, against the public demo, 22 December 2026.

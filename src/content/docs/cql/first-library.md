@@ -95,6 +95,10 @@ The HAPI FHIR server can run CQL once its clinical reasoning module is switched 
 docker run -d --name fhir-cr -p 8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:latest
 ```
 
+:::note[In the workbench]
+The `cql` profile runs a HAPI FHIR server with clinical reasoning at `localhost:8080/fhir` (version 9.0.0); skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 The environment variable sets the server’s `hapi.fhir.cr.enabled` setting. Load some patient data ([FHIR guide, Part 17](../../fhir/your-own-server/), shows how to generate it with Synthea), then evaluate a single expression with the `$cql` operation:
 
 ```

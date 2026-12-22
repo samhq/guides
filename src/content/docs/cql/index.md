@@ -33,6 +33,12 @@ CQL usually runs over FHIR data, so you need some FHIR. This guide is standalone
 
 If you only want to *write* CQL, read Parts 1 to 13, and Part 16 on testing. If you want to *build* CQL software, read everything, but do not skip Parts 5, 8 and 11. Those hold most of the semantics an engine must get right.
 
+## Running the examples
+
+:::tip[Nothing to install]
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile cql up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts a HAPI FHIR server with clinical reasoning, at `localhost:8080/fhir`, for Parts 3 and 15.
+:::
+
 ## Conventions
 
 - **Versions.** The examples use **CQL 1.5** syntax, the normative version that tools widely support, with **FHIR R4 (4.0.1)** data and **FHIRHelpers 4.0.1**. [Part 20](./cql-2-0/) covers CQL 2.0.

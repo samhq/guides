@@ -254,6 +254,10 @@ python3 check_ig.py ig-design     # compiles the IG first
 python3 check_api.py
 ```
 
+:::note[In the workbench]
+The `fhir` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 It loads the IG's search parameter and examples, makes each use case's requests, and compares the server's own CapabilityStatement with the IG's requirements:
 
 ```text

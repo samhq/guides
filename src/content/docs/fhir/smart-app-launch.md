@@ -24,6 +24,10 @@ pip install -r requirements.txt      # requests and cryptography
 docker compose up -d
 ```
 
+:::note[In the workbench]
+The `fhir` profile already runs the FHIR server and the launcher, at the same addresses (`localhost:8090` reaches the same FHIR server as `localhost:8080`); skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 `docker-compose.yml` starts two things:
 
 | | Address | What it is |

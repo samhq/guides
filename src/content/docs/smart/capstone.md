@@ -184,6 +184,10 @@ docker run -d --name hapi -p 8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/
 node hapi.mjs                      # or: node hapi.mjs http://localhost:8080/fhir Measles09.3
 ```
 
+:::note[In the workbench]
+The `smart` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 ```text
 loaded 482 knowledge resources
 loaded the measles test patients

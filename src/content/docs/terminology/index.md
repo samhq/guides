@@ -38,6 +38,10 @@ The guide follows two clinical topics from start to finish.
 
 ## Setting up
 
+:::tip[Nothing to install]
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile terminology up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the HAPI FHIR server for Part 11, and WHO's ICD-API for Part 6 once you accept WHO's licence.
+:::
+
 Most chapters need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.10 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. Docker is optional, for running a terminology server yourself in [Part 11](./running-a-terminology-server/).
 
 The hands-on parts use **tx.fhir.org**, the public FHIR terminology server run by HL7, which hosts SNOMED CT, LOINC, ICD-10, ICD-11, UCUM, ATC, CVX and more. You need no account. Try it now:

@@ -26,6 +26,12 @@ Parts 10 to 15 cover the tools that make FHIR fit real projects: profiles, valid
 
 If you only have an afternoon, read Parts 1, 2, 3, 7 and 8, then do the curl lab in [Part 14](./labs-curl/).
 
+## Running the examples
+
+:::tip[Nothing to install]
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile fhir up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the FHIR server the labs use, at `localhost:8080/fhir`, and the SMART launcher for Part 21.
+:::
+
 ## Conventions
 
 - **Version.** Everything here is FHIR **R4** (version 4.0.1) unless it says otherwise. R4 is what most systems run today. Notes marked *R5/R6* point out where newer versions differ.

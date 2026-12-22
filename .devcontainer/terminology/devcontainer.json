@@ -1,0 +1,33 @@
+{
+  "name": "Health Data Guides: Clinical terminologies",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "terminology-fhir"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [
+    8080,
+    8382
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "FHIR, DHIS2, SMART or terminology server",
+      "onAutoForward": "silent"
+    },
+    "8382": {
+      "label": "ICD-API",
+      "onAutoForward": "silent"
+    }
+  }
+}

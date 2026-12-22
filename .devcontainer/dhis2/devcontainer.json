@@ -1,0 +1,29 @@
+{
+  "name": "Health Data Guides: DHIS2",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "dhis2-db",
+    "dhis2"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb"
+  },
+  "forwardPorts": [
+    8080
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "FHIR, DHIS2, SMART or terminology server",
+      "onAutoForward": "silent"
+    }
+  }
+}

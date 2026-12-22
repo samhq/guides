@@ -64,9 +64,12 @@ r = session.post(
     headers={"If-None-Exist": f"identifier={ID_SYSTEM}|P-0002"},
     timeout=30,
 )
-created = fhir_json(r)
-pid = created["id"]
-print("Patient id:", pid, "status:", r.status_code)  # 201 new, 200 existing
+if not r.ok:
+    raise RuntimeError(f"{r.status_code}: {r.text[:1000]}")
+# 201 means created, 200 means it already existed. HAPI answers 200 with an empty body,
+# so take the id from the Location header, which both answers carry.
+pid = r.headers["Location"].split("/Patient/")[1].split("/")[0]
+print("Patient id:", pid, "status:", r.status_code)
 
 # Add an observation
 obs = {
@@ -125,7 +128,9 @@ pip install fhirpy
 ```python
 from fhirpy import SyncFHIRClient
 
-client = SyncFHIRClient("http://localhost:8080/fhir")
+# HAPI reuses the results of an identical search for a minute; no-cache asks for fresh ones,
+# so a patient you have just saved is always in the results.
+client = SyncFHIRClient("http://localhost:8080/fhir", extra_headers={"Cache-Control": "no-cache"})
 
 patient = client.resource(
     "Patient",

@@ -14,6 +14,10 @@ A local FHIR server takes one Docker command, and realistic synthetic patients t
 docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
 ```
 
+:::note[In the workbench]
+The `fhir` profile already runs this server, with IPS installed; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 Wait about a minute for it to start, then:
 
 ```bash

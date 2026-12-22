@@ -37,6 +37,10 @@ The same IG also defines the indicator **IMMZ.IND.12**, “Immunization coverage
 
 ## Setting up
 
+:::tip[Nothing to install]
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile smart up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the HAPI FHIR server with clinical reasoning for Part 13, at `localhost:8080/fhir`.
+:::
+
 Most chapters only need a web browser: every artifact discussed is published, and you can open it while you read. The hands-on parts need more:
 
 - **git**, to clone the IG source repositories from GitHub.

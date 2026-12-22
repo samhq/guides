@@ -1,0 +1,44 @@
+{
+  "name": "Health Data Guides: FHIR",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "fhir",
+    "launcher"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [
+    8080,
+    8090,
+    9000,
+    8000
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "FHIR, DHIS2, SMART or terminology server",
+      "onAutoForward": "silent"
+    },
+    "8090": {
+      "label": "FHIR server (Part 21)",
+      "onAutoForward": "silent"
+    },
+    "9000": {
+      "label": "SMART launcher",
+      "onAutoForward": "silent"
+    },
+    "8000": {
+      "label": "Part 21 app",
+      "onAutoForward": "silent"
+    }
+  }
+}

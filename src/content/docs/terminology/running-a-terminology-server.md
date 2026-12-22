@@ -43,6 +43,10 @@ docker run -d --name hapi -p 8080:8080 hapiproject/hapi:v9.0.0-1
 # wait until http://localhost:8080/fhir/metadata answers (about a minute)
 ```
 
+:::note[In the workbench]
+The `terminology` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 Load the capstone's clinic code system and map. Both are FHIR resources, so they are loaded with an ordinary `PUT`:
 
 ```bash

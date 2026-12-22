@@ -41,6 +41,10 @@ The synthetic people live in Massachusetts, because Synthea's population data is
 
 ## Setting up
 
+:::tip[Nothing to install]
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces.
+:::
+
 You need:
 
 - **Python 3.10 or later**, with three packages: `pip install duckdb==2.0.1 fhirpathpy==3.0.3 pysof==0.2.13`.

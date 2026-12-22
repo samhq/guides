@@ -16,7 +16,11 @@ docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
 
 and use `http://localhost:8080/fhir`. On your own server, the results are only yours, nothing you send is public, and the labs give the same results every time. The public HAPI test server at `https://hapi.fhir.org/baseR4` works too, with two warnings: **everything you put there is public**, and it is wiped from time to time. Never use real patient data on it, and invent your own identifier system, such as `http://example.org/<yourname>/id`, to avoid other people's test data.
 
-**Tested.** Every lab in these pages is also a script in `examples/fhir/labs/`, which this guide's CI runs against a fresh local server on every push: `lab_a.sh` for Lab A, and `lab_b1.py`, `lab_b2.py` and `lab_b3.py` for Lab B. Each step is checked, so if a step here stops working, the build fails. To compare with what you get, run them from `examples/fhir` (Lab A also needs `jq`):
+:::note[In the workbench]
+The `fhir` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
+:::
+
+**Tested.** Every lab in these pages is also a script in `examples/fhir/labs/`, which this guide's CI runs against a local server on every push, twice in a row, so they also work on a server you have used before: `lab_a.sh` for Lab A, and `lab_b1.py`, `lab_b2.py` and `lab_b3.py` for Lab B. Each step is checked, so if a step here stops working, the build fails. To compare with what you get, run them from `examples/fhir` (Lab A also needs `jq`):
 
 ```bash
 bash labs/lab_a.sh http://localhost:8080/fhir

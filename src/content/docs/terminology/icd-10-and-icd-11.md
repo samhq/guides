@@ -114,6 +114,10 @@ docker run -d --name icdapi -p 8382:80 \
   whoicd/icd-api:2.6.0
 ```
 
+:::note[In the workbench]
+The `terminology` profile runs the ICD-API at `localhost:8382`, once you accept WHO's licence: start it with `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d` and skip this command. See [running the examples](../../run-the-examples/).
+:::
+
 `acceptLicense=true` accepts WHO's ICD-11 licence; `include` chooses the release and languages, such as `2026-01_en` or `2026-01_ar-en`; `saveAnalytics=false` stops the container sending anonymous search statistics to WHO. On its first start the container downloads the chosen release from WHO, so it needs internet access once; after that it runs offline. The local API needs no token, and the browser and coding tool run locally too, at `/browse` and `/ct`. This is how a national system can use ICD-11 inside a closed network.
 
 The same requests work against it, without the `Authorization` header. Look up a code:
