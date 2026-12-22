@@ -1,23 +1,23 @@
 {
-  "generated": "2026-12-21T08:49:52+00:00",
+  "generated": "2026-12-22T08:50:15+00:00",
   "first_day": "2026-12-18",
-  "last_day": "2026-12-20",
+  "last_day": "2026-12-21",
   "site": {
-    "pageviews": 107,
-    "visits": 55
+    "pageviews": 182,
+    "visits": 71
   },
   "guides": {
     "fhir": {
-      "pageviews": 15,
-      "visits": 5,
-      "pageviews_30d": 15,
-      "visits_30d": 5
+      "pageviews": 57,
+      "visits": 14,
+      "pageviews_30d": 57,
+      "visits_30d": 14
     },
     "cql": {
-      "pageviews": 18,
-      "visits": 4,
-      "pageviews_30d": 18,
-      "visits_30d": 4
+      "pageviews": 21,
+      "visits": 7,
+      "pageviews_30d": 21,
+      "visits_30d": 7
     },
     "dhis2": {
       "pageviews": 1,
@@ -38,10 +38,10 @@
       "visits_30d": 4
     },
     "analytics": {
-      "pageviews": 0,
-      "visits": 0,
-      "pageviews_30d": 0,
-      "visits_30d": 0
+      "pageviews": 6,
+      "visits": 2,
+      "pageviews_30d": 6,
+      "visits_30d": 2
     }
   },
   "show_rule": "at least 4 guides with 1000+ visits and every guide with 500+, counted since counting began",
