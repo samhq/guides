@@ -3,7 +3,9 @@
 #   docker compose down -v    to remove it, data included
 services:
   db:
-    image: postgis/postgis:16-3.4
+    # PostgreSQL 16 with PostGIS 3, built for Intel and ARM from the official postgres image
+    # (workbench/postgis); the postgis/postgis image is published for Intel only.
+    image: ghcr.io/samhq/guides-postgis:16-3
     environment:
       POSTGRES_USER: dhis
       POSTGRES_PASSWORD: dhis

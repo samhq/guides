@@ -1,0 +1,3 @@
+#!/bin/sh
+# Synthea, pinned in the image: `synthea -p 10 Massachusetts`
+exec java -jar "$SYNTHEA_JAR" "$@"

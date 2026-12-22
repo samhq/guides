@@ -1,10 +1,11 @@
 name: Build the example IGs
 
 # The full HL7 IG Publisher run for the example IGs in examples/fhir/ig (FHIR guide,
-# Part 12) and examples/fhir/ig-design (Part 13). Each takes a few minutes and needs Java, Node.js and Ruby with Jekyll, so it
-# runs weekly and on demand rather than on every push; every push still compiles the
-# FSH and validates the examples (verify-fhir-ig in deploy.yml). The site, the package
-# and the QA report are kept as a build artifact for 30 days.
+# Part 12) and examples/fhir/ig-design (Part 13), inside the workbench image, which has the
+# IG Publisher, Java, SUSHI and Jekyll. Each takes a few minutes, so it runs weekly and on
+# demand rather than on every push; every push still compiles the FSH and validates the
+# examples (verify-fhir in deploy.yml). The site, the package and the QA report are kept as
+# a build artifact for 30 days.
 
 on:
   workflow_dispatch:
@@ -13,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   publish:
@@ -23,36 +25,19 @@ jobs:
       fail-fast: false
       matrix:
         ig: [ig, ig-design]
-    defaults:
-      run:
-        working-directory: examples/fhir/${{ matrix.ig }}
-    env:
-      PUBLISHER_VERSION: "3.0.11"
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: docker/login-action@v3
         with:
-          distribution: temurin
-          java-version: "21"
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3"
-      - run: npm install -g fsh-sushi@3.21.1 && gem install jekyll --no-document
-      - uses: actions/cache@v5
-        with:
-          path: examples/fhir/${{ matrix.ig }}/input-cache/publisher.jar
-          key: ig-publisher-${{ env.PUBLISHER_VERSION }}
-      - name: Download the IG Publisher (pinned)
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: SUSHI, the IG Publisher and the QA summary, in the workbench
         run: |
-          mkdir -p input-cache
-          [ -f input-cache/publisher.jar ] || curl -sSfL -o input-cache/publisher.jar \
-            "https://github.com/HL7/fhir-ig-publisher/releases/download/${PUBLISHER_VERSION}/publisher.jar"
-      - run: java -Xmx5g -jar input-cache/publisher.jar -ig .
-      - name: Summarise the QA report
-        run: python3 ../qa_summary.py output
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" \
+            -w "/workspace/examples/fhir/${{ matrix.ig }}" -e PUBLISHER_JAVA_OPTS=-Xmx5g \
+            ghcr.io/samhq/guides-workbench:latest \
+            bash -euo pipefail -c 'sushi . && publisher -ig . && python3 ../qa_summary.py output'
       - uses: actions/upload-artifact@v7
         if: always()
         with:

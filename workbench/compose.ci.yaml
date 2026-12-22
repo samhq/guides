@@ -1,0 +1,6 @@
+# Used by CI only, on top of compose.yaml: keep the FHIR package cache on the runner, where
+# actions/cache saves it between runs.
+services:
+  tools:
+    volumes:
+      - ${HOME}/.fhir:/home/learner/.fhir

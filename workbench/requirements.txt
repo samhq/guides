@@ -1,0 +1,12 @@
+# Every Python package any guide's examples use, at the versions the guides were tested with.
+# FHIR guide (labs, capstone, SMART App Launch)
+requests==2.34.2
+fhir.resources==8.4.0
+fhirpy==2.3.3
+cryptography==51.0.1
+# SMART Guidelines guide (reading the DAK spreadsheets)
+openpyxl==3.1.5
+# Analytics and privacy guide
+duckdb==2.0.1
+fhirpathpy==3.0.3
+pysof==0.2.13

@@ -17,6 +17,7 @@ uses the public terminology server tx.fhir.org, to check its SNOMED CT codes.
 import hashlib
 import json
 import pathlib
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +30,9 @@ VALIDATOR_URL = (
     "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/"
     f"{VALIDATOR_VERSION}/validator_cli.jar"
 )
-VALIDATOR = HERE / "tools" / f"validator_cli-{VALIDATOR_VERSION}.jar"
+# The workbench image (workbench/ at the top of the repository) has the validator already;
+# elsewhere it is downloaded once into tools/.
+VALIDATOR = pathlib.Path(os.environ.get("FHIR_VALIDATOR_JAR") or HERE / "tools" / f"validator_cli-{VALIDATOR_VERSION}.jar")
 
 # Per IG: its tests folder, the packages it depends on, and whether the validator
 # uses a terminology server ("n/a" means none; None means the default, tx.fhir.org).

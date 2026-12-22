@@ -4,12 +4,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import cql from "../../cql/node_modules/cql-execution/lib/cql.js";
 
 // The CQL translator logs a start-up line to stdout; keep stdout for the JSON result.
 const stdoutWrite = process.stdout.write.bind(process.stdout);
 process.stdout.write = (chunk, ...rest) => process.stderr.write(chunk, ...rest);
-const { addLibraryDir, evaluate, plain } = await import("../../cql/cql.mjs");
+const { addLibraryDir, evaluate, plain, cql } = await import("../../cql/cql.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
 addLibraryDir(here);

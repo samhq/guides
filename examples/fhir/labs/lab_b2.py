@@ -25,7 +25,8 @@ assert '"birthDate":"1988"' in p.model_dump_json(exclude_none=True)
 
 # A resource from the server, as a typed object
 bundle = requests.get(f"{BASE}/Observation", params={"code": "http://loinc.org|4548-4"},
-                      headers={"Accept": "application/fhir+json"}, timeout=30).json()
+                      headers={"Accept": "application/fhir+json", "Cache-Control": "no-cache"},
+                      timeout=30).json()
 obs = Observation.model_validate(bundle["entry"][0]["resource"])
 if obs.valueQuantity:
     print(obs.valueQuantity.value)            # a Decimal

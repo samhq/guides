@@ -1,0 +1,8 @@
+#!/bin/sh
+# Two guides use a second address for a server that the workbench runs on another port.
+# These aliases keep their commands working unchanged:
+#   localhost:8090 -> localhost:8080   FHIR guide, Part 21 (the FHIR server behind the launcher)
+#   localhost:8382 -> localhost:80     Terminology guide, Part 6 (WHO's ICD-API)
+socat TCP-LISTEN:8090,fork,reuseaddr TCP:localhost:8080 2>/dev/null &
+socat TCP-LISTEN:8382,fork,reuseaddr TCP:localhost:80 2>/dev/null &
+exec "$@"

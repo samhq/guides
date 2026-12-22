@@ -15,6 +15,21 @@ check() {  # check NAME EXPECTED ACTUAL
   if [ "$2" = "$3" ]; then echo "ok   $1: $3"; else echo "FAIL $1: expected $2, got $3"; fail=1; fi
 }
 
+# A0. Start clean: the checks below count results, so remove the Amina Rahman patients and
+# the transaction's patient that earlier runs (of this lab or Lab B) left, with the resources
+# that refer to them. HAPI reuses identical searches for a minute; no-cache asks for fresh ones.
+FRESH='Cache-Control: no-cache'
+for search in "family=rahman&given=amina" "identifier=http://example.org/national-id|1988123456789"; do
+  for id in $(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/Patient?$search&_count=100&_elements=id" | jq -r '.entry[]?.resource.id'); do
+    for type in Observation Condition Encounter; do
+      for rid in $(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/$type?subject=Patient/$id&_count=200&_elements=id" | jq -r '.entry[]?.resource.id'); do
+        curl -s -o /dev/null -X DELETE "$BASE/$type/$rid"
+      done
+    done
+    curl -s -o /dev/null -X DELETE "$BASE/Patient/$id"
+  done
+done
+
 # A1. Capabilities
 check "A1 fhirVersion" 4.0.1 "$(curl -s -H "$ACCEPT" "$BASE/metadata" | jq -r .fhirVersion)"
 
@@ -36,9 +51,9 @@ grep -qi '^location:' /tmp/lab_a_headers && echo "ok   A2 Location header presen
 check "A3 read" "Rahman" "$(curl -s -H "$ACCEPT" "$BASE/Patient/$PID" | jq -r '.name[0].family')"
 
 # A4. Search by name and by identifier
-check "A4 search by name" 1 "$(curl -s -H "$ACCEPT" "$BASE/Patient?family=rahman&given=amina&_count=5" | jq '.entry | length')"
+check "A4 search by name" 1 "$(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/Patient?family=rahman&given=amina&_count=5" | jq '.entry | length')"
 check "A4 search by identifier" "$PID" \
-  "$(curl -s -H "$ACCEPT" "$BASE/Patient?identifier=$ID_SYSTEM|P-0001" | jq -r '.entry[0].resource.id')"
+  "$(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/Patient?identifier=$ID_SYSTEM|P-0001" | jq -r '.entry[0].resource.id')"
 
 # A5. Add an HbA1c result
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/Observation" -H "$JSON" -H "$ACCEPT" -d "{

@@ -5,8 +5,9 @@ the Part 13 IG (python3 check_ig.py ig-design), then:
 
     python3 capstone/run.py [base URL, default http://localhost:8080/fhir]
 
-Each step prints what happened, and checks it. Exits non-zero if any check fails. Use a
-fresh server: the checks count results.
+Each step prints what happened, and checks it. Exits non-zero if any check fails. The
+checks count results, so the script first removes what an earlier run left: it can run again
+on the same server, and on a server the labs use too.
 """
 import json
 import pathlib
@@ -16,7 +17,7 @@ import time
 import requests
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from clinic_client import ClinicClient, FhirError, PROFILE  # noqa: E402
+from clinic_client import CLINIC_NUMBER, ClinicClient, FhirError, PROFILE  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 IG = HERE.parent / "ig-design/fsh-generated/resources"
@@ -70,9 +71,29 @@ def load_ig_definitions():
     return count
 
 
+def remove_earlier_run():
+    """Delete Rina's record and everything recorded for her by an earlier run. Her readings
+    and diagnoses go first: the server refuses to delete a patient other resources refer to."""
+    removed = 0
+    identifier = f"{CLINIC_NUMBER}|CN-000123"
+    fresh = {"Cache-Control": "no-cache", "Accept": "application/fhir+json"}
+    for search in (f"Observation?subject:Patient.identifier={identifier}",
+                   f"Condition?subject:Patient.identifier={identifier}",
+                   f"Patient?identifier={identifier}"):
+        bundle = requests.get(f"{BASE}/{search}&_count=200&_elements=id", headers=fresh, timeout=60).json()
+        for entry in bundle.get("entry", []):
+            r = entry["resource"]
+            requests.delete(f"{BASE}/{r['resourceType']}/{r['id']}", timeout=60).raise_for_status()
+            removed += 1
+    return removed
+
+
 def main():
     wait_for_server()
     app = ClinicClient(BASE)
+
+    step("Setup: remove what an earlier run left")
+    print(f"     {remove_earlier_run()} resources removed")
 
     step("Setup: load the IG into the server")
     n = load_ig_definitions()

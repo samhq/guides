@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
   pages: write
   id-token: write
 
@@ -15,256 +16,255 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  WORKBENCH: ghcr.io/samhq/guides-workbench
+  POSTGIS: ghcr.io/samhq/guides-postgis
+
 jobs:
-  verify-cql:
-    name: Verify CQL examples
+  # ---------------------------------------------------------------------------------------
+  # The workbench (workbench/): one image with every guide's tools, for Intel and ARM.
+  # Every check below runs inside it, so readers and CI use exactly the same set-up.
+  # Images are tagged by a hash of what goes into them, and built only when that changes.
+  # ---------------------------------------------------------------------------------------
+  plan:
+    name: Plan the workbench images
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: examples/cql
+    outputs:
+      workbench: ${{ steps.tags.outputs.workbench }}
+      postgis: ${{ steps.tags.outputs.postgis }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - id: tags
+        run: |
+          wb=$(cat workbench/Dockerfile workbench/requirements.txt workbench/bin/* \
+                   examples/cql/package.json examples/cql/package-lock.json \
+                   examples/fhir/labs/java/pom.xml | sha256sum | cut -c1-12)
+          pg=$(cat workbench/postgis/* | sha256sum | cut -c1-12)
+          echo "workbench=$WORKBENCH:inputs-$wb" >> "$GITHUB_OUTPUT"
+          echo "postgis=$POSTGIS:inputs-$pg" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Build the workbench images (${{ matrix.arch }})
+    needs: plan
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/login-action@v3
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: examples/cql/package-lock.json
-      - run: npm ci
-      - run: npm run verify
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Already built?
+        id: have
+        run: |
+          for name in workbench postgis; do
+            tag=$([ $name = workbench ] && echo "${{ needs.plan.outputs.workbench }}" || echo "${{ needs.plan.outputs.postgis }}")
+            if docker buildx imagetools inspect "$tag-${{ matrix.arch }}" >/dev/null 2>&1; then
+              echo "$name=yes" >> "$GITHUB_OUTPUT"
+            fi
+          done
+      - name: Build the workbench
+        if: steps.have.outputs.workbench != 'yes'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: workbench/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: ${{ needs.plan.outputs.workbench }}-${{ matrix.arch }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=workbench-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=workbench-${{ matrix.arch }}
+      - name: Build the PostGIS image
+        if: steps.have.outputs.postgis != 'yes'
+        uses: docker/build-push-action@v6
+        with:
+          context: workbench/postgis
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: ${{ needs.plan.outputs.postgis }}-${{ matrix.arch }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      # Every tool answers, on this architecture. Lab C compiles offline, from the libraries in the image.
+      - name: Check the tools
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" \
+            "${{ needs.plan.outputs.workbench }}-${{ matrix.arch }}" bash -euo pipefail -c '
+              python --version; node --version; java -version 2>&1 | head -1; mvn -v | head -1
+              sushi --version | head -1; jekyll --version; jq --version
+              python -c "import requests, fhir.resources, fhirpy, cryptography, openpyxl, duckdb, fhirpathpy, pysof"
+              test -f "$FHIR_VALIDATOR_JAR" && test -f "$IG_PUBLISHER_JAR" && test -f "$SYNTHEA_JAR"
+              cd examples/fhir/labs/java && mvn -o -q -B compile && echo "Lab C compiles offline"
+              cd /workspace/examples/cql && npm run --silent verify | tail -1'
+      - name: Check the PostGIS image
+        run: |
+          docker run -d --name pg -e POSTGRES_PASSWORD=check "${{ needs.plan.outputs.postgis }}-${{ matrix.arch }}"
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          sleep 3
+          docker exec pg psql -U postgres -tAc "SELECT postgis_version()"
+
+  images:
+    name: Publish the workbench images
+    needs: [plan, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-buildx-action@v3
+      - name: One tag for both architectures; latest from main
+        run: |
+          wb="${{ needs.plan.outputs.workbench }}"
+          pg="${{ needs.plan.outputs.postgis }}"
+          extra_wb=""; extra_pg=""
+          if [ "${{ github.event_name }}" != pull_request ] && [ "${{ github.ref }}" = refs/heads/main ]; then
+            extra_wb="-t $WORKBENCH:latest -t $WORKBENCH:sha-${{ github.sha }}"
+            extra_pg="-t $POSTGIS:16-3"
+          fi
+          docker buildx imagetools create -t "$wb" $extra_wb "$wb-amd64" "$wb-arm64"
+          docker buildx imagetools create -t "$pg" $extra_pg "$pg-amd64" "$pg-arm64"
+
+  # ---------------------------------------------------------------------------------------
+  # Each guide's checks, inside the workbench, with the guide's servers from compose.yaml.
+  # ---------------------------------------------------------------------------------------
+  verify-cql:
+    name: Verify CQL examples
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/workbench
+        with:
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      - run: .github/scripts/wb 'cd examples/cql && npm run verify'
       # Part 16: the measure's tests, then mutation testing of the tests.
-      - run: npm test
-      - run: npm run mutate
+      - run: .github/scripts/wb 'cd examples/cql && npm test'
+      - run: .github/scripts/wb 'cd examples/cql && npm run mutate'
 
   verify-dhis2:
     name: Verify DHIS2 capstone and set-up
+    needs: [plan, images]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/workbench
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: examples/cql/package-lock.json
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - run: npm ci
-        working-directory: examples/cql
-      - run: python3 verify.py
-        working-directory: examples/dhis2/capstone
+          profile: dhis2
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      - run: .github/scripts/wb 'cd examples/dhis2/capstone && python3 verify.py'
       # An empty DHIS2 2.43.3, configured from metadata.json and checked end to end (Part 15).
-      - run: docker compose up -d
-        working-directory: examples/dhis2/setup
-      - run: python3 setup.py http://localhost:8080
-        working-directory: examples/dhis2/setup
+      - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 setup.py http://localhost:8080'
 
   verify-smart:
     name: Verify SMART Guidelines capstone and adaptation
+    needs: [plan, images]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: examples/cql/package-lock.json
-      - run: npm ci
-        working-directory: examples/cql
-      # Downloads WHO's immunizations IG 1.0.0 package and test patients, then checks the results.
-      - run: node fetch.mjs && node verify.mjs && node app.mjs
-        working-directory: examples/smart/capstone
-      # Part 14: compile the national adaptation IG, then run WHO's measles decision and the
-      # national one on the same patients and check the national results.
       - uses: actions/cache@v5
         with:
           path: ~/.fhir/packages
           key: fhir-cache-smart-${{ hashFiles('examples/smart/adaptation/ig/sushi-config.yaml') }}
           restore-keys: fhir-cache-smart-
-      - run: npm install -g fsh-sushi@3.21.1 && sushi .
-        working-directory: examples/smart/adaptation/ig
-      - run: node run.mjs
-        working-directory: examples/smart/adaptation
+      - uses: ./.github/actions/workbench
+        with:
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      # Downloads WHO's immunizations IG 1.0.0 package and test patients, then checks the results.
+      - run: .github/scripts/wb 'cd examples/smart/capstone && node fetch.mjs && node verify.mjs && node app.mjs'
+      # Part 14: compile the national adaptation IG, then run WHO's measles decision and the
+      # national one on the same patients and check the national results.
+      - run: .github/scripts/wb 'cd examples/smart/adaptation/ig && sushi .'
+      - run: .github/scripts/wb 'cd examples/smart/adaptation && node run.mjs'
 
   verify-terminology:
     name: Verify terminology capstone
+    needs: [plan, images]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/workbench
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: examples/cql/package-lock.json
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - run: npm ci
-        working-directory: examples/cql
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
       # Offline checks only: the expansions are stored in expected/, so CI needs no terminology server.
-      - run: python3 verify.py && node decision.mjs
-        working-directory: examples/terminology/capstone
+      - run: .github/scripts/wb 'cd examples/terminology/capstone && python3 verify.py && node decision.mjs'
 
   verify-analytics:
     name: Verify analytics capstone
+    needs: [plan, images]
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: examples/analytics
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: examples/analytics/requirements.txt
-      - uses: actions/cache@v5
-        with:
-          path: examples/analytics/data/synthea-v4.0.0.jar
-          key: synthea-v4.0.0
-      - run: pip install -r requirements.txt
-      # Generates the synthetic records from scratch with fixed seeds, runs the whole pipeline,
-      # and compares every output with expected/.
-      - run: python3 run.py && python3 verify.py
-      - run: python3 tests/test_models.py && python3 tests/test_viewrun.py && python3 tests/compare_runners.py
-      # The OMOP parts: two OHDSI sample databases (downloaded from a fixed commit and checked by
-      # hash), the queries, an ETL from the views above into OMOP, and the quality checks.
+      # The OMOP parts use two OHDSI sample databases, downloaded from a fixed commit and checked by hash.
       - uses: actions/cache@v5
         with:
           path: |
             examples/analytics/data/omop/GiBleed_5.5.zip
             examples/analytics/data/omop/Synthea27NjParquet.zip
           key: eunomia-3d349dcd
-      - run: python3 omop/run.py && python3 omop/verify.py
+      - uses: ./.github/actions/workbench
+        with:
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      # Generates the synthetic records from scratch with fixed seeds (Synthea is in the image),
+      # runs the whole pipeline, and compares every output with expected/.
+      - run: .github/scripts/wb 'cd examples/analytics && python3 run.py && python3 verify.py'
+      - run: .github/scripts/wb 'cd examples/analytics && python3 tests/test_models.py && python3 tests/test_viewrun.py && python3 tests/compare_runners.py'
+      # The OMOP queries, an ETL from the views above into OMOP, and the quality checks.
+      - run: .github/scripts/wb 'cd examples/analytics && python3 omop/run.py && python3 omop/verify.py'
 
-  verify-fhir-ig:
-    name: Verify the example FHIR IGs
+  verify-fhir:
+    name: Verify the FHIR labs, IGs and capstone
+    needs: [plan, images]
     runs-on: ubuntu-latest
-    # A local HAPI FHIR server, for testing the Part 13 IG's API design (check_api.py).
-    services:
-      hapi:
-        image: hapiproject/hapi:v9.0.0-1
-        ports:
-          - 8080:8080
-    defaults:
-      run:
-        working-directory: examples/fhir
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - uses: actions/cache@v5
-        with:
-          path: examples/fhir/tools/validator_cli-7.0.10.jar
-          key: fhir-validator-7.0.10
+      # SUSHI's and the validator's package cache, so the IG checks rarely need the registry.
       - uses: actions/cache@v5
         with:
           path: ~/.fhir/packages
           key: fhir-cache-ig-${{ hashFiles('examples/fhir/ig/sushi-config.yaml', 'examples/fhir/ig-design/sushi-config.yaml') }}
           restore-keys: fhir-cache-ig-
-      # For each IG: compiles the FSH with SUSHI, validates every instance against the
-      # profiles, and checks that each broken test resource fails with the expected errors.
-      - run: npm install -g fsh-sushi@3.21.1
-      - run: python3 check_ig.py ig
-      - run: python3 check_ig.py ig-design
-      # Runs the Part 13 IG's use cases on the HAPI server, and compares the server's
-      # CapabilityStatement with the IG's requirements.
-      - run: python3 check_api.py http://localhost:8080/fhir
-
-  verify-fhir-labs:
-    name: Verify the FHIR labs and capstone
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: examples/fhir
-    services:
-      # A plain server for the labs.
-      labs:
-        image: hapiproject/hapi:v9.0.0-1
-        ports:
-          - 8090:8080
-      # The SMART launcher, a test authorization server in front of the lab server (Part 21).
-      launcher:
-        image: smartonfhir/smart-launcher-2@sha256:72bd3e3c682ce4c74e6dddb605d89acad7c8aae446ae38079e8dfe8455b84793
-        ports:
-          - 9000:80
-        env:
-          FHIR_SERVER_R4: http://labs:8080/fhir
-          FHIR_SERVER_R3: ""
-          FHIR_SERVER_R2: ""
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/workbench
         with:
-          node-version: "22"
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      # The capstone's server needs two FHIR packages. They are downloaded here, with
-      # retries and a second registry, and cached, so the server installs them from
-      # files and never needs the registry to start.
-      - uses: actions/cache@v5
-        with:
-          path: examples/fhir/packages
-          key: fhir-packages-ips-2.0.1-ext-r4-5.3.0
-      - run: python3 fetch_packages.py "hl7.fhir.uv.ips#2.0.1" "hl7.fhir.uv.extensions.r4#5.3.0"
-      - name: Start the capstone's server
-        run: |
-          docker run -d --name clinic -p 8080:8080 -v "$PWD/packages:/packages:ro" \
-            -e hapi.fhir.implementationguides.ips.name=hl7.fhir.uv.ips \
-            -e hapi.fhir.implementationguides.ips.version=2.0.1 \
-            -e hapi.fhir.implementationguides.ips.installMode=STORE_AND_INSTALL \
-            -e hapi.fhir.implementationguides.ips.packageUrl=file:///packages/hl7.fhir.uv.ips-2.0.1.tgz \
-            -e hapi.fhir.implementationguides.ext.name=hl7.fhir.uv.extensions.r4 \
-            -e hapi.fhir.implementationguides.ext.version=5.3.0 \
-            -e hapi.fhir.implementationguides.ext.installMode=STORE_AND_INSTALL \
-            -e hapi.fhir.implementationguides.ext.packageUrl=file:///packages/hl7.fhir.uv.extensions.r4-5.3.0.tgz \
-            hapiproject/hapi:v9.0.0-1
-      # SUSHI's package cache, so the IG build in the capstone step rarely needs the registry.
-      - uses: actions/cache@v5
-        with:
-          path: ~/.fhir/packages
-          key: fhir-cache-labs-${{ hashFiles('examples/fhir/ig-design/sushi-config.yaml') }}
-          restore-keys: fhir-cache-labs-
-      - run: npm install -g fsh-sushi@3.21.1 && pip install requests==2.34.2 fhir.resources==8.4.0 fhirpy==2.3.3
-      - name: Wait for the lab server
-        run: for i in $(seq 1 60); do curl -sf http://localhost:8090/fhir/metadata >/dev/null && break; sleep 5; done
+          profile: fhir
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      # One FHIR server for everything, with IPS installed from workbench/fhir-packages, as readers get it.
+      - name: Wait for the FHIR server
+        run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
+      # For each IG: compile the FSH with SUSHI, validate every instance against the profiles,
+      # and check that each broken test resource fails with the expected errors.
+      - run: .github/scripts/wb 'cd examples/fhir && python3 check_ig.py ig && python3 check_ig.py ig-design'
+      # The Part 13 IG's use cases on the server, against the IG's requirements.
+      - run: .github/scripts/wb 'cd examples/fhir && python3 check_api.py http://localhost:8080/fhir'
       # Every step of Labs A and B, with checks.
-      - run: bash labs/lab_a.sh http://localhost:8090/fhir
-      - run: python3 labs/lab_b1.py http://localhost:8090/fhir && python3 labs/lab_b2.py http://localhost:8090/fhir && python3 labs/lab_b3.py http://localhost:8090/fhir
-      # Lab C, in Java and in Kotlin, with HAPI FHIR from Maven Central.
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-          cache-dependency-path: examples/fhir/labs/java/pom.xml
-      - name: Lab C
-        working-directory: examples/fhir/labs/java
-        run: |
-          mvn -q -B compile
-          mvn -q -B exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8090/fhir
-          mvn -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8090/fhir
-      # The capstone: the clinic app's day against the second server.
-      - run: cd ig-design && sushi .
-      - name: Wait for the capstone's server
-        run: |
-          for i in $(seq 1 60); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done
-          docker logs clinic | tail -50; exit 1
-      - run: python3 capstone/run.py http://localhost:8080/fhir
+      - run: .github/scripts/wb 'cd examples/fhir && bash labs/lab_a.sh && python3 labs/lab_b1.py && python3 labs/lab_b2.py && python3 labs/lab_b3.py'
+      # Lab C, in Java and in Kotlin, offline, with the libraries in the image.
+      - run: |
+          .github/scripts/wb 'cd examples/fhir/labs/java && mvn -o -q -B compile \
+            && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir \
+            && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8080/fhir'
+      # The capstone: the clinic app's day (Part 20).
+      - run: .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
       # Part 21: every SMART launch, through the launcher, with checks.
-      - run: pip install cryptography==51.0.1
-      - name: Wait for the launcher
-        run: for i in $(seq 1 30); do curl -sf http://localhost:9000/v/r4/fhir/.well-known/smart-configuration >/dev/null && break; sleep 2; done
-      - run: python3 smart-launch/run.py http://localhost:9000 http://localhost:8090/fhir
+      - run: .github/scripts/wb 'cd examples/fhir/smart-launch && python3 run.py http://localhost:9000 http://localhost:8090/fhir'
+      # Labs and capstone once more: everything must also work on a server that has been used.
+      - run: |
+          .github/scripts/wb 'cd examples/fhir && bash labs/lab_a.sh >/dev/null && python3 labs/lab_b1.py \
+            && python3 labs/lab_b2.py && python3 labs/lab_b3.py && python3 capstone/run.py >/dev/null && echo "second run ok"'
 
   build:
     name: Build site
@@ -288,7 +288,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir-ig, verify-fhir-labs, build]
+    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

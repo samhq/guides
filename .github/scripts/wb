@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run a command in the workbench's tools container, from the top of the checkout:
+#   .github/scripts/wb 'cd examples/cql && npm run verify'
+cd "$(dirname "$0")/../../workbench"
+exec docker compose -f compose.yaml -f compose.ci.yaml exec -T tools bash -euo pipefail -c "$1"

@@ -1,0 +1,130 @@
+# The Health Data Guides workbench: the tools, and each guide's servers.
+#
+#   docker compose up -d                       the tools only (CQL, analytics)
+#   docker compose --profile fhir up -d        the tools and the FHIR guide's servers
+#   docker compose exec tools bash             a shell with every tool, in your copy of the repository
+#   docker compose --profile fhir down         stop (add -v to delete the servers' data too)
+#
+# Profiles: fhir, cql, dhis2, smart, terminology. Run one guide's servers at a time: several use
+# port 8080, as the guides do.
+#
+# Every server shares the tools container's network, so localhost in the tools container is
+# the server, exactly as the guides write it. The same ports are published to your computer.
+
+name: guides
+
+services:
+  tools:
+    image: ${WORKBENCH_IMAGE:-ghcr.io/samhq/guides-workbench:latest}
+    build:
+      context: ..
+      dockerfile: workbench/Dockerfile
+    init: true
+    volumes:
+      - ..:/workspace
+    working_dir: /workspace
+    # Files you create from the container are yours. On Linux, if your user id is not 1000,
+    # start with: HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ports:
+      - "8080:8080"   # FHIR, DHIS2, SMART and terminology servers
+      - "8090:8090"   # the FHIR server again (FHIR Part 21)
+      - "9000:9000"   # the SMART launcher (FHIR Part 21)
+      - "8000:8000"   # the app you launch in FHIR Part 21
+      - "8382:8382"   # WHO's ICD-API (terminology Part 6)
+
+  # --- FHIR guide ----------------------------------------------------------------
+  fhir:
+    profiles: [fhir]
+    image: hapiproject/hapi:v9.0.0-1
+    network_mode: service:tools
+    depends_on: [tools]
+    volumes:
+      - ./fhir-packages:/packages:ro
+    environment:
+      # IPS and the extensions it uses, for the IG in Part 13 and the capstone in Part 20,
+      # installed from the files in fhir-packages/ (no package registry needed).
+      hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips
+      hapi.fhir.implementationguides.ips.version: "2.0.1"
+      hapi.fhir.implementationguides.ips.installMode: STORE_AND_INSTALL
+      hapi.fhir.implementationguides.ips.packageUrl: file:///packages/hl7.fhir.uv.ips-2.0.1.tgz
+      hapi.fhir.implementationguides.ext.name: hl7.fhir.uv.extensions.r4
+      hapi.fhir.implementationguides.ext.version: "5.3.0"
+      hapi.fhir.implementationguides.ext.installMode: STORE_AND_INSTALL
+      hapi.fhir.implementationguides.ext.packageUrl: file:///packages/hl7.fhir.uv.extensions.r4-5.3.0.tgz
+
+  launcher:
+    profiles: [fhir]
+    # The SMART launcher has only a "latest" tag, so this pins the image by digest.
+    image: smartonfhir/smart-launcher-2@sha256:72bd3e3c682ce4c74e6dddb605d89acad7c8aae446ae38079e8dfe8455b84793
+    network_mode: service:tools
+    depends_on: [tools]
+    environment:
+      PORT: "9000"
+      FHIR_SERVER_R4: http://localhost:8080/fhir
+      FHIR_SERVER_R3: ""
+      FHIR_SERVER_R2: ""
+
+  # --- DHIS2 guide (Part 15) ---------------------------------------------------------
+  dhis2-db:
+    profiles: [dhis2]
+    image: ${POSTGIS_IMAGE:-ghcr.io/samhq/guides-postgis:16-3}
+    build: ./postgis
+    network_mode: service:tools
+    depends_on: [tools]
+    environment:
+      POSTGRES_USER: dhis
+      POSTGRES_PASSWORD: dhis
+      POSTGRES_DB: dhis
+    volumes:
+      - dhis2-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhis -d dhis"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  dhis2:
+    profiles: [dhis2]
+    image: dhis2/core:2.43.3
+    network_mode: service:tools
+    depends_on:
+      dhis2-db:
+        condition: service_healthy
+    environment:
+      CATALINA_OPTS: "-Dcontext.path='' -Ddhis2.home=/opt/dhis2"
+    volumes:
+      - ./dhis2/dhis.conf:/opt/dhis2/dhis.conf:ro
+      - dhis2-home:/opt/dhis2
+
+  # --- SMART Guidelines guide (Part 13), and CQL guide (Parts 3 and 15) ---------------
+  smart-fhir:
+    profiles: [smart, cql]
+    image: hapiproject/hapi:v9.0.0-1
+    network_mode: service:tools
+    depends_on: [tools]
+    environment:
+      HAPI_FHIR_CR_ENABLED: "true"
+
+  # --- Terminology guide (Parts 6 and 11) ---------------------------------------------
+  terminology-fhir:
+    profiles: [terminology]
+    image: hapiproject/hapi:v9.0.0-1
+    network_mode: service:tools
+    depends_on: [tools]
+
+  icd-api:
+    profiles: [terminology]
+    image: whoicd/icd-api:2.6.0
+    network_mode: service:tools
+    depends_on: [tools]
+    environment:
+      # WHO's ICD-API starts only once you accept WHO's ICD-11 licence. To accept it, start with:
+      #   ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d
+      acceptLicense: "${ICD_ACCEPT_LICENSE:-false}"
+      include: 2026-01_en
+      saveAnalytics: "false"
+
+volumes:
+  dhis2-db:
+  dhis2-home:

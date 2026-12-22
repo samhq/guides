@@ -21,7 +21,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 SYNTHEA_VERSION = "v4.0.0"
-JAR = DATA / f"synthea-{SYNTHEA_VERSION}.jar"
+# The workbench image (workbench/ at the top of the repository) has Synthea already;
+# elsewhere it is downloaded once into data/.
+JAR = Path(os.environ.get("SYNTHEA_JAR") or DATA / f"synthea-{SYNTHEA_VERSION}.jar")
 URL = f"https://github.com/synthetichealth/synthea/releases/download/{SYNTHEA_VERSION}/synthea-with-dependencies.jar"
 END_DATE = "20261201"  # the simulation stops here: records run up to 30 November 2026
 

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The HL7 FHIR validator, pinned in the image: `validator patient.json -version 4.0.1`
+exec java ${VALIDATOR_JAVA_OPTS:--Xmx2g} -jar "$FHIR_VALIDATOR_JAR" "$@"

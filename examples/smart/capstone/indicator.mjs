@@ -7,8 +7,7 @@ import { resource, byCanonical, extractCql, valueSets, testBundles } from "./who
 
 const stdoutWrite = process.stdout.write.bind(process.stdout);
 process.stdout.write = (chunk, ...rest) => process.stderr.write(chunk, ...rest);
-const { addLibraryDir, evaluate } = await import("../../cql/cql.mjs");
-const cql = (await import("../../cql/node_modules/cql-execution/lib/cql.js")).default;
+const { addLibraryDir, evaluate, cql } = await import("../../cql/cql.mjs");
 
 const key = (v) => (v && v.isCode ? `${v.system}|${v.code}` : String(v));
 const coding = (v) => (v && v.isCode ? { coding: [{ system: v.system, code: v.code }] } : { text: String(v) });

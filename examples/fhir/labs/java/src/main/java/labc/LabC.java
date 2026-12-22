@@ -65,7 +65,7 @@ public class LabC {
     hba1c.setSubject(new Reference("Patient/" + pid));
     hba1c.setValue(new Quantity().setValue(new BigDecimal("7.2")).setUnit("%")
         .setSystem("http://unitsofmeasure.org").setCode("%"));
-    client.create().resource(hba1c).execute();
+    String oid = client.create().resource(hba1c).execute().getId().getIdPart();
 
     // Search, with paging
     Bundle page = client.search()
@@ -82,7 +82,7 @@ public class LabC {
       for (Bundle.BundleEntryComponent e : page.getEntry()) {
         Observation o = (Observation) e.getResource();
         System.out.println(o.getIdElement().getIdPart() + " " + o.getValueQuantity().getValue());
-        found++;
+        if (o.getIdElement().getIdPart().equals(oid)) found++;  // ours, among any from earlier runs
       }
       if (page.getLink(Bundle.LINK_NEXT) == null) break;
       page = client.loadPage().next(page).execute();

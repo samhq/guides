@@ -1,0 +1,33 @@
+name: Start the workbench
+description: Pull the workbench image this run built and start it, with one guide's servers.
+inputs:
+  profile:
+    description: The guide's Compose profile, or empty for the tools only.
+    default: ""
+  workbench-image:
+    required: true
+  postgis-image:
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    - name: Start the workbench${{ inputs.profile && format(' with the {0} servers', inputs.profile) || '' }}
+      shell: bash
+      working-directory: workbench
+      env:
+        WORKBENCH_IMAGE: ${{ inputs.workbench-image }}
+        POSTGIS_IMAGE: ${{ inputs.postgis-image }}
+      run: |
+        # Run as the runner's user, so files the checks write in the checkout are its own.
+        echo "HOST_UID=$(id -u)" >> "$GITHUB_ENV"
+        echo "HOST_GID=$(id -g)" >> "$GITHUB_ENV"
+        export HOST_UID=$(id -u) HOST_GID=$(id -g)
+        mkdir -p ~/.fhir
+        docker compose -f compose.yaml -f compose.ci.yaml ${{ inputs.profile && format('--profile {0}', inputs.profile) || '' }} up -d --no-build
+        echo "WORKBENCH_IMAGE=$WORKBENCH_IMAGE" >> "$GITHUB_ENV"
+        echo "POSTGIS_IMAGE=$POSTGIS_IMAGE" >> "$GITHUB_ENV"

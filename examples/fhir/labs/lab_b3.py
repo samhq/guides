@@ -9,7 +9,9 @@ import sys
 from fhirpy import SyncFHIRClient
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080/fhir"
-client = SyncFHIRClient(BASE)
+# HAPI reuses the results of an identical search for a minute; no-cache asks for fresh ones,
+# so a patient you have just saved is always in the results.
+client = SyncFHIRClient(BASE, extra_headers={"Cache-Control": "no-cache"})
 
 patient = client.resource(
     "Patient",

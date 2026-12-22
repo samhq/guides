@@ -118,4 +118,7 @@ export function plain(v) {
   return out;
 }
 
+/** The engine itself, for scripts elsewhere that need its types (Interval, Code, DateTime). */
+export { cql };
+
 export const readJson = (f) => JSON.parse(readFileSync(join(here, f), "utf8"));

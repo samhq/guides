@@ -34,7 +34,8 @@ real server.
 
 2. Compile the IG: `cd ../ig-design && sushi .` (or `python3 check_ig.py ig-design` from `examples/fhir`).
 3. From `examples/fhir`: `python3 capstone/run.py`. The first validation takes a minute or two
-   while the server prepares its validator. Use a fresh server: the checks count results.
+   while the server prepares its validator. It removes what an earlier run left before it starts,
+   so you can run it again on the same server.
 
 The diagnosis codes are checked on the public terminology server `tx.fhir.org`, which needs
 internet access and is meant for testing, not production.

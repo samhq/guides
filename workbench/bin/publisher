@@ -1,0 +1,3 @@
+#!/bin/sh
+# The HL7 IG Publisher, pinned in the image: run it in an IG's folder, as `publisher -ig .`
+exec java ${PUBLISHER_JAVA_OPTS:--Xmx4g} -jar "$IG_PUBLISHER_JAR" "$@"

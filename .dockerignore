@@ -1,0 +1,8 @@
+# The workbench image copies only a few files from the repository; keep the build context small.
+**
+!workbench/requirements.txt
+!workbench/bin/
+!examples/cql/package.json
+!examples/cql/package-lock.json
+!examples/fhir/labs/java/
+examples/fhir/labs/java/target/

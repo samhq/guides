@@ -19,6 +19,13 @@ third_party/Apache-2.0.txt.
   (cql/src/commonMain/resources/org/hl7/elm/r1/). Licensed under the Apache
   License 2.0.
 
+- workbench/fhir-packages/hl7.fhir.uv.ips-2.0.1.tgz and
+  workbench/fhir-packages/hl7.fhir.uv.extensions.r4-5.3.0.tgz are the FHIR packages
+  of the International Patient Summary IG 2.0.1 and the FHIR Extensions Pack 5.3.0,
+  as published by HL7 on the FHIR package registry (https://packages.fhir.org). HL7
+  publishes FHIR specification content under CC0 1.0; terminology content the
+  packages contain keeps its own terms.
+
 - grammars/cql.tmLanguage.json (syntax highlighting for CQL) comes from the
   VS Code CQL extension (https://github.com/cqframework/vscode-cql,
   syntaxes/cql.tmLanguage.json), licensed under the Apache License 2.0.
