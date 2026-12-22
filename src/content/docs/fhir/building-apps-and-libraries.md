@@ -2,8 +2,8 @@
 title: "Building FHIR applications and libraries"
 description: "Good FHIR software agrees on version and profiles first, treats incoming data generously and outgoing data strictly, and never loses data it does not understand."
 sidebar:
-  order: 18
-  label: "18. Building apps and libraries"
+  order: 19
+  label: "19. Building apps and libraries"
 ---
 
 Good FHIR software agrees on version and profiles first, treats incoming data generously and outgoing data strictly, and never loses data it does not understand. This part collects the design choices and pitfalls that experienced implementers wish they had known at the start. The second half explains what goes into a FHIR library, for readers who want to build one.

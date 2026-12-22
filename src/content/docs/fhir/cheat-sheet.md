@@ -2,7 +2,7 @@
 title: "Cheat sheet"
 description: "Cheat sheet for the FHIR guide."
 sidebar:
-  order: 21
+  order: 22
   label: "Cheat sheet"
 ---
 
@@ -32,3 +32,27 @@ Headers:  Accept: application/fhir+json   Content-Type: application/fhir+json
 Prefixes: eq ne gt lt ge le sa eb ap
 Modifiers: :exact :contains :missing :not :text :in :not-in :above :below :identifier
 ```
+
+## Writing an IG ([Part 12](../writing-an-ig/))
+
+```text
+NEW PROJECT    sushi init MyIG                      (sushi-config.yaml, ig.ini, input/fsh, input/pagecontent)
+COMPILE        sushi .                              (writes fsh-generated/resources/)
+VALIDATE       java -jar validator_cli.jar ex.json -version 4.0.1 -ig fsh-generated/resources
+FULL BUILD     java -jar input-cache/publisher.jar -ig .    (needs Jekyll; writes output/)
+```
+
+```text
+Profile: MyPatient            Extension: MyExt              CodeSystem: MyCS     ValueSet: MyVS
+Parent: Patient               Context: Patient              * #a "A"             * include codes from system MyCS
+Id: my-patient                * value[x] only code          * #b "B"
+* name 1..* MS
+* identifier contains mrn 1..1          (after ^slicing.discriminator / ^slicing.rules)
+* extension contains MyExt named myExt 0..1
+* gender from MyVS (required)
+* obeys my-1                  Invariant: my-1 / Expression: "<FHIRPath>" / Severity: #error
+
+Instance: example-1 / InstanceOf: MyPatient / Usage: #example / * name.family = "Doe"
+```
+
+Choose the package `id`, the `canonical` (a URL you control) and `fhirVersion` first. Read `output/qa.html` before every release; never change a released version.

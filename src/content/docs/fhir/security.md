@@ -2,8 +2,8 @@
 title: "Security: OAuth, SMART on FHIR and audit"
 description: "FHIR does not invent its own security. It uses standard web security: HTTPS for transport, OAuth 2.0 for authorisation and OpenID Connect for identity."
 sidebar:
-  order: 12
-  label: "12. Security"
+  order: 13
+  label: "13. Security"
 ---
 
 FHIR does not invent its own security. It uses standard web security: **HTTPS** for transport, **OAuth 2.0** for authorisation and **OpenID Connect** for identity. **SMART on FHIR** is the profile of OAuth that the FHIR world agreed on, and it is what you should implement.

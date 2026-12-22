@@ -2,8 +2,8 @@
 title: "Hands-on labs: Python"
 description: "Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same server and identifiers."
 sidebar:
-  order: 15
-  label: "15. Labs: Python"
+  order: 16
+  label: "16. Labs: Python"
 ---
 
 Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same server and identifiers.

@@ -139,4 +139,4 @@ Context: Patient
 * value[x] only code
 ```
 
-SUSHI turns this into StructureDefinition JSON. The IG Publisher then builds the website and package. Graphical alternatives exist, such as Firely’s Forge and Simplifier.net, but FSH in a Git repository has become the common way to work on IGs.
+SUSHI turns this into StructureDefinition JSON. The IG Publisher then builds the website and package. Graphical alternatives exist, such as Firely’s Forge and Simplifier.net, but FSH in a Git repository has become the common way to work on IGs. [Part 12](../writing-an-ig/) builds a whole IG this way, starting from these two definitions.

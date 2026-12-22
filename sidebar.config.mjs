@@ -12,7 +12,7 @@ export const guides = [
       'fhir',
       { label: 'Foundations', items: pages('fhir', ['why-fhir-exists', 'the-big-picture', 'anatomy-of-a-resource', 'data-types', 'references', 'terminology']) },
       { label: 'Talking to a server', items: pages('fhir', ['the-rest-api', 'search', 'bundles-and-transactions']) },
-      { label: 'Rules and checking', items: pages('fhir', ['profiles-and-igs', 'validation-and-fhirpath']) },
+      { label: 'Rules and checking', items: pages('fhir', ['profiles-and-igs', 'validation-and-fhirpath', 'writing-an-ig']) },
       { label: 'Security and scale', items: pages('fhir', ['security', 'beyond-basic-rest']) },
       { label: 'Hands-on', items: pages('fhir', ['labs-curl', 'labs-python', 'labs-java-kotlin', 'your-own-server']) },
       { label: 'Building for real', items: pages('fhir', ['building-apps-and-libraries', 'versions-in-practice']) },

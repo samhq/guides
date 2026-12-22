@@ -2,7 +2,7 @@
 title: "Glossary"
 description: "Glossary for the FHIR guide."
 sidebar:
-  order: 20
+  order: 21
   label: "Glossary"
 ---
 
@@ -23,9 +23,11 @@ sidebar:
 | Extension | Extra data not in the base spec, identified by a URL |
 | FHIRPath | The expression language for navigating FHIR data |
 | FMM | FHIR Maturity Model: 0 (draft) to 5 (proven), then Normative |
-| FSH / SUSHI | FHIR Shorthand, a language for writing profiles, and its compiler |
+| FSH / SUSHI | FHIR Shorthand, a language for writing profiles and other IG content, and its compiler ([Part 12](../writing-an-ig/)) |
+| IG Publisher | HL7's tool that builds an IG's website, package and QA report ([Part 12](../writing-an-ig/#build-the-ig)) |
 | Identifier | A business identifier from the real world, with a `system` and `value` |
 | IG (Implementation Guide) | A published, versioned set of profiles, extensions, terminology and guidance |
+| Invariant | A FHIRPath rule in a profile that every conforming resource must satisfy ([Part 12](../writing-an-ig/#a-profile-built-on-another-profile)) |
 | Logical id | A resource’s id on one server |
 | Modifier element | An element that changes the meaning of the resource; flagged ?! |
 | Must Support | A profile flag; the IG defines what systems must do with the element |
@@ -34,7 +36,8 @@ sidebar:
 | Normative | Content locked against breaking changes |
 | Operation | A named action beyond CRUD, starting with `$` |
 | OperationOutcome | A resource describing errors, warnings or information |
-| Package | The npm-style distribution format for IGs and the core spec |
+| Package | The npm-style distribution format for IGs and the core spec; registries collect packages from package feeds ([Part 12](../writing-an-ig/#publish-and-version)) |
+| Package id | The name of a package, such as `hl7.fhir.uv.ips`; set by an IG's `id` and used to depend on it |
 | Profile | A StructureDefinition that constrains a resource or data type |
 | Reference | A link from one resource to another |
 | Resource | A unit of health data with a defined structure |

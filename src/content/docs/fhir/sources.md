@@ -2,7 +2,7 @@
 title: "Sources"
 description: "Version and release facts in this guide were checked in December 2026 against:"
 sidebar:
-  order: 23
+  order: 24
   label: "Sources"
 ---
 
@@ -14,6 +14,7 @@ Version and release facts in this guide were checked in December 2026 against:
 - [fhir.resources on PyPI](https://pypi.org/project/fhir.resources/) (R5 default, R4B sub-package), tested with version 8.4.0
 - [Smile CDR / HAPI FHIR 8.12.0 release webinar, August 2026](https://www.smiledigitalhealth.com/events/smile-cdr-2026-08-r01-evolution-webinar)
 - [SQL on FHIR specification (continuous build)](https://build.fhir.org/ig/FHIR/sql-on-fhir-v2)
+- The tools in [Part 12](../writing-an-ig/), with the versions used: [SUSHI](https://www.npmjs.com/package/fsh-sushi) 3.21.1 (FSH 3.0.0), the [FHIR validator](https://github.com/hapifhir/org.hl7.fhir.core) 7.0.10, the [IG Publisher](https://github.com/HL7/fhir-ig-publisher) 3.0.11, and the base template `fhir2.base.template` 1.1.1 from the FHIR package registry
 
 ## Licences and terms of use
 
@@ -30,6 +31,7 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | Public HAPI FHIR test server | Free, open test server; its operators state it is not for production, must not hold personal health information, and is regularly purged and reloaded | Never send real patient data; expect your test data to disappear |
 | tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
 | Ontoserver (CSIRO) | Commercial licence; evaluation licences available; free in Australia through the Australian Digital Health Agency | Budget for a licence outside Australia |
+| SUSHI, the FHIR validator and the IG Publisher | Apache 2.0; the base IG template `fhir2.base.template` is CC0 | Free to use, including in CI; the IGs you build with them are yours to license (the example IG in Part 12 is CC BY 4.0) |
 | Synthea | Software under Apache 2.0; generated data described by the project as public domain; the records contain SNOMED CT, LOINC and RxNorm codes, which keep their own terms | Use the synthetic records freely for learning and examples; the codes inside them follow the rows above |
 
 Where these terms come from:

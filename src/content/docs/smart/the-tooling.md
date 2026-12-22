@@ -62,7 +62,7 @@ Use a published release for anything you build on. The continuous builds change 
 
 ## Building an IG yourself
 
-Building an IG locally is the best way to understand it, and the only way to check your own changes. You need:
+Building an IG locally is the best way to understand it, and the only way to check your own changes. This section builds WHO's immunizations IG as it is; to learn FSH and the build by writing a small IG from an empty folder, see [Writing an IG from scratch](../../fhir/writing-an-ig/) in the FHIR guide. You need:
 
 - **Java 17 or later**, for the IG Publisher;
 - **Node.js** and SUSHI (`npm install -g fsh-sushi`);

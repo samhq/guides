@@ -14,7 +14,7 @@ By the end you will be able to:
 - Read any FHIR resource in JSON and understand every part of it.
 - Create, read, update, delete and search data on a real FHIR server.
 - Work with codes and terminologies such as LOINC and SNOMED CT without getting lost.
-- Understand profiles and Implementation Guides, the way FHIR gets tailored for a country or a use case.
+- Understand profiles and Implementation Guides, the way FHIR gets tailored for a country or a use case, and write a small IG of your own.
 - Secure an app with SMART on FHIR.
 - Write FHIR code in Python and in Java or Kotlin, and know what goes into building your own FHIR library.
 
@@ -22,14 +22,14 @@ By the end you will be able to:
 
 Parts 1 and 2 give you the big picture. Read them first, even if you are impatient to code. Parts 3 to 9 cover the core: resources, data types, references, terminology, the REST API, search and bundles. Most day-to-day FHIR work uses only these parts.
 
-Parts 10 to 13 cover the tools that make FHIR fit real projects: profiles, validation, security and the bigger features. Parts 14 and 15 are hands-on labs. [Part 18](./building-apps-and-libraries/) is advice for people building applications and libraries. [Part 19](./versions-in-practice/) explains how the FHIR versions differ.
+Parts 10 to 14 cover the tools that make FHIR fit real projects: profiles, validation, writing an implementation guide, security and the bigger features. Parts 15 to 18 are hands-on: labs with curl, Python and Java or Kotlin, and running your own server. [Part 19](./building-apps-and-libraries/) is advice for people building applications and libraries. [Part 20](./versions-in-practice/) explains how the FHIR versions differ.
 
 If you only have an afternoon, read Parts 1, 2, 3, 7 and 8, then do the curl lab in [Part 14](./labs-curl/).
 
 ## Conventions
 
 - **Version.** Everything here is FHIR **R4** (version 4.0.1) unless it says otherwise. R4 is what most systems run today. Notes marked *R5/R6* point out where newer versions differ.
-- **Examples.** Requests are shown as plain HTTP or `curl`, with JSON bodies. Python and Java/Kotlin versions appear in [Part 14](./labs-curl/).
+- **Examples.** Requests are shown as plain HTTP or `curl`, with JSON bodies. Python and Java/Kotlin versions appear in the labs, from [Part 15](./labs-curl/).
 - **Base URL.** `[base]` means the root address of a FHIR server, for example `https://hapi.fhir.org/baseR4`.
 - **Names.** Resource names are written in `PascalCase` (`Patient`, `Observation`). Element names are written in `camelCase` (`birthDate`).
 - **The spec.** The official specification lives at [hl7.org/fhir/R4](https://hl7.org/fhir/R4/). This guide links to it often. Treat it as your reference book and this guide as your teacher.

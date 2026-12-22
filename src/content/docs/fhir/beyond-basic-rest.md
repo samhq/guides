@@ -2,8 +2,8 @@
 title: "Beyond basic REST"
 description: "CRUD and search cover most work, but FHIR has more tools for bigger jobs."
 sidebar:
-  order: 13
-  label: "13. Beyond basic REST"
+  order: 14
+  label: "14. Beyond basic REST"
 ---
 
 CRUD and search cover most work, but FHIR has more tools for bigger jobs. **Operations** add custom actions, **Bulk Data** moves whole populations, **Subscriptions** push changes to you, and **documents** and **messages** support other exchange styles. Around FHIR sit companion standards: **CDS Hooks** for decision support and **SQL on FHIR** for analytics.

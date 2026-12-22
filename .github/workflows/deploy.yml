@@ -121,6 +121,29 @@ jobs:
           key: eunomia-3d349dcd
       - run: python3 omop/run.py && python3 omop/verify.py
 
+  verify-fhir-ig:
+    name: Verify the example FHIR IG
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/fhir
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - uses: actions/cache@v5
+        with:
+          path: examples/fhir/tools/validator_cli-7.0.10.jar
+          key: fhir-validator-7.0.10
+      # Compiles the IG's FSH with SUSHI, validates every example against the profiles, and
+      # checks that each broken resource in ig-tests/ fails with the expected errors.
+      - run: npm install -g fsh-sushi@3.21.1 && python3 check_ig.py
+
   build:
     name: Build site
     runs-on: ubuntu-latest
@@ -143,7 +166,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, build]
+    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir-ig, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

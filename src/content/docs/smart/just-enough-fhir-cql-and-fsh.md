@@ -84,7 +84,7 @@ Libraries are stored in FHIR as `Library` resources, which carry the CQL text an
 
 ## FHIR Shorthand: what the source files look like
 
-Writing FHIR definitions directly in JSON is slow and error-prone, so SMART IG repositories are written in **FHIR Shorthand (FSH)**, a compact text language. A tool called **SUSHI** compiles FSH into FHIR JSON, and the IG Publisher builds the website and package from it. When you browse an IG repository on GitHub, `input/fsh/` is where most definitions live. The FHIR guide has [a short introduction](../../fhir/profiles-and-igs/#writing-profiles-fhir-shorthand).
+Writing FHIR definitions directly in JSON is slow and error-prone, so SMART IG repositories are written in **FHIR Shorthand (FSH)**, a compact text language. A tool called **SUSHI** compiles FSH into FHIR JSON, and the IG Publisher builds the website and package from it. When you browse an IG repository on GitHub, `input/fsh/` is where most definitions live. The FHIR guide has [a short introduction](../../fhir/profiles-and-igs/#writing-profiles-fhir-shorthand), and [a part that writes a small IG in FSH from scratch](../../fhir/writing-an-ig/).
 
 Here is the start of the measles-containing vaccines value set, `input/fsh/valuesets/IMMZ.Z.DE9.fsh`:
 

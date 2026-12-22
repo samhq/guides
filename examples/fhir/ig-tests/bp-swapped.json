@@ -1,0 +1,84 @@
+{
+  "resourceType": "Observation",
+  "id": "bp-swapped",
+  "meta": {
+    "profile": [
+      "https://healthdataguides.com/ig/clinic/StructureDefinition/clinic-blood-pressure"
+    ]
+  },
+  "category": [
+    {
+      "coding": [
+        {
+          "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+          "code": "vital-signs"
+        }
+      ]
+    }
+  ],
+  "code": {
+    "coding": [
+      {
+        "system": "http://loinc.org",
+        "code": "85354-9"
+      }
+    ]
+  },
+  "component": [
+    {
+      "valueQuantity": {
+        "system": "http://unitsofmeasure.org",
+        "code": "mm[Hg]",
+        "value": 82,
+        "unit": "mmHg"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8480-6"
+          }
+        ]
+      }
+    },
+    {
+      "valueQuantity": {
+        "system": "http://unitsofmeasure.org",
+        "code": "mm[Hg]",
+        "value": 128,
+        "unit": "mmHg"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8462-4"
+          }
+        ]
+      }
+    }
+  ],
+  "extension": [
+    {
+      "url": "https://healthdataguides.com/ig/clinic/StructureDefinition/measurement-position",
+      "valueCodeableConcept": {
+        "coding": [
+          {
+            "code": "sitting",
+            "system": "https://healthdataguides.com/ig/clinic/CodeSystem/measurement-position"
+          }
+        ]
+      }
+    }
+  ],
+  "status": "final",
+  "subject": {
+    "reference": "Patient/patient-rina"
+  },
+  "effectiveDateTime": "2026-12-01T09:30:00+06:00",
+  "performer": [
+    {
+      "reference": "Practitioner/practitioner-nurse"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "bp-swapped.json": [
+    "Constraint failed: clinic-bp-1: 'Systolic pressure must be higher than diastolic pressure.'"
+  ],
+  "bp-unknown-position.json": [
+    "Unknown code 'kneeling' in the CodeSystem",
+    "None of the codings provided are in the value set 'Measurement positions'"
+  ],
+  "patient-no-number.json": [
+    "Slice 'Patient.identifier:clinicNumber': a matching slice is required, but not found"
+  ]
+}
