@@ -1,15 +1,18 @@
-"""Checks the example IG in ig/ (FHIR guide, Part 12).
+"""Checks an example IG from the FHIR guide.
 
-1. Runs SUSHI on ig/ and requires 0 errors and 0 warnings.
+    python3 check_ig.py ig          # Part 12, Writing an IG from scratch
+    python3 check_ig.py ig-design   # Part 13, Designing an IG for a real setting
+
+1. Runs SUSHI on the IG folder and requires 0 errors and 0 warnings.
 2. Downloads a pinned FHIR validator (checked by SHA-256) unless it is cached.
-3. Validates every example SUSHI generated: each must have 0 errors.
-4. Validates each broken resource in ig-tests/: each must fail with exactly the
-   errors listed in ig-tests/expected.json.
+3. Validates every instance SUSHI generated (examples and definitional instances
+   such as a NamingSystem or CapabilityStatement): each must have 0 errors.
+4. Validates each broken resource in the IG's tests folder: each must fail with
+   exactly the errors listed in its expected.json.
 
 Needs Node.js with fsh-sushi 3.21.1, Java 17 or later, and network access to
-GitHub (the validator) and packages.fhir.org (the FHIR packages).
-
-    python3 check_ig.py
+GitHub (the validator) and packages.fhir.org (the FHIR packages). ig-design also
+uses the public terminology server tx.fhir.org, to check its SNOMED CT codes.
 """
 import hashlib
 import json
@@ -28,9 +31,16 @@ VALIDATOR_URL = (
 )
 VALIDATOR = HERE / "tools" / f"validator_cli-{VALIDATOR_VERSION}.jar"
 
+# Per IG: its tests folder, the packages it depends on, and whether the validator
+# uses a terminology server ("n/a" means none; None means the default, tx.fhir.org).
+IGS = {
+    "ig": {"tests": "ig-tests", "packages": [], "tx": "n/a"},
+    "ig-design": {"tests": "ig-design-tests", "packages": ["hl7.fhir.uv.ips#2.0.1"], "tx": None},
+}
 
-def run_sushi():
-    out = subprocess.run(["sushi", "."], cwd=HERE / "ig", capture_output=True, text=True)
+
+def run_sushi(ig):
+    out = subprocess.run(["sushi", "."], cwd=HERE / ig, capture_output=True, text=True)
     text = out.stdout + out.stderr
     m = re.search(r"(\d+) Errors?\s+(\d+) Warnings?", text)
     if out.returncode != 0 or not m or m.groups() != ("0", "0"):
@@ -50,10 +60,14 @@ def get_validator():
         sys.exit(f"validator hash mismatch: {digest}")
 
 
-def validate(paths):
+def validate(paths, ig, cfg):
     """Runs the validator once over all paths; returns {path: [error messages]}."""
-    cmd = ["java", "-jar", str(VALIDATOR), *paths, "-version", "4.0.1",
-           "-ig", "ig/fsh-generated/resources", "-tx", "n/a"]
+    cmd = ["java", "-jar", str(VALIDATOR), *paths, "-version", "4.0.1"]
+    for package in cfg["packages"]:
+        cmd += ["-ig", package]
+    cmd += ["-ig", f"{ig}/fsh-generated/resources"]
+    if cfg["tx"]:
+        cmd += ["-tx", cfg["tx"]]
     out = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True)
     results, current = {}, None
     for line in out.stdout.splitlines():
@@ -73,16 +87,18 @@ def validate(paths):
 
 
 def main():
-    run_sushi()
+    ig = sys.argv[1] if len(sys.argv) > 1 else "ig"
+    cfg = IGS[ig]
+    run_sushi(ig)
     get_validator()
     examples = sorted(
         str(p.relative_to(HERE))
-        for p in (HERE / "ig/fsh-generated/resources").glob("*.json")
+        for p in (HERE / ig / "fsh-generated/resources").glob("*.json")
         if not p.name.split("-")[0] in ("ImplementationGuide", "StructureDefinition", "CodeSystem", "ValueSet")
     )
-    expected = json.loads((HERE / "ig-tests/expected.json").read_text())
-    tests = sorted(f"ig-tests/{name}" for name in expected)
-    results = validate(examples + tests)
+    expected = json.loads((HERE / cfg["tests"] / "expected.json").read_text())
+    tests = sorted(f"{cfg['tests']}/{name}" for name in expected)
+    results = validate(examples + tests, ig, cfg)
 
     failed = False
     for path in examples:

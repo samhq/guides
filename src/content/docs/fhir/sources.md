@@ -2,7 +2,7 @@
 title: "Sources"
 description: "Version and release facts in this guide were checked in December 2026 against:"
 sidebar:
-  order: 24
+  order: 25
   label: "Sources"
 ---
 
@@ -14,7 +14,7 @@ Version and release facts in this guide were checked in December 2026 against:
 - [fhir.resources on PyPI](https://pypi.org/project/fhir.resources/) (R5 default, R4B sub-package), tested with version 8.4.0
 - [Smile CDR / HAPI FHIR 8.12.0 release webinar, August 2026](https://www.smiledigitalhealth.com/events/smile-cdr-2026-08-r01-evolution-webinar)
 - [SQL on FHIR specification (continuous build)](https://build.fhir.org/ig/FHIR/sql-on-fhir-v2)
-- The tools in [Part 12](../writing-an-ig/), with the versions used: [SUSHI](https://www.npmjs.com/package/fsh-sushi) 3.21.1 (FSH 3.0.0), the [FHIR validator](https://github.com/hapifhir/org.hl7.fhir.core) 7.0.10, the [IG Publisher](https://github.com/HL7/fhir-ig-publisher) 3.0.11, and the base template `fhir2.base.template` 1.1.1 from the FHIR package registry
+- The tools in [Part 12](../writing-an-ig/), with the versions used: [SUSHI](https://www.npmjs.com/package/fsh-sushi) 3.21.1 (FSH 3.0.0), the [FHIR validator](https://github.com/hapifhir/org.hl7.fhir.core) 7.0.10, the [IG Publisher](https://github.com/HL7/fhir-ig-publisher) 3.0.11, and the base template `fhir2.base.template` 1.1.1 from the FHIR package registry; in [Part 13](../designing-an-ig/), also IPS 2.0.1 (`hl7.fhir.uv.ips`), the public terminology server `tx.fhir.org`, and the HAPI FHIR server image `hapiproject/hapi:v9.0.0-1`
 
 ## Licences and terms of use
 

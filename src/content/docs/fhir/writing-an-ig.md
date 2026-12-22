@@ -387,6 +387,8 @@ A built IG is a folder of files. Publishing it means putting the website at its 
 - The IG Publisher builds the website, the package and the QA report. Pin its version and the template's, and read the QA report before every release.
 - Publish the site at its canonical, publish the package through a feed, and never change a released version.
 
+[Part 13](../designing-an-ig/) takes the same IG further: from a real setting's requirements to a design tested on a FHIR server.
+
 ## Sources
 
 - HL7, *FHIR Shorthand*, version 3.0.0 ([hl7.org/fhir/uv/shorthand](https://hl7.org/fhir/uv/shorthand/)); FSH School, *SUSHI documentation*, including project configuration ([fshschool.org/docs/sushi](https://fshschool.org/docs/sushi/)).

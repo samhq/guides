@@ -1,0 +1,35 @@
+# The IG's identity and settings. SUSHI reads this file and writes the
+# ImplementationGuide resource; the IG Publisher reads that resource.
+id: healthdataguides.example.clinic
+canonical: https://healthdataguides.com/ig/clinic
+name: ExampleClinicIG
+title: Example Clinic Implementation Guide
+description: A small teaching IG from the Health Data Guides FHIR guide, Parts 12 and 13. Not for real use.
+status: draft
+version: 0.2.0
+fhirVersion: 4.0.1
+copyrightYear: 2026+
+releaseLabel: ci-build
+license: CC-BY-4.0
+jurisdiction: http://unstats.un.org/unsd/methods/m49/m49.htm#001 "World"
+publisher:
+  name: Health Data Guides
+  url: https://healthdataguides.com
+
+# Packages this IG builds on, by package id and version.
+dependencies:
+  hl7.fhir.uv.ips: 2.0.1
+
+pages:
+  index.md:
+    title: Home
+  requirements.md:
+    title: Requirements
+  guidance.md:
+    title: Guidance
+
+menu:
+  Home: index.html
+  Requirements: requirements.html
+  Guidance: guidance.html
+  Artifacts: artifacts.html

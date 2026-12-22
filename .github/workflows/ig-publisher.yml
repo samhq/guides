@@ -1,7 +1,7 @@
-name: Build the example IG
+name: Build the example IGs
 
-# The full HL7 IG Publisher run for the example IG in examples/fhir/ig (FHIR guide,
-# Part 12). It takes several minutes and needs Java, Node.js and Ruby with Jekyll, so it
+# The full HL7 IG Publisher run for the example IGs in examples/fhir/ig (FHIR guide,
+# Part 12) and examples/fhir/ig-design (Part 13). Each takes a few minutes and needs Java, Node.js and Ruby with Jekyll, so it
 # runs weekly and on demand rather than on every push; every push still compiles the
 # FSH and validates the examples (verify-fhir-ig in deploy.yml). The site, the package
 # and the QA report are kept as a build artifact for 30 days.
@@ -16,12 +16,16 @@ permissions:
 
 jobs:
   publish:
-    name: Run the IG Publisher
+    name: Run the IG Publisher on ${{ matrix.ig }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ig: [ig, ig-design]
     defaults:
       run:
-        working-directory: examples/fhir/ig
+        working-directory: examples/fhir/${{ matrix.ig }}
     env:
       PUBLISHER_VERSION: "3.0.11"
     steps:
@@ -39,7 +43,7 @@ jobs:
       - run: npm install -g fsh-sushi@3.21.1 && gem install jekyll --no-document
       - uses: actions/cache@v5
         with:
-          path: examples/fhir/ig/input-cache/publisher.jar
+          path: examples/fhir/${{ matrix.ig }}/input-cache/publisher.jar
           key: ig-publisher-${{ env.PUBLISHER_VERSION }}
       - name: Download the IG Publisher (pinned)
         run: |
@@ -52,8 +56,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: example-clinic-ig
+          name: example-${{ matrix.ig }}
           path: |
-            examples/fhir/ig/output/
-            !examples/fhir/ig/output/**/*.zip
+            examples/fhir/${{ matrix.ig }}/output/
+            !examples/fhir/${{ matrix.ig }}/output/**/*.zip
           retention-days: 30

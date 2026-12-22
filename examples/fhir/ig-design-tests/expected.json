@@ -1,0 +1,11 @@
+{
+  "condition-diabetes.json": [
+    "None of the codings provided are in the value set 'Hypertensive disorders'"
+  ],
+  "condition-no-onset.json": [
+    "Condition.onset[x]: minimum required = 1, but only found 0"
+  ],
+  "patient-no-birthdate.json": [
+    "Patient.birthDate: minimum required = 1, but only found 0"
+  ]
+}

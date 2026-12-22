@@ -2,7 +2,7 @@
 title: "Glossary"
 description: "Glossary for the FHIR guide."
 sidebar:
-  order: 21
+  order: 22
   label: "Glossary"
 ---
 
@@ -11,7 +11,7 @@ sidebar:
 | Bundle | A container of resources: search results, transactions, documents, messages |
 | Binding | The link between a coded element and a value set, with a strength |
 | Canonical URL | A stable, global name for a conformance resource such as a profile or value set |
-| CapabilityStatement | A server’s description of what it supports, at `[base]/metadata` |
+| CapabilityStatement | A server’s description of what it supports, at `[base]/metadata`; in an IG, with `kind` = requirements, what any conforming server must support ([Part 13](../designing-an-ig/#state-what-the-server-must-support)) |
 | Cardinality | How many times an element may appear, such as `0..1` or `1..*` |
 | CodeableConcept | A concept expressed as one or more Codings plus text |
 | Coding | One code from one code system: `system` + `code` + `display` |
@@ -28,6 +28,7 @@ sidebar:
 | Identifier | A business identifier from the real world, with a `system` and `value` |
 | IG (Implementation Guide) | A published, versioned set of profiles, extensions, terminology and guidance |
 | Invariant | A FHIRPath rule in a profile that every conforming resource must satisfy ([Part 12](../writing-an-ig/#a-profile-built-on-another-profile)) |
+| Logical model | A StructureDefinition that describes data in the terms of the people who use it, independent of FHIR resources, usually mapped to profiles ([Part 13](../designing-an-ig/#describe-the-data-before-fhir-a-logical-model)) |
 | Logical id | A resource’s id on one server |
 | Modifier element | An element that changes the meaning of the resource; flagged ?! |
 | Must Support | A profile flag; the IG defines what systems must do with the element |
@@ -41,7 +42,7 @@ sidebar:
 | Profile | A StructureDefinition that constrains a resource or data type |
 | Reference | A link from one resource to another |
 | Resource | A unit of health data with a defined structure |
-| SearchParameter | The definition of a search parameter, including its FHIRPath expression |
+| SearchParameter | The definition of a search parameter, including its FHIRPath expression; servers use only active ones ([Part 13](../designing-an-ig/#a-search-parameter-of-your-own)) |
 | Slicing | Splitting a repeating element into named parts with their own rules |
 | SMART on FHIR | The OAuth 2.0-based standard for authorising apps against FHIR servers |
 | StructureDefinition | The resource that defines resources, data types, profiles and extensions |

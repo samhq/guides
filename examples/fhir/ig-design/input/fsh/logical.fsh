@@ -1,0 +1,37 @@
+Logical: HypertensionFollowUp
+Id: HypertensionFollowUp
+Title: "Hypertension follow-up visit"
+Description: "The data a clinic records at a hypertension follow-up visit, as the clinics describe it, before any FHIR design."
+* clinicNumber 1..1 string "Clinic number" "The number the clinic gave the patient at registration."
+* name 1..1 string "Patient name" "The patient's name."
+* sex 1..1 code "Sex" "The patient's sex, as recorded at registration."
+* birthDate 1..1 date "Date of birth" "The patient's date of birth."
+* preferredScript 0..1 code "Preferred script" "The script the patient prefers for written material."
+* visitDate 1..1 dateTime "Visit date and time" "When the reading was taken."
+* systolic 1..1 Quantity "Systolic pressure" "In mmHg."
+* diastolic 1..1 Quantity "Diastolic pressure" "In mmHg. Lower than the systolic pressure."
+* position 0..1 code "Position" "Sitting, standing or lying."
+* takenBy 1..1 string "Taken by" "The health worker who took the reading."
+* diagnosis 0..1 BackboneElement "New diagnosis" "Filled in only at the visit where hypertension is first diagnosed."
+  * kind 1..1 CodeableConcept "Kind of hypertension" "For example, essential hypertension."
+  * onset 1..1 date "Onset" "The date of diagnosis."
+
+Mapping: HypertensionFollowUpToFHIR
+Source: HypertensionFollowUp
+Target: "http://hl7.org/fhir/R4"
+Id: fhir-r4
+Title: "FHIR R4"
+* -> "Patient, Observation, Condition"
+* clinicNumber -> "ClinicPatient: Patient.identifier:clinicNumber.value"
+* name -> "ClinicPatient: Patient.name"
+* sex -> "ClinicPatient: Patient.gender"
+* birthDate -> "ClinicPatient: Patient.birthDate"
+* preferredScript -> "ClinicPatient: Patient.extension:preferredScript.valueCode"
+* visitDate -> "ClinicBloodPressure: Observation.effectiveDateTime"
+* systolic -> "ClinicBloodPressure: Observation.component:SystolicBP.valueQuantity"
+* diastolic -> "ClinicBloodPressure: Observation.component:DiastolicBP.valueQuantity"
+* position -> "ClinicBloodPressure: Observation.extension:position.valueCodeableConcept"
+* takenBy -> "ClinicBloodPressure: Observation.performer (Practitioner)"
+* diagnosis -> "ClinicHypertension: Condition"
+* diagnosis.kind -> "ClinicHypertension: Condition.code"
+* diagnosis.onset -> "ClinicHypertension: Condition.onsetDateTime"

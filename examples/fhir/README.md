@@ -4,12 +4,17 @@ Runnable pieces of the [FHIR guide](https://healthdataguides.com/fhir/):
 
 - `python/requests_basics.py` – Lab B1: create, search and page through results with plain `requests`.
 - `ig/` – the example implementation guide from Part 12, *Writing an IG from scratch*, in FHIR Shorthand.
-  `python3 check_ig.py` compiles it with SUSHI 3.21.1 (`npm install -g fsh-sushi@3.21.1`), downloads a pinned
+  `python3 check_ig.py ig` compiles it with SUSHI 3.21.1 (`npm install -g fsh-sushi@3.21.1`), downloads a pinned
   FHIR validator, validates every example, and checks that each broken resource in `ig-tests/` fails with the
   errors listed in `ig-tests/expected.json`. Needs Java 17 or later. The full IG Publisher build runs in the
   `ig-publisher.yml` workflow; `qa_summary.py` prints its QA counts.
+- `ig-design/` – the same IG grown into version 0.2.0 in Part 13, *Designing an IG for a real setting*: requirements,
+  a logical model, IPS as a base, a SNOMED CT value set, a requirements CapabilityStatement and a search parameter.
+  `python3 check_ig.py ig-design` checks it as above, using IPS 2.0.1 and the terminology server tx.fhir.org;
+  `python3 check_api.py` runs its use cases on a local HAPI server
+  (`docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1`).
 - `transaction-bundle.json` – the transaction from Part 9 (create a patient and an observation together).
   Change the identifier system to your own, then: `curl -X POST "$BASE" -H 'Content-Type: application/fhir+json' --data @transaction-bundle.json`
 
 The public HAPI test server (`https://hapi.fhir.org/baseR4`) is public and wiped from
-time to time: never put real patient data there. To run your own server, see Part 18 of the guide, *Your own server*.
+time to time: never put real patient data there. To run your own server, see Part 19 of the guide, *Your own server*.

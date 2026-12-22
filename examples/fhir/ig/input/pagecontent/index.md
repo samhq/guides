@@ -14,3 +14,19 @@ It defines how clinics in an imaginary network record two things:
 
 See [Guidance](guidance.html) for how systems should use them, and
 [Artifacts](artifacts.html) for everything the guide defines.
+
+### Dependencies
+
+{% include dependency-table.xhtml %}
+
+### Cross-version analysis
+
+{% include cross-version-analysis.xhtml %}
+
+### Global profiles
+
+{% include globals-table.xhtml %}
+
+### Intellectual property statements
+
+{% include ip-statements.xhtml %}

@@ -14,7 +14,7 @@ By the end you will be able to:
 - Read any FHIR resource in JSON and understand every part of it.
 - Create, read, update, delete and search data on a real FHIR server.
 - Work with codes and terminologies such as LOINC and SNOMED CT without getting lost.
-- Understand profiles and Implementation Guides, the way FHIR gets tailored for a country or a use case, and write a small IG of your own.
+- Understand profiles and Implementation Guides, the way FHIR gets tailored for a country or a use case, and design and write a small IG of your own, tested on a real server.
 - Secure an app with SMART on FHIR.
 - Write FHIR code in Python and in Java or Kotlin, and know what goes into building your own FHIR library.
 
@@ -22,7 +22,7 @@ By the end you will be able to:
 
 Parts 1 and 2 give you the big picture. Read them first, even if you are impatient to code. Parts 3 to 9 cover the core: resources, data types, references, terminology, the REST API, search and bundles. Most day-to-day FHIR work uses only these parts.
 
-Parts 10 to 14 cover the tools that make FHIR fit real projects: profiles, validation, writing an implementation guide, security and the bigger features. Parts 15 to 18 are hands-on: labs with curl, Python and Java or Kotlin, and running your own server. [Part 19](./building-apps-and-libraries/) is advice for people building applications and libraries. [Part 20](./versions-in-practice/) explains how the FHIR versions differ.
+Parts 10 to 15 cover the tools that make FHIR fit real projects: profiles, validation, writing and designing an implementation guide, security and the bigger features. Parts 16 to 19 are hands-on: labs with curl, Python and Java or Kotlin, and running your own server. [Part 20](./building-apps-and-libraries/) is advice for people building applications and libraries. [Part 21](./versions-in-practice/) explains how the FHIR versions differ.
 
 If you only have an afternoon, read Parts 1, 2, 3, 7 and 8, then do the curl lab in [Part 14](./labs-curl/).
 

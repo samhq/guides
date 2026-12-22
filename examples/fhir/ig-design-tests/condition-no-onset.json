@@ -1,0 +1,37 @@
+{
+  "resourceType": "Condition",
+  "id": "condition-no-onset",
+  "meta": {
+    "profile": [
+      "https://healthdataguides.com/ig/clinic/StructureDefinition/clinic-hypertension"
+    ]
+  },
+  "clinicalStatus": {
+    "coding": [
+      {
+        "code": "active",
+        "system": "http://terminology.hl7.org/CodeSystem/condition-clinical"
+      }
+    ]
+  },
+  "verificationStatus": {
+    "coding": [
+      {
+        "code": "confirmed",
+        "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status"
+      }
+    ]
+  },
+  "code": {
+    "coding": [
+      {
+        "code": "59621000",
+        "system": "http://snomed.info/sct",
+        "display": "Essential hypertension"
+      }
+    ]
+  },
+  "subject": {
+    "reference": "Patient/patient-rina"
+  }
+}

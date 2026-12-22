@@ -122,8 +122,14 @@ jobs:
       - run: python3 omop/run.py && python3 omop/verify.py
 
   verify-fhir-ig:
-    name: Verify the example FHIR IG
+    name: Verify the example FHIR IGs
     runs-on: ubuntu-latest
+    # A local HAPI FHIR server, for testing the Part 13 IG's API design (check_api.py).
+    services:
+      hapi:
+        image: hapiproject/hapi:v9.0.0-1
+        ports:
+          - 8080:8080
     defaults:
       run:
         working-directory: examples/fhir
@@ -140,9 +146,14 @@ jobs:
         with:
           path: examples/fhir/tools/validator_cli-7.0.10.jar
           key: fhir-validator-7.0.10
-      # Compiles the IG's FSH with SUSHI, validates every example against the profiles, and
-      # checks that each broken resource in ig-tests/ fails with the expected errors.
-      - run: npm install -g fsh-sushi@3.21.1 && python3 check_ig.py
+      # For each IG: compiles the FSH with SUSHI, validates every instance against the
+      # profiles, and checks that each broken test resource fails with the expected errors.
+      - run: npm install -g fsh-sushi@3.21.1
+      - run: python3 check_ig.py ig
+      - run: python3 check_ig.py ig-design
+      # Runs the Part 13 IG's use cases on the HAPI server, and compares the server's
+      # CapabilityStatement with the IG's requirements.
+      - run: python3 check_api.py http://localhost:8080/fhir
 
   build:
     name: Build site

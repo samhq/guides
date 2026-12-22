@@ -1,7 +1,7 @@
 tools/
-ig/fsh-generated/
-ig/output/
-ig/temp/
-ig/template/
-ig/input-cache/
-ig/Requirements-fromNarrative.json
+*/fsh-generated/
+*/output/
+*/temp/
+*/template/
+*/input-cache/
+*/Requirements-fromNarrative.json

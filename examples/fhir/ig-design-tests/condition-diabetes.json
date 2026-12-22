@@ -1,0 +1,38 @@
+{
+  "resourceType": "Condition",
+  "id": "condition-diabetes",
+  "meta": {
+    "profile": [
+      "https://healthdataguides.com/ig/clinic/StructureDefinition/clinic-hypertension"
+    ]
+  },
+  "clinicalStatus": {
+    "coding": [
+      {
+        "code": "active",
+        "system": "http://terminology.hl7.org/CodeSystem/condition-clinical"
+      }
+    ]
+  },
+  "verificationStatus": {
+    "coding": [
+      {
+        "code": "confirmed",
+        "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status"
+      }
+    ]
+  },
+  "code": {
+    "coding": [
+      {
+        "system": "http://snomed.info/sct",
+        "code": "44054006",
+        "display": "Diabetes mellitus type 2"
+      }
+    ]
+  },
+  "subject": {
+    "reference": "Patient/patient-rina"
+  },
+  "onsetDateTime": "2027-01-05"
+}

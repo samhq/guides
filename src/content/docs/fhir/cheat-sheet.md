@@ -2,7 +2,7 @@
 title: "Cheat sheet"
 description: "Cheat sheet for the FHIR guide."
 sidebar:
-  order: 22
+  order: 23
   label: "Cheat sheet"
 ---
 
@@ -54,5 +54,7 @@ Id: my-patient                * value[x] only code          * #b "B"
 
 Instance: example-1 / InstanceOf: MyPatient / Usage: #example / * name.family = "Doe"
 ```
+
+Designing for a setting ([Part 13](../designing-an-ig/)): requirements page (setting, actors, use cases, decisions) → `Logical:` model + `Mapping:` → profiles on a base IG (`dependencies:` in `sushi-config.yaml`) → value sets as rules (`include codes from system $sct where concept is-a #...`) → a CapabilityStatement with `kind = #requirements` (soft indexes `[+]`, `[=]`) → test each use case on a real server.
 
 Choose the package `id`, the `canonical` (a URL you control) and `fhirVersion` first. Read `output/qa.html` before every release; never change a released version.

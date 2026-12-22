@@ -2,8 +2,8 @@
 title: "Running your own server and getting test data"
 description: "A local FHIR server takes one Docker command, and realistic synthetic patients take one more. With both, you can experiment freely without touching anyone’s real data."
 sidebar:
-  order: 18
-  label: "18. Your own server"
+  order: 19
+  label: "19. Your own server"
 ---
 
 A local FHIR server takes one Docker command, and realistic synthetic patients take one more. With both, you can experiment freely without touching anyone’s real data.

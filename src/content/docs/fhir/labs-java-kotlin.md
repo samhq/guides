@@ -2,8 +2,8 @@
 title: "Hands-on labs: Java and Kotlin with HAPI FHIR"
 description: "Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages."
 sidebar:
-  order: 17
-  label: "17. Labs: Java and Kotlin"
+  order: 18
+  label: "18. Labs: Java and Kotlin"
 ---
 
 Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages.

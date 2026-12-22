@@ -1,0 +1,30 @@
+{
+  "resourceType": "Patient",
+  "id": "patient-no-birthdate",
+  "meta": {
+    "profile": [
+      "https://healthdataguides.com/ig/clinic/StructureDefinition/clinic-patient"
+    ]
+  },
+  "identifier": [
+    {
+      "system": "https://healthdataguides.com/ig/clinic/sid/clinic-number",
+      "value": "CN-000123"
+    }
+  ],
+  "extension": [
+    {
+      "url": "https://healthdataguides.com/ig/clinic/StructureDefinition/preferred-script",
+      "valueCode": "Beng"
+    }
+  ],
+  "name": [
+    {
+      "given": [
+        "Rina"
+      ],
+      "family": "Akter"
+    }
+  ],
+  "gender": "female"
+}
