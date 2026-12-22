@@ -87,7 +87,9 @@ RUN mkdir -p /opt/m2 \
  && printf '<settings><localRepository>/opt/m2</localRepository></settings>\n' > /opt/maven/conf/settings.xml \
  && cd /tmp/labc \
  && mvn -B -q dependency:go-offline compile \
+ && mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=/tmp/labc-deps \
  && mvn -B -q org.codehaus.mojo:exec-maven-plugin:3.5.0:help \
+ && rm -rf /tmp/labc-deps \
  && cd / && rm -rf /tmp/labc \
  && chmod -R a+rwX /opt/m2
 
