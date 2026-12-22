@@ -9,10 +9,15 @@ Description: "A blood pressure reading taken at a clinic: the core FHIR blood pr
 * performer 1..* MS
 * extension contains MeasurementPosition named position 0..1 MS
 * obeys clinic-bp-1
+// The core blood pressure profile requires a LOINC coding through slices, but leaves
+// each coding list at 0..*. The IG Publisher reports that as an error, so tighten it here.
+* code.coding 1..*
+* component[SystolicBP].code.coding 1..*
+* component[DiastolicBP].code.coding 1..*
 
 Invariant: clinic-bp-1
 Description: "Systolic pressure must be higher than diastolic pressure."
-Expression: "component.where(code.coding.code = '8480-6').value.ofType(Quantity).value > component.where(code.coding.code = '8462-4').value.ofType(Quantity).value"
+Expression: "component.where(code.coding.exists(code = '8480-6')).value.ofType(Quantity).value > component.where(code.coding.exists(code = '8462-4')).value.ofType(Quantity).value"
 Severity: #error
 
 Extension: MeasurementPosition

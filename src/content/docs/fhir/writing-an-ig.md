@@ -124,7 +124,24 @@ The header names the profile and its parent. `Id` becomes the last part of its U
 - **`^`** sets a property of the StructureDefinition itself, rather than a rule on the data: here, the slicing metadata.
 - **`contains ... named`** adds the extension, defined next.
 
-The identifier system, `.../sid/clinic-number`, is a URL that names the clinic network's numbering scheme. Like the canonical, it should be one you control.
+The identifier system, `.../sid/clinic-number`, is a URL that names the clinic network's numbering scheme. Like the canonical, it should be one you control. The IG also describes it, as a **NamingSystem**, so that readers and tools can look the system up. In FSH, any FHIR resource that is not a profile, extension or terminology is written as an `Instance`:
+
+```fsh
+Instance: clinic-number
+InstanceOf: NamingSystem
+Title: "Clinic number"
+Description: "The numbering scheme for the clinic numbers given to patients at registration."
+Usage: #definition
+* name = "ClinicNumber"
+* status = #draft
+* kind = #identifier
+* date = "2026-12-22"
+* uniqueId.type = #uri
+* uniqueId.value = "https://healthdataguides.com/ig/clinic/sid/clinic-number"
+* uniqueId.preferred = true
+```
+
+`Usage: #definition` says this instance is part of the IG's definitions, not an example. Without it, the IG Publisher warns that it can find no definition for the identifier system used in the examples.
 
 ## Extensions
 
@@ -160,7 +177,7 @@ Before you write an extension, check whether one exists. The FHIR core specifica
 ```fsh
 CodeSystem: MeasurementPositionCS
 Id: measurement-position
-Title: "Measurement positions"
+Title: "Measurement position codes"
 Description: "Positions a patient can be in when a measurement is taken."
 * ^caseSensitive = true
 * ^experimental = false
@@ -198,16 +215,23 @@ Description: "A blood pressure reading taken at a clinic: the core FHIR blood pr
 * performer 1..* MS
 * extension contains MeasurementPosition named position 0..1 MS
 * obeys clinic-bp-1
+// The core blood pressure profile requires a LOINC coding through slices, but leaves
+// each coding list at 0..*. The IG Publisher reports that as an error, so tighten it here.
+* code.coding 1..*
+* component[SystolicBP].code.coding 1..*
+* component[DiastolicBP].code.coding 1..*
 
 Invariant: clinic-bp-1
 Description: "Systolic pressure must be higher than diastolic pressure."
-Expression: "component.where(code.coding.code = '8480-6').value.ofType(Quantity).value > component.where(code.coding.code = '8462-4').value.ofType(Quantity).value"
+Expression: "component.where(code.coding.exists(code = '8480-6')).value.ofType(Quantity).value > component.where(code.coding.exists(code = '8462-4')).value.ofType(Quantity).value"
 Severity: #error
 ```
 
 An **alias** (`$bp`) is a short name for a long URL; this IG keeps them in `aliases.fsh`. `only Reference(ClinicPatient)` says the subject must be a clinic patient, not just any patient. A profile can only narrow its parent: it could not make `performer` optional again if the parent required it.
 
-`obeys` attaches an **invariant**: a rule written in FHIRPath ([Part 11](../validation-and-fhirpath/)) that every instance must satisfy. This one catches the commonest blood pressure data entry error, systolic and diastolic values typed into each other's fields. Invariants express rules that cardinality and bindings cannot: comparisons between elements, "this or that" requirements, conditions on dates.
+`obeys` attaches an **invariant**: a rule written in FHIRPath ([Part 11](../validation-and-fhirpath/)) that every instance must satisfy. This one catches the commonest blood pressure data entry error, systolic and diastolic values typed into each other's fields. Invariants express rules that cardinality and bindings cannot: comparisons between elements, "this or that" requirements, conditions on dates. Write them defensively: `code.coding.exists(code = '8480-6')` is true when *any* coding has that code, where `code.coding.code = '8480-6'` compares a whole list and can fail when a component has more than one coding. The IG Publisher warns about the second form.
+
+The three `coding 1..*` lines are explained in [What the first full build found](#what-the-first-full-build-found).
 
 ## Examples
 
@@ -265,18 +289,18 @@ sushi .
 info  Converted 4 FHIR StructureDefinitions.
 info  Converted 1 FHIR CodeSystems.
 info  Converted 1 FHIR ValueSets.
-info  Converted 3 FHIR instances.
-info  Exported 9 FHIR resources as JSON.
+info  Converted 4 FHIR instances.
+info  Exported 10 FHIR resources as JSON.
 info  Generated ImplementationGuide-healthdataguides.example.clinic.json
 ...
 | |    Profiles   |  Extensions  |   Logicals   |   Resources   | |
 | |       2       |      2       |      0       |       0       | |
 | |      ValueSets     |    CodeSystems    |     Instances      | |
-| |         1          |         1         |         3          | |
+| |         1          |         1         |         4          | |
 ...                                            0 Errors      0 Warnings
 ```
 
-SUSHI turns each FSH item into a FHIR resource in `fsh-generated/resources/`: four StructureDefinitions (two profiles, two extensions), the code system, the value set, the three examples, and an ImplementationGuide resource built from `sushi-config.yaml`. It takes a few seconds and catches most mistakes: a misspelled element, a slice that does not exist, a value of the wrong type. Run it after every change.
+SUSHI turns each FSH item into a FHIR resource in `fsh-generated/resources/`: four StructureDefinitions (two profiles, two extensions), the code system, the value set, four instances (the NamingSystem and three examples), and an ImplementationGuide resource built from `sushi-config.yaml`. It takes a few seconds and catches most mistakes: a misspelled element, a slice that does not exist, a value of the wrong type. Run it after every change.
 
 ## Test with the validator
 
@@ -322,13 +346,22 @@ curl -L -o input-cache/publisher.jar \
 java -jar input-cache/publisher.jar -ig .
 ```
 
-The publisher runs SUSHI first, then loads the IG and its dependencies, validates every resource and example, generates narratives and the pages for each artifact (the formal views of each profile, tables, examples in JSON, XML and Turtle, spreadsheets), and finally runs Jekyll to render the site. For this IG, on a two-core machine, everything up to Jekyll took about a minute; a large IG takes many minutes and several gigabytes of memory ([SMART guide, Part 11](../../smart/the-tooling/#step-2-build-the-ig)).
+The publisher runs SUSHI first, then loads the IG and its dependencies, validates every resource and example, generates narratives and the pages for each artifact (the formal views of each profile, tables, examples in JSON, XML and Turtle, spreadsheets), and finally runs Jekyll to render the site. For this IG, the whole build took about a minute; a large IG takes many minutes and several gigabytes of memory ([SMART guide, Part 11](../../smart/the-tooling/#step-2-build-the-ig)).
 
 When it finishes, `output/` holds:
 
-- `index.html` and a page for every artifact: the website.
+- `index.html` and the pages for every artifact: the website. For this small IG, the publisher generated 1,373 HTML pages (each artifact gets several views, in each format) and checked 46,322 links in them.
 - `package.tgz`: the package, which other IGs and tools load by its id and version.
-- `qa.html`: the **QA report**, every error, warning and hint the publisher found. Fix the errors; read the warnings; record the ones you have checked and accepted in `input/ignoreWarnings.txt`, with a comment saying why. The [SMART guide's Part 11](../../smart/the-tooling/#reading-the-qa-report) describes what to look for.
+- `qa.html`: the **QA report**, every error, warning and hint the publisher found (also as `qa.txt` and, with the counts, `qa.json`). Fix the errors; read the warnings; record the ones you have checked and accepted in `input/ignoreWarnings.txt`, with a comment saying why. The [SMART guide's Part 11](../../smart/the-tooling/#reading-the-qa-report) describes what to look for.
+
+### What the first full build found
+
+SUSHI and the validator passed, yet the first full build of this IG, in GitHub Actions, ended with **4 errors, 9 warnings and 7 hints**. The errors:
+
+- *There are multiple resources with the same title [Measurement positions].* The code system and the value set had the same title, which would give two identical entries in the table of contents. The code system is now *Measurement position codes*.
+- *The slice definition for Observation.code.coding has a minimum of 0 but the slices add up to a minimum of 1*, and the same for the systolic and diastolic codes. This one comes from the parent: FHIR R4's core blood pressure profile requires a LOINC coding through a slice, but leaves the coding list itself optional. The fix is three lines in `ClinicBloodPressure` that make each coding list required, as the slices already imply. A profile inherits its parent's problems along with its rules.
+
+Among the warnings were the two shown above: the invariant comparing a list, and no definition for the clinic number's identifier system. After the fixes, the QA report has no errors, and the only messages left about the IG's resources are hints, such as suggestions to assign OIDs, which IGs often leave. Two lessons: run the full build before you share an IG, because it checks more than SUSHI and the validator; and keep the QA report at zero errors from the start, when each one is easy to trace.
 
 Some templates run build scripts of their own, and the publisher refuses to run them until you say you trust the template, with `-trust-template <template id>`. The WHO SMART Guidelines template is one of them. The base template used here needed no such option.
 

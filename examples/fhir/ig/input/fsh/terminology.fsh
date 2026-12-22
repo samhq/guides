@@ -1,6 +1,6 @@
 CodeSystem: MeasurementPositionCS
 Id: measurement-position
-Title: "Measurement positions"
+Title: "Measurement position codes"
 Description: "Positions a patient can be in when a measurement is taken."
 * ^caseSensitive = true
 * ^experimental = false

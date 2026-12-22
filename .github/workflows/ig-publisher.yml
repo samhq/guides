@@ -48,7 +48,7 @@ jobs:
             "https://github.com/HL7/fhir-ig-publisher/releases/download/${PUBLISHER_VERSION}/publisher.jar"
       - run: java -Xmx5g -jar input-cache/publisher.jar -ig .
       - name: Summarise the QA report
-        run: python3 ../qa_summary.py output/qa.json
+        run: python3 ../qa_summary.py output
       - uses: actions/upload-artifact@v7
         if: always()
         with:

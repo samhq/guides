@@ -16,6 +16,19 @@ Description: "A patient registered at a clinic in the example network. Every pat
 * birthDate MS
 * extension contains PreferredScript named preferredScript 0..1 MS
 
+Instance: clinic-number
+InstanceOf: NamingSystem
+Title: "Clinic number"
+Description: "The numbering scheme for the clinic numbers given to patients at registration."
+Usage: #definition
+* name = "ClinicNumber"
+* status = #draft
+* kind = #identifier
+* date = "2026-12-22"
+* uniqueId.type = #uri
+* uniqueId.value = "https://healthdataguides.com/ig/clinic/sid/clinic-number"
+* uniqueId.preferred = true
+
 Extension: PreferredScript
 Id: preferred-script
 Title: "Preferred script"
