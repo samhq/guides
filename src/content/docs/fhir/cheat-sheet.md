@@ -2,7 +2,7 @@
 title: "Cheat sheet"
 description: "Cheat sheet for the FHIR guide."
 sidebar:
-  order: 23
+  order: 24
   label: "Cheat sheet"
 ---
 

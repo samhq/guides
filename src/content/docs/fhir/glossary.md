@@ -2,7 +2,7 @@
 title: "Glossary"
 description: "Glossary for the FHIR guide."
 sidebar:
-  order: 22
+  order: 23
   label: "Glossary"
 ---
 

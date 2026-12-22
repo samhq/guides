@@ -155,6 +155,48 @@ jobs:
       # CapabilityStatement with the IG's requirements.
       - run: python3 check_api.py http://localhost:8080/fhir
 
+  verify-fhir-labs:
+    name: Verify the FHIR labs and capstone
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/fhir
+    services:
+      # A plain server for the labs.
+      labs:
+        image: hapiproject/hapi:v9.0.0-1
+        ports:
+          - 8090:8080
+      # A server for the capstone, with the packages the Part 13 IG builds on.
+      clinic:
+        image: hapiproject/hapi:v9.0.0-1
+        ports:
+          - 8080:8080
+        env:
+          hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips
+          hapi.fhir.implementationguides.ips.version: "2.0.1"
+          hapi.fhir.implementationguides.ips.installMode: STORE_AND_INSTALL
+          hapi.fhir.implementationguides.ext.name: hl7.fhir.uv.extensions.r4
+          hapi.fhir.implementationguides.ext.version: "5.3.0"
+          hapi.fhir.implementationguides.ext.installMode: STORE_AND_INSTALL
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: npm install -g fsh-sushi@3.21.1 && pip install requests==2.34.2 fhir.resources==8.4.0 fhirpy==2.3.3
+      - name: Wait for the lab server
+        run: for i in $(seq 1 60); do curl -sf http://localhost:8090/fhir/metadata >/dev/null && break; sleep 5; done
+      # Every step of Labs A and B, with checks.
+      - run: bash labs/lab_a.sh http://localhost:8090/fhir
+      - run: python3 labs/lab_b1.py http://localhost:8090/fhir && python3 labs/lab_b2.py http://localhost:8090/fhir && python3 labs/lab_b3.py http://localhost:8090/fhir
+      # The capstone: the clinic app's day against the second server.
+      - run: cd ig-design && sushi .
+      - run: python3 capstone/run.py http://localhost:8080/fhir
+
   build:
     name: Build site
     runs-on: ubuntu-latest
@@ -177,7 +219,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir-ig, build]
+    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir-ig, verify-fhir-labs, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

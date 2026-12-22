@@ -15,6 +15,7 @@ export const guides = [
       { label: 'Rules and checking', items: pages('fhir', ['profiles-and-igs', 'validation-and-fhirpath', 'writing-an-ig', 'designing-an-ig']) },
       { label: 'Security and scale', items: pages('fhir', ['security', 'beyond-basic-rest']) },
       { label: 'Hands-on', items: pages('fhir', ['labs-curl', 'labs-python', 'labs-java-kotlin', 'your-own-server']) },
+      { label: 'Putting it together', items: pages('fhir', ['capstone']) },
       { label: 'Building for real', items: pages('fhir', ['building-apps-and-libraries', 'versions-in-practice']) },
       { label: 'Reference', items: pages('fhir', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],

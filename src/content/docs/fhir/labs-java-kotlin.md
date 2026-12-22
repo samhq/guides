@@ -1,6 +1,6 @@
 ---
 title: "Hands-on labs: Java and Kotlin with HAPI FHIR"
-description: "Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages."
+description: "Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages. Use the same local server. Unlike Labs A and B, this lab is not yet run by the guide's CI."
 sidebar:
   order: 18
   label: "18. Labs: Java and Kotlin"
@@ -80,7 +80,7 @@ Patient back = json.parseResource(Patient.class, text);
 import ca.uhn.fhir.rest.api.MethodOutcome;
 import ca.uhn.fhir.rest.client.api.IGenericClient;
 
-IGenericClient client = ctx.newRestfulGenericClient("https://hapi.fhir.org/baseR4");
+IGenericClient client = ctx.newRestfulGenericClient("http://localhost:8080/fhir");
 
 // Conditional create: only if no patient has this identifier
 MethodOutcome outcome = client.create()
@@ -158,7 +158,7 @@ import ca.uhn.fhir.context.FhirContext
 import org.hl7.fhir.r4.model.*
 
 val ctx: FhirContext = FhirContext.forR4()   // create once, share everywhere
-val client = ctx.newRestfulGenericClient("https://hapi.fhir.org/baseR4")
+val client = ctx.newRestfulGenericClient("http://localhost:8080/fhir")
 
 val patient = Patient().apply {
     addIdentifier().setSystem("http://example.org/yourname/id").setValue("P-0004")

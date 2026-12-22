@@ -8,16 +8,26 @@ sidebar:
 
 These labs turn the earlier parts into practice. Lab A uses only `curl`, so anyone can follow it. Lab B does the same in Python, and Lab C in Java and Kotlin with HAPI FHIR.
 
-**Which server?** The public HAPI test server at `https://hapi.fhir.org/baseR4` is free and needs no login. Two warnings: **everything you put there is public**, and it is wiped from time to time. Never use real patient data. If it is slow or down, run your own server in two minutes with Docker ([Part 17](../your-own-server/)) and use `http://localhost:8080/fhir` instead.
+**Which server?** Your own. Start a local HAPI FHIR server with Docker ([Part 19](../your-own-server/)):
 
-To avoid clashing with other people’s test data, invent your own identifier system, such as `http://example.org/<yourname>/id`.
+```bash
+docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
+```
+
+and use `http://localhost:8080/fhir`. On your own server, the results are only yours, nothing you send is public, and the labs give the same results every time. The public HAPI test server at `https://hapi.fhir.org/baseR4` works too, with two warnings: **everything you put there is public**, and it is wiped from time to time. Never use real patient data on it, and invent your own identifier system, such as `http://example.org/<yourname>/id`, to avoid other people's test data.
+
+**Tested.** Every lab in these pages is also a script in `examples/fhir/labs/`, which this guide's CI runs against a fresh local server on every push: `lab_a.sh` for Lab A, and `lab_b1.py`, `lab_b2.py` and `lab_b3.py` for Lab B. Each step is checked, so if a step here stops working, the build fails. To compare with what you get, run them from `examples/fhir` (Lab A also needs `jq`):
+
+```bash
+bash labs/lab_a.sh http://localhost:8080/fhir
+```
 
 ## Lab A: FHIR with curl
 
 Set up a few shell variables:
 
 ```bash
-BASE=https://hapi.fhir.org/baseR4
+BASE=http://localhost:8080/fhir
 JSON='Content-Type: application/fhir+json'
 ACCEPT='Accept: application/fhir+json'
 ```
@@ -63,7 +73,7 @@ curl -s -H "$ACCEPT" "$BASE/Patient?family=rahman&given=amina&_count=5"
 curl -s -H "$ACCEPT" "$BASE/Patient?identifier=http://example.org/yourname/id|P-0001"
 ```
 
-The first may return other people’s test patients too. The identifier search should return only yours. That is the difference between a name and an identifier in practice.
+On a shared server, the first would also return other people’s test patients named Amina Rahman; the identifier search returns only yours. That is the difference between a name and an identifier in practice.
 
 **A5. Add an HbA1c result.**
 

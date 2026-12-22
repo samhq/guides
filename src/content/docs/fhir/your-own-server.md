@@ -11,7 +11,7 @@ A local FHIR server takes one Docker command, and realistic synthetic patients t
 ## A local HAPI FHIR server in two minutes
 
 ```bash
-docker run -d --name fhir -p 8080:8080 hapiproject/hapi:latest
+docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
 ```
 
 Wait about a minute for it to start, then:
@@ -20,7 +20,7 @@ Wait about a minute for it to start, then:
 curl -s http://localhost:8080/fhir/metadata | head -c 300
 ```
 
-Your base URL is `http://localhost:8080/fhir`. There is also a simple web interface at `http://localhost:8080`. By default this image uses an embedded H2 database inside the container, so the data disappears when you remove the container. For anything longer-lived, configure PostgreSQL through the [hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter) project, which documents every setting.
+The tag pins a version (HAPI FHIR 9.0.0), which is what this guide's labs, Part 13 and the capstone were tested with; `latest` changes under you. Your base URL is `http://localhost:8080/fhir`. There is also a simple web interface at `http://localhost:8080`. By default this image uses an embedded H2 database inside the container, so the data disappears when you remove the container. For anything longer-lived, configure PostgreSQL through the [hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter) project, which documents every setting.
 
 ## Other servers worth knowing
 

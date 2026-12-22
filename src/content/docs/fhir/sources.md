@@ -2,7 +2,7 @@
 title: "Sources"
 description: "Version and release facts in this guide were checked in December 2026 against:"
 sidebar:
-  order: 25
+  order: 26
   label: "Sources"
 ---
 

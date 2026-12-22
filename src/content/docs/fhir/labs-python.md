@@ -1,6 +1,6 @@
 ---
 title: "Hands-on labs: Python"
-description: "Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same server and identifiers."
+description: "Part of the hands-on labs. Lab A, with curl, is on the previous page; it uses the same local server and identifiers. Each lab here is also a script with checks in `examples/fhir/labs/` (`lab_b1.py`, `lab_b2.py`, `lab_b3.py`), run in CI against a fresh server; this page was tested with `requests` 2.34, `fhir.resources` 8.4.0 and `fhirpy` 2.3.3."
 sidebar:
   order: 17
   label: "17. Labs: Python"
@@ -21,7 +21,7 @@ pip install requests
 from decimal import Decimal
 import requests
 
-BASE = "https://hapi.fhir.org/baseR4"
+BASE = "http://localhost:8080/fhir"
 HEADERS = {
     "Accept": "application/fhir+json",
     "Content-Type": "application/fhir+json",
@@ -125,7 +125,7 @@ pip install fhirpy
 ```python
 from fhirpy import SyncFHIRClient
 
-client = SyncFHIRClient("https://hapi.fhir.org/baseR4")
+client = SyncFHIRClient("http://localhost:8080/fhir")
 
 patient = client.resource(
     "Patient",

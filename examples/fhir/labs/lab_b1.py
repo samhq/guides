@@ -1,12 +1,14 @@
-"""Lab B1 from the FHIR guide: plain HTTP with requests.
+"""Lab B1 from the FHIR guide (Part 17): plain HTTP with requests.
 
-Run against the public HAPI test server (public data, wiped from time to time)
-or your own server: set BASE below. Requires: pip install requests
+    python3 labs/lab_b1.py [base URL, default http://localhost:8080/fhir]
+
+Run it on your own server (Part 19). Requires: pip install requests
 """
+import sys
 from decimal import Decimal
 import requests
 
-BASE = "https://hapi.fhir.org/baseR4"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080/fhir"
 HEADERS = {
     "Accept": "application/fhir+json",
     "Content-Type": "application/fhir+json",
@@ -68,3 +70,8 @@ fhir_json(session.post(f"{BASE}/Observation", json=obs, timeout=30))
 for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "_sort": "-date"}):
     q = o.get("valueQuantity", {})
     print(o["id"], o.get("effectiveDateTime"), q.get("value"), q.get("unit"))
+
+# Checks, so this lab can run in CI
+assert r.status_code in (200, 201)
+assert [o["valueQuantity"]["value"] for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}"})][0] == Decimal("7.2")
+print("Lab B1 ok")
