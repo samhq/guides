@@ -230,7 +230,7 @@ These edit the downloaded test bundles in `who/tests/`. To undo an edit, delete 
 - **Break the terminology.** In `who/tests/tests-Measles14.1-bundle.json`, change both occurrences of the measles vaccine code `XM8TF3` (ICD-11) to a made-up national code and run `node apply.mjs` again. `Measles14.1`, who has had both doses, is now proposed MCV1: the logic no longer recognises either dose. Unmapped codes are the most common real-world failure ([Part 10](../country-adaptation/#what-countries-change)).
 - **Break the dose type.** In `tests-Measles12.3-bundle.json`, change `"series":"Primary series"` to `"series":"DE259"`, the code the extraction map can leave behind ([Part 9](../data-capture/#where-the-details-matter)). The child is now proposed MCV1 again, because the dose they had no longer counts as a primary series dose.
 - **Try another table.** Run `node apply.mjs IMMZD2DTMeaslesLowTransmission`: the same patients against the schedule for low transmission, where MCV1 is due at 12 months. The 9-month-olds are no longer due. These patients were written for the other table, so `verify.mjs` does not check this one.
-- **Adapt it.** Follow the worked example in [Part 10](../country-adaptation/#a-small-worked-example): copy the logic library, give MCV2 at 18 months, and update the expected results.
+- **Adapt it.** [Part 14](../adapting-for-a-country/) does this: a national IG with MCV2 at 18 months, its own logic library and PlanDefinition, and tests that run these patients through both.
 
 ## Sources
 

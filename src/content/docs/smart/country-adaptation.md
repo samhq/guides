@@ -81,7 +81,7 @@ Suppose a country gives MCV1 at 9 months and MCV2 at 18 months. The adapted meas
 5. **Update the tests.** WHO's Measles11.2 (one dose, 12 months old, not due) still holds. Measles12.3 (15 months old, due) must now expect *not due*; add a case at 18 months that expects *due*.
 6. **Check the indicators.** IMMZ.IND for MCV2 coverage may need its age disaggregation changed to match.
 
-The order matters: change the L2 description, then the L3 artifacts, then prove it with tests. That keeps the DAK the single source of truth that everyone, including non-programmers, can review.
+The order matters: change the L2 description, then the L3 artifacts, then prove it with tests. That keeps the DAK the single source of truth that everyone, including non-programmers, can review. [Part 14](../adapting-for-a-country/) does steps 3 and 5 for real: a national IG that depends on WHO's, a national logic library and PlanDefinition, and tests run on WHO's test patients.
 
 ## Sources
 

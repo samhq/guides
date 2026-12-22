@@ -7,7 +7,7 @@
 //   defaults: IMMZD2DTMeaslesOngoingTransmission, 2025-11-12, all test patients
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { WHO, resource, byCanonical, extractCql, valueSets, testBundles } from "./who.mjs";
+import { WHO, resource, byCanonical, extractCql, valueSets, testBundles, cqlFile, cqlDirs } from "./who.mjs";
 
 // The CQL translator writes a start-up line to stdout; keep stdout for our output.
 const stdoutWrite = process.stdout.write.bind(process.stdout);
@@ -77,11 +77,12 @@ export async function apply(planDefinitionId, bundles, today) {
   const cqlDir = extractCql();
   const applyDir = join(WHO, "apply");
   mkdirSync(applyDir, { recursive: true });
-  const source = readFileSync(join(cqlDir, `${logic.name}.cql`), "utf8")
+  const source = readFileSync(cqlFile(logic.name), "utf8")
     .replace(new RegExp(`library\\s+${logic.name}\\b`), `library ${logic.name}Apply`);
   const extra = inline.map((e, i) => `\ndefine "Inline ${i + 1}":\n  ${e}\n`).join("");
   writeFileSync(join(applyDir, `${logic.name}Apply.cql`), source + "\n" + extra);
   addLibraryDir(cqlDir);
+  for (const d of cqlDirs()) addLibraryDir(d);
   addLibraryDir(applyDir);
 
   const { patients } = await evaluate(`${logic.name}Apply`, {

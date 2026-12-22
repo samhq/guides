@@ -62,10 +62,11 @@ Checked in December 2026. Every artifact, count and result in the guide comes fr
 - The same patients and content were loaded into a local HAPI FHIR server (v9.0.0) and run with `$apply`, `$r5.apply` and `$evaluate-measure` on 19 December 2026.
 - The MeasureReport figures in Part 8 were computed by the capstone's `indicator.mjs` from those patients, for 2025.
 - The immunizations IG 1.0.0 was compiled with SUSHI and built with the IG Publisher locally for Part 11.
+- The national adaptation (Part 14) was compiled with SUSHI 3.21.1 against the immunizations IG 1.0.0 package, and its tests run WHO's seven measles test patients, plus two made from them, through WHO's and the national measles logic with “today” set to 12 November 2025, on 22 December 2026. The app loop in Part 12 ran on Measles12.3 the same day.
 
 ## Code
 
-- [examples/smart](https://github.com/samhq/guides/tree/main/examples/smart) in this site's repository: `read_dak.py` and the capstone, with a test that runs in CI. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
+- [examples/smart](https://github.com/samhq/guides/tree/main/examples/smart) in this site's repository: `read_dak.py`, the capstone and its app loop, and the national adaptation, all run in CI. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
 - WHO's content is not copied into this repository: the capstone downloads it when it runs. This guide's text is CC BY 4.0 and its code MIT. The excerpts of WHO content shown in the guide (CQL, FSH, FML, FHIR JSON, spreadsheet rows, test cases and guidance text) stay under WHO's licence, CC BY-NC-SA 3.0 IGO, and are excluded from the guide's CC BY 4.0 licence.
 
 ## Licences and terms of use

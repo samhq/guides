@@ -21,7 +21,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./why-smart-guidelines/) explains the problem SMART Guidelines solve, and [Part 2](./the-five-layers/) the five layers. [Part 3](./just-enough-fhir-cql-and-fsh/) gives you just enough FHIR, CQL and FHIR Shorthand to read the rest. Parts 4 and 5 read a **DAK**, the L2 layer. Parts 6 to 9 read the **L3 implementation guide**: its artifacts in general, then decision support, indicators and data capture. Parts 10 to 12 cover what happens next: country adaptation, the tooling, and running L3 content in software. [Part 13](./capstone/) is the capstone.
+[Part 1](./why-smart-guidelines/) explains the problem SMART Guidelines solve, and [Part 2](./the-five-layers/) the five layers. [Part 3](./just-enough-fhir-cql-and-fsh/) gives you just enough FHIR, CQL and FHIR Shorthand to read the rest. Parts 4 and 5 read a **DAK**, the L2 layer. Parts 6 to 9 read the **L3 implementation guide**: its artifacts in general, then decision support, indicators and data capture. Parts 10 to 12 cover what happens next: country adaptation, the tooling, and running L3 content in software. [Part 13](./capstone/) is the capstone, and [Part 14](./adapting-for-a-country/) builds a national adaptation of the capstone's measles logic, with its own IG and tests.
 
 If you only have an afternoon, read Parts 1, 2, 5 and 7, then do the capstone.
 
@@ -44,6 +44,7 @@ Most chapters only need a web browser: every artifact discussed is published, an
 - **Python 3.10 or later**, with `openpyxl` (`pip install openpyxl`) to read the DAK spreadsheets.
 - **Java 17 or later** and **Ruby with Jekyll**, only if you want to build an IG yourself in [Part 11](./the-tooling/).
 - **Docker**, only for the optional HAPI FHIR server in Part 13.
+- **SUSHI** (`npm install -g fsh-sushi`), for the national IG in [Part 14](./adapting-for-a-country/).
 
 Clone the immunizations IG source at the release this guide uses:
 

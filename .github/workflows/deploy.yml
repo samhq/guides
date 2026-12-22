@@ -51,7 +51,7 @@ jobs:
         working-directory: examples/dhis2/capstone
 
   verify-smart:
-    name: Verify SMART Guidelines capstone
+    name: Verify SMART Guidelines capstone and adaptation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -63,8 +63,14 @@ jobs:
       - run: npm ci
         working-directory: examples/cql
       # Downloads WHO's immunizations IG 1.0.0 package and test patients, then checks the results.
-      - run: node fetch.mjs && node verify.mjs
+      - run: node fetch.mjs && node verify.mjs && node app.mjs
         working-directory: examples/smart/capstone
+      # Part 14: compile the national adaptation IG, then run WHO's measles decision and the
+      # national one on the same patients and check the national results.
+      - run: npm install -g fsh-sushi@3.21.1 && sushi .
+        working-directory: examples/smart/adaptation/ig
+      - run: node run.mjs
+        working-directory: examples/smart/adaptation
 
   verify-terminology:
     name: Verify terminology capstone

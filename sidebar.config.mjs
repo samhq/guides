@@ -63,7 +63,7 @@ export const guides = [
       { label: 'The DAK (L2)', items: pages('smart', ['reading-a-dak-context', 'reading-a-dak-data-and-logic']) },
       { label: 'The IG (L3)', items: pages('smart', ['reading-an-l3-ig', 'decision-support', 'indicators', 'data-capture']) },
       { label: 'From IG to software', items: pages('smart', ['country-adaptation', 'the-tooling', 'implementing-l3-in-software']) },
-      { label: 'Putting it together', items: pages('smart', ['capstone']) },
+      { label: 'Putting it together', items: pages('smart', ['capstone', 'adapting-for-a-country']) },
       { label: 'Reference', items: pages('smart', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },

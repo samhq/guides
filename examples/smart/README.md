@@ -4,6 +4,8 @@ Code from the [WHO SMART Guidelines guide](https://healthdataguides.com/smart/).
 
 - `read_dak.py` – print data elements, decision tables and indicators from the immunizations DAK spreadsheets (guide, Part 5)
 - `capstone/` – run WHO's measles MCV1 decision table and the IMMZ.IND.12 indicator against WHO's test patients, and check the results against WHO's own expectations (guide, Part 13)
+- `capstone/app.mjs` – what an app does with a decision: ask, show, record a dose, ask again (guide, Part 12)
+- `adaptation/` – a national adaptation with MCV2 at 18 months: an IG that depends on WHO's, a national logic library and PlanDefinition, and tests that run WHO's patients through both (guide, Part 14)
 
 ## read_dak.py
 
@@ -47,3 +49,12 @@ node hapi.mjs
 ## Licence
 
 This code is MIT licensed, like all code in this repository. It does not include WHO's content: `fetch.mjs` downloads it into `who/`, which git ignores. WHO's SMART Guidelines content is licensed CC BY-NC-SA 3.0 IGO.
+
+## Adaptation
+
+Requires the capstone set-up above, and SUSHI 3.21.1 (`npm install -g fsh-sushi@3.21.1`).
+
+```bash
+cd adaptation/ig && sushi . && cd ..
+node run.mjs                  # WHO's decision and the national one, on WHO's patients and two national ones
+```

@@ -52,6 +52,48 @@ WHO's starter kit sets out the current approach. Software is considered **L4 com
 
 In practice, a credible claim of compliance rests on what earlier chapters described: traceability from your logic to the DAK, and evidence that your system passes the IG's test cases.
 
+## What an app does with a decision
+
+An engine returns a CarePlan; a health worker never sees one. Between them, the app runs a loop: **ask** for a decision when a record is opened, **show** it in words, let the health worker **act**, **record** what was done, and **ask again**. `examples/smart/capstone/app.mjs` runs that loop on WHO's test patient Measles12.3 (15 months old, one dose of measles vaccine), with the small engine from the capstone ([Part 13](../capstone/)):
+
+```bash
+cd examples/smart/capstone
+node fetch.mjs && node app.mjs
+```
+
+```text
+Opening Measles12.3's record on 2025-11-12
+  Guidance: Should vaccinate client with MCV2 as client is within appropriate age range and no live vaccine administered in the past 4 weeks.
+  Proposed: Measles-containing vaccines
+Health worker gives MMR and records it
+Asking again
+  Guidance: Measles primary series is complete. Two measles primary series doses were administered.
+  Proposed: nothing
+ok   the series is now complete, and nothing more is proposed
+```
+
+The recording step is where most of the work is, and where pitfalls 1 and 2 below come from. The decision proposes a *type* of vaccine, WHO's code `DE9`, *Measles-containing vaccines*. The record must name the product actually given, here an MMR vaccine (ICD-11 `XM8TF3`), and say which dose of which series it was:
+
+```js
+{
+  resourceType: "Immunization",
+  status: "completed",
+  vaccineCode: { coding: [{ system: "http://id.who.int/icd/release/11/mms", code: "XM8TF3",
+    display: "Measles, combinations with mumps and rubella, live attenuated" }] },
+  patient: { reference: "Patient/Measles12.3" },
+  occurrenceDateTime: "2025-11-12",
+  protocolApplied: [{ series: "Primary series", doseNumberString: "2", seriesDosesString: "2" }],
+}
+```
+
+Leave out `protocolApplied`, and the logic, which counts *primary series* doses, does not count this one. Try it: the second decision then still sees one dose, notices a live vaccine given today, and answers
+
+```text
+  Guidance: Should not vaccinate client with MCV2 as live vaccine was administered in the past 4 weeks.
+```
+
+telling the health worker to bring the child back for a dose the child has just had. The second decision is the test that the record was written correctly. Build the same check into any app: after recording, ask again, and make sure the answer moved on.
+
 ## Common pitfalls
 
 Most problems in SMART implementations are not in the CQL. They are where the CQL meets real data and real deployments.

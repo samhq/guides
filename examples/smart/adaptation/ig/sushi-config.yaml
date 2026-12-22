@@ -1,0 +1,28 @@
+# A national adaptation of WHO's immunizations IG, for the WHO SMART Guidelines guide
+# (Part 14, Adapting a guideline). An imaginary country; not for real use.
+id: healthdataguides.example.immz
+canonical: https://healthdataguides.com/ig/national-immz
+name: ExampleNationalImmunizations
+title: Example National Immunizations IG
+description: A teaching adaptation of WHO's SMART immunizations IG for an imaginary country that gives MCV2 at 18 months. Not for real use.
+status: draft
+version: 0.1.0
+fhirVersion: 4.0.1
+copyrightYear: 2026+
+releaseLabel: ci-build
+license: CC-BY-4.0
+publisher:
+  name: Health Data Guides
+  url: https://healthdataguides.com
+
+# The WHO IG this adaptation builds on, at a fixed version.
+dependencies:
+  smart.who.int.immunizations: 1.0.0
+
+pages:
+  index.md:
+    title: Home
+
+menu:
+  Home: index.html
+  Artifacts: artifacts.html

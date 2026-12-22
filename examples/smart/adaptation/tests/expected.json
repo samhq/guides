@@ -1,0 +1,12 @@
+{
+  "_about": "What the national logic must decide for each test patient on 2025-11-12, the date WHO's tests use. guidance is the first line of the guidance text; mcv is true when a measles vaccination is proposed.",
+  "Measles08.1": { "guidance": "Should not vaccinate client as client's age is less than 9 months.", "mcv": false },
+  "Measles09.3": { "guidance": "Should vaccinate client with MCV1 as no measles doses were administered, client is within appropriate age range and no live vaccine administered in the past 4 weeks.", "mcv": true },
+  "Measles10.3": { "guidance": "Should not vaccinate client with MCV1 as live vaccine was administered in the past 4 weeks.", "mcv": false },
+  "Measles11.2": { "guidance": "Should not vaccinate client with MCV2 as client's age is less than 18 months.", "mcv": false },
+  "Measles12.3": { "guidance": "Should not vaccinate client with MCV2 as client's age is less than 18 months.", "mcv": false },
+  "Measles13.3": { "guidance": "Should not vaccinate client with MCV2 as client's age is less than 18 months.", "mcv": false },
+  "Measles14.1": { "guidance": "Measles primary series is complete. Two measles primary series doses were administered.", "mcv": false },
+  "NAT18.1": { "guidance": "Should vaccinate client with MCV2 as client is within appropriate age range and no live vaccine administered in the past 4 weeks.", "mcv": true },
+  "NAT18.2": { "guidance": "Should not vaccinate client with MCV2 as live vaccine was administered in the past 4 weeks.", "mcv": false }
+}
