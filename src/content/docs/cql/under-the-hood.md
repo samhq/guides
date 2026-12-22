@@ -2,8 +2,8 @@
 title: "Under the hood: from CQL text to results"
 description: "CQL runs in two stages. A translator turns CQL text into ELM, a typed expression tree, checking and resolving everything it can ahead of time."
 sidebar:
-  order: 16
-  label: "16. Under the hood"
+  order: 17
+  label: "17. Under the hood"
 ---
 
 ```mermaid

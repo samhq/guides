@@ -2,7 +2,7 @@
 title: "Cheat sheet"
 description: "Cheat sheet for the CQL guide."
 sidebar:
-  order: 21
+  order: 22
   label: "Cheat sheet"
 ---
 
@@ -34,7 +34,7 @@ context Patient
 exists "Active Diabetes"                                     // any?
 Last("Tests" T sort by (effective as dateTime).value)        // most recent
 Count("Visits")                                              // how many
-AgeInYearsAt(start of "Measurement Period") between 18 and 75
+AgeInYearsAt(date from start of "Measurement Period") between 18 and 75
 Coalesce(Sum("Values"), 0)                                   // empty sum as 0
 
 // ---- Time ----

@@ -2,7 +2,7 @@
 title: "Glossary"
 description: "Glossary for the CQL guide."
 sidebar:
-  order: 20
+  order: 21
   label: "Glossary"
 ---
 
@@ -26,10 +26,12 @@ sidebar:
 | Measure | A FHIR resource defining a quality measure’s populations by CQL definition names |
 | MeasureReport | The FHIR resource holding a measure’s results |
 | Model info | An XML file describing a data model’s types to the translator |
+| Mutation testing | Checking a test suite by making small deliberate mistakes in the code and seeing whether a test fails |
 | PlanDefinition | A FHIR resource describing actions and the CQL conditions for them |
 | QI-Core | The FHIR profile set used for US quality measures |
 | Retrieve | The `[Type: codes]` expression that brings data into CQL |
 | Retrieve provider | The engine component that fetches data for retrieves |
+| Snapshot test | A test that compares results with the results saved last time; it catches change, not mistakes |
 | System types | CQL’s built-in types: Boolean, Integer, Decimal, String, Date, DateTime, Quantity and others |
 | Terminology provider | The engine component that expands value sets and checks membership |
 | Three-valued logic | Boolean logic with true, false and null (unknown) |

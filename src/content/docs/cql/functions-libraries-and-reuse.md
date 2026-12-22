@@ -62,7 +62,7 @@ include FHIRHelpers version '4.0.1' called FHIRHelpers
 include DiabetesCare version '1.0.0' called DC
 
 define "Initial Population":
-  AgeInYearsAt(start of "Measurement Period") between 18 and 75
+  AgeInYearsAt(date from start of "Measurement Period") between 18 and 75
     and DC."Has Diabetes"
     and exists "Qualifying Visits"
 ```

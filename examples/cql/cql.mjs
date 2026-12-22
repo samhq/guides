@@ -17,7 +17,8 @@ const {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODELS = join(here, "models");
-const LIB_DIRS = [join(here, "libraries")];
+// CQL_LIBRARY_PATH, if set, is searched first: testing/mutate.mjs uses it to swap in changed copies.
+const LIB_DIRS = [...(process.env.CQL_LIBRARY_PATH ? [process.env.CQL_LIBRARY_PATH] : []), join(here, "libraries")];
 
 /** Let another example folder (such as examples/dhis2/capstone) supply its own libraries. */
 export function addLibraryDir(dir) { if (!LIB_DIRS.includes(dir)) LIB_DIRS.push(dir); }

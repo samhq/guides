@@ -31,6 +31,9 @@ jobs:
           cache-dependency-path: examples/cql/package-lock.json
       - run: npm ci
       - run: npm run verify
+      # Part 16: the measure's tests, then mutation testing of the tests.
+      - run: npm test
+      - run: npm run mutate
 
   verify-dhis2:
     name: Verify DHIS2 capstone and set-up

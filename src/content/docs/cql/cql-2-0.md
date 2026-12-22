@@ -2,8 +2,8 @@
 title: "What’s new in CQL 2.0"
 description: "CQL 2.0, published in 2026 as trial use, adds features without breaking existing 1.5 libraries. At the same time, CQL 1.5.3 was reaffirmed as the ANSI normative standard."
 sidebar:
-  order: 19
-  label: "19. What’s new in CQL 2.0"
+  order: 20
+  label: "20. What’s new in CQL 2.0"
 ---
 
 CQL 2.0, published in 2026 as trial use, adds features without breaking existing 1.5 libraries. At the same time, CQL 1.5.3 was reaffirmed as the ANSI normative standard. For now, write production logic in 1.5 unless your tools and partners have adopted 2.0, and use 2.0 features where the tooling supports them.

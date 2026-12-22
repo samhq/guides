@@ -6,7 +6,9 @@
   "scripts": {
     "verify": "node verify.mjs",
     "update-snapshots": "node verify.mjs --update",
-    "run": "node run.mjs"
+    "run": "node run.mjs",
+    "test": "node --test --test-reporter=spec testing/DiabetesHbA1cPoorControl.test.mjs",
+    "mutate": "node testing/mutate.mjs"
   },
   "dependencies": {
     "@cqframework/cql": "5.9.0",

@@ -18,7 +18,7 @@ define "Qualifying Visits":
       and E.period during "Measurement Period"
 
 define "Initial Population":
-  AgeInYearsAt(start of "Measurement Period") between 18 and 75
+  AgeInYearsAt(date from start of "Measurement Period") between 18 and 75
     and DC."Has Diabetes"
     and exists "Qualifying Visits"
 

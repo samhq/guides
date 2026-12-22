@@ -30,7 +30,7 @@ export const guides = [
       { label: 'Getting started', items: pages('cql', ['what-is-cql', 'just-enough-fhir', 'first-library', 'anatomy-of-a-library']) },
       { label: 'The language', items: pages('cql', ['types-and-null', 'retrieves-and-contexts', 'queries', 'dates-times-and-intervals', 'lists-and-aggregates', 'terminology-in-cql']) },
       { label: 'CQL with FHIR', items: pages('cql', ['working-with-fhir-data', 'functions-libraries-and-reuse', 'writing-good-cql', 'cql-in-the-fhir-ecosystem']) },
-      { label: 'Putting it together', items: pages('cql', ['worked-example']) },
+      { label: 'Putting it together', items: pages('cql', ['worked-example', 'testing-your-cql']) },
       { label: 'Under the hood', items: pages('cql', ['under-the-hood', 'existing-tooling', 'building-your-own']) },
       { label: "What's next", items: pages('cql', ['cql-2-0']) },
       { label: 'Reference', items: pages('cql', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },

@@ -2,7 +2,7 @@
 title: "Sources"
 description: "Checked in December 2026:"
 sidebar:
-  order: 23
+  order: 24
   label: "Sources"
 ---
 
@@ -16,6 +16,7 @@ Checked in December 2026:
 - [hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter) configuration, for enabling clinical reasoning
 - [cql-tests](https://github.com/cqframework/cql-tests) and [cql-tests-runner](https://github.com/cqframework/cql-tests-runner)
 - [eCQI Resource Center CQL tools page](https://ecqi.healthit.gov/cql/tools-resources)
+- [Node.js test runner](https://nodejs.org/docs/latest-v22.x/api/test.html) and the [AHRQ CQL Testing Framework](https://github.com/AHRQ-CDS/CQL-Testing-Framework) 2.6.1, for [Part 16](../testing-your-cql/)
 - [cql-execution](https://github.com/cqframework/cql-execution) and npm packages `@cqframework/cql` 5.9.0, `cql-execution` and `cql-exec-fhir`, used to test the examples
 
 ## Licences and terms of use

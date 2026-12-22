@@ -36,6 +36,8 @@ Treat CQL like code: every important definition needs tests.
 3. **Run and compare** automatically. The VS Code CQL extension can run a library against test patients stored in a folder next to the CQL. The HAPI server can evaluate libraries and measures against loaded data. Measure authoring tools, such as CMS’s MADiE, have test case features built in.
 4. **Measure coverage.** The reference engine can report which CQL lines were evaluated during a test run, in the standard LCOV format. Lines never reached by any test patient are untested logic.
 
+[Part 16](../testing-your-cql/) does all of this for the measure in Part 15, with Node's built-in test runner, and adds mutation testing to check the tests themselves.
+
 Amina’s test data in this guide contains a result outside the period, an entered-in-error result, results in the “wrong” order and an observation with an `effectivePeriod`. Each of those caught or guarded against a real mistake while the examples were being prepared.
 
 ## The mistakes that catch almost everyone
@@ -50,6 +52,8 @@ Amina’s test data in this guide contains a result outside the period, an enter
 | Sorting on a FHIR type | “Most recent” picks the wrong item | Sort on `.value` or a converted value; test with shuffled data |
 | `not (X > 9)` | Items with a missing `X` disappear | Decide what null should mean and test it explicitly |
 | `difference in years` for age | Off by one before the birthday | Use `years between` or `AgeInYearsAt` |
+| `AgeInYearsAt(start of "Measurement Period")` | `null` for patients whose birthday is the period's first day | Take the age at a Date: `AgeInYearsAt(date from start of "Measurement Period")` |
+| Most recent result with no value | A missing value hides an earlier valid result, and the patient drops out as `null` | Keep only results with a value: `(O.value as Quantity) is not null` |
 | Comparing dates of different precision | Unexpected `null`, items dropped | Use `same day as`, `same month or before` and similar |
 | Closed end on a measurement period | Events at midnight on 1 January counted twice | Use half-open intervals: `[start, next start)` |
 | Expecting duplicates from `return` | Fewer items than expected | Use `return all` |
