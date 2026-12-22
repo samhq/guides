@@ -29,7 +29,7 @@
           .map(function (id) {
             return '.sl-markdown-content a[data-page="' + esc(id) + '"]';
           })
-          .join(',') + '{--hdg-lw:.8em;--hdg-lm:.2em}';
+          .join(',') + '{--hdg-ld:inline-block;--hdg-lw:.8em;--hdg-lm:.2em}';
     }
     if (opened.length) {
       css += opened.map(side).join(',') + '{--hdg-w:.95em;--hdg-m:var(--hdg-icon-dot);--hdg-c:var(--hdg-color-opened)}';

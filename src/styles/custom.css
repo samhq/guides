@@ -168,10 +168,11 @@ code, pre, .expressive-code { font-variant-ligatures: none; }
 #starlight__sidebar ul ul a { display: flex; align-items: center; gap: 0.5rem; }
 #starlight__sidebar a[aria-current='page']::after { background: currentColor; }
 
-/* Links in the text to pages the reader has finished. */
+/* Links in the text to pages the reader has finished. Not drawn at all for other links:
+   even an empty inline-block lets a line break between the link and the punctuation after it. */
 .sl-markdown-content a[data-page]::after {
   content: '';
-  display: inline-block;
+  display: var(--hdg-ld, none);
   width: var(--hdg-lw, 0);
   height: 0.8em;
   margin-inline-start: var(--hdg-lm, 0);
