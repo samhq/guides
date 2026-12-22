@@ -75,6 +75,11 @@ jobs:
         working-directory: examples/smart/capstone
       # Part 14: compile the national adaptation IG, then run WHO's measles decision and the
       # national one on the same patients and check the national results.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.fhir/packages
+          key: fhir-cache-smart-${{ hashFiles('examples/smart/adaptation/ig/sushi-config.yaml') }}
+          restore-keys: fhir-cache-smart-
       - run: npm install -g fsh-sushi@3.21.1 && sushi .
         working-directory: examples/smart/adaptation/ig
       - run: node run.mjs
@@ -160,6 +165,11 @@ jobs:
         with:
           path: examples/fhir/tools/validator_cli-7.0.10.jar
           key: fhir-validator-7.0.10
+      - uses: actions/cache@v5
+        with:
+          path: ~/.fhir/packages
+          key: fhir-cache-ig-${{ hashFiles('examples/fhir/ig/sushi-config.yaml', 'examples/fhir/ig-design/sushi-config.yaml') }}
+          restore-keys: fhir-cache-ig-
       # For each IG: compiles the FSH with SUSHI, validates every instance against the
       # profiles, and checks that each broken test resource fails with the expected errors.
       - run: npm install -g fsh-sushi@3.21.1
@@ -181,18 +191,6 @@ jobs:
         image: hapiproject/hapi:v9.0.0-1
         ports:
           - 8090:8080
-      # A server for the capstone, with the packages the Part 13 IG builds on.
-      clinic:
-        image: hapiproject/hapi:v9.0.0-1
-        ports:
-          - 8080:8080
-        env:
-          hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips
-          hapi.fhir.implementationguides.ips.version: "2.0.1"
-          hapi.fhir.implementationguides.ips.installMode: STORE_AND_INSTALL
-          hapi.fhir.implementationguides.ext.name: hl7.fhir.uv.extensions.r4
-          hapi.fhir.implementationguides.ext.version: "5.3.0"
-          hapi.fhir.implementationguides.ext.installMode: STORE_AND_INSTALL
       # The SMART launcher, a test authorization server in front of the lab server (Part 21).
       launcher:
         image: smartonfhir/smart-launcher-2@sha256:72bd3e3c682ce4c74e6dddb605d89acad7c8aae446ae38079e8dfe8455b84793
@@ -210,6 +208,32 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      # The capstone's server needs two FHIR packages. They are downloaded here, with
+      # retries and a second registry, and cached, so the server installs them from
+      # files and never needs the registry to start.
+      - uses: actions/cache@v5
+        with:
+          path: examples/fhir/packages
+          key: fhir-packages-ips-2.0.1-ext-r4-5.3.0
+      - run: python3 fetch_packages.py "hl7.fhir.uv.ips#2.0.1" "hl7.fhir.uv.extensions.r4#5.3.0"
+      - name: Start the capstone's server
+        run: |
+          docker run -d --name clinic -p 8080:8080 -v "$PWD/packages:/packages:ro" \
+            -e hapi.fhir.implementationguides.ips.name=hl7.fhir.uv.ips \
+            -e hapi.fhir.implementationguides.ips.version=2.0.1 \
+            -e hapi.fhir.implementationguides.ips.installMode=STORE_AND_INSTALL \
+            -e hapi.fhir.implementationguides.ips.packageUrl=file:///packages/hl7.fhir.uv.ips-2.0.1.tgz \
+            -e hapi.fhir.implementationguides.ext.name=hl7.fhir.uv.extensions.r4 \
+            -e hapi.fhir.implementationguides.ext.version=5.3.0 \
+            -e hapi.fhir.implementationguides.ext.installMode=STORE_AND_INSTALL \
+            -e hapi.fhir.implementationguides.ext.packageUrl=file:///packages/hl7.fhir.uv.extensions.r4-5.3.0.tgz \
+            hapiproject/hapi:v9.0.0-1
+      # SUSHI's package cache, so the IG build in the capstone step rarely needs the registry.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.fhir/packages
+          key: fhir-cache-labs-${{ hashFiles('examples/fhir/ig-design/sushi-config.yaml') }}
+          restore-keys: fhir-cache-labs-
       - run: npm install -g fsh-sushi@3.21.1 && pip install requests==2.34.2 fhir.resources==8.4.0 fhirpy==2.3.3
       - name: Wait for the lab server
         run: for i in $(seq 1 60); do curl -sf http://localhost:8090/fhir/metadata >/dev/null && break; sleep 5; done
@@ -231,6 +255,10 @@ jobs:
           mvn -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8090/fhir
       # The capstone: the clinic app's day against the second server.
       - run: cd ig-design && sushi .
+      - name: Wait for the capstone's server
+        run: |
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done
+          docker logs clinic | tail -50; exit 1
       - run: python3 capstone/run.py http://localhost:8080/fhir
       # Part 21: every SMART launch, through the launcher, with checks.
       - run: pip install cryptography==51.0.1

@@ -24,6 +24,14 @@ real server.
      hapiproject/hapi:v9.0.0-1
    ```
 
+   The server downloads the two packages from the FHIR package registry as it starts, and
+   does not start if the registry is unreachable. To install them from files instead, as CI
+   does, download them once with `python3 fetch_packages.py "hl7.fhir.uv.ips#2.0.1"
+   "hl7.fhir.uv.extensions.r4#5.3.0"` (from `examples/fhir`; it retries, and tries a second
+   registry), then add `-v "$PWD/packages:/packages:ro"` and, for each package, a
+   `packageUrl`, such as
+   `-e hapi.fhir.implementationguides.ips.packageUrl=file:///packages/hl7.fhir.uv.ips-2.0.1.tgz`.
+
 2. Compile the IG: `cd ../ig-design && sushi .` (or `python3 check_ig.py ig-design` from `examples/fhir`).
 3. From `examples/fhir`: `python3 capstone/run.py`. The first validation takes a minute or two
    while the server prepares its validator. Use a fresh server: the checks count results.
