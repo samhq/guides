@@ -1,21 +1,21 @@
 ---
 title: "Hands-on labs: Java and Kotlin with HAPI FHIR"
-description: "Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages. Use the same local server. Unlike Labs A and B, this lab is not yet run by the guide's CI."
+description: "Lab C: FHIR from Java and Kotlin with HAPI FHIR: build, parse and serialise resources, talk to a server with the generic client, and validate."
 sidebar:
   order: 18
   label: "18. Labs: Java and Kotlin"
 ---
 
-Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages.
+Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the previous pages. Use the same local server. Like Labs A and B, this lab runs in the guide's CI on every push: `examples/fhir/labs/java` is a Maven project with the Java steps in `LabC.java` and the Kotlin step in `LabCKotlin.kt`, each with checks. From that folder: `mvn compile exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir` (use `labc.LabCKotlinKt` for Kotlin).
 
 
 [HAPI FHIR](https://hapifhir.io) is the most widely used FHIR library on the JVM. It provides model classes for every FHIR version, JSON and XML parsers, a REST client, a validator and a full server framework.
 
-**C1. Dependencies** (Maven; use the latest HAPI 8.x release):
+**C1. Dependencies** (Maven). HAPI FHIR 9.0.0 is the version this lab was tested with, and the version inside the `hapiproject/hapi:v9.0.0-1` server image:
 
 ```xml
 <properties>
-  <hapi.version>8.12.0</hapi.version>
+  <hapi.version>9.0.0</hapi.version>
 </properties>
 <dependencies>
   <dependency>
@@ -47,7 +47,7 @@ Part of the hands-on labs. Lab A, with curl, and Lab B, in Python, are on the pr
 </dependencies>
 ```
 
-In Gradle, use the same coordinates, for example `implementation("ca.uhn.hapi.fhir:hapi-fhir-structures-r4:8.12.0")`.
+In Gradle, use the same coordinates, for example `implementation("ca.uhn.hapi.fhir:hapi-fhir-structures-r4:9.0.0")`.
 
 **C2. The FhirContext.** Everything starts from a `FhirContext` for one FHIR version. Creating it is expensive, because it scans the model classes. Create **one** per application and reuse it; it is thread-safe.
 
@@ -79,6 +79,7 @@ Patient back = json.parseResource(Patient.class, text);
 ```java
 import ca.uhn.fhir.rest.api.MethodOutcome;
 import ca.uhn.fhir.rest.client.api.IGenericClient;
+import java.math.BigDecimal;
 
 IGenericClient client = ctx.newRestfulGenericClient("http://localhost:8080/fhir");
 
@@ -93,6 +94,15 @@ String pid = outcome.getId().getIdPart();
 
 // Read
 Patient read = client.read().resource(Patient.class).withId(pid).execute();
+
+// Add an HbA1c result
+Observation hba1c = new Observation();
+hba1c.setStatus(Observation.ObservationStatus.FINAL);
+hba1c.getCode().addCoding().setSystem("http://loinc.org").setCode("4548-4");
+hba1c.setSubject(new Reference("Patient/" + pid));
+hba1c.setValue(new Quantity().setValue(new BigDecimal("7.2")).setUnit("%")
+    .setSystem("http://unitsofmeasure.org").setCode("%"));
+client.create().resource(hba1c).execute();
 
 // Search, with paging
 Bundle page = client.search()
@@ -148,6 +158,8 @@ ValidationResult result = validator.validateWithResult(p);
 result.getMessages().forEach(m ->
     System.out.println(m.getSeverity() + " " + m.getLocationString() + " " + m.getMessage()));
 ```
+
+The patient from C3 has no errors. To see the validator catch one, give a patient a contact with only a relationship, `bad.addContact().addRelationship().setText("Sister")`: the base specification's rule *pat-1* requires a contact to have a name, telecom, address or organisation, and the validator reports `pat-1` as an error.
 
 To validate against an IG’s profiles, add an `NpmPackageValidationSupport` that loads the IG package to the chain. Then ask for the profile URL in `meta.profile` or through the validator options.
 

@@ -5,3 +5,5 @@ tools/
 */template/
 */input-cache/
 */Requirements-fromNarrative.json
+*/target/
+labs/java/target/

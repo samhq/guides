@@ -193,6 +193,19 @@ jobs:
       # Every step of Labs A and B, with checks.
       - run: bash labs/lab_a.sh http://localhost:8090/fhir
       - run: python3 labs/lab_b1.py http://localhost:8090/fhir && python3 labs/lab_b2.py http://localhost:8090/fhir && python3 labs/lab_b3.py http://localhost:8090/fhir
+      # Lab C, in Java and in Kotlin, with HAPI FHIR from Maven Central.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: examples/fhir/labs/java/pom.xml
+      - name: Lab C
+        working-directory: examples/fhir/labs/java
+        run: |
+          mvn -q -B compile
+          mvn -q -B exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8090/fhir
+          mvn -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8090/fhir
       # The capstone: the clinic app's day against the second server.
       - run: cd ig-design && sushi .
       - run: python3 capstone/run.py http://localhost:8080/fhir
