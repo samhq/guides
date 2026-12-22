@@ -4,6 +4,7 @@ Code from the [DHIS2 guide](https://healthdataguides.com/dhis2/).
 
 - `cocmap.py` – list the category option combos a data element accepts in a data set (guide, Part 6)
 - `capstone/` – compute first measles doses from FHIR records and report them to DHIS2 (guide, Part 14)
+- `setup/` – configure a reporting programme on an empty DHIS2 from one metadata file (guide, Part 15; see `setup/README.md`)
 
 ## Capstone
 

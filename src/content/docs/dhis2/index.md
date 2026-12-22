@@ -18,10 +18,11 @@ By the end you will be able to:
 - Understand tracker data, analytics and DHIS2's data-quality tools well enough to work with the people who run them.
 - Connect DHIS2 to FHIR: org units and FHIR `Location`, data sets and `Questionnaire`, aggregate data and `MeasureReport`, and WHO SMART Guidelines indicators.
 - Design an integration, write its mapping specification, and run it end to end: compute a measles immunisation indicator from FHIR records and post it to a real DHIS2.
+- Configure a reporting programme on an empty DHIS2 from one metadata file, then enter, check and analyse its first month of data.
 
 ## How the guide is organised
 
-[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later chapter uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, and [Part 14](./capstone/) is the capstone project.
+[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later chapter uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, [Part 14](./capstone/) is the capstone project, and [Part 15](./setting-up-from-scratch/) configures DHIS2 itself, on an empty instance of your own.
 
 If you only have an afternoon, read Parts 1, 2, 5 and 6, then do the capstone in Part 14.
 
@@ -33,7 +34,7 @@ The demo is shared and public. Anyone with the demo login can change it, and it 
 
 ## Setting up
 
-You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.10 or later, and Node.js 22 or later for its CQL version.
+You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.10 or later, and Node.js 22 or later for its CQL version. Part 15 also needs Docker, to run an empty DHIS2 on your computer.
 
 The demo's address changes when a new DHIS2 version comes out. The short address `https://play.dhis2.org/demo` always redirects to the current stable version, so start by asking where it points:
 

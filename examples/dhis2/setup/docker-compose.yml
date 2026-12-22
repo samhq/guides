@@ -1,0 +1,29 @@
+# An empty DHIS2 2.43.3 with its database, for the DHIS2 guide's Part 15.
+#   docker compose up -d      then wait about a minute: http://localhost:8080, admin / district
+#   docker compose down -v    to remove it, data included
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: dhis
+      POSTGRES_PASSWORD: dhis
+      POSTGRES_DB: dhis
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhis -d dhis"]
+      interval: 5s
+      retries: 20
+  dhis2:
+    image: dhis2/core:2.43.3
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      # Where DHIS2 finds dhis.conf, and writes its files and logs.
+      CATALINA_OPTS: "-Dcontext.path='' -Ddhis2.home=/opt/dhis2"
+    volumes:
+      - ./dhis.conf:/opt/dhis2/dhis.conf:ro
+      - dhis2-home:/opt/dhis2
+volumes:
+  dhis2-home:

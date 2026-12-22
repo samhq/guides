@@ -33,7 +33,7 @@ jobs:
       - run: npm run verify
 
   verify-dhis2:
-    name: Verify DHIS2 capstone
+    name: Verify DHIS2 capstone and set-up
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -49,6 +49,11 @@ jobs:
         working-directory: examples/cql
       - run: python3 verify.py
         working-directory: examples/dhis2/capstone
+      # An empty DHIS2 2.43.3, configured from metadata.json and checked end to end (Part 15).
+      - run: docker compose up -d
+        working-directory: examples/dhis2/setup
+      - run: python3 setup.py http://localhost:8080
+        working-directory: examples/dhis2/setup
 
   verify-smart:
     name: Verify SMART Guidelines capstone and adaptation

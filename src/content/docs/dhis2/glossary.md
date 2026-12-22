@@ -39,6 +39,7 @@ sidebar:
 | mCSD | Mobile Care Services Discovery: the IHE profile for facility and health worker registries in FHIR |
 | Measure / MeasureReport | FHIR resources for an indicator definition and its computed result |
 | Metadata | Everything that describes data: org units, data elements, combos, data sets, indicators |
+| Metadata import | Creating or updating metadata from a file with `POST /api/metadata`; `importMode=VALIDATE` checks without storing, `atomicMode=ALL` makes it all or nothing |
 | Metadata package | A ready-made set of DHIS2 metadata from WHO and UiO, such as the EPI aggregate package |
 | Org unit | Organisation unit: a place in the hierarchy (country, district, facility) |
 | Org unit group / group set | A cross-cutting label on org units, such as “CHC” or “Public facilities”, and a dimension built from groups |

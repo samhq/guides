@@ -48,7 +48,7 @@ export const guides = [
       { label: 'Moving data', items: pages('dhis2', ['aggregate-data-exchange', 'tracker-basics']) },
       { label: 'Using the data', items: pages('dhis2', ['analytics', 'data-quality']) },
       { label: 'Standards', items: pages('dhis2', ['dhis2-and-fhir']) },
-      { label: 'Putting it together', items: pages('dhis2', ['designing-an-integration', 'capstone']) },
+      { label: 'Putting it together', items: pages('dhis2', ['designing-an-integration', 'capstone', 'setting-up-from-scratch']) },
       { label: 'Reference', items: pages('dhis2', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },

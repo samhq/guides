@@ -17,6 +17,8 @@ Checked in December 2026. Every API call and response in the guide was run again
 - [WHO Data Quality Tool: usage and interpretation](https://docs.dhis2.org/en/use/optional-apps/who-data-quality-tool/usage-and-interpretation.html).
 - [DHIS2 and FHIR](https://dhis2.org/integration/fhir/), [DHIS2 integration](https://dhis2.org/integration/), the [DHIS2 developer blog](https://developers.dhis2.org/blog/2024/05/standing-up-a-fhir-gateway-for-dhis2-from-an-ig), the [example FHIR IG](https://johanghole.github.io/alldevs-demo-ig) and the [DHIS2 FHIR Adapter wiki](https://github.com/dhis2/dhis2-fhir-adapter/wiki).
 - [About DHIS2](https://dhis2.org/about/).
+- Running DHIS2 (Part 15): [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html), [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker), and the `dhis2/core` and `postgis/postgis` images on Docker Hub.
+- Metadata package installation guides, such as the [hypertension registry](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html) and [TB HMIS](https://docs.dhis2.org/en/implement/health/tuberculosis/tb-hmis/installation.html) packages.
 
 ## Standards and WHO
 
@@ -28,7 +30,7 @@ Checked in December 2026. Every API call and response in the guide was run again
 
 ## Code
 
-- [examples/dhis2](https://github.com/samhq/guides/tree/main/examples/dhis2) in this site's repository: `cocmap.py` and the capstone, with an offline test that runs in CI.
+- [examples/dhis2](https://github.com/samhq/guides/tree/main/examples/dhis2) in this site's repository: `cocmap.py`, the capstone, with an offline test that runs in CI, and `setup/`, run in CI against an empty DHIS2 2.43.3.
 - The CQL examples use the tooling listed in the [CQL guide's sources](../../cql/sources/).
 
 ## Licences and terms of use

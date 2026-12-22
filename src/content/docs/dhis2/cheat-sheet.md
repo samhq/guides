@@ -38,6 +38,21 @@ curl -sg -u $AUTH "$DHIS2/api/categoryCombos/dzjKKQq0cSO?fields=categoryOptionCo
 curl -s -u $AUTH -H "Content-Type: text/plain" -d '#{YtbsuPPo010.Prlt0C1RF0s}' "$DHIS2/api/indicators/expression/description"
 ```
 
+## Configuring an instance
+
+```bash
+# Check, then import, a metadata file (all or nothing)
+curl -s -u $AUTH -H "Content-Type: application/json" --data @metadata.json \
+  "$DHIS2/api/metadata?importMode=VALIDATE&importStrategy=CREATE_AND_UPDATE&atomicMode=ALL"
+curl -s -u $AUTH -H "Content-Type: application/json" --data @metadata.json \
+  "$DHIS2/api/metadata?importMode=COMMIT&importStrategy=CREATE_AND_UPDATE&atomicMode=ALL"
+
+curl -s -u $AUTH "$DHIS2/api/system/id?limit=10"                                   # new UIDs
+curl -s -u $AUTH -X POST "$DHIS2/api/maintenance/categoryOptionComboUpdate"        # generate missing COCs
+curl -s -u $AUTH -X POST "$DHIS2/api/users/$USER_ID/organisationUnits/$OU"         # assign a user to an org unit
+curl -s -u $AUTH -X POST "$DHIS2/api/resourceTables/analytics?skipEvents=true&lastYears=1"  # rebuild analytics now
+```
+
 ## Sending aggregate data
 
 ```bash
