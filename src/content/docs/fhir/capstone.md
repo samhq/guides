@@ -266,7 +266,7 @@ The error names the element. An app that showed only "HTTP 400" would leave its 
 
 The capstone is a client you can read in one sitting. A clinic app in production also needs:
 
-- **Security.** Sign-in and authorisation with SMART on FHIR, and TLS everywhere ([Part 14](../security/)).
+- **Security.** Sign-in and authorisation with SMART on FHIR, and TLS everywhere ([Part 14](../security/)); [Part 21](../smart-app-launch/) builds an app that launches with SMART.
 - **Offline work.** Clinics lose connectivity. Queue visits on the device and send them when the network returns; conditional creates and conditional references make retries safe ([Part 21](../building-apps-and-libraries/#offline-first-and-mobile-apps)).
 - **Retries with care.** Retry reads and conditional creates freely. Never retry a plain create blindly: a timeout does not mean it failed.
 - **A user interface** that shows validation messages in words health workers understand.

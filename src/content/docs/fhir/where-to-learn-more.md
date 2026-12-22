@@ -2,7 +2,7 @@
 title: "Where to learn more"
 description: "Where to go after this guide: the specification, the community, courses and tools, and a suggested path of labs, a local server, one small app and one real IG."
 sidebar:
-  order: 25
+  order: 26
   label: "Where to learn more"
 ---
 

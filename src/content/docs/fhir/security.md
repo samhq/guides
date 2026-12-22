@@ -75,7 +75,7 @@ sequenceDiagram
 
 In an EHR launch, the EHR opens the app with `iss` (the FHIR base) and an opaque `launch` parameter. The app passes `launch` back in step 2, so the server knows which patient and user are in context.
 
-You rarely write this flow by hand. Use a SMART client library: `fhirclient` (JavaScript or Python), or a standard OAuth library for your platform.
+You rarely write this flow by hand. Use a SMART client library: `fhirclient` (JavaScript or Python), or a standard OAuth library for your platform. To see every step once, [Part 21](../smart-app-launch/) writes the flow out by hand and runs it against a local authorization server.
 
 ## Backend services
 

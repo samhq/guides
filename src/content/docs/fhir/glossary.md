@@ -2,7 +2,7 @@
 title: "Glossary"
 description: "Glossary for the FHIR guide."
 sidebar:
-  order: 23
+  order: 24
   label: "Glossary"
 ---
 
@@ -25,9 +25,12 @@ sidebar:
 | FMM | FHIR Maturity Model: 0 (draft) to 5 (proven), then Normative |
 | FSH / SUSHI | FHIR Shorthand, a language for writing profiles and other IG content, and its compiler ([Part 12](../writing-an-ig/)) |
 | IG Publisher | HL7's tool that builds an IG's website, package and QA report ([Part 12](../writing-an-ig/#build-the-ig)) |
+| iss | In a SMART launch, the FHIR server's base URL; apps should launch only against servers they know |
 | Identifier | A business identifier from the real world, with a `system` and `value` |
 | IG (Implementation Guide) | A published, versioned set of profiles, extensions, terminology and guidance |
+| ID token | An OpenID Connect JWT, returned beside the access token, that says who logged in; check its signature before trusting it |
 | Invariant | A FHIRPath rule in a profile that every conforming resource must satisfy ([Part 12](../writing-an-ig/#a-profile-built-on-another-profile)) |
+| Launch context | What a SMART token response says the app is working on, such as `patient` and `encounter` |
 | Logical model | A StructureDefinition that describes data in the terms of the people who use it, independent of FHIR resources, usually mapped to profiles ([Part 13](../designing-an-ig/#describe-the-data-before-fhir-a-logical-model)) |
 | Logical id | A resource’s id on one server |
 | Modifier element | An element that changes the meaning of the resource; flagged ?! |
@@ -39,8 +42,10 @@ sidebar:
 | OperationOutcome | A resource describing errors, warnings or information |
 | Package | The npm-style distribution format for IGs and the core spec; registries collect packages from package feeds ([Part 12](../writing-an-ig/#publish-and-version)) |
 | Package id | The name of a package, such as `hl7.fhir.uv.ips`; set by an IG's `id` and used to depend on it |
+| PKCE | Proof Key for Code Exchange: the app sends a hash of a secret when asking for a code, and the secret itself when exchanging it |
 | Profile | A StructureDefinition that constrains a resource or data type |
 | Reference | A link from one resource to another |
+| Refresh token | A long-lived token that gets a new access token without a new login; SMART issues one for `offline_access` |
 | Resource | A unit of health data with a defined structure |
 | SearchParameter | The definition of a search parameter, including its FHIRPath expression; servers use only active ones ([Part 13](../designing-an-ig/#a-search-parameter-of-your-own)) |
 | Slicing | Splitting a repeating element into named parts with their own rules |

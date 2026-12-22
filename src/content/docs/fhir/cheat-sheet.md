@@ -2,7 +2,7 @@
 title: "Cheat sheet"
 description: "Cheat sheet for the FHIR guide."
 sidebar:
-  order: 24
+  order: 25
   label: "Cheat sheet"
 ---
 
@@ -31,6 +31,20 @@ BULK EXPORT    GET    [base]/Patient/$export   Prefer: respond-async
 Headers:  Accept: application/fhir+json   Content-Type: application/fhir+json
 Prefixes: eq ne gt lt ge le sa eb ap
 Modifiers: :exact :contains :missing :not :text :in :not-in :above :below :identifier
+```
+
+## SMART App Launch ([Part 21](../smart-app-launch/))
+
+```text
+DISCOVER   GET  [iss]/.well-known/smart-configuration      → authorization_endpoint, token_endpoint, capabilities
+AUTHORIZE  browser → authorization_endpoint?response_type=code&client_id&redirect_uri&scope&state&aud=[iss]
+                     &code_challenge&code_challenge_method=S256[&launch]     (launch: EHR launch only)
+CALLBACK   [redirect_uri]?code&state                       (check state first)
+TOKEN      POST token_endpoint  grant_type=authorization_code&code&redirect_uri&client_id&code_verifier
+REFRESH    POST token_endpoint  grant_type=refresh_token&refresh_token&client_id
+BACKEND    POST token_endpoint  grant_type=client_credentials&scope=system/...
+                     &client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer&client_assertion=<JWT>
+USE        Authorization: Bearer <access_token>
 ```
 
 ## Writing an IG ([Part 12](../writing-an-ig/))

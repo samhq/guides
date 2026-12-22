@@ -190,6 +190,15 @@ jobs:
           hapi.fhir.implementationguides.ext.name: hl7.fhir.uv.extensions.r4
           hapi.fhir.implementationguides.ext.version: "5.3.0"
           hapi.fhir.implementationguides.ext.installMode: STORE_AND_INSTALL
+      # The SMART launcher, a test authorization server in front of the lab server (Part 21).
+      launcher:
+        image: smartonfhir/smart-launcher-2@sha256:72bd3e3c682ce4c74e6dddb605d89acad7c8aae446ae38079e8dfe8455b84793
+        ports:
+          - 9000:80
+        env:
+          FHIR_SERVER_R4: http://labs:8080/fhir
+          FHIR_SERVER_R3: ""
+          FHIR_SERVER_R2: ""
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -220,6 +229,11 @@ jobs:
       # The capstone: the clinic app's day against the second server.
       - run: cd ig-design && sushi .
       - run: python3 capstone/run.py http://localhost:8080/fhir
+      # Part 21: every SMART launch, through the launcher, with checks.
+      - run: pip install cryptography==51.0.1
+      - name: Wait for the launcher
+        run: for i in $(seq 1 30); do curl -sf http://localhost:9000/v/r4/fhir/.well-known/smart-configuration >/dev/null && break; sleep 2; done
+      - run: python3 smart-launch/run.py http://localhost:9000 http://localhost:8090/fhir
 
   build:
     name: Build site

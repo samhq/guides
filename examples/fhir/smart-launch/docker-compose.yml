@@ -1,0 +1,21 @@
+# A FHIR server and the SMART launcher in front of it, for Part 21 of the FHIR guide.
+#   docker compose up -d
+# FHIR server, open, for loading test data:  http://localhost:8090/fhir
+# The same server behind the launcher:       http://localhost:9000/v/r4/fhir
+# The launcher's web page:                   http://localhost:9000
+services:
+  fhir:
+    image: hapiproject/hapi:v9.0.0-1
+    ports:
+      - "8090:8080"
+  launcher:
+    # The SMART launcher has only a "latest" tag, so this pins the image by digest.
+    image: smartonfhir/smart-launcher-2@sha256:72bd3e3c682ce4c74e6dddb605d89acad7c8aae446ae38079e8dfe8455b84793
+    ports:
+      - "9000:80"
+    environment:
+      FHIR_SERVER_R4: http://fhir:8080/fhir
+      FHIR_SERVER_R3: ""
+      FHIR_SERVER_R2: ""
+    depends_on:
+      - fhir

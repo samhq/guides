@@ -15,6 +15,7 @@ Runnable pieces of the [FHIR guide](https://healthdataguides.com/fhir/):
 - `labs/` – the labs from Parts 16 and 17 as scripts with checks: `lab_a.sh` (curl and jq) and `lab_b1.py`,
   `lab_b2.py`, `lab_b3.py` (Python). Each takes the server's base URL, default `http://localhost:8080/fhir`.
 - `capstone/` – Part 20, the clinic app for the Part 13 IG; see `capstone/README.md`.
+- `smart-launch/` – Part 21, an app that launches with SMART App Launch, against a local test authorization server; see `smart-launch/README.md`.
 - `transaction-bundle.json` – the transaction from Part 9 (create a patient and an observation together).
   Change the identifier system to your own, then: `curl -X POST "$BASE" -H 'Content-Type: application/fhir+json' --data @transaction-bundle.json`
 
