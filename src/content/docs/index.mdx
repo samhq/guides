@@ -18,6 +18,7 @@ import smartCover from '../../assets/guide-smart.svg';
 import terminologyCover from '../../assets/guide-terminology.svg';
 import analyticsCover from '../../assets/guide-analytics.svg';
 import cdsHooksCover from '../../assets/guide-cds-hooks.svg';
+import dicomCover from '../../assets/guide-dicom.svg';
 
 
 <ContinueReading />
@@ -87,6 +88,15 @@ import cdsHooksCover from '../../assets/guide-cds-hooks.svg';
     guide="cds-hooks"
     image={cdsHooksCover}
     imageAlt="Illustration of a critical card suggesting paracetamol instead of naproxen, next to the flow from the order-sign hook to cards"
+  />
+  <GuideCard
+    layout="stacked"
+    title="DICOM"
+    description="How medical images are stored, moved and viewed: DICOM files, pixel data, classic networking and DICOMweb, viewers, segmentations and measurement reports. Then link imaging to FHIR, de-identify it for research, and connect scanners to orders."
+    href="dicom/"
+    guide="dicom"
+    image={dicomCover}
+    imageAlt="Illustration of a chest CT slice in a viewer with a measured nodule, next to the patient, study, series and instance hierarchy"
   />
 </GuideGrid>
 

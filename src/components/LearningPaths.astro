@@ -9,6 +9,7 @@ const guides = {
   terminology: { name: 'Clinical terminologies', href: 'terminology/' },
   analytics: { name: 'Analytics and privacy', href: 'analytics/' },
   'cds-hooks': { name: 'CDS Hooks', href: 'cds-hooks/' },
+  dicom: { name: 'DICOM', href: 'dicom/' },
 } as const;
 type Key = keyof typeof guides;
 interface Step { guide: Key; note?: string }
@@ -40,6 +41,12 @@ const paths: Path[] = [
     title: 'Decision support',
     who: 'Rules that reach clinicians while they work: writing the logic, delivering it as cards, and publishing it as guidelines.',
     steps: [{ guide: 'fhir', note: 'Parts 1–9, 21' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'smart' }],
+  },
+  {
+    title: 'Imaging',
+    who: 'Medical images and the systems around them: archives, viewers, measurement reports, and linking imaging to the patient record.',
+    steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'dicom' }],
+    wide: true,
   },
 ];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -120,4 +127,5 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   .path__step[data-guide='terminology'] { --guide-a: #be123c; --guide-b: #b91c1c; }
   .path__step[data-guide='analytics'] { --guide-a: #475569; --guide-b: #334155; }
   .path__step[data-guide='cds-hooks'] { --guide-a: #0f766e; --guide-b: #115e59; }
+  .path__step[data-guide='dicom'] { --guide-a: #a16207; --guide-b: #854d0e; }
 </style>

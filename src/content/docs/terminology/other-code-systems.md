@@ -103,6 +103,7 @@ A few more you may see, briefly:
 - **RxNorm** (United States) and **dm+d** (United Kingdom): national medicinal product terminologies.
 - **ICF**, WHO's classification of functioning and disability, and **ICHI**, WHO's classification of health interventions; both are built on the same foundation as ICD-11.
 - **ICD-O**, the classification of tumour site and morphology used by cancer registries.
+- **DICOM's own codes** (coding scheme `DCM`), for imaging: modalities, measurement report concepts and de-identification methods. Imaging reports also use SNOMED CT and LOINC heavily; the [DICOM guide](../../dicom/structured-reports-and-segmentations/#coded-concepts) shows them together.
 - **HL7 code systems**, at `http://terminology.hl7.org/CodeSystem/…`, and the code systems built into FHIR itself, such as `http://hl7.org/fhir/administrative-gender`. The FHIR guide covers [where these fit](../../fhir/terminology/#the-code-systems-you-will-meet).
 
 ## Sources

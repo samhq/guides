@@ -1,0 +1,41 @@
+# The servers for the DICOM guide: Orthanc, an open-source DICOM archive with DICOMweb, the OHIF
+# viewer and modality worklists switched on; and HAPI FHIR, for Part 12. The workbench's dicom
+# profile starts the same two.
+#
+#   docker compose up -d        Orthanc at http://localhost:8042 (DICOM port 4242),
+#                               OHIF at http://localhost:8042/ohif/, FHIR at http://localhost:8080/fhir
+#   docker compose down -v      stop them and delete their data
+#
+# Orthanc runs with no password here, on your own computer only. Part 15 shows how to turn
+# authentication on.
+services:
+  orthanc:
+    image: orthancteam/orthanc:26.12.0
+    ports:
+      - "8042:8042"   # HTTP: Orthanc's REST API, DICOMweb (/dicom-web) and OHIF (/ohif/)
+      - "4242:4242"   # classic DICOM (DIMSE)
+    environment:
+      ORTHANC__NAME: "Riverside Clinic PACS"
+      ORTHANC__AUTHENTICATION_ENABLED: "false"
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+      OHIF_PLUGIN_ENABLED: "true"
+      ORTHANC__OHIF__DATA_SOURCE: "dicom-web"
+      WORKLISTS_PLUGIN_ENABLED: "true"
+      ORTHANC__WORKLISTS__ENABLE: "true"
+      ORTHANC__WORKLISTS__SAVE_IN_ORTHANC_DATABASE: "true"
+      # The DICOM nodes Orthanc knows: AE title, host, port. Orthanc answers queries only from
+      # nodes it knows. LEARNER is you, running the examples; CT01 is the scanner in Part 14.
+      # host.docker.internal is your computer, as seen from this container.
+      ORTHANC__DICOM_MODALITIES: '{"LEARNER": ["LEARNER", "host.docker.internal", 11112], "CT01": ["CT01", "host.docker.internal", 11114]}'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - orthanc-data:/var/lib/orthanc/db
+
+  fhir:
+    image: hapiproject/hapi:v9.0.0-1
+    ports:
+      - "8080:8080"
+
+volumes:
+  orthanc-data:

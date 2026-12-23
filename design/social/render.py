@@ -66,6 +66,11 @@ IMAGES = {
         text="Decision support in the clinician's workflow: hooks, cards and the services behind them.",
         url="healthdataguides.com/cds-hooks", art=uri("src/assets/guide-cds-hooks.svg"), art_kind="card",
         glow1="#0f4a46", glow2="#0d3b38"),
+    "dicom": dict(
+        kicker="Health Data Guides", title="DICOM",
+        text="Medical images from file to archive to viewer, then on to reports, FHIR and research.",
+        url="healthdataguides.com/dicom", art=uri("src/assets/guide-dicom.svg"), art_kind="card",
+        glow1="#5c3a06", glow2="#4a2f08"),
 }
 
 def page(d):

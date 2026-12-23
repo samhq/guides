@@ -1,0 +1,39 @@
+{
+  "name": "Health Data Guides: DICOM",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "orthanc",
+    "terminology-fhir"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [
+    8042,
+    4242,
+    8080
+  ],
+  "portsAttributes": {
+    "8042": {
+      "label": "Orthanc and OHIF",
+      "onAutoForward": "silent"
+    },
+    "4242": {
+      "label": "Orthanc DICOM",
+      "onAutoForward": "silent"
+    },
+    "8080": {
+      "label": "FHIR server",
+      "onAutoForward": "silent"
+    }
+  }
+}

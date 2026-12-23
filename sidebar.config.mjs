@@ -113,4 +113,20 @@ export const guides = [
       { label: 'Reference', items: pages('cds-hooks', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'DICOM',
+    link: '/dicom/',
+    icon: 'random',
+    attrs: { 'data-guide': 'dicom' },
+    items: [
+      'dicom',
+      { label: 'Getting started', items: pages('dicom', ['what-is-dicom', 'the-imaging-workflow', 'your-first-dicom-file']) },
+      { label: 'The data model', items: pages('dicom', ['patients-studies-series-instances', 'data-elements', 'iods-modules-and-sop-classes', 'pixel-data']) },
+      { label: 'Moving images', items: pages('dicom', ['classic-dicom-networking', 'dicomweb', 'viewers']) },
+      { label: 'Beyond images', items: pages('dicom', ['structured-reports-and-segmentations', 'dicom-and-fhir']) },
+      { label: 'Privacy, workflow and security', items: pages('dicom', ['de-identification', 'workflow-integration', 'security']) },
+      { label: 'Putting it together', items: pages('dicom', ['capstone', 'in-production']) },
+      { label: 'Reference', items: pages('dicom', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];

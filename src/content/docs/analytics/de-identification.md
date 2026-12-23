@@ -181,6 +181,8 @@ Clinical notes, comments and free-text fields are the hardest data to de-identif
 
 The safe default for analytics is the one the capstone follows: **leave free text out**. If a field matters, code it at source (a reason for not vaccinating as a coded value rather than a comment), or extract the structured fact you need (“mentions a fall”) in a controlled setting and release only that.
 
+Medical images have the same problem in another form: names and dates can be burned into the pixels, and a head scan can be rendered as a face. The [DICOM guide's de-identification part](../../dicom/de-identification/) applies this part's keyed pseudonyms and date shifting to imaging, and shows where the pixels need separate handling.
+
 ## Re-identification risk
 
 The tests above are rules of thumb. A fuller assessment asks who might try to re-identify people, what they already know, and what else is available to link to:

@@ -196,6 +196,7 @@ About twenty resources cover most real projects. Get to know these:
 | Immunization | A vaccine given (or not given) |
 | ServiceRequest | An order for a lab test, imaging, referral or other service |
 | DiagnosticReport | The report that groups lab or imaging results |
+| ImagingStudy | A DICOM imaging study: its series, instances and where to fetch the images. The [DICOM guide](../../dicom/dicom-and-fhir/) builds them |
 | CarePlan | Planned care for a patient |
 | Questionnaire / QuestionnaireResponse | A form definition, and one filled-in copy of it |
 | DocumentReference | A pointer to a document, such as a PDF or a scanned referral letter |

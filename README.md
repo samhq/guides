@@ -12,6 +12,7 @@ Practical guidebooks on health data standards and systems, written for people ne
 | [Clinical terminologies](https://healthdataguides.com/terminology/) | SNOMED CT, LOINC, ICD-10 and ICD-11, UCUM, ATC and CVX in depth, value set design, mapping, terminology server operations and running a server, then value sets, validation, mapping and decision support for measles and pre-eclampsia. |
 | [Analytics and privacy](https://healthdataguides.com/analytics/) | Why health data is hard to analyse, records to tables, SQL-on-FHIR views, cohorts and indicators, OMOP, data quality, privacy principles, de-identification and releasing aggregates safely, then a pipeline from synthetic FHIR records to suppressed tables. |
 | [CDS Hooks](https://healthdataguides.com/cds-hooks/) | Discovery, hooks and context, prefetch, cards, suggestions, links, system actions, feedback, signed JWTs and FHIR tokens, safe card design, and PlanDefinition with `$apply`, then a CDS service in Node.js with CQL rules and a client in Python. |
+| [DICOM](https://healthdataguides.com/dicom/) | DICOM files, data elements, IODs and SOP classes, pixel data, classic networking and DICOMweb, viewers, segmentations and measurement reports, DICOM and FHIR, de-identification, worklists and MPPS, and TLS, on synthetic images with Orthanc, OHIF and Python. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -42,6 +43,11 @@ also runs the official SQL-on-FHIR tests and checks its view runner against an i
 The CDS Hooks examples in [`examples/cds`](examples/cds) are a CDS service in Node.js and a client in
 Python. On every push, the service's tests run, and an end-to-end check runs the client against the
 service and a HAPI FHIR server, twice. See [`examples/cds/README.md`](examples/cds/README.md).
+
+The DICOM examples in [`examples/dicom`](examples/dicom) generate synthetic CT and radiograph studies,
+then run every lab in the guide against Orthanc and a HAPI FHIR server: files, networking, DICOMweb,
+reports, FHIR, de-identification (with its own unit tests), worklists and TLS. On every push, CI runs
+all 33 checks twice. See [`examples/dicom/README.md`](examples/dicom/README.md).
 
 ## Running the site locally
 

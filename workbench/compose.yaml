@@ -5,7 +5,7 @@
 #   docker compose exec tools bash             a shell with every tool, in your copy of the repository
 #   docker compose --profile fhir down         stop (add -v to delete the servers' data too)
 #
-# Profiles: fhir, cql, dhis2, smart, terminology, cds. Run one guide's servers at a time: several use
+# Profiles: fhir, cql, dhis2, smart, terminology, cds, dicom. Run one guide's servers at a time: several use
 # port 8080, as the guides do.
 #
 # Every server shares the tools container's network, so localhost in the tools container is
@@ -33,6 +33,8 @@ services:
       - "8000:8000"   # the app you launch in FHIR Part 21
       - "8382:8382"   # WHO's ICD-API (terminology Part 6)
       - "3300:3300"   # the CDS service (CDS Hooks guide)
+      - "8042:8042"   # Orthanc: REST API, DICOMweb and the OHIF viewer (DICOM guide)
+      - "4242:4242"   # Orthanc: classic DICOM (DICOM guide)
 
   # --- FHIR guide ----------------------------------------------------------------
   fhir:
@@ -109,7 +111,7 @@ services:
 
   # --- Terminology guide (Parts 6 and 11) ---------------------------------------------
   terminology-fhir:
-    profiles: [terminology]
+    profiles: [terminology, dicom]
     image: hapiproject/hapi:v9.0.0-1
     network_mode: service:tools
     depends_on: [tools]
@@ -125,6 +127,24 @@ services:
       acceptLicense: "${ICD_ACCEPT_LICENSE:-false}"
       include: 2026-01_en
       saveAnalytics: "false"
+
+  # --- DICOM guide ----------------------------------------------------------------
+  orthanc:
+    profiles: [dicom]
+    image: orthancteam/orthanc:26.12.0
+    network_mode: service:tools
+    depends_on: [tools]
+    environment:
+      ORTHANC__NAME: "Riverside Clinic PACS"
+      ORTHANC__AUTHENTICATION_ENABLED: "false"
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+      OHIF_PLUGIN_ENABLED: "true"
+      ORTHANC__OHIF__DATA_SOURCE: "dicom-web"
+      WORKLISTS_PLUGIN_ENABLED: "true"
+      ORTHANC__WORKLISTS__ENABLE: "true"
+      ORTHANC__WORKLISTS__SAVE_IN_ORTHANC_DATABASE: "true"
+      # LEARNER (you) and CT01 (the scanner in Part 14) share localhost with Orthanc here.
+      ORTHANC__DICOM_MODALITIES: '{"LEARNER": ["LEARNER", "localhost", 11112], "CT01": ["CT01", "localhost", 11114]}'
 
 volumes:
   dhis2-db:

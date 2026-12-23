@@ -64,7 +64,7 @@ its licence text is in third_party/MIT-uqr.txt.
 
 Codes and terms from code systems
 
-All seven guides and their examples quote short examples of codes and terms from
+All eight guides and their examples quote short examples of codes and terms from
 code systems that keep their own licences:
 
 - SNOMED CT: concept identifiers, fully specified names and preferred terms
@@ -143,6 +143,13 @@ its owners' terms and is not relicensed under CC BY 4.0:
 - The CDS Hooks sandbox (https://github.com/cds-hooks/sandbox, Apache License
   2.0) is described in the CDS Hooks guide; its token format was read from its
   source. No sandbox code is copied into this repository.
+- The DICOM standard (https://www.dicomstandard.org/): copyright NEMA,
+  published free of charge. The DICOM guide and its examples quote tag
+  numbers, keywords, UIDs, code values and meanings from the DCM coding
+  scheme, and short descriptions from it. Orthanc, OHIF and the Python DICOM
+  libraries are used as published (Docker images and pinned packages); none of
+  their code is copied into this repository. All DICOM images in the guide and
+  its examples are synthetic, made by examples/dicom/generate.py.
 - IHE profiles, such as mADX: copyright IHE International, which grants a
   royalty-free licence to reproduce and distribute its profiles (IHE General
   Introduction, chapter 9); newer profiles published on GitHub are marked
@@ -158,6 +165,8 @@ Trademarks
 HL7, FHIR and the FHIR flame are registered trademarks of Health Level Seven
 International. "SNOMED" and "SNOMED CT" are registered trademarks of SNOMED
 International. LOINC is a registered United States trademark of Regenstrief
-Institute, Inc. Other names may be trademarks of their owners. They are used
+Institute, Inc. DICOM is the registered trademark of the National Electrical
+Manufacturers Association for its standards publications relating to digital
+communications of medical information. Other names may be trademarks of their owners. They are used
 here only to refer to the standards, products and organisations they name;
 their use does not imply endorsement of these guides.
