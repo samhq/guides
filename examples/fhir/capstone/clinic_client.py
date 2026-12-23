@@ -14,6 +14,8 @@ wrong. It uses only the requests library.
 import uuid
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 CLINIC_NUMBER = "https://healthdataguides.com/ig/clinic/sid/clinic-number"
 CANONICAL = "https://healthdataguides.com/ig/clinic"
@@ -55,6 +57,11 @@ class ClinicClient:
         self.timeout = timeout
         self.http = requests.Session()
         self.http.headers.update({"Accept": FHIR_JSON})
+        # The public terminology server sometimes drops out for a minute. Try its requests again, with
+        # growing waits (about 70 seconds in all), before giving up. Only terminology requests are
+        # retried: $validate-code is safe to repeat, while a repeated create on the FHIR server is not.
+        retry = Retry(total=4, backoff_factor=5, status_forcelist=(429, 502, 503, 504), allowed_methods=None)
+        self.http.mount(self.terminology + "/", HTTPAdapter(max_retries=retry))
 
     # --- plumbing -------------------------------------------------------------------
 

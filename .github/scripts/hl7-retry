@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Run a command, and try it again if it failed because HL7's public servers could not be reached:
+#   .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 check_ig.py ig'
+#
+# Some checks use the terminology server tx.fhir.org and the FHIR package registry, which now and
+# then drop out for a few minutes. A failure whose output shows one of those network errors is tried
+# again after 1 minute, then after 3 more, so three tries in all. Any other failure fails at once.
+set -uo pipefail
+
+network_errors='UnknownHostException|NameResolutionError|Failed to resolve|Temporary failure in name resolution'
+network_errors+='|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|ConnectException|SocketTimeoutException'
+network_errors+='|Max retries exceeded|Failed to load automatically-provided'
+
+waits=(60 180)
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+
+for try in 1 2 3; do
+  "$@" 2>&1 | tee "$log"
+  status=${PIPESTATUS[0]}
+  [ "$status" -eq 0 ] && exit 0
+  if [ "$try" -eq 3 ] || ! grep -qE "$network_errors" "$log"; then
+    exit "$status"
+  fi
+  wait=${waits[$((try - 1))]}
+  echo "::warning::Try $try failed because an HL7 server could not be reached; trying again in $wait seconds."
+  sleep "$wait"
+done

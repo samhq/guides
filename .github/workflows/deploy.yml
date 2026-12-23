@@ -182,10 +182,10 @@ jobs:
           workbench-image: ${{ needs.plan.outputs.workbench }}
           postgis-image: ${{ needs.plan.outputs.postgis }}
       # Downloads WHO's immunizations IG 1.0.0 package and test patients, then checks the results.
-      - run: .github/scripts/wb 'cd examples/smart/capstone && node fetch.mjs && node verify.mjs && node app.mjs'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/smart/capstone && node fetch.mjs && node verify.mjs && node app.mjs'
       # Part 14: compile the national adaptation IG, then run WHO's measles decision and the
       # national one on the same patients and check the national results.
-      - run: .github/scripts/wb 'cd examples/smart/adaptation/ig && sushi .'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/smart/adaptation/ig && sushi .'
       - run: .github/scripts/wb 'cd examples/smart/adaptation && node run.mjs'
 
   verify-cds:
@@ -281,7 +281,8 @@ jobs:
         run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
       # For each IG: compile the FSH with SUSHI, validate every instance against the profiles,
       # and check that each broken test resource fails with the expected errors.
-      - run: .github/scripts/wb 'cd examples/fhir && python3 check_ig.py ig && python3 check_ig.py ig-design'
+      # hl7-retry tries again if tx.fhir.org or the package registry could not be reached.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 check_ig.py ig && python3 check_ig.py ig-design'
       # The Part 13 IG's use cases on the server, against the IG's requirements.
       - run: .github/scripts/wb 'cd examples/fhir && python3 check_api.py http://localhost:8080/fhir'
       # Every step of Labs A and B, with checks.
@@ -292,7 +293,7 @@ jobs:
             && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir \
             && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8080/fhir'
       # The capstone: the clinic app's day (Part 20).
-      - run: .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
       # Part 21: every SMART launch, through the launcher, with checks.
       - run: .github/scripts/wb 'cd examples/fhir/smart-launch && python3 run.py http://localhost:9000 http://localhost:8090/fhir'
       # Labs and capstone once more: everything must also work on a server that has been used.
