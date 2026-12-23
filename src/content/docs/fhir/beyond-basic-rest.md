@@ -102,7 +102,7 @@ FHIR **messaging** sends a Bundle of type `message`, with a **MessageHeader** fi
 
 [CDS Hooks](https://cds-hooks.org) is a companion HL7 standard. An EHR calls a decision support service at defined moments, called **hooks**, such as `patient-view` or `order-sign`. The service answers with **cards**: short advice, suggested actions or links to a SMART app. The EHR can send FHIR data with the request through **prefetch**, or the service can query the FHIR API.
 
-CDS Hooks is how guidelines turn into timely prompts for clinicians. The logic behind the cards is often written in CQL, which has its own guide.
+CDS Hooks is how guidelines turn into timely prompts for clinicians. The logic behind the cards is often written in CQL, which has its own guide. The [CDS Hooks guide](../../cds-hooks/) covers the whole protocol, and builds a service and a client.
 
 ## SQL on FHIR: analytics on FHIR data
 

@@ -185,6 +185,8 @@ The immunizations IG's own tests use the R4 form. For a child who is due for MCV
 
 Three contained resources: the RequestGroup, the guidance message and the vaccine proposal. For a child who is *not* due, only the first two. [Part 13](../capstone/) produces exactly these results.
 
+To put the result in front of a clinician while they work, a CDS Hooks service can call `$apply` and turn the actions into cards. The [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/) builds one.
+
 ## Scheduling logic
 
 Scheduling tables become PlanDefinitions too, in the `IMMZD18S…` family. The measles schedule has one action per service (MCV1, MCV2). Each condition is the service's trigger (for MCV1, “no primary series doses yet”), and each action creates a `CommunicationRequest` whose text gives the create condition and the computed due date:

@@ -1,0 +1,41 @@
+{
+  "resourceType": "ValueSet",
+  "id": "egfr",
+  "url": "http://example.org/fhir/ValueSet/egfr",
+  "version": "1.0.0",
+  "name": "eGFR",
+  "status": "active",
+  "description": "Estimated glomerular filtration rate results.",
+  "compose": {
+    "include": [
+      {
+        "system": "http://loinc.org",
+        "concept": [
+          {
+            "code": "98979-8",
+            "display": "Glomerular filtration rate [Volume Rate/Area] in Serum, Plasma or Blood by Creatinine-based formula (CKD-EPI 2021)/1.73 sq M"
+          },
+          {
+            "code": "62238-1",
+            "display": "Glomerular filtration rate/1.73 sq M.predicted [Volume Rate/Area] in Serum, Plasma or Blood by Creatinine-based formula (CKD-EPI)"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "timestamp": "2026-12-23T00:00:00Z",
+    "contains": [
+      {
+        "system": "http://loinc.org",
+        "code": "98979-8",
+        "display": "Glomerular filtration rate [Volume Rate/Area] in Serum, Plasma or Blood by Creatinine-based formula (CKD-EPI 2021)/1.73 sq M"
+      },
+      {
+        "system": "http://loinc.org",
+        "code": "62238-1",
+        "display": "Glomerular filtration rate/1.73 sq M.predicted [Volume Rate/Area] in Serum, Plasma or Blood by Creatinine-based formula (CKD-EPI)"
+      }
+    ]
+  }
+}

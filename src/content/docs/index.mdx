@@ -17,6 +17,7 @@ import dhis2Cover from '../../assets/guide-dhis2.svg';
 import smartCover from '../../assets/guide-smart.svg';
 import terminologyCover from '../../assets/guide-terminology.svg';
 import analyticsCover from '../../assets/guide-analytics.svg';
+import cdsHooksCover from '../../assets/guide-cds-hooks.svg';
 
 
 <ContinueReading />
@@ -77,6 +78,15 @@ import analyticsCover from '../../assets/guide-analytics.svg';
     guide="analytics"
     image={analyticsCover}
     imageAlt="Illustration of a district coverage table with suppressed cells next to a pipeline from FHIR records to indicators"
+  />
+  <GuideCard
+    layout="stacked"
+    title="CDS Hooks"
+    description="Put decision support in front of clinicians while they work: hooks, prefetch, cards, suggestions, feedback and signed calls. Then build a service in Node.js with CQL rules, and the client that calls it in Python."
+    href="cds-hooks/"
+    guide="cds-hooks"
+    image={cdsHooksCover}
+    imageAlt="Illustration of a critical card suggesting paracetamol instead of naproxen, next to the flow from the order-sign hook to cards"
   />
 </GuideGrid>
 

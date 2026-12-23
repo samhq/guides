@@ -1,0 +1,33 @@
+{
+  "name": "Health Data Guides: CDS Hooks",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "smart-fhir"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [
+    8080,
+    3300
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "FHIR server",
+      "onAutoForward": "silent"
+    },
+    "3300": {
+      "label": "CDS service",
+      "onAutoForward": "silent"
+    }
+  }
+}

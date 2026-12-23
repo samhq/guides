@@ -1,0 +1,96 @@
+// Gets the FHIR data a service needs for one call: from the prefetch the client sent, and,
+// for any template the client did not fill, from the client's FHIR server.
+
+/** Thrown when the service cannot get data it needs; the server answers 412. */
+export class DataMissing extends Error {}
+
+/**
+ * Fill in a prefetch template's tokens. CDS Hooks 2.0 allows {{context.<name>}} for a
+ * context field that holds a simple value, and {{userPractitionerId}} and its siblings,
+ * which come from context.userId ("Practitioner/123" gives userPractitionerId = "123").
+ */
+export function render(template, context) {
+  const user = /^(Practitioner|PractitionerRole|Patient|RelatedPerson)\/(.+)$/.exec(context.userId ?? "");
+  const tokens = {
+    userPractitionerId: user?.[1] === "Practitioner" ? user[2] : undefined,
+    userPractitionerRoleId: user?.[1] === "PractitionerRole" ? user[2] : undefined,
+    userPatientId: user?.[1] === "Patient" ? user[2] : undefined,
+    userRelatedPersonId: user?.[1] === "RelatedPerson" ? user[2] : undefined,
+  };
+  return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (whole, name) => {
+    const value = name.startsWith("context.") ? context[name.slice(8)] : tokens[name];
+    if (value === undefined || value === null || typeof value === "object") {
+      throw new DataMissing(`Cannot fill ${whole} from this call`);
+    }
+    return encodeURIComponent(String(value));
+  });
+}
+
+/** True for an OperationOutcome, or a Bundle holding only OperationOutcomes: the client's query failed. */
+function isError(value) {
+  if (value?.resourceType === "OperationOutcome") return true;
+  const entries = value?.resourceType === "Bundle" ? value.entry ?? [] : [];
+  return entries.length > 0 && entries.every((e) => e.resource?.resourceType === "OperationOutcome");
+}
+
+/** A resource, or each resource in a Bundle (searchset or otherwise). */
+function resourcesIn(value) {
+  if (!value) return [];
+  // A search Bundle can also hold OperationOutcomes (warnings); they are not patient data.
+  if (value.resourceType === "Bundle") {
+    return (value.entry ?? []).map((e) => e.resource).filter((r) => r && r.resourceType !== "OperationOutcome");
+  }
+  return [value];
+}
+
+async function fhirGet(url, authorization) {
+  const headers = { Accept: "application/fhir+json", "Cache-Control": "no-cache" };
+  if (authorization) headers.Authorization = `${authorization.token_type ?? "Bearer"} ${authorization.access_token}`;
+  const response = await fetch(url, { headers });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new DataMissing(`FHIR server answered ${response.status} for ${url}`);
+  return response.json();
+}
+
+/** Fetch a query from the client's FHIR server, following "next" links for a few pages. */
+async function fetchQuery(fhirServer, query, authorization, maxPages = 5) {
+  // Templates write token searches as system|code; some servers want the bar encoded.
+  const url = `${fhirServer.replace(/\/$/, "")}/${query.replaceAll("|", "%7C")}`;
+  const first = await fhirGet(url, authorization);
+  if (first?.resourceType !== "Bundle") return first;
+  let page = first;
+  const entry = [...(first.entry ?? [])];
+  for (let n = 1; n < maxPages; n++) {
+    const next = page.link?.find((l) => l.relation === "next")?.url;
+    if (!next) break;
+    page = await fhirGet(next, authorization);
+    entry.push(...(page?.entry ?? []));
+  }
+  return { ...first, entry, link: undefined };
+}
+
+/**
+ * Resources for one call. templates: the service's prefetch templates. request: the hook
+ * request. extra: resources from the context itself (such as draftOrders). Returns
+ * { resources, fetched } where fetched lists the keys the service had to get itself.
+ */
+export async function gather(templates, request, extra = []) {
+  const sent = request.prefetch ?? {};
+  const fetched = [];
+  const values = {};
+  for (const [key, template] of Object.entries(templates ?? {})) {
+    // A key with null means the client looked and there is no data. A missing key means it
+    // did not fill the template; an OperationOutcome means it tried and failed. Fetch those.
+    if (sent[key] === null) { values[key] = null; continue; }
+    if (sent[key] !== undefined && !isError(sent[key])) { values[key] = sent[key]; continue; }
+    if (!request.fhirServer) throw new DataMissing(`No prefetch for "${key}" and no FHIR server to fetch it from`);
+    values[key] = await fetchQuery(request.fhirServer, render(template, request.context), request.fhirAuthorization);
+    fetched.push(key);
+  }
+  // One copy of each resource, even if two templates returned it.
+  const byId = new Map();
+  for (const r of [...Object.values(values).flatMap(resourcesIn), ...extra]) {
+    byId.set(`${r.resourceType}/${r.id}`, r);
+  }
+  return { resources: [...byId.values()], fetched };
+}

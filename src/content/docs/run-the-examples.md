@@ -38,6 +38,7 @@ Then follow the guide as written: every command works unchanged, including the `
 | WHO SMART Guidelines | `smart` | HAPI FHIR with clinical reasoning, at `localhost:8080/fhir`, for Part 13 |
 | Clinical terminologies | `terminology` | HAPI FHIR at `localhost:8080/fhir`, for Part 11, and WHO's ICD-API at `localhost:8382`, for Part 6 |
 | Analytics and privacy | none: `docker compose up -d` | the tools only |
+| CDS Hooks | `cds` | HAPI FHIR with clinical reasoning, at `localhost:8080/fhir`; you start the CDS service yourself, on `localhost:3300` |
 
 To stop, or to switch to another guide (several use port 8080, so run one guide's servers at a time):
 
@@ -50,7 +51,7 @@ Good to know:
 
 - **WHO's ICD-API** starts only once you accept WHO's ICD-11 licence: `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d`.
 - **DHIS2** needs about 4 GB of memory. On Docker Desktop, raise the limit under Settings, Resources, if DHIS2 stops while it starts.
-- **Ports.** The workbench uses ports 8080, 8090, 9000, 8000 and 8382 on your computer. Stop anything else using them first.
+- **Ports.** The workbench uses ports 8080, 8090, 9000, 8000, 8382 and 3300 on your computer. Stop anything else using them first.
 - **Linux.** Files you create from the workbench belong to user id 1000. If yours is different (`id -u`), start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d`.
 - **Commands that start servers.** Where a guide tells you to run `docker run` or `docker compose up` to start a server, the workbench's profile has already started it. Skip that step.
 
@@ -66,6 +67,7 @@ Open the guide you are reading. GitHub builds the codespace from the repository,
 | WHO SMART Guidelines | [Open in Codespaces](https://codespaces.new/samhq/guides?devcontainer_path=.devcontainer/smart/devcontainer.json) | 2 cores |
 | Clinical terminologies | [Open in Codespaces](https://codespaces.new/samhq/guides?devcontainer_path=.devcontainer/terminology/devcontainer.json) | 2 cores |
 | Analytics and privacy | [Open in Codespaces](https://codespaces.new/samhq/guides?devcontainer_path=.devcontainer/analytics/devcontainer.json) | 2 cores |
+| CDS Hooks | [Open in Codespaces](https://codespaces.new/samhq/guides?devcontainer_path=.devcontainer/cds/devcontainer.json) | 2 cores |
 
 The servers' ports are forwarded for you: open them from the **Ports** tab, next to the terminal.
 

@@ -5,7 +5,7 @@
 #   docker compose exec tools bash             a shell with every tool, in your copy of the repository
 #   docker compose --profile fhir down         stop (add -v to delete the servers' data too)
 #
-# Profiles: fhir, cql, dhis2, smart, terminology. Run one guide's servers at a time: several use
+# Profiles: fhir, cql, dhis2, smart, terminology, cds. Run one guide's servers at a time: several use
 # port 8080, as the guides do.
 #
 # Every server shares the tools container's network, so localhost in the tools container is
@@ -32,6 +32,7 @@ services:
       - "9000:9000"   # the SMART launcher (FHIR Part 21)
       - "8000:8000"   # the app you launch in FHIR Part 21
       - "8382:8382"   # WHO's ICD-API (terminology Part 6)
+      - "3300:3300"   # the CDS service (CDS Hooks guide)
 
   # --- FHIR guide ----------------------------------------------------------------
   fhir:
@@ -97,9 +98,9 @@ services:
       - ./dhis2/dhis.conf:/opt/dhis2/dhis.conf:ro
       - dhis2-home:/opt/dhis2
 
-  # --- SMART Guidelines guide (Part 13), and CQL guide (Parts 3 and 15) ---------------
+  # --- SMART Guidelines guide (Part 13), CQL guide (Parts 3 and 15), CDS Hooks guide ---
   smart-fhir:
-    profiles: [smart, cql]
+    profiles: [smart, cql, cds]
     image: hapiproject/hapi:v9.0.0-1
     network_mode: service:tools
     depends_on: [tools]

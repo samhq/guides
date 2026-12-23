@@ -1,0 +1,13 @@
+# The FHIR server for the CDS Hooks guide: HAPI FHIR with clinical reasoning switched on,
+# so it can also run the PlanDefinition example ($apply). The workbench's cds profile starts
+# the same server.
+#
+#   docker compose up -d        then wait for http://localhost:8080/fhir/metadata
+#   docker compose down -v      stop it and delete its data
+services:
+  fhir:
+    image: hapiproject/hapi:v9.0.0-1
+    ports:
+      - "8080:8080"
+    environment:
+      HAPI_FHIR_CR_ENABLED: "true"

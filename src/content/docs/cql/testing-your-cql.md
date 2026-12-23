@@ -290,6 +290,7 @@ The ideas carry over to other tools:
 
 - AHRQ's **CQL Testing Framework** (`cql-testing` on npm, last released in 2023) describes each test patient and its expected results in YAML and runs them with Mocha on the same JavaScript engine. It reads compiled ELM and, per its documentation, supports only VSAC value sets, so it suits libraries that use VSAC.
 - The **VS Code CQL extension** runs a library against test patients kept in folders next to the CQL, and measure authoring tools such as MADiE have test cases built in ([Part 13](../writing-good-cql/#testing-cql)).
+- The [CDS Hooks guide](../../cds-hooks/testing-a-service/) tests CQL rules the same way, from inside a decision support service.
 - To check that two engines agree, run the same test patients through both. The [conformance tests](../building-your-own/) check the engines themselves; tests like these check your logic.
 
 ## Things to try

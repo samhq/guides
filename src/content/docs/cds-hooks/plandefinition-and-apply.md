@@ -1,0 +1,238 @@
+---
+title: "Rules as FHIR content: PlanDefinition and $apply"
+description: "Keep a rule on a FHIR server as a PlanDefinition and a CQL Library, run it with $apply, and turn the result into cards. The same CQL as Part 12, in a second engine, and why the service must read $apply's answer carefully."
+sidebar:
+  order: 15
+  label: "15. PlanDefinition and $apply"
+---
+
+In Parts 12 to 14, the rules live inside the service, as CQL files beside its code. FHIR offers another home for them: as **content** on a FHIR server, in a `PlanDefinition` and a `Library`, run by the server's `$apply` operation. This is how computable guidelines are published, such as the [WHO SMART Guidelines](../../smart/decision-support/), and how a rule can be shared between organisations without sharing code.
+
+This part puts the blood pressure rule on the FHIR server, unchanged, and adds a third service that runs it there.
+
+## The pieces
+
+**FHIR's clinical reasoning module** defines resources for knowledge:
+
+| Resource | What it holds |
+|---|---|
+| `Library` | logic, such as a CQL library, as an attachment; and the value sets and other libraries it depends on |
+| `PlanDefinition` | what to do when: actions, each with conditions written as expressions in a `Library` |
+| `ValueSet` | the code lists the logic uses |
+
+A PlanDefinition of type `eca-rule` ("event, condition, action") is exactly a decision support rule. Here is the blood pressure rule's, from `examples/cds/plandefinition/bp-follow-up.json`:
+
+```json
+{
+  "resourceType": "PlanDefinition",
+  "id": "bp-follow-up",
+  "url": "http://example.org/fhir/PlanDefinition/bp-follow-up",
+  "version": "1.0.0",
+  "status": "active",
+  "type": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/plan-definition-type", "code": "eca-rule" }] },
+  "library": ["http://example.org/fhir/Library/BloodPressureFollowUp|1.0.0"],
+  "action": [
+    {
+      "title": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
+      "description": "The last two readings were at or above 140/90 and there is no active order for a blood pressure medicine.",
+      "priority": "urgent",
+      "documentation": [
+        { "type": "documentation", "display": "Hypertension in adults (NICE guideline NG136)", "url": "https://www.nice.org.uk/guidance/ng136" }
+      ],
+      "trigger": [{ "type": "named-event", "name": "patient-view" }],
+      "condition": [
+        { "kind": "applicability", "expression": { "language": "text/cql-identifier", "expression": "Needs follow-up" } }
+      ]
+    }
+  ]
+}
+```
+
+- `library` points at the CQL, by its canonical URL and version.
+- `trigger` names the event, here the CDS hook. It documents when the rule is meant to run; the service decides when to actually call it.
+- `condition` says when the action applies: when the library's definition `"Needs follow-up"` is true.
+- `title`, `description`, `priority` and `documentation` become the card.
+
+`seed.py` loads it, the three value sets, and a `Library` holding the **same** `BloodPressureFollowUp.cql` file the Node service runs, Base64-encoded:
+
+```json
+{
+  "resourceType": "Library",
+  "id": "BloodPressureFollowUp",
+  "url": "http://example.org/fhir/Library/BloodPressureFollowUp",
+  "version": "1.0.0",
+  "status": "active",
+  "type": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/library-type", "code": "logic-library" }] },
+  "content": [{ "contentType": "text/cql", "data": "bGlicmFyeSBCbG9vZFByZXNzdXJl..." }]
+}
+```
+
+## Running it with $apply
+
+`PlanDefinition/$apply` runs the rule for one subject and returns what should happen, as a `CarePlan` holding a `RequestGroup` with the actions that apply. HAPI FHIR supports it when clinical reasoning is switched on, which is why the example's FHIR server starts with `HAPI_FHIR_CR_ENABLED=true`.
+
+The service sends the call's data with the request, in the `data` parameter, and tells the server to use only that:
+
+```json
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "subject", "valueString": "Patient/cds-amina" },
+    { "name": "data", "resource": { "resourceType": "Bundle", "type": "collection", "entry": ["... the prefetch ..."] } },
+    { "name": "useServerData", "valueBoolean": false }
+  ]
+}
+```
+
+The answer, shortened:
+
+```json
+{
+  "resourceType": "CarePlan",
+  "contained": [
+    {
+      "resourceType": "RequestGroup",
+      "status": "active",
+      "intent": "proposal",
+      "subject": { "reference": "Patient/cds-amina" },
+      "action": [
+        {
+          "title": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
+          "description": "The last two readings were at or above 140/90 and there is no active order for a blood pressure medicine.",
+          "priority": "urgent",
+          "documentation": [{ "type": "documentation", "display": "Hypertension in adults (NICE guideline NG136)", "url": "https://www.nice.org.uk/guidance/ng136" }],
+          "condition": [
+            {
+              "extension": [{ "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-action-condition-result", "valueBoolean": true }],
+              "kind": "applicability",
+              "expression": { "language": "text/cql-identifier", "expression": "Needs follow-up" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+For Ben, the `RequestGroup` has no actions: the condition was false.
+
+Sending the data, rather than letting the knowledge server read its own copy, keeps the knowledge server separate from the patient record. In this example they happen to be the same HAPI server, but they need not be: a knowledge server could be run by a guideline publisher, and never hold a patient record at all.
+
+## The service
+
+`services/bp-follow-up-plandefinition.mjs` is a thin bridge. It has the same prefetch as the CQL version, calls `$apply`, and turns each action into a card:
+
+```js
+const INDICATOR = { routine: "info", urgent: "warning", asap: "critical", stat: "critical" };
+
+return {
+  cards: actions.map((action) => card({
+    summary: action.title,
+    indicator: INDICATOR[action.priority] ?? "info",
+    detail: action.description,
+    links: (action.documentation ?? [])
+      .filter((d) => d.url)
+      .map((d) => ({ label: d.display ?? d.url, url: d.url, type: "absolute" })),
+  })),
+};
+```
+
+Start the service with it switched on, and open Amina's chart:
+
+```bash
+cd examples/cds/service
+PLANDEFINITION=on node server.mjs
+# in a second terminal:
+cd examples/cds/client && python3 ehr.py view cds-amina
+```
+
+You get two cards with the same summary, one from each service: the same CQL, run by the JavaScript engine in the Node service and by the Java engine inside HAPI. In practice you would offer one or the other, not both.
+
+## Read the answer carefully
+
+`$apply` reports problems in a contained `OperationOutcome` and still answers 200. And when a condition cannot be worked out, the action is **not** dropped: it stays in the result, with its condition's result marked unknown.
+
+You can see both in this version of HAPI. Ask it to run the rule against its own copy of Ben's record, instead of sending the data:
+
+```bash
+curl -s -X POST "http://localhost:8080/fhir/PlanDefinition/bp-follow-up/\$apply" \
+  -H "Content-Type: application/fhir+json" \
+  -d '{"resourceType":"Parameters","parameter":[{"name":"subject","valueString":"Patient/cds-ben"}]}' \
+  | python3 -m json.tool
+```
+
+The answer contains the blood pressure action, for Ben, who is on treatment. Its condition has no result:
+
+```json
+"condition": [
+  {
+    "extension": [
+      {
+        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-action-condition-result",
+        "extension": [{ "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason", "valueCode": "asked-unknown" }]
+      }
+    ],
+    "kind": "applicability",
+    "expression": { "language": "text/cql-identifier", "expression": "Needs follow-up" }
+  }
+]
+```
+
+and beside it is the reason:
+
+```json
+{
+  "resourceType": "OperationOutcome",
+  "issue": [
+    {
+      "severity": "error",
+      "code": "exception",
+      "diagnostics": "Condition expression 'Needs follow-up' encountered exception: class ca.uhn.fhir.rest.param.CompositeParam cannot be cast to class ca.uhn.fhir.rest.param.DateParam ..."
+    }
+  ]
+}
+```
+
+HAPI 9.0.0 fails to run this library against its own database, so Amina, Ben, Eli and every other patient get the action. A service that turned every action into a card would show a warning to every patient, on the strength of an error. So the bridge checks:
+
+```js
+const errors = contained
+  .filter((r) => r.resourceType === "OperationOutcome")
+  .flatMap((o) => o.issue ?? [])
+  .filter((i) => i.severity === "error" || i.severity === "fatal");
+if (errors.length) throw new Error(`$apply reported: ${errors.map((i) => i.diagnostics).join("; ")}`);
+
+const actions = groups.flatMap((g) => g.action ?? []).filter(conditionsTrue);
+```
+
+An error fails the call (the client carries on without this service), and an action is kept only if its conditions came out true. `test/plandefinition.test.mjs` checks both, with a stand-in knowledge server.
+
+The lesson is broader than HAPI: **any engine you did not write can fail in ways you did not expect.** Test the service against the engine and version you run, and treat an answer you cannot fully interpret as no answer.
+
+## Which home for the rules?
+
+| | Rules in the service (Part 12) | Rules as FHIR content (this part) |
+|---|---|---|
+| Who can change them | the service's developers | anyone who can publish a PlanDefinition and Library |
+| Sharing | share the code | publish the content; any FHIR clinical reasoning engine can run it |
+| Card wording | written in code: full control, suggestions, override reasons | limited to what the action holds: title, description, documentation |
+| Suggestions | any | expressed as action resources and `dynamicValue`s, which the service must map |
+| Moving parts | one | two: the service and a knowledge server with a CQL engine |
+| Testing | fast, in-process | needs the engine and its version |
+
+Many real systems mix the two: guideline logic as shared content, with a service around it that adds what the content cannot express, such as override reasons and links to local apps.
+
+## The standards around this
+
+- **HL7 Clinical Practice Guidelines** (CPG), an implementation guide on how to write computable guidelines with these resources, including the condition result extension seen above. The [WHO SMART Guidelines guide](../../smart/decision-support/) shows it at scale.
+- **The CDS Hooks profile of PlanDefinition** and the `cqf-cdsHooksEndpoint` extension, which say which PlanDefinition a CDS service runs.
+- **"Using FHIR Clinical Reasoning with CDS Hooks"**, a draft HL7 implementation guide that describes exactly this bridge: how prefetch maps to `$apply`'s data, and how a `RequestGroup` maps to cards.
+
+HAPI FHIR also has a built-in CDS Hooks module that serves PlanDefinitions as CDS services directly. In the `hapiproject/hapi:v9.0.0-1` image this guide uses, switching it on (`HAPI_FHIR_CDSHOOKS_ENABLED=true`) stops the server from starting, so the guide builds the bridge itself. That is also the better way to learn what such a module does.
+
+## Try it
+
+1. Change `"priority": "urgent"` to `"routine"` in `bp-follow-up.json`, run `seed.py`, and open Amina's chart. What changes on the card?
+2. Run the `curl` above for Amina. Is the action there, and why is it not evidence that her blood pressure is high?
+3. Add an `action.dynamicValue` that sets `action.description` from a CQL definition, so the card shows the readings. You need a new definition that returns text; [CQL Part 5](../../cql/types-and-null/) covers strings.

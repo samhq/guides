@@ -64,7 +64,7 @@ its licence text is in third_party/MIT-uqr.txt.
 
 Codes and terms from code systems
 
-All six guides and their examples quote short examples of codes and terms from
+All seven guides and their examples quote short examples of codes and terms from
 code systems that keep their own licences:
 
 - SNOMED CT: concept identifiers, fully specified names and preferred terms
@@ -137,7 +137,12 @@ its owners' terms and is not relicensed under CC BY 4.0:
   International, all rights reserved, its use governed by HL7's intellectual
   property policy; only short, attributed passages are quoted. SQL on FHIR:
   the 2.0.0 package used here declares CC0-1.0, the 3.0 ballot is CC0, and the
-  reference implementation and test suite are MIT-licensed.
+  reference implementation and test suite are MIT-licensed. The CDS Hooks
+  specification and hook library are copyright HL7 International and Boston
+  Children's Hospital, licensed under CC BY 4.0.
+- The CDS Hooks sandbox (https://github.com/cds-hooks/sandbox, Apache License
+  2.0) is described in the CDS Hooks guide; its token format was read from its
+  source. No sandbox code is copied into this repository.
 - IHE profiles, such as mADX: copyright IHE International, which grants a
   royalty-free licence to reproduce and distribute its profiles (IHE General
   Introduction, chapter 9); newer profiles published on GitHub are marked

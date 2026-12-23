@@ -485,6 +485,7 @@ All checks passed
 - **Keep tokens on the server side.** This app keeps tokens in server memory and gives the browser only a session cookie. A browser-only app has to keep tokens in the browser; keep them in memory there, not in local storage.
 - **Expect less than you asked for.** Scopes can be cut down, launch context can be missing, tokens expire early. Handle each, as `app.py` does.
 - **Log the user.** Record `fhirUser` with every write, as the reading's performer here, and let the server's audit trail do the rest ([Part 14](../security/#audit-provenance-and-consent-in-fhir)).
+- **Let decision support open it.** A CDS Hooks card can carry a `smart` link to this app's launch URL, so an EHR opens it from a card. The [CDS Hooks guide](../../cds-hooks/suggestions-actions-and-links/#links) shows one.
 
 ## Things to try
 

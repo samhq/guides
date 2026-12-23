@@ -11,6 +11,7 @@ Practical guidebooks on health data standards and systems, written for people ne
 | [WHO SMART Guidelines](https://healthdataguides.com/smart/) | The five layers, reading a Digital Adaptation Kit and an L3 implementation guide, decision support, indicators, data capture, country adaptation, tooling and engines, then WHO's measles recommendation run against WHO's own test patients. |
 | [Clinical terminologies](https://healthdataguides.com/terminology/) | SNOMED CT, LOINC, ICD-10 and ICD-11, UCUM, ATC and CVX in depth, value set design, mapping, terminology server operations and running a server, then value sets, validation, mapping and decision support for measles and pre-eclampsia. |
 | [Analytics and privacy](https://healthdataguides.com/analytics/) | Why health data is hard to analyse, records to tables, SQL-on-FHIR views, cohorts and indicators, OMOP, data quality, privacy principles, de-identification and releasing aggregates safely, then a pipeline from synthetic FHIR records to suppressed tables. |
+| [CDS Hooks](https://healthdataguides.com/cds-hooks/) | Discovery, hooks and context, prefetch, cards, suggestions, links, system actions, feedback, signed JWTs and FHIR tokens, safe card design, and PlanDefinition with `$apply`, then a CDS service in Node.js with CQL rules and a client in Python. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -37,6 +38,10 @@ Synthea from fixed seeds on every push, runs the whole pipeline (views, models, 
 de-identification and suppressed releases) and compares every output with stored expected files. It
 also runs the official SQL-on-FHIR tests and checks its view runner against an independent one. See
 [`examples/analytics/README.md`](examples/analytics/README.md).
+
+The CDS Hooks examples in [`examples/cds`](examples/cds) are a CDS service in Node.js and a client in
+Python. On every push, the service's tests run, and an end-to-end check runs the client against the
+service and a HAPI FHIR server, twice. See [`examples/cds/README.md`](examples/cds/README.md).
 
 ## Running the site locally
 

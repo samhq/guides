@@ -1,0 +1,68 @@
+---
+title: "Sources"
+description: "The specifications, hook definitions, research, tools and test runs this guide was written and checked against, in December 2026, with their versions and licences."
+sidebar:
+  order: 21
+  label: "Sources"
+---
+
+Checked in December 2026. Every request, response and log line in the guide comes from running the examples in `examples/cds` against the versions below, between 21 and 23 December 2026. Dates in the examples' output are relative to the day they were run, so yours will differ.
+
+## Versions used
+
+| What | Version |
+|---|---|
+| CDS Hooks | **2.0.1** (STU 2, technical correction 1); 3.0.0 ballot for the changes in Part 17 |
+| CDS Hooks Library | 1.0.1 |
+| FHIR | R4 (4.0.1) |
+| HAPI FHIR | Docker image `hapiproject/hapi:v9.0.0-1`, with `HAPI_FHIR_CR_ENABLED=true` |
+| Node.js | 22 |
+| CQL translator and engine | `@cqframework/cql` 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0 (from `examples/cql`) |
+| Python | 3.12, with `requests` 2.34.2 and `cryptography` 51.0.1 |
+| CDS Hooks sandbox | source at commit `72aaef8` (14 November 2026), read for its token format; not run in CI |
+
+## Specifications
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/): discovery, calling a service, prefetch, responses, feedback, security and safety, and the hook maturity model. Its [change history](https://cds-hooks.hl7.org/changes.html) for releases 1.0 to 2.0.1.
+- HL7, [CDS Hooks 3.0.0 ballot](https://build.fhir.org/ig/HL7/cds-hooks/), and its [list of changes](https://build.fhir.org/ig/HL7/cds-hooks/en/changes.html).
+- HL7, [CDS Hooks Library 1.0.1](https://cds-hooks.hl7.org/hooks/STU1/): the definitions of [patient-view](https://cds-hooks.hl7.org/hooks/STU1/patient-view.html), [order-select](https://cds-hooks.hl7.org/hooks/STU1/order-select.html), [order-sign](https://cds-hooks.hl7.org/hooks/STU1/order-sign.html) and the other hooks, with their maturity.
+- HL7, [FHIR R4](https://hl7.org/fhir/R4/): Observation, MedicationRequest, ServiceRequest, DetectedIssue, Bundle, OperationOutcome; and the [clinical reasoning module](https://hl7.org/fhir/R4/clinicalreasoning-module.html): PlanDefinition, `$apply`, Library, RequestGroup.
+- HL7, [Clinical Practice Guidelines 2.0.0](https://hl7.org/fhir/uv/cpg/), for the `cpg-action-condition-result` extension.
+- HL7, [SMART App Launch](https://hl7.org/fhir/smart-app-launch/), for `smart` links and the scopes in `fhirAuthorization`.
+- IETF: [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515) (JSON Web Signature), [RFC 7517](https://www.rfc-editor.org/rfc/rfc7517) (JSON Web Key), [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518) (algorithms, including ES384's signature format), [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519) (JSON Web Token), [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638) (JWK thumbprint), [RFC 2818](https://www.rfc-editor.org/rfc/rfc2818) (HTTP over TLS).
+- HL7 Da Vinci, [Coverage Requirements Discovery](https://hl7.org/fhir/us/davinci-crd/), and the CDC's [opioid prescribing implementation guide](https://fhir.org/guides/cdc/opioid-cds/), for the examples of use.
+
+## Codes
+
+- [LOINC](https://loinc.org/): 85354-9, 8480-6, 8462-4, [98979-8](https://loinc.org/98979-8) and 62238-1. LOINC is copyright Regenstrief Institute, Inc., and free to use under the [LOINC licence](https://loinc.org/license/).
+- [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/), from the US National Library of Medicine: 197361, 314076, 198014 and 198440, checked with the [RxNav API](https://lhncbc.nlm.nih.gov/RxNav/APIs/). RxNorm's own content is in the public domain.
+- [SNOMED CT](https://www.snomed.org/): 46973005 (Blood pressure taking). SNOMED CT is copyright SNOMED International; use in production needs a licence, free in member countries and for low-income countries. The [terminology guide's licence notes](../../terminology/snomed-ct-the-model/) say more.
+
+## Decision support research
+
+- van der Sijs H, Aarts J, Vulto A, Berg M. *Overriding of drug safety alerts in computerized physician order entry.* J Am Med Inform Assoc 2006;13(2):138–147 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/16357358/)). The source of "49% to 96%".
+- Isaac T, Weissman JS, Davis RB, et al. *Overrides of medication alerts in ambulatory care.* Arch Intern Med 2009;169(3):305–311 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/19204222/)).
+- Osheroff JA, Teich JM, Levick D, et al. *Improving Outcomes with Clinical Decision Support: An Implementer's Guide.* 2nd edition, HIMSS, 2012. The source of the CDS five rights.
+- Bates DW, Kuperman GJ, Wang S, et al. *Ten commandments for effective clinical decision support: making the practice of evidence-based medicine a reality.* J Am Med Inform Assoc 2003;10(6):523–530.
+- National Institute for Health and Care Excellence, [*Hypertension in adults: diagnosis and management* (NG136)](https://www.nice.org.uk/guidance/ng136), linked from the example card. The example's thresholds are for teaching, not taken from it.
+
+## Regulation
+
+- US Food and Drug Administration, [*Clinical Decision Support Software: Guidance for Industry and Food and Drug Administration Staff*](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software), issued 6 January 2026 and re-issued 29 January 2026, superseding the September 2022 guidance.
+
+## Tools
+
+- [HAPI FHIR](https://hapifhir.io/) and its [clinical reasoning documentation](https://hapifhir.io/hapi-fhir/docs/clinical_reasoning/overview.html). The finding in Part 15, that `$apply` against the server's own data fails for this library and keeps the action with an unknown result, was observed with `hapiproject/hapi:v9.0.0-1`; so was the start-up failure with `HAPI_FHIR_CDSHOOKS_ENABLED=true`.
+- [CDS Hooks sandbox](https://github.com/cds-hooks/sandbox), Apache 2.0 licence: its token format (issuer, key id, `jku`, ES384) was read from `src/retrieve-data-helpers/jwt-generator.js`, and its default FHIR server from `src/reducers/fhir-server-reducers.js`.
+- [cql-execution](https://github.com/cqframework/cql-execution), [cql-exec-fhir](https://github.com/cqframework/cql-exec-fhir) and the [CQL translator](https://github.com/cqframework/clinical_quality_language), through the CQL guide's `examples/cql/cql.mjs`.
+
+## Test runs
+
+On every change to the repository, CI starts the workbench with the `cds` profile and runs, inside it:
+
+- `npm test` in `examples/cds/service`: 37 tests of the rules, the token checks, prefetch, the PlanDefinition bridge and the hello service;
+- `python3 run.py` in `examples/cds/client`, twice: 37 checks of discovery, both hooks, prefetch and fetching, suggestions, system actions, feedback, the PlanDefinition service and refused requests, against HAPI FHIR.
+
+## Licences
+
+The guide's text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and its code under the MIT licence. The CDS Hooks specification is copyright HL7 International and Boston Children's Hospital, and licensed under CC BY 4.0; field names and short descriptions in this guide come from it. FHIR is copyright HL7 International and licensed under CC0. Request and response examples were produced by running the guide's own code.

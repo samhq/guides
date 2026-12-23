@@ -1,0 +1,32 @@
+{
+  "resourceType": "ValueSet",
+  "id": "nsaids",
+  "url": "http://example.org/fhir/ValueSet/nsaids",
+  "version": "1.0.0",
+  "name": "NSAIDs",
+  "status": "active",
+  "description": "Non-steroidal anti-inflammatory medicines the examples use (a deliberately small list).",
+  "compose": {
+    "include": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "concept": [
+          {
+            "code": "198014",
+            "display": "naproxen 500 MG Oral Tablet"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "timestamp": "2026-12-23T00:00:00Z",
+    "contains": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "198014",
+        "display": "naproxen 500 MG Oral Tablet"
+      }
+    ]
+  }
+}

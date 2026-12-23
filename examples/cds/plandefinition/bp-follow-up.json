@@ -1,0 +1,28 @@
+{
+  "resourceType": "PlanDefinition",
+  "id": "bp-follow-up",
+  "url": "http://example.org/fhir/PlanDefinition/bp-follow-up",
+  "version": "1.0.0",
+  "name": "BloodPressureFollowUp",
+  "title": "Blood pressure follow-up",
+  "status": "active",
+  "type": {
+    "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/plan-definition-type", "code": "eca-rule" }]
+  },
+  "description": "Flags a patient whose last two blood pressure readings were at or above 140/90 and who has no active order for a blood pressure medicine. A teaching example, not clinical advice.",
+  "library": ["http://example.org/fhir/Library/BloodPressureFollowUp|1.0.0"],
+  "action": [
+    {
+      "title": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
+      "description": "The last two readings were at or above 140/90 and there is no active order for a blood pressure medicine.",
+      "priority": "urgent",
+      "documentation": [
+        { "type": "documentation", "display": "Hypertension in adults (NICE guideline NG136)", "url": "https://www.nice.org.uk/guidance/ng136" }
+      ],
+      "trigger": [{ "type": "named-event", "name": "patient-view" }],
+      "condition": [
+        { "kind": "applicability", "expression": { "language": "text/cql-identifier", "expression": "Needs follow-up" } }
+      ]
+    }
+  ]
+}

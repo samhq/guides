@@ -1,0 +1,7 @@
+[
+  {
+    "iss": "http://localhost:8093",
+    "jku": "http://localhost:8093/.well-known/jwks.json",
+    "fhirServers": ["http://localhost:8080/fhir"]
+  }
+]

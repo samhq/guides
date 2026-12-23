@@ -1,0 +1,41 @@
+{
+  "resourceType": "ValueSet",
+  "id": "antihypertensives",
+  "url": "http://example.org/fhir/ValueSet/antihypertensives",
+  "version": "1.0.0",
+  "name": "Antihypertensives",
+  "status": "active",
+  "description": "Blood pressure medicines the examples use (a deliberately small list).",
+  "compose": {
+    "include": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "concept": [
+          {
+            "code": "197361",
+            "display": "amlodipine 5 MG Oral Tablet"
+          },
+          {
+            "code": "314076",
+            "display": "lisinopril 10 MG Oral Tablet"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "timestamp": "2026-12-23T00:00:00Z",
+    "contains": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "197361",
+        "display": "amlodipine 5 MG Oral Tablet"
+      },
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314076",
+        "display": "lisinopril 10 MG Oral Tablet"
+      }
+    ]
+  }
+}

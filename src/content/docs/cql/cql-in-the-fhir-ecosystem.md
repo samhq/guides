@@ -192,7 +192,7 @@ define "Needs HbA1c":
   DC."Has Diabetes" and not exists "Recent HbA1c"
 ```
 
-Run on 18 December 2026, `"Needs HbA1c"` is `false` for Amina, because her October test is recent. `PlanDefinition/$apply` evaluates the conditions for a patient and returns the proposed actions, as a CarePlan in R4. A CDS Hooks service can wrap the same logic and return the actions as cards when a clinician opens the patient’s chart.
+Run on 18 December 2026, `"Needs HbA1c"` is `false` for Amina, because her October test is recent. `PlanDefinition/$apply` evaluates the conditions for a patient and returns the proposed actions, as a CarePlan in R4. A CDS Hooks service can wrap the same logic and return the actions as cards when a clinician opens the patient’s chart. The [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/) builds such a service, and also runs CQL directly inside one.
 
 ## Questionnaire: smart forms
 

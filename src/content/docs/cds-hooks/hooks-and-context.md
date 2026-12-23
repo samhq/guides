@@ -1,0 +1,204 @@
+---
+title: "Hooks and context"
+description: "What a hook is, the hooks you can use and how mature each one is, what each sends as context, and the request every call carries. Then two real calls: patient-view and order-sign."
+sidebar:
+  order: 5
+  label: "5. Hooks and context"
+---
+
+A **hook** is a named moment in a clinician's work at which a client calls services. The name says when it fires, and the hook's definition says what **context** comes with it: the facts about that moment that a service needs.
+
+## Hooks are defined separately from the specification
+
+The CDS Hooks specification defines how calls work. The hooks themselves are defined in a separate document, the **CDS Hooks Library**, so that new hooks can be added without a new release of the specification. Each hook definition gives:
+
+- its name, such as `order-sign`, and when it fires;
+- its context fields: name, whether required, type, and whether it can be used in prefetch;
+- its version (`hookVersion`) and the minimum specification version it needs;
+- its **maturity**, from 0 to 5.
+
+The maturity level tells you how much to trust a hook:
+
+| Level | Name | Meaning |
+|---|---|---|
+| 0 | Draft | Written in the hook definition format |
+| 1 | Submitted | Proposed, with community feedback asked for |
+| 2 | Tested | Tested by at least one client and two independent services |
+| 3 | Considered | Comments from three organisations, tested at two connectathons |
+| 4 | Documented | Stable; breaking changes need implementers' agreement |
+| 5 | Mature | In production in two clients and three independent services, and passed an HL7 ballot |
+
+Once a hook is published, its definition may grow (a new optional field) but may not break (a field removed, renamed or made required). A change that would break it needs a new hook name.
+
+## The hooks you can use
+
+The CDS Hooks Library 1.0.1 lists these:
+
+| Hook | Fires when | Maturity |
+|---|---|---|
+| `patient-view` | a user opens a patient's record | 5 |
+| `order-sign` | a clinician is ready to sign one or more orders | 5 |
+| `order-select` | a clinician selects an order to add to the draft list | 4 |
+| `appointment-book` | an appointment is being booked | 1 |
+| `encounter-start` | a user starts an encounter (a visit, an admission) | 1 |
+| `encounter-discharge` | a patient is being discharged | 1 |
+| `medication-refill` | a refill of a medicine is being processed | 1 |
+| `allergyintolerance-create` | an allergy is being recorded | 1 |
+| `problem-list-item-create` | a problem is being added to the problem list | 1 |
+| `order-dispatch` | a signed order is being sent to whoever will fulfil it | 0 |
+
+Two older hooks, `medication-prescribe` and `order-review`, are deprecated: `order-select` and `order-sign` replaced them.
+
+In practice, `patient-view` and `order-sign` are the hooks every EHR supports, which is why this guide uses them. Before you build for another hook, check that the EHRs you need support it.
+
+## Choosing the hook
+
+The hook decides when the clinician sees your card, and so whether it helps:
+
+- **`patient-view`** is for things worth knowing when a chart opens: care gaps, overdue screening, a risk score. The clinician has not decided anything yet, so the card should not interrupt. It fires once at the start of the interaction.
+- **`order-select`** fires while the clinician is still choosing, after each order is picked. It is the moment for "consider a different dose" or "this needs prior authorisation", while changing course is cheap.
+- **`order-sign`** fires at the last moment before the orders take effect. It is the moment for "do not do this": a dangerous dose, a contraindication, a duplicate. It fires on every signing, so a card here must earn its place.
+
+The NSAID rule could use `order-select` or `order-sign`. The guide uses `order-sign`, because a contraindication is exactly the kind of thing to stop before it happens, and because more EHRs support it.
+
+## The request
+
+Whatever the hook, a call is `POST {baseUrl}/cds-services/{id}` with this body:
+
+| Field | Required | What it is |
+|---|---|---|
+| `hook` | yes | The hook's name. |
+| `hookInstance` | yes | A new UUID each time the hook fires, shared by all the services called for that event. |
+| `context` | yes | The hook's context fields. |
+| `fhirServer` | conditional | The base URL of the client's FHIR server, so the service can read more data. Required if `fhirAuthorization` is sent. |
+| `fhirAuthorization` | optional | An access token for that FHIR server. [Part 10](../security/#the-fhir-access-token). |
+| `prefetch` | optional | The data the service asked for in discovery. [Part 6](../prefetch/). |
+
+## patient-view
+
+`patient-view` has three context fields:
+
+| Field | Required | Prefetch token | What it is |
+|---|---|---|---|
+| `userId` | yes | yes | Who is looking: `Practitioner/123`, `PractitionerRole/123`, or `Patient/123` or `RelatedPerson/123` when a patient or their proxy is viewing their own record |
+| `patientId` | yes | yes | The patient's FHIR id |
+| `encounterId` | no | yes | The current encounter's FHIR id, if there is one |
+
+Call the blood pressure service for Amina. The request is in `amina.json`:
+
+```json
+{
+  "hook": "patient-view",
+  "hookInstance": "d1577c69-dfbe-44ad-ba6d-3e05e953b2ea",
+  "fhirServer": "http://localhost:8080/fhir",
+  "context": {
+    "userId": "Practitioner/cds-dr-lee",
+    "patientId": "cds-amina"
+  }
+}
+```
+
+Save it, and send it:
+
+```bash
+curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
+  -H "Content-Type: application/json" -d @amina.json | python3 -m json.tool | head -8
+```
+
+```json
+{
+    "cards": [
+        {
+            "uuid": "d28e42bd-a4a5-43d2-b851-e874b6b7878b",
+            "summary": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
+            "indicator": "warning",
+            "detail": "The last two readings were **148/91** on 2026-12-12 and **152/94** on 2026-11-12. There is no active order for a blood pressure medicine.",
+```
+
+This request has no prefetch, so the service read Amina's data from the FHIR server named in `fhirServer`. Its log says so:
+
+```text
+bp-follow-up hookInstance=d1577c69-dfbe-44ad-ba6d-3e05e953b2ea cards=1 fetched=[patient,bloodPressure,medications] 494ms
+```
+
+Change `cds-amina` to `cds-ben` and send it again. Ben's readings are high too, but he has an active order for amlodipine, so the answer is `{"cards": []}`: nothing to say.
+
+## order-sign
+
+`order-sign` adds the orders being signed:
+
+| Field | Required | Prefetch token | What it is |
+|---|---|---|---|
+| `userId` | yes | yes | The clinician signing: a `Practitioner` or `PractitionerRole` |
+| `patientId` | yes | yes | The patient's FHIR id |
+| `encounterId` | no | yes | The current encounter's FHIR id |
+| `draftOrders` | yes | no | A `Bundle` of the orders about to be signed, each with status `draft` |
+
+The draft orders are not on the FHIR server yet. They exist only in the EHR, so they travel in the context. Each has an id the EHR made up, so a service can refer to it. Save this as `chen.json`:
+
+```json
+{
+  "hook": "order-sign",
+  "hookInstance": "6c2b54a0-7f2c-4a43-9d0e-1f3d1f0c2a77",
+  "fhirServer": "http://localhost:8080/fhir",
+  "context": {
+    "userId": "Practitioner/cds-dr-lee",
+    "patientId": "cds-chen",
+    "draftOrders": {
+      "resourceType": "Bundle",
+      "type": "collection",
+      "entry": [
+        {
+          "resource": {
+            "resourceType": "MedicationRequest",
+            "id": "draft-1",
+            "status": "draft",
+            "intent": "order",
+            "medicationCodeableConcept": {
+              "coding": [{ "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                           "code": "198014", "display": "naproxen 500 MG Oral Tablet" }]
+            },
+            "subject": { "reference": "Patient/cds-chen" },
+            "dosageInstruction": [{ "text": "500 mg by mouth twice a day with food" }]
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+```bash
+curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
+  -H "Content-Type: application/json" -d @chen.json | python3 -m json.tool | grep -E '"(summary|indicator)"'
+```
+
+```json
+            "summary": "Avoid naproxen 500 MG Oral Tablet: latest eGFR is 24, below 30",
+            "indicator": "critical",
+```
+
+Chen's latest eGFR is 24, so the card is critical. Change the patient to `cds-dara` (eGFR 45) and it becomes a warning; to `cds-eli` (eGFR 85), and there is no card.
+
+`order-select` has the same fields plus `selections`: the ids, among the draft orders, of the order or orders just selected. A service for `order-select` should usually comment only on the new selection, not on every draft again.
+
+## Requests the service refuses
+
+A service should check the request before acting on it, and say clearly what is wrong. Send Amina's `patient-view` request to the `order-sign` service:
+
+```bash
+curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
+  -H "Content-Type: application/json" -d @amina.json
+```
+
+```json
+{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"invalid","diagnostics":"This service answers order-sign, not patient-view"}]}
+```
+
+The status is 400. The specification defines only two status codes, 200 and 412 (data missing, next part), and allows any other 4xx or 5xx code. The guide's service sends a FHIR `OperationOutcome` as the error body, which is what CDS Hooks 3.0 recommends.
+
+## Try it
+
+1. Remove `draftOrders` from `chen.json` and send it. What does the service say?
+2. Add a second draft order to `chen.json`, for amlodipine (`197361`), and send it. Does the card change?
+3. Read `REQUIRED_CONTEXT` in `server.mjs`. Which hook's fields would you add for `order-select`?

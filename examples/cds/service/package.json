@@ -1,0 +1,10 @@
+{
+  "name": "guides-cds-service",
+  "private": true,
+  "type": "module",
+  "description": "The CDS Hooks guide's example service. It uses the CQL engine from examples/cql, so run npm ci there first.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test --test-reporter=spec \"test/*.test.mjs\""
+  }
+}

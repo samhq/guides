@@ -1,0 +1,187 @@
+---
+title: "Building the service in Node.js"
+description: "A tour of the guide's CDS service: how a request flows through it, how each rule is a small module, how CQL runs inside it against the call's data, and how to add a service of your own."
+sidebar:
+  order: 12
+  label: "12. Building the service"
+---
+
+Parts 4 to 10 used pieces of `examples/cds/service`. This part puts them together: how a request flows through the service, how a rule is written, and how to add one. The service uses Node.js 22 and its built-in modules only, plus the CQL engine from the CQL guide, so there is no framework to learn first.
+
+## The files
+
+| File | What it does |
+|---|---|
+| `server.mjs` | the HTTP server: discovery, service calls, feedback, CORS, errors |
+| `jwt.mjs` | checks the client's token ([Part 10](../security/#how-the-service-checks-a-token)) |
+| `data.mjs` | fills prefetch tokens, and fetches what the client did not send ([Part 6](../prefetch/)) |
+| `logic.mjs` | runs a CQL library for one patient |
+| `cards.mjs` | builds cards, suggestions and actions ([Part 7](../cards/#building-cards-in-code)) |
+| `services/*.mjs` | one module per service: its definition and its logic |
+| `cql/*.cql` | the rules, in CQL |
+| `trusted-clients.json` | the clients allowed to call |
+
+## How a request flows
+
+```mermaid
+flowchart TD
+    A[POST /cds-services/bp-follow-up] --> B{known service?}
+    B -- no --> E404[404]
+    B -- yes --> C{token valid<br>for this URL?}
+    C -- no --> E401[401]
+    C -- yes --> D{request valid<br>for this hook?}
+    D -- no --> E400[400]
+    D -- yes --> F[gather data:<br>prefetch, then fetch the gaps]
+    F -- cannot --> E412[412]
+    F --> G[run the rule's CQL]
+    G --> H[build cards]
+    H --> I[remember card ids<br>for feedback]
+    I --> J[200 with cards]
+```
+
+In `server.mjs`, that is one function per step, and the request handler calls them in order:
+
+```js
+const audience = `${BASE}${path}`;
+const client = await authorize(req, audience);    // jwt.mjs
+const body = await readJson(req);
+...
+const { response, fetched } = await callService(service, body, client);
+```
+
+```js
+async function callService(service, request, client) {
+  checkRequest(service, request);                 // hook, hookInstance, context fields
+  // ... the fhirServer must be one this client may name
+  const extra = service.contextResources?.(request) ?? [];
+  const { resources, fetched } = await gather(service.definition.prefetch, request, extra);
+  const now = new Date().toISOString();
+  const response = await service.handle(request, { resources, now, appLaunchUrl: APP_LAUNCH_URL, knowledgeServer: KNOWLEDGE_SERVER });
+  // ... remember each card's uuid, suggestions and override reasons for feedback
+  return { response, fetched };
+}
+```
+
+Errors are classes, and one `catch` turns each into its status code: `AuthError` into 401, `BadRequest` into 400, `DataMissing` into 412, anything else into 500 with nothing but "see the log". The client never sees a stack trace.
+
+The server reads a few settings from the environment:
+
+| Variable | Default | What it is |
+|---|---|---|
+| `PORT` | `3300` | the port |
+| `CDS_BASE_URL` | `http://localhost:3300` | the URL clients use; tokens must name it as their audience |
+| `TRUSTED_CLIENTS` | `trusted-clients.json` | the clients allowed to call |
+| `REQUIRE_AUTH` | on | `false` to accept calls without a token |
+| `TRUST_SANDBOX` | off | `on` to accept the CDS Hooks sandbox ([Part 16](../capstone/#optional-the-cds-hooks-sandbox)) |
+| `PLANDEFINITION` | off | `on` to offer the PlanDefinition service ([Part 15](../plandefinition-and-apply/)) |
+| `KNOWLEDGE_SERVER` | `http://localhost:8080/fhir` | where the PlanDefinition lives |
+| `APP_LAUNCH_URL` | `http://localhost:8000/launch` | the SMART app the blood pressure card links to |
+| `FEEDBACK_LOG` | `feedback.jsonl` | where feedback is written |
+
+`CDS_BASE_URL` matters behind a proxy. If clients reach the service as `https://cds.example.org` while it listens on `localhost:3300`, the tokens say `https://cds.example.org/...`, and the service must check them against that.
+
+## A service is a module
+
+Each service is a module in `services/` with a `definition` (what discovery shows) and a `handle` function (what a call returns). The server knows nothing about blood pressure or kidneys. The blood pressure service, shortened:
+
+```js
+export const definition = {
+  hook: "patient-view",
+  id: "bp-follow-up",
+  title: "Blood pressure follow-up",
+  description: "Flags a patient whose last two blood pressure readings were at or above 140/90 ...",
+  prefetch: {
+    patient: "Patient/{{context.patientId}}",
+    bloodPressure: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
+    medications: "MedicationRequest?subject=Patient/{{context.patientId}}&status=active",
+  },
+};
+
+export const LIBRARY = "BloodPressureFollowUp";
+
+export async function handle(request, { resources, now, appLaunchUrl }) {
+  const result = await run(LIBRARY, resources, { now });
+  if (!result["Needs follow-up"]) return { cards: [] };
+
+  const readings = result["Reading values"]
+    .map((r) => `**${r.systolic}/${r.diastolic}** on ${r.date}`)
+    .join(" and ");
+  return {
+    cards: [card({
+      summary: "Blood pressure at or above 140/90 at the last two readings, with no treatment",
+      indicator: "warning",
+      detail: `The last two readings were ${readings}. There is no active order for a blood pressure medicine.`,
+      suggestions: [ /* book a review; start amlodipine */ ],
+      overrideReasons: [ /* three reasons */ ],
+      links: [ /* the guideline; the SMART app */ ],
+    })],
+  };
+}
+```
+
+The split is deliberate. **The CQL decides** whether there is something to say, and returns the facts. **The JavaScript speaks**: it turns those facts into a card's words, suggestions and links. Clinical reviewers can read the CQL without reading JavaScript, and the card's wording can change without touching the logic.
+
+`now` is passed in rather than read inside, so that tests can fix the date ([Part 14](../testing-a-service/)).
+
+## Running CQL inside the service
+
+`logic.mjs` runs a library with the CQL guide's engine, `examples/cql/cql.mjs`, which translates CQL to ELM with the HL7 reference translator and runs the ELM with `cql-execution`:
+
+```js
+import { addLibraryDir, evaluate, plain, translate } from "../../cql/cql.mjs";
+
+addLibraryDir(join(here, "cql"));      // look for libraries in service/cql too
+const valueSets = loadValueSets();     // from examples/cds/terminology/*.json
+
+export async function run(library, resources, { parameters = {}, now = new Date().toISOString() } = {}) {
+  const bundle = { resourceType: "Bundle", type: "collection", entry: resources.map((resource) => ({ resource })) };
+  const { patients } = await evaluate(library, { bundles: [bundle], valueSets, parameters, now });
+  const [results] = Object.values(patients);
+  if (!results) throw new Error("No Patient among the resources");
+  const out = {};
+  for (const [name, value] of Object.entries(results)) if (name !== "Patient") out[name] = plain(value);
+  return out;
+}
+```
+
+Three things to notice:
+
+- **The data is only what the call brought.** The library's retrieves (`[Observation: "Blood pressure panel"]`) search the resources gathered for this call, not a database. That is why the prefetch templates must cover everything the CQL retrieves.
+- **The value sets are loaded from the same FHIR `ValueSet` files** that [Part 15](../plandefinition-and-apply/) loads into the FHIR server, so both engines use the same lists.
+- **Translation happens once.** The engine caches each library's translation, and the server translates both at start-up (`checkLibraries`), so a library that does not compile stops the server from starting, instead of failing on the first call.
+
+The NSAID rule shows how draft orders reach the CQL. Its module adds the context's draft orders to the data:
+
+```js
+export function contextResources(request) {
+  return (request.context.draftOrders?.entry ?? []).map((e) => e.resource).filter(Boolean);
+}
+```
+
+and its library finds them by their status:
+
+```cql
+define "NSAID orders being signed":
+  [MedicationRequest: "NSAIDs"] M
+    where M.status = 'draft'
+
+define "Severity":
+  if not exists "NSAID orders being signed" or "Latest eGFR value" is null then null
+  else if "Latest eGFR value" < 30 then 'critical'
+  else if "Latest eGFR value" < 60 then 'warning'
+  else null
+```
+
+The CQL returns a severity, and the JavaScript chooses the card's words and suggestions for each.
+
+## Add a service of your own
+
+Try adding a third service: **potassium and ACE inhibitors** (`order-sign`). When a clinician signs an order for lisinopril, warn if the latest potassium result in the past three months is above 5.5 mmol/L.
+
+1. **Write the CQL**, in `cql/PotassiumAceInhibitor.cql`. Start from `NsaidKidneyCheck.cql`. Potassium's LOINC code is `2823-3`. Add an `ace-inhibitors` value set to `examples/cds/terminology/`, with lisinopril (`314076`).
+2. **Write the module**, `services/potassium-ace.mjs`, with a `definition` (hook `order-sign`, a prefetch for potassium results), `LIBRARY`, `contextResources` and `handle`.
+3. **Register it** in `server.mjs`: import it, add it to `SERVICES`, and add its library to `checkLibraries`.
+4. **Test it** first, as [Part 14](../testing-a-service/) shows: a patient with potassium 5.6, one with 5.5, one with an old result.
+5. **Try it**: load a patient with a high potassium, and run `python3 ehr.py order <patient> amlodipine`. Nothing. Add `lisinopril` to `ORDERABLE` in `ehr.py`, and order that.
+
+The clinical content is for practice only. A real rule would come from your clinicians and a guideline, and go through the review in [Part 11](../designing-safe-cards/#governance).

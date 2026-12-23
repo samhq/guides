@@ -61,6 +61,11 @@ IMAGES = {
         text="Turn health records into trustworthy indicators, and share them without exposing patients.",
         url="healthdataguides.com/analytics", art=uri("src/assets/guide-analytics.svg"), art_kind="card",
         glow1="#2b3a52", glow2="#1f2a3d"),
+    "cds-hooks": dict(
+        kicker="Health Data Guides", title="CDS Hooks",
+        text="Decision support in the clinician's workflow: hooks, cards and the services behind them.",
+        url="healthdataguides.com/cds-hooks", art=uri("src/assets/guide-cds-hooks.svg"), art_kind="card",
+        glow1="#0f4a46", glow2="#0d3b38"),
 }
 
 def page(d):

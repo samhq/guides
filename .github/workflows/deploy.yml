@@ -188,6 +188,25 @@ jobs:
       - run: .github/scripts/wb 'cd examples/smart/adaptation/ig && sushi .'
       - run: .github/scripts/wb 'cd examples/smart/adaptation && node run.mjs'
 
+  verify-cds:
+    name: Verify CDS Hooks service and client
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/workbench
+        with:
+          profile: cds
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      # The service's own tests need no servers.
+      - run: .github/scripts/wb 'cd examples/cds/service && npm test'
+      - name: Wait for the FHIR server
+        run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
+      # Seeds the patients and the PlanDefinition, starts the service, and runs the end-to-end checks twice
+      # (the second run shows the example can be run again on the same server).
+      - run: .github/scripts/wb 'cd examples/cds/client && python3 run.py && python3 run.py'
+
   verify-terminology:
     name: Verify terminology capstone
     needs: [plan, images]
@@ -288,7 +307,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
+    needs: [verify-cql, verify-cds, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

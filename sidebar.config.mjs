@@ -98,4 +98,19 @@ export const guides = [
       { label: 'Reference', items: pages('analytics', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'CDS Hooks',
+    link: '/cds-hooks/',
+    icon: 'random',
+    attrs: { 'data-guide': 'cds-hooks' },
+    items: [
+      'cds-hooks',
+      { label: 'Getting started', items: pages('cds-hooks', ['what-is-cds-hooks', 'just-enough-fhir-and-cql', 'your-first-service']) },
+      { label: 'The protocol', items: pages('cds-hooks', ['discovery', 'hooks-and-context', 'prefetch', 'cards', 'suggestions-actions-and-links', 'feedback-and-override-reasons']) },
+      { label: 'Security and safety', items: pages('cds-hooks', ['security', 'designing-safe-cards']) },
+      { label: 'Hands-on', items: pages('cds-hooks', ['building-the-service', 'building-the-client', 'testing-a-service', 'plandefinition-and-apply']) },
+      { label: 'Putting it together', items: pages('cds-hooks', ['capstone', 'in-production']) },
+      { label: 'Reference', items: pages('cds-hooks', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];
