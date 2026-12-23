@@ -75,7 +75,7 @@ A `ConceptMap` holds a map. It has groups, one per pair of source and target cod
 }
 ```
 
-Two decisions are worth noticing. `DX-PIH` does not map to *Pre-eclampsia*, even though SNOMED CT has “Toxaemia of pregnancy” as a synonym of it, because the clinic did not use the term that way; the map follows what the source meant, not what its words resemble. And `PENTA` is listed as `unmatched` with a reason, instead of being left out, so a reader can tell “decided not to map” from “forgot”.
+Two decisions are worth noticing. `DX-PIH` does not map to *Pre-eclampsia*, even though “toxaemia of pregnancy” is an old name for pre-eclampsia, because the clinic did not use the term that way; the map follows what the source meant, not what its words resemble. And `PENTA` is listed as `unmatched` with a reason, instead of being left out, so a reader can tell “decided not to map” from “forgot”.
 
 A terminology server that holds a ConceptMap answers the `$translate` operation. On a local HAPI FHIR server loaded with the capstone's map ([Part 11](../running-a-terminology-server/)):
 

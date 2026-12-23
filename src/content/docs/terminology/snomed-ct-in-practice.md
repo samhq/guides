@@ -23,14 +23,10 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
 ```text
 8
 398254007 Pre-eclampsia
-41114007 Mild pre-eclampsia
-46764007 Severe pre-eclampsia
-67359005 Pre-eclampsia added to pre-existing hypertension
-95605009 HELLP syndrome
-765182005 Maternal postpartum pre-eclampsia
-16740331000119109 Maternal postpartum mild pre-eclampsia
-16740451000119109 Postpartum hemolysis-elevated liver enzymes-low platelet count syndrome
+…
 ```
+
+The first line is the total: pre-eclampsia itself and its seven subtypes, one code and preferred term per line. (Run it to see them. The guide does not list the results of hierarchy queries, because the hierarchy is not part of the free Global Patient Set: see [Licensing](#licensing).)
 
 `--data-urlencode` takes care of the spaces and symbols in the expression. Change the ECL after `ecl/` to try the other examples. Terms between vertical bars, such as `<< 398254007 |Pre-eclampsia|`, are allowed in ECL and make it readable, but not every server accepts them in a URL; tx.fhir.org accepts them when the value set is sent in a request body, as the capstone does.
 
@@ -41,9 +37,9 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
 | `398254007` | The concept itself | 1 concept |
 | `< 398254007` | Its descendants (subtypes), not itself | 7 concepts |
 | `<< 398254007` | Itself and its descendants | 8 concepts |
-| `<! 398254007` | Its children only | *Mild*, *Severe*, *added to pre-existing hypertension*, *Maternal postpartum* |
-| `> 398254007` | Its ancestors | *Pregnancy-induced hypertension*, *Clinical finding* and the rest |
-| `>! 398254007` | Its parents only | *Pregnancy-induced hypertension* |
+| `<! 398254007` | Its children only | 4 concepts |
+| `> 398254007` | Its ancestors | Every concept above it, up to the root |
+| `>! 398254007` | Its parents only | 1 concept |
 | `<! 138875005` | The root's children | The 19 top-level concepts of [Part 3](../snomed-ct-the-model/#relationships-and-the-hierarchy) |
 
 `<<` is the one you will use most. A value set for a condition almost always means “this concept and every kind of it”.
@@ -57,7 +53,7 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
   AND << 1254676002 |Live attenuated virus antigen-containing vaccine product|
 ```
 
-That gives four concepts: the monovalent, MR, MMR and MMRV live vaccines.
+That gives four concepts.
 
 ### Queries over attributes
 
@@ -67,7 +63,7 @@ A **refinement**, after a colon, selects concepts by their attributes. All clini
 < 404684003 |Clinical finding| : 246075003 |Causative agent| = 52584002 |Measles morbillivirus|
 ```
 
-This returns 16 concepts: *Measles*, *Measles keratitis*, *Pneumonia due to measles*, *Subacute sclerosing panencephalitis*, *Koplik spots* and others. They sit in different branches of the hierarchy, so no single `<<` could have found them all.
+This returns 16 concepts: the disease itself and complications of it in several organs. They sit in different branches of the hierarchy, so no single `<<` could have found them all.
 
 Attribute queries are powerful, and they are also where most ECL mistakes happen. Compare two ways to ask for measles-containing vaccines:
 
@@ -77,15 +73,15 @@ Attribute queries are powerful, and they are also where most ECL mistakes happen
 | `< 787859002 |Vaccine product| : 127489000 |Has active ingredient| = 120997001 |Measles morbillivirus Ag|` | 7 |
 | `< 787859002 : 127489000 = << 120997001` | 11 |
 
-The second query misses the four live attenuated vaccines. Their active ingredient is not `120997001` but `841000221106 |Live attenuated Measles morbillivirus antigen|`, a *subtype* of it. Adding `<<` before the attribute value, as in the third query, finds them. The lesson: use `<<` on attribute values unless you really mean one exact value, and always check an attribute query against a hierarchy query, or against the concepts you expect.
+The second query misses the four live attenuated vaccines. Their active ingredient is not `120997001` itself but a more specific concept, a *subtype* of it. Adding `<<` before the attribute value, as in the third query, finds them. The lesson: use `<<` on attribute values unless you really mean one exact value, and always check an attribute query against a hierarchy query, or against the concepts you expect.
 
 ### More operators
 
 A few more parts of ECL that you will meet:
 
-- **Dotted attributes** follow an attribute from a concept: `14189004 |Measles| . 246075003 |Causative agent|` returns `52584002 |Measles morbillivirus|`.
+- **Dotted attributes** follow an attribute from a concept: `14189004 |Measles| . 246075003 |Causative agent|` returns whatever measles is caused by, here the virus.
 - **Member of**, `^`, selects the members of a reference set: `^ 723264001 |Lateralizable body structure reference set|`.
-- **Filters**, in double braces, restrict by description, module and more: `<< 398254007 {{ term = "toxaemia" }}` returns the four pre-eclampsia concepts that have a description containing the word *toxaemia*.
+- **Filters**, in double braces, restrict by description, module and more: `<< 398254007 {{ term = "toxaemia" }}` returns the pre-eclampsia concepts that have a description containing the word *toxaemia*.
 - **Cardinality** and **groups** constrain how many times an attribute appears, and whether attributes share a group: `[1..1]`, `{ … }`.
 
 The full specification has many more examples. ECL is precise, so read it carefully before you use a feature you have not tested.
@@ -131,7 +127,7 @@ http://snomed.info/sct/83821000000107/version/20261021        UK edition, 21 Oct
 http://snomed.info/sct/11000146104/version/20260930           Netherlands edition, 30 September 2026
 ```
 
-tx.fhir.org hosts all three, among others. Ask for an edition with the `system-version` parameter of `$expand`. Expanding `<< 398254007` in the UK edition gives the same eight concepts, but the last one reads *Postpartum haemolysis-elevated liver enzymes-low platelet count syndrome*: British spelling, chosen by the UK edition's language refset.
+tx.fhir.org hosts all three, among others. Ask for an edition with the `system-version` parameter of `$expand`. Expanding `<< 398254007` in the UK edition gives the same eight concepts, but some displays use British spelling (*haemolysis* for *hemolysis*), chosen by the UK edition's language refset.
 
 Some things to know about versions:
 
@@ -155,7 +151,7 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
   --data-urlencode "filter=preeclampsia" --data-urlencode "count=10"
 ```
 
-That finds *Pre-eclampsia* through its synonym *Preeclampsia*. Restricting the hierarchy matters: without it, a search for “measles” returns vaccines, organisms, antibody tests and disorders all mixed together. Text matching differs between servers, so test your searches on the server you will use.
+That finds *Pre-eclampsia*, although its preferred term has a hyphen: the server searches the synonyms too. Restricting the hierarchy matters: without it, a search for “measles” returns vaccines, organisms, antibody tests and disorders all mixed together. Text matching differs between servers, so test your searches on the server you will use.
 
 ## Licensing
 

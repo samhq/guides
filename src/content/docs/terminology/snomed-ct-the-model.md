@@ -75,14 +75,14 @@ A wrong last digit, as in `398254008`, fails the check. A valid check digit does
 Each concept has several **descriptions**, each with its own identifier:
 
 - One **fully specified name** (FSN) per language, which is unique and unambiguous. It ends with a **semantic tag** in brackets that says which kind of concept it is: *Pre-eclampsia (disorder)*, *Measles (disorder)*, *Vaccine product containing only live attenuated Measles morbillivirus antigen (medicinal product)*. The FSN is for disambiguation, not for display.
-- **Synonyms**: the other terms people use. *Pre-eclampsia* has twelve English synonyms, counting the preferred term, from *Preeclampsia* to *Toxaemia of pregnancy*.
+- **Synonyms**: the other terms people use, such as spelling variants, abbreviations and older names. A common disorder can have a dozen or more in English.
 - Optionally, a **text definition**.
 
-Which synonym is shown is decided by a **language reference set**, one per language or dialect. In each, exactly one synonym is **preferred**, the **preferred term** (PT), and others are **acceptable**. That is how *Pre-eclamptic toxaemia* (British spelling) and *Pre-eclamptic toxemia* (American) can both exist for one concept: each dialect prefers its own spelling. When a FHIR terminology server returns a `display`, it gives the preferred term for the requested language.
+Which synonym is shown is decided by a **language reference set**, one per language or dialect. In each, exactly one synonym is **preferred**, the **preferred term** (PT), and others are **acceptable**. That is how a British and an American spelling of the same term can both exist for one concept: each dialect prefers its own spelling. When a FHIR terminology server returns a `display`, it gives the preferred term for the requested language.
 
 ## Relationships and the hierarchy
 
-**Relationships** link a source concept to a destination concept through a relationship type. The most important type is **is a** (`116680003`), which builds the hierarchy: *Severe pre-eclampsia* is a *Pre-eclampsia*, which is a *Pregnancy-induced hypertension*. A concept can have several parents, so the hierarchy is a **polyhierarchy**, not a tree. *HELLP syndrome* is a kind of severe pre-eclampsia and also a kind of acquired thrombocytopenia.
+**Relationships** link a source concept to a destination concept through a relationship type. The most important type is **is a** (`116680003`), which builds the hierarchy: a specific form of a disorder *is a* kind of the general disorder, which in turn *is a* kind of some broader group of disorders. A concept can have several parents, so the hierarchy is a **polyhierarchy**, not a tree: a syndrome can be a kind of one disorder and, at the same time, a kind of another.
 
 Below the single root concept, `138875005 |SNOMED CT Concept|`, sit **19 top-level concepts**. Each names a hierarchy, and every concept belongs to at least one:
 
@@ -112,24 +112,26 @@ The semantic tag usually tells you the hierarchy: `(disorder)` and `(finding)` a
 
 ## The concept model: defining meaning
 
-Apart from *is a*, relationships use **attributes** to state what a concept means. A terminology server returns them as properties when you look a concept up. Here is what SNOMED CT says about measles and pre-eclampsia (International Edition, July 2026):
+Apart from *is a*, relationships use **attributes** to state what a concept means. A terminology server returns them as **properties** when you look a concept up with `property=*`. Try it with pre-eclampsia:
 
-| Concept | Attribute | Value |
-|---|---|---|
-| `14189004 |Measles|` | Is a | `74325003 |Disease caused by Morbillivirus|` |
-| | Causative agent (`246075003`) | `52584002 |Measles morbillivirus|` |
-| | Pathological process (`370135005`) | `441862004 |Infectious process|` |
-| `398254007 |Pre-eclampsia|` | Is a | `48194001 |Pregnancy-induced hypertension|` |
-| | Finding site (`363698007`) | `51840005 |Systemic circulatory system structure|` |
-| | Interprets (`363714003`) | `75367002 |Blood pressure|` |
-| | Has interpretation (`363713009`) | `35105006 |Increased|` |
-| | Occurrence (`246454002`) | `1156670009 |Maternal pregnancy period|` |
-| | Due to (`42752001`) | `77386006 |Pregnancy|` |
-| `871766009 |Live attenuated Measles morbillivirus antigen only vaccine product|` | Has active ingredient (`127489000`) | `841000221106 |Live attenuated Measles morbillivirus antigen|` |
-| | Plays role (`766939001`) | `318331000221102 |Active immunity stimulant role|` |
-| | Count of base of active ingredient (`1142139005`) | `1` |
+```bash
+curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup" \
+  --data-urlencode "system=http://snomed.info/sct" --data-urlencode "code=398254007" \
+  --data-urlencode "property=*" \
+  | python3 -c "import json,sys; [print(p['part'][0]['valueCode'], p['part'][1].get('valueCode', '')) for p in json.load(sys.stdin)['parameter'] if p['name'] == 'property' and len(p['part']) > 1]"
+```
 
-Read the pre-eclampsia rows as a sentence: *a pregnancy-induced hypertension, in which blood pressure is interpreted as increased, in the systemic circulation, during pregnancy, due to pregnancy*. That is a formal definition a computer can use. (These rows are quoted to explain the model. Relationships are not in the free Global Patient Set, so using them in a system of your own needs an Affiliate Licence: [Part 4](../snomed-ct-in-practice/#licensing).) The last row of the vaccine shows a **concrete value**, a number rather than a concept; SNOMED CT uses them for counts and strengths in the medicinal product model.
+Each line is a property code and its value. In the answer you will see:
+
+- `parent` and `child`: the concepts directly above and below it in the hierarchy (one parent and four children, in the July 2026 International Edition);
+- a few **attributes**, named by the code of the attribute concept: `363698007` (*Finding site*), `363714003` (*Interprets*), `363713009` (*Has interpretation*), `246454002` (*Occurrence*) and `42752001` (*Due to*), each with a concept as its value;
+- some bookkeeping: `inactive`, `moduleId`, `effectiveTime`, `sufficientlyDefined`, `semanticTag`, `notSelectable`.
+
+Look up each value code the same way to read its name. Put together, the parent and attributes read like a definition: what kind of disorder it is, which body system it affects, what it is about, when it occurs and what it is due to. That is a formal definition a computer can use. Do the same for `14189004` (*Measles*), whose attributes include `246075003` (*Causative agent*).
+
+This guide gives the commands and not the answers on purpose: relationships, like synonyms and the hierarchy, are not in the free Global Patient Set, so they are not reproduced here, and using them in a system of your own needs an Affiliate Licence ([Part 4](../snomed-ct-in-practice/#licensing)). tx.fhir.org shows them to you for learning.
+
+Some attributes take a **concrete value**, a number rather than a concept; SNOMED CT uses them for counts and strengths in the medicinal product model, such as how many active ingredients a vaccine product contains.
 
 The **concept model** sets the rules: which attributes may be used in which hierarchy (an attribute's **domain**) and which values each may take (its **range**). *Causative agent* is used with clinical findings and its values are organisms or substances; *Has active ingredient* is used with products and its values are substances. SNOMED International publishes these rules in machine-readable form, the **Machine Readable Concept Model** (MRCM). The rules matter to you when you write queries over attributes ([Part 4](../snomed-ct-in-practice/#queries-over-attributes)) and when you build post-coordinated expressions.
 
@@ -174,5 +176,5 @@ Post-coordination lets a small terminology express a huge range of meanings, but
 - SNOMED International, *SNOMED CT Compositional Grammar* specification ([docs.snomed.org](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-compositional-grammar-specification/)).
 - SNOMED International, *Machine Readable Concept Model* FAQ ([docs.snomed.org](https://docs.snomed.org/snomed-ct-user-guides/authoring-user-guide/faqs/machine-readable-concept-model-mrcm)).
 - SNOMED International, *What is SNOMED CT?* ([snomed.org](https://www.snomed.org/what-is-snomed-ct)).
-- SNOMED CT International Edition, July 2026, through tx.fhir.org, including `$validate-code` of the two expressions: the 19 children of `138875005` (ECL `<! 138875005`), and `$lookup` of `14189004`, `398254007`, `871766009`, `95605009`.
+- SNOMED CT International Edition, July 2026, through tx.fhir.org, including `$validate-code` of the two expressions: the 19 children of `138875005` (ECL `<! 138875005`), and `$lookup` of `14189004` and `398254007` with `property=*`, checked again on 23 December 2026.
 - HL7, *Using SNOMED CT with HL7 standards* ([terminology.hl7.org](https://terminology.hl7.org/SNOMEDCT.html)).
