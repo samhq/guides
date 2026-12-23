@@ -1,17 +1,17 @@
 {
-  "generated": "2026-12-22T08:50:15+00:00",
+  "generated": "2026-12-23T08:44:49+00:00",
   "first_day": "2026-12-18",
-  "last_day": "2026-12-21",
+  "last_day": "2026-12-22",
   "site": {
-    "pageviews": 182,
-    "visits": 71
+    "pageviews": 203,
+    "visits": 73
   },
   "guides": {
     "fhir": {
-      "pageviews": 57,
-      "visits": 14,
-      "pageviews_30d": 57,
-      "visits_30d": 14
+      "pageviews": 62,
+      "visits": 15,
+      "pageviews_30d": 62,
+      "visits_30d": 15
     },
     "cql": {
       "pageviews": 21,
@@ -26,10 +26,10 @@
       "visits_30d": 1
     },
     "smart": {
-      "pageviews": 2,
-      "visits": 2,
-      "pageviews_30d": 2,
-      "visits_30d": 2
+      "pageviews": 5,
+      "visits": 4,
+      "pageviews_30d": 5,
+      "visits_30d": 4
     },
     "terminology": {
       "pageviews": 6,

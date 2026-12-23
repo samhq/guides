@@ -90,3 +90,16 @@ date,path,referrer_host,referrer_path,pageviews
 2026-12-21,/fhir/security/,healthdataguides.com,/fhir/12-security/,1
 2026-12-21,/fhir/security/,healthdataguides.com,/fhir/labs-curl/,1
 2026-12-21,/progress/,healthdataguides.com,/,1
+2026-12-22,/,,,2
+2026-12-22,/,healthdataguides.com,/fhir/why-fhir-exists/,3
+2026-12-22,/,healthdataguides.com,/run-the-examples/,3
+2026-12-22,/,healthdataguides.com,/smart/the-tooling/,4
+2026-12-22,/fhir/bundles-and-transactions/,healthdataguides.com,/fhir/profiles-and-igs/,1
+2026-12-22,/fhir/profiles-and-igs/,healthdataguides.com,/fhir/validation-and-fhirpath/,1
+2026-12-22,/fhir/validation-and-fhirpath/,healthdataguides.com,/fhir/writing-an-ig/,1
+2026-12-22,/fhir/why-fhir-exists/,healthdataguides.com,/fhir/bundles-and-transactions/,1
+2026-12-22,/fhir/writing-an-ig/,healthdataguides.com,/,1
+2026-12-22,/run-the-examples/,healthdataguides.com,/,1
+2026-12-22,/smart/,healthdataguides.com,/,1
+2026-12-22,/smart/the-tooling/,healthdataguides.com,/,1
+2026-12-22,/smart/the-tooling/,healthdataguides.com,/smart/,1
