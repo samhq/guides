@@ -1,0 +1,52 @@
+{
+  "name": "Health Data Guides: HIE",
+  "dockerComposeFile": [
+    "../../workbench/compose.yaml"
+  ],
+  "service": "tools",
+  "runServices": [
+    "tools",
+    "shr",
+    "client-registry",
+    "openhim-db",
+    "openhim",
+    "openhim-console"
+  ],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "learner",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [
+    5001,
+    9010,
+    8085,
+    8080,
+    8084
+  ],
+  "portsAttributes": {
+    "5001": {
+      "label": "The exchange (OpenHIM)",
+      "onAutoForward": "silent"
+    },
+    "9010": {
+      "label": "OpenHIM console",
+      "onAutoForward": "silent"
+    },
+    "8085": {
+      "label": "OpenHIM API",
+      "onAutoForward": "silent"
+    },
+    "8080": {
+      "label": "Shared health record",
+      "onAutoForward": "silent"
+    },
+    "8084": {
+      "label": "Client registry",
+      "onAutoForward": "silent"
+    }
+  }
+}

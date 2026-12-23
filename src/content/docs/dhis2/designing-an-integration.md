@@ -60,7 +60,7 @@ A real one adds, for every row, the definition in words, who agreed it, and when
 
 1. **Keep the options with each COC.** A COC UID alone cannot be checked. With its options listed, a program can confirm every run that the COC still means what you think ([Part 6, example 8](../category-model-in-practice/#example-8-metadata-that-changes-underneath-you)).
 2. **Keep the logic out of the mapping.** The computation decides “fixed” and “<1y”; the mapping only turns those words into UIDs. Then the same logic can serve another data set, and the mapping can be reviewed by someone who does not read code.
-3. **Make the facility lookup explicit.** Here, from the code on the FHIR Location to the org unit UID. A facility missing from the lookup is a decision (not covered yet), not a crash.
+3. **Make the facility lookup explicit.** Here, from the code on the FHIR Location to the org unit UID. A facility missing from the lookup is a decision (not covered yet), not a crash. Where a country runs a facility registry, the lookup belongs there, as an identifier on each facility ([HIE guide, Part 10](../../hie/the-facility-registry/#keeping-a-registry-true)).
 
 ## Periods and late data
 

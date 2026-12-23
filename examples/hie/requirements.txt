@@ -1,0 +1,5 @@
+# The Python packages the HIE examples use, at the versions they were tested with.
+requests==2.34.2
+cryptography==51.0.1
+duckdb==2.0.1
+splink==5.0.0

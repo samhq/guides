@@ -19,6 +19,7 @@ import terminologyCover from '../../assets/guide-terminology.svg';
 import analyticsCover from '../../assets/guide-analytics.svg';
 import cdsHooksCover from '../../assets/guide-cds-hooks.svg';
 import dicomCover from '../../assets/guide-dicom.svg';
+import hieCover from '../../assets/guide-hie.svg';
 
 
 <ContinueReading />
@@ -97,6 +98,15 @@ import dicomCover from '../../assets/guide-dicom.svg';
     guide="dicom"
     image={dicomCover}
     imageAlt="Illustration of a chest CT slice in a viewer with a measured nodule, next to the patient, study, series and instance hierarchy"
+  />
+  <GuideCard
+    layout="stacked"
+    title="Health information exchange (HIE)"
+    description="Connect clinics, hospitals and laboratories that each run their own software: an interoperability layer, one identity per patient through record linkage and a client registry, registries, a shared record, documents, notifications, orders and consent. Built with OpenHIM, HAPI FHIR and Python."
+    href="hie/"
+    guide="hie"
+    image={hieCover}
+    imageAlt="Illustration of a clinic, two hospitals and a laboratory connected through an interoperability layer to the client registry, facility registry, shared record and documents"
   />
 </GuideGrid>
 

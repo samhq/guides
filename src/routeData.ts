@@ -18,9 +18,9 @@ function version(name: string): string {
   return versions.get(name)!;
 }
 
-// Pick a social preview image by guide: pages under fhir/, cql/, dhis2/, smart/, terminology/, analytics/, cds-hooks/ and dicom/ get their
+// Pick a social preview image by guide: pages under fhir/, cql/, dhis2/, smart/, terminology/, analytics/, cds-hooks/, dicom/ and hie/ get their
 // guide's image, everything else gets the general one (public/og/*.png).
-const GUIDE_IMAGES: Record<string, string> = { fhir: 'fhir', cql: 'cql', dhis2: 'dhis2', smart: 'smart', terminology: 'terminology', analytics: 'analytics', 'cds-hooks': 'cds-hooks', dicom: 'dicom' };
+const GUIDE_IMAGES: Record<string, string> = { fhir: 'fhir', cql: 'cql', dhis2: 'dhis2', smart: 'smart', terminology: 'terminology', analytics: 'analytics', 'cds-hooks': 'cds-hooks', dicom: 'dicom', hie: 'hie' };
 
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;

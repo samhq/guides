@@ -10,6 +10,7 @@ const guides = {
   analytics: { name: 'Analytics and privacy', href: 'analytics/' },
   'cds-hooks': { name: 'CDS Hooks', href: 'cds-hooks/' },
   dicom: { name: 'DICOM', href: 'dicom/' },
+  hie: { name: 'HIE', href: 'hie/' },
 } as const;
 type Key = keyof typeof guides;
 interface Step { guide: Key; note?: string }
@@ -19,7 +20,7 @@ const paths: Path[] = [
   {
     title: 'New to all of it',
     who: 'The whole field, in an order where each guide builds on the ones before it. WHO SMART Guidelines draws on the guides before it, so it comes late.',
-    steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
+    steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'hie' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
     wide: true,
   },
   {
@@ -29,8 +30,8 @@ const paths: Path[] = [
   },
   {
     title: 'Public health programmes',
-    who: 'National reporting, indicators and putting WHO recommendations into a country’s systems.',
-    steps: [{ guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
+    who: 'Connecting a country’s facilities, national reporting and indicators, and putting WHO recommendations into its systems.',
+    steps: [{ guide: 'hie' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
   },
   {
     title: 'Data analysis and research',
@@ -43,10 +44,14 @@ const paths: Path[] = [
     steps: [{ guide: 'fhir', note: 'Parts 1–9, 21' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'smart' }],
   },
   {
+    title: 'Health information exchange',
+    who: 'Connecting clinics, hospitals and laboratories: patient identity, registries, a shared record, and the reporting it feeds.',
+    steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'hie' }, { guide: 'dhis2' }],
+  },
+  {
     title: 'Imaging',
     who: 'Medical images and the systems around them: archives, viewers, measurement reports, and linking imaging to the patient record.',
     steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'dicom' }],
-    wide: true,
   },
 ];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -128,4 +133,5 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   .path__step[data-guide='analytics'] { --guide-a: #475569; --guide-b: #334155; }
   .path__step[data-guide='cds-hooks'] { --guide-a: #0f766e; --guide-b: #115e59; }
   .path__step[data-guide='dicom'] { --guide-a: #a16207; --guide-b: #854d0e; }
+  .path__step[data-guide='hie'] { --guide-a: #4d7c0f; --guide-b: #3f6212; }
 </style>

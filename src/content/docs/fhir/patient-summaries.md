@@ -166,7 +166,7 @@ ok   and gives it back with every entry: 9 entries
 
 ## Where IPS is used
 
-IPS was designed for unplanned care across borders. The patient summary that European countries exchange is aligned with it, several national programmes build on it, and it is the summary most often shared with **SMART Health Links**, which let a patient share data from a phone with a QR code. Inside a country it is a common choice for referrals, discharge and the summary held by a shared health record. Where a national IG exists, it usually builds on IPS, as the clinic IG in [Part 13](../designing-an-ig/) does.
+IPS was designed for unplanned care across borders. The patient summary that European countries exchange is aligned with it, several national programmes build on it, and it is the summary most often shared with **SMART Health Links**, which let a patient share data from a phone with a QR code. Inside a country it is a common choice for referrals, discharge and the summary held by a shared health record, as in the [HIE guide's shared record](../../hie/the-shared-health-record/#the-patient-summary). Where a national IG exists, it usually builds on IPS, as the clinic IG in [Part 13](../designing-an-ig/) does.
 
 ## Things to try
 

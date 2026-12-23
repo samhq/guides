@@ -1,0 +1,79 @@
+# The Northbrook exchange without the workbench: OpenHIM (core, console and its MongoDB), the
+# shared health record and the client registry. The workbench's hie profile starts the same five.
+#
+#   docker compose up -d                 the exchange at http://localhost:5001, OpenHIM's console at
+#                                        http://localhost:9010, the SHR at :8080, the client registry at :8084
+#   docker compose down -v               stop everything and delete its data
+#
+# The servers share one network, so they reach each other on localhost, as in the workbench. The
+# mediator and the facilities' inboxes run on your computer, so before running the examples:
+#
+#   export HIE_CALLBACK_HOST=host.docker.internal
+#
+# OpenHIM then routes to them through host.docker.internal.
+services:
+  shr:
+    image: hapiproject/hapi:v9.0.0-1
+    ports:
+      - "8080:8080"   # the shared health record (and the facility registry)
+      - "8084:8084"   # the client registry
+      - "8085:8085"   # OpenHIM's API
+      - "5001:5001"   # OpenHIM: the exchange's front door, HTTP
+      - "5443:5443"   # OpenHIM: the exchange's front door, HTTPS
+      - "9010:9010"   # OpenHIM's console
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ../../workbench/fhir-packages:/packages:ro
+    environment:
+      hapi.fhir.server_address: http://localhost:5001/fhir/
+      hapi.fhir.ips_enabled: "true"
+      hapi.fhir.subscription.resthook_enabled: "true"
+      hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips
+      hapi.fhir.implementationguides.ips.version: "2.0.1"
+      hapi.fhir.implementationguides.ips.installMode: STORE_AND_INSTALL
+      hapi.fhir.implementationguides.ips.packageUrl: file:///packages/hl7.fhir.uv.ips-2.0.1.tgz
+      hapi.fhir.implementationguides.ext.name: hl7.fhir.uv.extensions.r4
+      hapi.fhir.implementationguides.ext.version: "5.3.0"
+      hapi.fhir.implementationguides.ext.installMode: STORE_AND_INSTALL
+      hapi.fhir.implementationguides.ext.packageUrl: file:///packages/hl7.fhir.uv.extensions.r4-5.3.0.tgz
+
+  client-registry:
+    image: hapiproject/hapi:v9.0.0-1
+    network_mode: service:shr
+    volumes:
+      - ./registry:/config:ro
+    environment:
+      server.port: "8084"
+      hapi.fhir.mdm_enabled: "true"
+      hapi.fhir.mdm_rules_json_location: file:/config/mdm-rules.json
+      hapi.fhir.subscription.resthook_enabled: "true"
+
+  openhim-db:
+    image: mongo:7.0
+    network_mode: service:shr
+    command: ["--bind_ip", "127.0.0.1"]
+    volumes:
+      - openhim-db:/data/db
+
+  openhim:
+    image: jembi/openhim-core:v8.5.0
+    network_mode: service:shr
+    depends_on: [openhim-db]
+    # OpenHIM's settings for the exchange: its API on port 8085 (HTTPS), the front door on 5001
+    # (HTTPS on 5443), and MongoDB on localhost.
+    volumes:
+      - ./openhim/core.json:/config/openhim.json:ro
+    environment:
+      conf: /config/openhim.json
+
+  openhim-console:
+    image: jembi/openhim-console:v1.18.2
+    network_mode: service:shr
+    depends_on: [openhim]
+    volumes:
+      - ./openhim/console.json:/usr/share/nginx/html/config/default.json:ro
+      - ./openhim/console-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  openhim-db:

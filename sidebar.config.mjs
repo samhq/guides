@@ -130,4 +130,21 @@ export const guides = [
       { label: 'Reference', items: pages('dicom', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },
+  {
+    label: 'HIE',
+    link: '/hie/',
+    icon: 'random',
+    attrs: { 'data-guide': 'hie' },
+    items: [
+      'hie',
+      { label: 'Getting started', items: pages('hie', ['what-is-hie', 'the-openhie-architecture', 'your-exchange']) },
+      { label: 'The interoperability layer', items: pages('hie', ['the-interoperability-layer', 'mediators']) },
+      { label: 'Patient identity', items: pages('hie', ['patient-identity', 'record-linkage-by-hand', 'record-linkage-with-splink', 'the-client-registry']) },
+      { label: 'Registries and records', items: pages('hie', ['the-facility-registry', 'the-shared-health-record', 'documents']) },
+      { label: 'Workflows', items: pages('hie', ['notifications', 'orders-and-referrals']) },
+      { label: 'Security and privacy', items: pages('hie', ['security', 'consent']) },
+      { label: 'Putting it together', items: pages('hie', ['capstone', 'in-production']) },
+      { label: 'Reference', items: pages('hie', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
+    ],
+  },
 ];

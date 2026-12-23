@@ -120,7 +120,7 @@ No country has one identifier that every health record carries reliably. A child
 
 Duplicates also come from the plumbing: a batch of records sent twice, a message retried after a timeout, a correction stored as a new record instead of replacing the old one. Synthea's data has none of these. The capstone adds them on purpose, to show the checks that catch them ([Part 7](../data-quality/#consistency)).
 
-What a pipeline must do: know which identifier it trusts for each source, link records that belong to one person (often with a master patient index, a service that matches records across systems), and check for duplicates on every load.
+What a pipeline must do: know which identifier it trusts for each source, link records that belong to one person (often with a master patient index, a service that matches records across systems; the [HIE guide](../../hie/record-linkage-by-hand/) builds the matching from first principles), and check for duplicates on every load.
 
 ## Records are spread across systems
 

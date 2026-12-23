@@ -1,0 +1,159 @@
+---
+title: "Mediators"
+description: "Write an OpenHIM mediator in Python: registration, heartbeats and settings, OpenHIM's response format with orchestrations, and a first job: checking and tidying patient registrations before they reach the client registry."
+sidebar:
+  order: 5
+  label: "5. Mediators"
+---
+
+OpenHIM routes requests, but it does not understand them. It cannot tell that a laboratory result names its patient by the hospital's number, or that the shared record needs that patient's enterprise ID instead. That work belongs to a **mediator**: a service of your own, registered with OpenHIM, that receives requests from a channel, does whatever the request needs (calls other systems, transforms, checks rules), and answers in a format that tells OpenHIM what it did along the way.
+
+The Northbrook exchange has one mediator, in `examples/hie/mediator/`. It is plain Python with the `requests` library and the standard library's web server, so every line can be read. This part builds its skeleton and its first job.
+
+## The parts
+
+| File | What it does | Part |
+|---|---|---|
+| `server.py` | registers with OpenHIM, sends heartbeats, receives requests and routes them | here |
+| `exchange.py` | what the mediator knows about one request, the calls it makes, and OpenHIM's response format | here |
+| `feed.py` | patient registrations: check, tidy, send to the client registry | here |
+| `identity.py` | resolve any patient reference to the person; PIXm and PDQm | [9](../the-client-registry/) |
+| `records.py` | the shared health record: rewrite patient references, write, read | [11](../the-shared-health-record/) |
+| `consent.py` | what each facility may see | [16](../consent/) |
+
+## Registering with OpenHIM
+
+When it starts, the mediator tells OpenHIM who it is with `POST /mediators`:
+
+```python
+CONFIG = {
+    "urn": "urn:mediator:northbrook-hie",
+    "version": "1.0.0",
+    "name": "Northbrook HIE mediator",
+    "description": "Resolves patients through the client registry and keeps the shared health record by person.",
+    "endpoints": [{"name": "Northbrook HIE mediator", "host": CALLBACK_HOST, "port": "8500", "path": "/", "type": "http"}],
+    "configDefs": [{"param": "enforceConsent", "displayName": "Enforce patients' consent", "type": "bool"}],
+    "config": {"enforceConsent": True},
+}
+```
+
+The **URN** is the mediator's permanent name. **Endpoints** say where OpenHIM can reach it; channels then route to that host and port. **`configDefs`** declare settings, and `config` gives their starting values. OpenHIM's console shows a form for them, so an administrator can change the mediator's behaviour without touching its code or restarting it. A mediator can also offer **default channels** for OpenHIM to install; here `setup.py` makes the channels instead, so you can see them all in one place.
+
+Registering again (each time the mediator starts) updates the record. The console's **Mediators** page lists it, with its endpoints and settings.
+
+## Heartbeats and settings
+
+Every ten seconds the mediator sends a heartbeat:
+
+```python
+r = session.post(f"{HIM_API}/mediators/{URN}/heartbeat", json={"uptime": time.time() - STARTED, "config": first})
+if r.ok and r.text and r.text != "{}":
+    SETTINGS.update(r.json())
+```
+
+OpenHIM records the time, so the console can show a mediator that has gone quiet. When someone changes the mediator's settings in the console, OpenHIM answers the next heartbeat with the new settings. On the first heartbeat, `"config": true` asks for them anyway. [Part 16](../consent/) changes the `enforceConsent` setting through OpenHIM's API and watches the mediator follow.
+
+## Answering OpenHIM
+
+A mediator answers OpenHIM with JSON of type `application/json+openhim`. OpenHIM unwraps it, sends the `response` part to the client, and keeps the rest in the transaction log:
+
+```python
+def reply(self, status: int, body, headers: dict | None = None) -> dict:
+    return {
+        "x-mediator-urn": URN,
+        "status": "Successful" if status < 400 else "Completed" if status < 500 else "Failed",
+        "response": {"status": status, "headers": {"Content-Type": FHIR_JSON, **(headers or {})},
+                     "body": body if isinstance(body, str) else json.dumps(body), "timestamp": now()},
+        "orchestrations": self.orchestrations,
+        "properties": self.properties,
+    }
+```
+
+- **`orchestrations`** are the calls the mediator made for this request: to the client registry, to the shared record. Each has its own request and response. In the log they appear under the transaction, so when a request fails you can see which inner call failed and what it said.
+- **`properties`** are facts worth keeping, as name and value: which patient was registered, which enterprise ID was found, whether consent withheld anything.
+
+Every call to another system goes through one function that records it:
+
+```python
+def call(self, name: str, method: str, url: str, **kwargs) -> requests.Response:
+    started = now()
+    headers = {"Accept": FHIR_JSON, "Cache-Control": "no-cache", **kwargs.pop("headers", {})}
+    r = SESSION.request(method, url, headers=headers, timeout=60, **kwargs)
+    self.orchestrations.append({"name": name, "request": {...}, "response": {...}})
+    return r
+```
+
+`Cache-Control: no-cache` is there for a reason you will meet in [Part 16](../consent/): HAPI FHIR reuses a search's results for up to a minute, and a mediator deciding about identity or consent needs today's answer, not one from a minute ago.
+
+## Routing inside the mediator
+
+OpenHIM sends the mediator every request from its channels. The mediator routes them itself, by path and method:
+
+| Request | Handled by |
+|---|---|
+| `POST` or `PUT /fhir/Patient` | `feed.register`: a registration |
+| `GET /fhir/Patient/$ihe-pix` | `identity.pix`: PIXm |
+| `GET /fhir/Patient?...` | `identity.pdq`: PDQm |
+| `GET /fhir/Patient/<EUID>` | `identity.read`: the person |
+| anything else under `/fhir` | `records.read` or `records.write`: the shared health record |
+
+It also reads two headers that OpenHIM adds: **`X-OpenHIM-ClientID`**, the client that sent the request, and **`X-OpenHIM-TransactionID`**, the log entry it belongs to. The client ID is the mediator's only source for "who is asking". It never believes what a request body says about who sent it.
+
+## A first job: patient registrations
+
+When a facility registers a patient, the record goes to the client registry through `feed.py`. Before it gets there, the mediator checks and tidies it:
+
+1. **The facility's own number must be there**, exactly once. A registration from `riverside-clinic` needs an identifier in Riverside's system, `https://healthdataguides.com/ig/clinic/sid/clinic-number`. A facility can only register patients under its own numbers.
+2. **Honorifics move out of the given names.** "Md." and "Mohammad" come before many men's names in Bangladesh, and "Mst." before many women's. Clerks type them into the given-name box. They say nothing about who the person is, and the client registry's matching rules compare any given name with any other ([Part 9](../the-client-registry/)), so every "Md." would look like every other "Md.". FHIR has a place for them: `name.prefix`.
+3. **Phone numbers are written one way**, in international form: `01711-223344` becomes `+8801711223344`. The matching rules compare phone numbers exactly.
+4. **The record says which facility sent it**, in `managingOrganization`, taken from OpenHIM's client ID.
+
+Then it sends the record with a **conditional update**: `PUT /Patient?identifier=<system>|<number>`. If the client registry has no record with that number, it creates one; if it has, it updates it. Sending the same registration twice changes nothing, which matters when a network drops and a facility's system retries.
+
+The client registry links records to people in the background, usually within a second or two. The mediator waits for the link, then answers with the person, `Patient/<EUID>`, so the facility learns the patient's enterprise ID straight away. A facility loading thousands of records at once sends `Prefer: return=minimal`, and the mediator answers as soon as each record is stored.
+
+If the registry is not sure whether the patient is someone it already knows, there is no person yet: the mediator answers `202 Accepted` with a warning, and a data steward decides ([Part 9](../the-client-registry/)).
+
+## Run it
+
+```bash
+python3 register.py
+```
+
+```text
+Riverside registers Nasrin Akter, CN-000512: HTTP 201, http://localhost:5001/fhir/Patient/35bf944c-d04f-4249-bc65-576ffd7ad3a9
+Riverside registers Md. Kamal Hossain, CN-000777: HTTP 201
+  the client registry keeps: name {"family": "Hossain", "given": ["Kamal"], "prefix": ["Md."]}, phone +8801711223344, managed by Riverside Clinic
+the same registration again: HTTP 200, still version 1
+Riverside registers under the hospital's numbers: HTTP 422: A registration from riverside-clinic needs exactly one identifier in https://healthdataguides.com/ig/clinic/sid/clinic-number.
+
+OpenHIM's record of Kamal's registration: Successful, mediator properties {'registered': 'https://healthdataguides.com/ig/clinic/sid/clinic-number|CN-000777', 'link checks': '1', 'euid': '069ce39f-1d0d-4c26-9a51-6854dafb2734'}
+  200  Client registry: create or update the facility's record    PUT  <client registry>/Patient
+  200  Client registry: MDM links                                 GET  <client registry>/$mdm-query-links
+  200  Client registry: read the golden record                    GET  <client registry>/Patient/1004
+  200  Client registry: MDM links                                 GET  <client registry>/$mdm-query-links
+  200  Client registry: read the linked records                   GET  <client registry>/Patient
+  200  Northbrook HIE mediator                                    POST /fhir/Patient
+```
+
+Look at what each line shows:
+
+- Nasrin's registration, read from the file `data/generate.py` wrote in Part 3, comes back as `Patient/<EUID>`: the person, not the clinic's record.
+- "Md." moved to `prefix`, the phone number gained its country code, and the record names Riverside Clinic as its source, although Riverside's request did not say so.
+- The second registration of Kamal Hossain created nothing: still version 1.
+- Riverside cannot register a patient under the hospital's numbers.
+- OpenHIM's log holds the mediator's story of the request: its properties, and each call it made to the client registry, with the status each returned. The last entry is OpenHIM's own record of the call to the mediator.
+
+Open the console's **Transaction Log**, click the latest `POST /fhir/Patient`, and you will see the same orchestrations, with their request and response bodies.
+
+## Good habits for mediators
+
+- **Stateless.** Keep nothing between requests that you cannot lose. Then you can run two copies behind OpenHIM, and restart one at any time.
+- **Idempotent.** Use conditional creates and updates, so that a retried request does not create a second record.
+- **Timeouts on every call.** A client registry that hangs should make one request fail, not the whole mediator.
+- **Never trust the sender's claims about itself.** Use OpenHIM's client ID, as `feed.py` does for `managingOrganization`.
+- **Mind what the log keeps.** Orchestrations include bodies, and bodies contain patient data. Keep them short where they are not needed.
+
+OpenHIM publishes helper libraries for writing mediators in Node.js and Java. None is needed: a mediator is any web service that registers itself, sends heartbeats and answers in this format, in any language.
+
+[Part 6](../patient-identity/) turns to the hardest job the mediator depends on: knowing who a patient is.

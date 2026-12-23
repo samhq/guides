@@ -153,7 +153,13 @@ its owners' terms and is not relicensed under CC BY 4.0:
   libraries are used as published (Docker images and pinned packages); none of
   their code is copied into this repository. All DICOM images in the guide and
   its examples are synthetic, made by examples/dicom/generate.py.
-- IHE profiles, such as mADX: copyright IHE International, which grants a
+- The OpenHIE Architecture Specification (https://guides.ohie.org/arch-spec/)
+  is described in the HIE guide. OpenHIM (MPL-2.0), HAPI FHIR (Apache-2.0),
+  MongoDB Community Server (SSPL) and Splink (MIT) are used as published
+  (Docker images and pinned packages); none of their code is copied into this
+  repository. All patient records in the HIE guide and its examples are
+  synthetic, made by examples/hie/data/generate.py.
+- IHE profiles, such as mADX, PIXm, PDQm, mCSD and MHD: copyright IHE International, which grants a
   royalty-free licence to reproduce and distribute its profiles (IHE General
   Introduction, chapter 9); newer profiles published on GitHub are marked
   CC BY 4.0.

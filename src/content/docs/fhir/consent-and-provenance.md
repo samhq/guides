@@ -77,7 +77,7 @@ flowchart TB
 
 ## Enforcing it
 
-A FHIR server stores a Consent like any other resource; it does not, by itself, refuse requests that break it. Enforcement is a decision made on every request, by something that knows who is asking and why: an access control service in front of the server, an interoperability layer, or the server's own security code. `consent/consent.py` is a small version of that decision:
+A FHIR server stores a Consent like any other resource; it does not, by itself, refuse requests that break it. Enforcement is a decision made on every request, by something that knows who is asking and why: an access control service in front of the server, an interoperability layer (the [HIE guide's Part 16](../../hie/consent/) enforces consent in one), or the server's own security code. `consent/consent.py` is a small version of that decision:
 
 ```python
 decide(consents, request)                         # -> ("permit" | "deny", reason)

@@ -1,0 +1,14 @@
+{
+  "mongo": {
+    "url": "mongodb://localhost/openhim",
+    "atnaUrl": "mongodb://localhost/openhim"
+  },
+  "api": {
+    "port": 8085
+  },
+  "router": {
+    "httpPort": 5001,
+    "httpsPort": 5443
+  },
+  "openhimConsoleBaseUrl": "http://localhost:9010"
+}

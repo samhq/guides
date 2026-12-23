@@ -17,3 +17,5 @@ highdicom==0.29.1
 dicomweb-client==0.62.0
 numpy==2.5.5
 pillow==13.0.0
+# HIE guide (record linkage, Part 8)
+splink==5.0.0

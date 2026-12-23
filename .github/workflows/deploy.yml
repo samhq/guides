@@ -222,6 +222,22 @@ jobs:
       # checks the results. Twice: the second run shows the examples can be run again.
       - run: .github/scripts/wb 'cd examples/dicom && python3 run.py && python3 run.py'
 
+  verify-hie:
+    name: Verify HIE examples
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/workbench
+        with:
+          profile: hie
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      # Generates the synthetic district, runs both record-linkage labs, configures OpenHIM, starts the
+      # mediator, then runs every lab against OpenHIM and the two FHIR servers and checks the results.
+      # Twice: the second run shows the examples can be run again on the same servers.
+      - run: .github/scripts/wb 'cd examples/hie && python3 run.py && python3 run.py'
+
   verify-terminology:
     name: Verify terminology capstone
     needs: [plan, images]
@@ -327,7 +343,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-cds, verify-dicom, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
+    needs: [verify-cql, verify-cds, verify-dicom, verify-hie, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

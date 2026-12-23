@@ -13,6 +13,7 @@ Practical guidebooks on health data standards and systems, written for people ne
 | [Analytics and privacy](https://healthdataguides.com/analytics/) | Why health data is hard to analyse, records to tables, SQL-on-FHIR views, cohorts and indicators, OMOP, data quality, privacy principles, de-identification and releasing aggregates safely, then a pipeline from synthetic FHIR records to suppressed tables. |
 | [CDS Hooks](https://healthdataguides.com/cds-hooks/) | Discovery, hooks and context, prefetch, cards, suggestions, links, system actions, feedback, signed JWTs and FHIR tokens, safe card design, and PlanDefinition with `$apply`, then a CDS service in Node.js with CQL rules and a client in Python. |
 | [DICOM](https://healthdataguides.com/dicom/) | DICOM files, data elements, IODs and SOP classes, pixel data, classic networking and DICOMweb, viewers, segmentations and measurement reports, DICOM and FHIR, de-identification, worklists and MPPS, and TLS, on synthetic images with Orthanc, OHIF and Python. |
+| [Health information exchange (HIE)](https://healthdataguides.com/hie/) | The OpenHIE architecture, an interoperability layer (OpenHIM) and a mediator, patient identity and record linkage (by hand and with Splink), a client registry with HAPI FHIR's MDM, PIXm and PDQm, a facility registry (mCSD), a shared health record with patient summaries, documents (MHD), notifications, orders and referrals, security and consent, on a synthetic district of 2,000 people. |
 
 The guides assume no prior knowledge of the topic, only some programming.
 
@@ -48,6 +49,12 @@ The DICOM examples in [`examples/dicom`](examples/dicom) generate synthetic CT a
 then run every lab in the guide against Orthanc and a HAPI FHIR server: files, networking, DICOMweb,
 reports, FHIR, de-identification (with its own unit tests), worklists and TLS. On every push, CI runs
 all 33 checks twice. See [`examples/dicom/README.md`](examples/dicom/README.md).
+
+The HIE examples in [`examples/hie`](examples/hie) generate a synthetic district of 2,000 people and
+their registrations at three facilities, then run every lab in the guide against OpenHIM, the guide's
+mediator and two HAPI FHIR servers: record linkage (checked for precision and recall), the client
+registry, the facility registry, the shared record, documents, notifications, orders, TLS and consent.
+On every push, CI runs all the checks twice. See [`examples/hie/README.md`](examples/hie/README.md).
 
 ## Running the site locally
 

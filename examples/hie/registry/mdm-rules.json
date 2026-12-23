@@ -1,0 +1,30 @@
+{
+  "version": "1",
+  "mdmTypes": ["Patient"],
+  "candidateSearchParams": [
+    { "resourceType": "Patient", "searchParams": ["identifier"] },
+    { "resourceType": "Patient", "searchParams": ["phone"] },
+    { "resourceType": "Patient", "searchParams": ["birthdate"] },
+    { "resourceType": "Patient", "searchParams": ["address-city", "gender"] }
+  ],
+  "candidateFilterSearchParams": [
+    { "resourceType": "Patient", "searchParam": "active", "fixedValue": "true" }
+  ],
+  "matchFields": [
+    { "name": "given", "resourceType": "Patient", "resourcePath": "name.given", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
+    { "name": "family", "resourceType": "Patient", "resourcePath": "name.family", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
+    { "name": "birthdate", "resourceType": "Patient", "resourcePath": "birthDate", "matcher": { "algorithm": "STRING" } },
+    { "name": "gender", "resourceType": "Patient", "resourcePath": "gender", "matcher": { "algorithm": "STRING" } },
+    { "name": "phone", "resourceType": "Patient", "resourcePath": "telecom.value", "matcher": { "algorithm": "STRING" } },
+    { "name": "nid", "resourceType": "Patient", "resourcePath": "identifier", "matcher": { "algorithm": "IDENTIFIER", "identifierSystem": "https://nid.example/sid/national-id" } },
+    { "name": "village", "resourceType": "Patient", "resourcePath": "address.city", "similarity": { "algorithm": "JARO_WINKLER", "matchThreshold": 0.85 } }
+  ],
+  "matchResultMap": {
+    "nid,given,gender": "MATCH",
+    "nid": "POSSIBLE_MATCH",
+    "given,family,birthdate,gender": "MATCH",
+    "given,birthdate,phone,gender": "MATCH",
+    "given,family,phone,gender": "POSSIBLE_MATCH",
+    "given,family,gender,village": "POSSIBLE_MATCH"
+  }
+}

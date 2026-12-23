@@ -5,7 +5,7 @@
 #   docker compose exec tools bash             a shell with every tool, in your copy of the repository
 #   docker compose --profile fhir down         stop (add -v to delete the servers' data too)
 #
-# Profiles: fhir, cql, dhis2, smart, terminology, cds, dicom. Run one guide's servers at a time: several use
+# Profiles: fhir, cql, dhis2, smart, terminology, cds, dicom, hie. Run one guide's servers at a time: several use
 # port 8080, as the guides do.
 #
 # Every server shares the tools container's network, so localhost in the tools container is
@@ -35,6 +35,11 @@ services:
       - "3300:3300"   # the CDS service (CDS Hooks guide)
       - "8042:8042"   # Orthanc: REST API, DICOMweb and the OHIF viewer (DICOM guide)
       - "4242:4242"   # Orthanc: classic DICOM (DICOM guide)
+      - "8084:8084"   # the client registry (HIE guide)
+      - "8085:8085"   # OpenHIM's API (HIE guide)
+      - "5001:5001"   # OpenHIM: the exchange's front door, HTTP (HIE guide)
+      - "5443:5443"   # OpenHIM: the exchange's front door, HTTPS (HIE guide)
+      - "9010:9010"   # OpenHIM's console (HIE guide)
 
   # --- FHIR guide ----------------------------------------------------------------
   fhir:
@@ -148,6 +153,75 @@ services:
       # LEARNER (you) and CT01 (the scanner in Part 14) share localhost with Orthanc here.
       ORTHANC__DICOM_MODALITIES: '{"LEARNER": ["LEARNER", "localhost", 11112], "CT01": ["CT01", "localhost", 11114]}'
 
+  # --- HIE guide ------------------------------------------------------------------
+  # The shared health record: a FHIR server, with IPS generation and notifications switched on.
+  shr:
+    profiles: [hie]
+    image: hapiproject/hapi:v9.0.0-1
+    network_mode: service:tools
+    depends_on: [tools]
+    volumes:
+      - ./fhir-packages:/packages:ro
+    environment:
+      # Links in its answers point at the exchange's front door, not at the server itself.
+      hapi.fhir.server_address: http://localhost:5001/fhir/
+      hapi.fhir.ips_enabled: "true"
+      hapi.fhir.subscription.resthook_enabled: "true"
+      hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips
+      hapi.fhir.implementationguides.ips.version: "2.0.1"
+      hapi.fhir.implementationguides.ips.installMode: STORE_AND_INSTALL
+      hapi.fhir.implementationguides.ips.packageUrl: file:///packages/hl7.fhir.uv.ips-2.0.1.tgz
+      hapi.fhir.implementationguides.ext.name: hl7.fhir.uv.extensions.r4
+      hapi.fhir.implementationguides.ext.version: "5.3.0"
+      hapi.fhir.implementationguides.ext.installMode: STORE_AND_INSTALL
+      hapi.fhir.implementationguides.ext.packageUrl: file:///packages/hl7.fhir.uv.extensions.r4-5.3.0.tgz
+
+  # The client registry: a second FHIR server, on port 8084, matching patients with HAPI's MDM.
+  client-registry:
+    profiles: [hie]
+    image: hapiproject/hapi:v9.0.0-1
+    network_mode: service:tools
+    depends_on: [tools]
+    volumes:
+      - ../examples/hie/registry:/config:ro
+    environment:
+      server.port: "8084"
+      hapi.fhir.mdm_enabled: "true"
+      hapi.fhir.mdm_rules_json_location: file:/config/mdm-rules.json
+      hapi.fhir.subscription.resthook_enabled: "true"
+
+  # OpenHIM, the interoperability layer: its database, its core and its console.
+  openhim-db:
+    profiles: [hie]
+    image: mongo:7.0
+    network_mode: service:tools
+    depends_on: [tools]
+    command: ["--bind_ip", "127.0.0.1"]
+    volumes:
+      - openhim-db:/data/db
+
+  openhim:
+    profiles: [hie]
+    image: jembi/openhim-core:v8.5.0
+    network_mode: service:tools
+    depends_on: [openhim-db]
+    # OpenHIM's settings for the exchange: its API on port 8085 (HTTPS), the front door on 5001
+    # (HTTPS on 5443), and MongoDB on localhost.
+    volumes:
+      - ../examples/hie/openhim/core.json:/config/openhim.json:ro
+    environment:
+      conf: /config/openhim.json
+
+  openhim-console:
+    profiles: [hie]
+    image: jembi/openhim-console:v1.18.2
+    network_mode: service:tools
+    depends_on: [openhim]
+    volumes:
+      - ../examples/hie/openhim/console.json:/usr/share/nginx/html/config/default.json:ro
+      - ../examples/hie/openhim/console-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
 volumes:
+  openhim-db:
   dhis2-db:
   dhis2-home:

@@ -149,7 +149,7 @@ ok   the NTE after potassium becomes its note
 The official mappings answer *where* each field goes. Every interface still has to decide things they cannot:
 
 - **Identifier systems.** v2 names assigning authorities with local strings like `NORTHBROOK DH`; FHIR needs URIs. `to_fhir.py` has a table, `AUTHORITIES`, and refuses an identifier whose authority it does not know. Agreeing that table is part of every interface project.
-- **Matching the patient.** The hospital sends its own number and, here, the clinic's. The mapper matches on the clinic's number with a conditional create, so the patient is created only if the clinic has no record yet. It does not overwrite the clinic's record with the hospital's demographics: whether an ADT message should update your data is a decision, not a mapping. (Matching patients without a shared number is the job of record linkage and client registries.)
+- **Matching the patient.** The hospital sends its own number and, here, the clinic's. The mapper matches on the clinic's number with a conditional create, so the patient is created only if the clinic has no record yet. It does not overwrite the clinic's record with the hospital's demographics: whether an ADT message should update your data is a decision, not a mapping. (Matching patients without a shared number is the job of record linkage and client registries, which the [HIE guide](../../hie/patient-identity/) covers.)
 - **Duplicates.** Each Observation gets an identifier made of the lab's order number and the OBX set id, and is created only if new. A resent message does not double the results.
 - **Local codes.** These messages use LOINC. Many labs send their own codes, which need a map to LOINC first ([terminology Part 9](../../terminology/mapping/)).
 - **Local habits.** Senders put things in odd fields, send a Z-segment of their own, or leave required fields empty. Real mappings are built from real messages: ask each sender for a sample of every message type, and test with them.
@@ -211,7 +211,7 @@ MLLP itself has no encryption or authentication. Hospitals run it inside their o
 Few organisations write their own listeners. They use an **integration engine**, which receives messages in many formats, routes them, transforms them, retries failures, keeps a log of every message, and alerts someone when a feed stops:
 
 - **Open Integration Engine**, a community fork, hosted at the Eclipse Foundation, of the last open-source release of **Mirth Connect**. NextGen made Mirth Connect commercial-only from version 4.6, in March 2025; 4.5.2 was its last open-source release.
-- **OpenHIM**, the interoperability layer from the OpenHIE community, often used in national programmes with *mediators* that do conversions like this part's.
+- **OpenHIM**, the interoperability layer from the OpenHIE community, often used in national programmes with *mediators* that do conversions like this part's. The [HIE guide](../../hie/the-interoperability-layer/) runs it, and writes a mediator in [its Part 5](../../hie/mediators/).
 - Commercial engines such as Rhapsody, InterSystems HealthShare and Iguana, and the conversion services of the cloud providers, such as Microsoft's open-source **FHIR Converter**, which uses Liquid templates for v2 to FHIR.
 
 Whatever you use, the work in this part stays the same: know the messages, agree identifiers and codes, follow the published mappings, keep every conversion repeatable, and acknowledge honestly.
