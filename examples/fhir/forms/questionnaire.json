@@ -1,0 +1,184 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "hypertension-follow-up",
+  "meta": {
+    "profile": ["http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire"]
+  },
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-launchContext",
+      "extension": [
+        { "url": "name", "valueCoding": { "system": "http://hl7.org/fhir/uv/sdc/CodeSystem/launchContext", "code": "patient" } },
+        { "url": "type", "valueCode": "Patient" }
+      ]
+    }
+  ],
+  "url": "https://healthdataguides.com/ig/clinic/Questionnaire/hypertension-follow-up",
+  "version": "1.0.0",
+  "name": "HypertensionFollowUp",
+  "title": "Hypertension follow-up",
+  "status": "active",
+  "subjectType": ["Patient"],
+  "description": "The form a nurse at the Riverside clinic fills in at each hypertension follow-up visit. Example for the Health Data Guides FHIR guide, Part 24.",
+  "item": [
+    {
+      "linkId": "patient",
+      "type": "group",
+      "text": "Patient",
+      "item": [
+        {
+          "linkId": "patient.name",
+          "type": "string",
+          "text": "Name",
+          "readOnly": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": { "language": "text/fhirpath", "expression": "%patient.name.first().select(given.first() + ' ' + family)" }
+            }
+          ]
+        },
+        {
+          "linkId": "patient.birthDate",
+          "type": "date",
+          "text": "Date of birth",
+          "readOnly": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+              "valueExpression": { "language": "text/fhirpath", "expression": "%patient.birthDate" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "bp",
+      "type": "group",
+      "text": "Blood pressure",
+      "code": [{ "system": "http://loinc.org", "code": "85354-9", "display": "Blood pressure panel with all children optional" }],
+      "item": [
+        {
+          "linkId": "bp.systolic",
+          "type": "integer",
+          "text": "Systolic (mmHg)",
+          "required": true,
+          "code": [{ "system": "http://loinc.org", "code": "8480-6", "display": "Systolic blood pressure" }],
+          "extension": [
+            { "url": "http://hl7.org/fhir/StructureDefinition/minValue", "valueInteger": 50 },
+            { "url": "http://hl7.org/fhir/StructureDefinition/maxValue", "valueInteger": 300 }
+          ]
+        },
+        {
+          "linkId": "bp.diastolic",
+          "type": "integer",
+          "text": "Diastolic (mmHg)",
+          "required": true,
+          "code": [{ "system": "http://loinc.org", "code": "8462-4", "display": "Diastolic blood pressure" }],
+          "extension": [
+            { "url": "http://hl7.org/fhir/StructureDefinition/minValue", "valueInteger": 30 },
+            { "url": "http://hl7.org/fhir/StructureDefinition/maxValue", "valueInteger": 200 }
+          ]
+        },
+        {
+          "linkId": "bp.position",
+          "type": "choice",
+          "text": "Position",
+          "required": true,
+          "answerOption": [
+            { "valueCoding": { "system": "https://healthdataguides.com/ig/clinic/CodeSystem/measurement-position", "code": "sitting", "display": "Sitting" }, "initialSelected": true },
+            { "valueCoding": { "system": "https://healthdataguides.com/ig/clinic/CodeSystem/measurement-position", "code": "standing", "display": "Standing" } },
+            { "valueCoding": { "system": "https://healthdataguides.com/ig/clinic/CodeSystem/measurement-position", "code": "lying", "display": "Lying" } }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "body",
+      "type": "group",
+      "text": "Weight and height",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/variable",
+          "valueExpression": { "name": "weight", "language": "text/fhirpath", "expression": "%resource.repeat(item).where(linkId='body.weight').answer.value" }
+        },
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/variable",
+          "valueExpression": { "name": "height", "language": "text/fhirpath", "expression": "%resource.repeat(item).where(linkId='body.height').answer.value" }
+        }
+      ],
+      "item": [
+        {
+          "linkId": "body.weight",
+          "type": "decimal",
+          "text": "Weight (kg)",
+          "required": true,
+          "code": [{ "system": "http://loinc.org", "code": "29463-7", "display": "Body weight" }],
+          "extension": [
+            { "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit", "valueCoding": { "system": "http://unitsofmeasure.org", "code": "kg", "display": "kg" } },
+            { "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationLinkPeriod", "valueDuration": { "value": 90, "unit": "days", "system": "http://unitsofmeasure.org", "code": "d" } },
+            { "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract", "valueBoolean": true }
+          ]
+        },
+        {
+          "linkId": "body.height",
+          "type": "decimal",
+          "text": "Height (cm)",
+          "required": true,
+          "code": [{ "system": "http://loinc.org", "code": "8302-2", "display": "Body height" }],
+          "extension": [
+            { "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit", "valueCoding": { "system": "http://unitsofmeasure.org", "code": "cm", "display": "cm" } },
+            { "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationLinkPeriod", "valueDuration": { "value": 1, "unit": "year", "system": "http://unitsofmeasure.org", "code": "a" } },
+            { "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract", "valueBoolean": true }
+          ]
+        },
+        {
+          "linkId": "body.bmi",
+          "type": "decimal",
+          "text": "Body mass index (kg/m²)",
+          "readOnly": true,
+          "code": [{ "system": "http://loinc.org", "code": "39156-5", "display": "Body mass index (BMI) [Ratio]" }],
+          "extension": [
+            { "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit", "valueCoding": { "system": "http://unitsofmeasure.org", "code": "kg/m2", "display": "kg/m²" } },
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+              "valueExpression": { "language": "text/fhirpath", "expression": "(%weight / (%height / 100).power(2)).round(1)" }
+            },
+            { "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract", "valueBoolean": true }
+          ]
+        }
+      ]
+    },
+    {
+      "linkId": "since-last-visit",
+      "type": "group",
+      "text": "Since the last visit",
+      "item": [
+        {
+          "linkId": "headache",
+          "type": "boolean",
+          "text": "Any headaches?",
+          "required": true
+        },
+        {
+          "linkId": "headache.details",
+          "type": "text",
+          "text": "Describe the headaches: when, how often, how bad",
+          "required": true,
+          "enableWhen": [{ "question": "headache", "operator": "=", "answerBoolean": true }]
+        },
+        {
+          "linkId": "adherence",
+          "type": "choice",
+          "text": "How is the patient taking their blood pressure medicines?",
+          "required": true,
+          "answerOption": [
+            { "valueCoding": { "system": "https://healthdataguides.com/ig/clinic/CodeSystem/medication-adherence", "code": "every-dose", "display": "Takes every dose" } },
+            { "valueCoding": { "system": "https://healthdataguides.com/ig/clinic/CodeSystem/medication-adherence", "code": "misses-some", "display": "Misses some doses" } },
+            { "valueCoding": { "system": "https://healthdataguides.com/ig/clinic/CodeSystem/medication-adherence", "code": "stopped", "display": "Has stopped taking them" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -110,7 +110,7 @@ One detail the full build caught: give a logical model a CamelCase `Id`. Its ele
 Before writing a profile, look for one to build on. In order:
 
 1. **A national base IG**, if your country has one. National systems will expect its profiles.
-2. **An international IG** for the use case: the International Patient Summary (IPS) for patient summaries, IHE profiles for documents and registries, WHO SMART Guidelines for guideline-based care ([WHO SMART Guidelines guide](../../smart/)).
+2. **An international IG** for the use case: the International Patient Summary (IPS) for patient summaries ([Part 26](../patient-summaries/)), IHE profiles for documents and registries, WHO SMART Guidelines for guideline-based care ([WHO SMART Guidelines guide](../../smart/)).
 3. **The core specification's own profiles**, such as vital signs.
 
 The FHIR package registry at `packages.fhir.org` and Simplifier.net let you search published IGs and their profiles. Building on another IG means its rules become yours, its future versions may change under you, and implementers must load its package too. In return, systems that already implement it understand your data without new work.

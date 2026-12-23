@@ -1,0 +1,2 @@
+# HL7 v2 messages end each segment with a carriage return: keep the bytes exactly.
+examples/fhir/v2/messages/*.hl7 -text

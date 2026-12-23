@@ -294,12 +294,16 @@ jobs:
             && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8080/fhir'
       # The capstone: the clinic app's day (Part 20).
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
+      # Parts 24-27: forms, HL7 v2, patient summaries, consent and provenance.
+      - run: .github/scripts/wb 'cd examples/fhir && python3 forms/run.py && python3 v2/run.py && python3 ips/run.py && python3 consent/run.py'
       # Part 21: every SMART launch, through the launcher, with checks.
       - run: .github/scripts/wb 'cd examples/fhir/smart-launch && python3 run.py http://localhost:9000 http://localhost:8090/fhir'
       # Labs and capstone once more: everything must also work on a server that has been used.
       - run: |
           .github/scripts/wb 'cd examples/fhir && bash labs/lab_a.sh >/dev/null && python3 labs/lab_b1.py \
-            && python3 labs/lab_b2.py && python3 labs/lab_b3.py && python3 capstone/run.py >/dev/null && echo "second run ok"'
+            && python3 labs/lab_b2.py && python3 labs/lab_b3.py && python3 capstone/run.py >/dev/null \
+            && python3 forms/run.py >/dev/null && python3 v2/run.py >/dev/null && python3 ips/run.py >/dev/null \
+            && python3 consent/run.py >/dev/null && echo "second run ok"'
 
   build:
     name: Build site

@@ -47,6 +47,21 @@ BACKEND    POST token_endpoint  grant_type=client_credentials&scope=system/...
 USE        Authorization: Bearer <access_token>
 ```
 
+## Forms, v2, summaries, consent (Parts 24–27)
+
+```text
+FORM        Questionnaire.item: linkId, type, code, required, enableWhen, answerOption | answerValueSet
+SDC         initialExpression (%patient), observationLinkPeriod, variable + calculatedExpression (%resource),
+            observationExtract | definition | templateExtract | StructureMap
+VALIDATE    POST [base]/QuestionnaireResponse/$validate     (the server needs the Questionnaire)
+V2          MSH|^~\&|...  segments \r, fields |, repetitions ~, components ^, subcomponents &; PID-5.1 = family name
+MLLP        0x0B message 0x1C 0x0D; reply ACK with MSA-1 AA (stored) | AE (error) | AR (rejected)
+IPS         GET|POST [base]/Patient/[id]/$summary  → document Bundle, Composition type LOINC 60591-5
+            required sections: allergies, medications, problems (absent-unknown codes when empty)
+CONSENT     provision: type permit|deny, actor, action, purpose, period, class, securityLabel; nested = exceptions
+PROVENANCE  target, recorded, activity, agent (who, onBehalfOf), entity; find it: ?_revinclude=Provenance:target
+```
+
 ## Writing an IG ([Part 12](../writing-an-ig/))
 
 ```text

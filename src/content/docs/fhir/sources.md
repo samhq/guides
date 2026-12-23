@@ -19,6 +19,11 @@ Version and release facts in this guide were checked in December 2026 against:
 
 - [SMART App Launch 2.2.0](https://hl7.org/fhir/smart-app-launch/), and in [Part 21](../smart-app-launch/) the [SMART launcher](https://github.com/smart-on-fhir/smart-launcher-v2) 2.0.1 (image `smartonfhir/smart-launcher-2`, pinned by digest), with Python's `requests` 2.34.2 and `cryptography` 51.0.1
 
+- [Structured Data Capture 4.0.0](https://hl7.org/fhir/uv/sdc/), [LHC-Forms](https://lhncbc.github.io/lforms/) 42.2.0 and [fhirpathpy](https://github.com/beda-software/fhirpath-py) 3.0.3, in [Part 24](../forms/)
+- [HL7 Version 2 to FHIR 1.0.0](https://hl7.org/fhir/uv/v2mappings/), in [Part 25](../hl7-v2/)
+- [International Patient Summary 2.0.1](https://hl7.org/fhir/uv/ips/), with HAPI FHIR's IPS generation (`hapi.fhir.ips_enabled`), in [Part 26](../patient-summaries/)
+- FHIR R4 [Consent](https://hl7.org/fhir/R4/consent.html), [Provenance](https://hl7.org/fhir/R4/provenance.html) and [AuditEvent](https://hl7.org/fhir/R4/auditevent.html), and IHE PCF and BALP, in [Part 27](../consent-and-provenance/)
+
 ## Licences and terms of use
 
 This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.

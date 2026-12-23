@@ -32,7 +32,7 @@ Then follow the guide as written: every command works unchanged, including the `
 
 | Guide | Profile | What it starts |
 |---|---|---|
-| FHIR | `fhir` | HAPI FHIR at `localhost:8080/fhir`, with IPS installed, and the SMART launcher at `localhost:9000` |
+| FHIR | `fhir` | HAPI FHIR at `localhost:8080/fhir`, with IPS installed and IPS generation (`$summary`) switched on, and the SMART launcher at `localhost:9000` |
 | CQL | `cql` | HAPI FHIR with clinical reasoning at `localhost:8080/fhir`, for Parts 3 and 15 |
 | DHIS2 | `dhis2` | an empty DHIS2 2.43.3 at `localhost:8080`, for Part 15; the other parts use the public demo |
 | WHO SMART Guidelines | `smart` | HAPI FHIR with clinical reasoning, at `localhost:8080/fhir`, for Part 13 |

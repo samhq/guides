@@ -30,7 +30,7 @@ A plain FHIR `Questionnaire` is a list of items: each has a `linkId`, text, a ty
 - **Conditional display.** `enableWhen`, or the more powerful `enableWhenExpression` written in FHIRPath, shows a question only when it applies. In `QIMMZD1`, the “Birth dose” question appears only when the vaccine type is in the hepatitis B or polio value sets, which encodes the dictionary's “conditional” column.
 - **Calculations, pre-population and validation**, through further FHIRPath and CQL expressions.
 
-Any SDC-capable form engine can render these Questionnaires, on the web or on a phone. When the health worker submits, the engine produces a **QuestionnaireResponse**: the answers, keyed by `linkId`. The FHIR guide introduces [Questionnaire and QuestionnaireResponse](../../fhir/anatomy-of-a-resource/) among the resource types, and SDC in its list of [important IGs](../../fhir/profiles-and-igs/).
+Any SDC-capable form engine can render these Questionnaires, on the web or on a phone. When the health worker submits, the engine produces a **QuestionnaireResponse**: the answers, keyed by `linkId`. The FHIR guide introduces [Questionnaire and QuestionnaireResponse](../../fhir/anatomy-of-a-resource/) among the resource types, and builds a form with pre-filling, calculation, checking and extraction in its [forms part](../../fhir/forms/), with SDC 4.0.0, the current release.
 
 ## Extraction: from answers to FHIR resources
 

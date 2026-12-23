@@ -16,6 +16,14 @@ Runnable pieces of the [FHIR guide](https://healthdataguides.com/fhir/):
   `lab_b2.py`, `lab_b3.py` (Python). Each takes the server's base URL, default `http://localhost:8080/fhir`.
 - `capstone/` – Part 20, the clinic app for the Part 13 IG; see `capstone/README.md`.
 - `smart-launch/` – Part 21, an app that launches with SMART App Launch, against a local test authorization server; see `smart-launch/README.md`.
+- `forms/` – Part 24, a hypertension follow-up Questionnaire and a small SDC form engine (`forms.py`: populate,
+  recalculate, check, extract); `python3 forms/run.py` runs a visit through it on the server, and `render/index.html`
+  draws the form with LHC-Forms (serve the folder with `python3 -m http.server`). Needs `fhirpathpy`.
+- `v2/` – Part 25, two HL7 v2 messages, a parser (`hl7v2.py`), a v2-to-FHIR mapper (`to_fhir.py`) and an MLLP
+  listener (`mllp.py`); `python3 v2/run.py` sends the messages through the listener and checks the server.
+- `ips/` – Part 26, International Patient Summaries: `python3 ips/run.py` generates, validates, fixes, reads and stores
+  one. The server needs IPS generation switched on (`hapi.fhir.ips_enabled=true`).
+- `consent/` – Part 27, deciding access from Consent (`consent.py`) and recording Provenance; `python3 consent/run.py`.
 - `fetch_packages.py` – download FHIR packages as files, with retries and a second registry, so a server can install them without the registry (used for the capstone's server in CI).
 - `transaction-bundle.json` – the transaction from Part 9 (create a patient and an observation together).
   Change the identifier system to your own, then: `curl -X POST "$BASE" -H 'Content-Type: application/fhir+json' --data @transaction-bundle.json`

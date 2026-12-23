@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hypertension follow-up form (FHIR guide, Part 24)</title>
+  <!-- LHC-Forms from the U.S. National Library of Medicine, loaded from the npm package on jsDelivr.
+       Pinned to one version; see https://lhncbc.github.io/lforms/ for its licence and documentation. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/webcomponent/styles.css">
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+    button { font: inherit; padding: .4rem .9rem; margin: 1rem 0; }
+    pre { background: #f4f4f5; padding: 1rem; overflow: auto; max-height: 28rem; font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <h1>Hypertension follow-up</h1>
+  <p>The form from <code>questionnaire.json</code>, drawn by LHC-Forms. Change the weight and watch the BMI;
+     answer “yes” to headaches and a new question appears. Then look at the QuestionnaireResponse.</p>
+  <div id="form"></div>
+  <button id="show">Show the QuestionnaireResponse</button>
+  <pre id="out"></pre>
+  <!-- The LHC-Forms scripts need the page body to exist, so they come last. -->
+  <script src="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/webcomponent/assets/lib/zone.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/webcomponent/lhc-forms.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/fhir/R4/lformsFHIR.min.js"></script>
+  <script>
+    // LHC-Forms sets up its LForms object a moment after its scripts load: wait for it.
+    function whenReady(callback) {
+      if (window.LForms && LForms.Util && LForms.Util.addFormToPage) callback();
+      else setTimeout(() => whenReady(callback), 50);
+    }
+    whenReady(() => fetch("../questionnaire.json")
+      .then(r => r.json())
+      .then(q => LForms.Util.addFormToPage(q, "form", { fhirVersion: "R4" }))
+      .catch(e => { document.getElementById("out").textContent = "Could not load the form: " + e; }));
+    document.getElementById("show").addEventListener("click", () => {
+      const response = LForms.Util.getFormFHIRData("QuestionnaireResponse", "R4", document.getElementById("form"));
+      document.getElementById("out").textContent = JSON.stringify(response, null, 2);
+    });
+  </script>
+</body>
+</html>
