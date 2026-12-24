@@ -1,5 +1,5 @@
 # An empty DHIS2 2.43.3 with its database, for the DHIS2 guide's Part 15.
-#   docker compose up -d      then wait about a minute: http://localhost:8080, admin / district
+#   docker compose up -d      then wait a few minutes on first start (setup.py waits for it): http://localhost:8080, admin / district
 #   docker compose down -v    to remove it, data included
 services:
   db:

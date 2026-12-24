@@ -1,0 +1,318 @@
+{
+  "organisationUnitLevels": [
+    {
+      "id": "HdgOulCntry",
+      "name": "Country",
+      "level": 1
+    },
+    {
+      "id": "HdgOulDistr",
+      "name": "District",
+      "level": 2
+    },
+    {
+      "id": "HdgOulFacil",
+      "name": "Facility",
+      "level": 3
+    }
+  ],
+  "organisationUnits": [
+    {
+      "id": "HdgCountry1",
+      "name": "Example Country",
+      "shortName": "Example Country",
+      "code": "HDG_EX",
+      "openingDate": "2020-01-01"
+    },
+    {
+      "id": "HdgNorthDst",
+      "name": "North District",
+      "shortName": "North District",
+      "code": "HDG_EX_N",
+      "openingDate": "2020-01-01",
+      "parent": {
+        "id": "HdgCountry1"
+      }
+    },
+    {
+      "id": "HdgRiverCl1",
+      "name": "Riverside Clinic",
+      "shortName": "Riverside Clinic",
+      "code": "HDG_EX_N_RIV",
+      "openingDate": "2020-01-01",
+      "parent": {
+        "id": "HdgNorthDst"
+      }
+    },
+    {
+      "id": "HdgHillCl01",
+      "name": "Hilltop Clinic",
+      "shortName": "Hilltop Clinic",
+      "code": "HDG_EX_N_HIL",
+      "openingDate": "2020-01-01",
+      "parent": {
+        "id": "HdgNorthDst"
+      }
+    }
+  ],
+  "categoryOptions": [
+    {
+      "id": "HdgCoNew001",
+      "name": "New patient",
+      "shortName": "New patient",
+      "code": "HDG_NEW"
+    },
+    {
+      "id": "HdgCoRet001",
+      "name": "Returning patient",
+      "shortName": "Returning patient",
+      "code": "HDG_RET"
+    },
+    {
+      "id": "HdgCoFemale",
+      "name": "Female (hypertension)",
+      "shortName": "Female HTN",
+      "code": "HDG_F"
+    },
+    {
+      "id": "HdgCoMale01",
+      "name": "Male (hypertension)",
+      "shortName": "Male HTN",
+      "code": "HDG_M"
+    }
+  ],
+  "categories": [
+    {
+      "id": "HdgCatPType",
+      "name": "Hypertension patient type",
+      "shortName": "HTN patient type",
+      "code": "HDG_PTYPE",
+      "dataDimensionType": "DISAGGREGATION",
+      "dataDimension": true,
+      "categoryOptions": [
+        {
+          "id": "HdgCoNew001"
+        },
+        {
+          "id": "HdgCoRet001"
+        }
+      ]
+    },
+    {
+      "id": "HdgCatSex01",
+      "name": "Hypertension sex",
+      "shortName": "HTN sex",
+      "code": "HDG_SEX",
+      "dataDimensionType": "DISAGGREGATION",
+      "dataDimension": true,
+      "categoryOptions": [
+        {
+          "id": "HdgCoFemale"
+        },
+        {
+          "id": "HdgCoMale01"
+        }
+      ]
+    }
+  ],
+  "categoryCombos": [
+    {
+      "id": "HdgCcPType1",
+      "name": "Hypertension patient type",
+      "code": "HDG_PTYPE",
+      "dataDimensionType": "DISAGGREGATION",
+      "categories": [
+        {
+          "id": "HdgCatPType"
+        },
+        {
+          "id": "HdgCatSex01"
+        }
+      ]
+    }
+  ],
+  "categoryOptionCombos": [
+    {
+      "id": "HdgCocNewF1",
+      "name": "New patient, Female (hypertension)",
+      "code": "HDG_NEW_F",
+      "categoryCombo": {
+        "id": "HdgCcPType1"
+      },
+      "categoryOptions": [
+        {
+          "id": "HdgCoNew001"
+        },
+        {
+          "id": "HdgCoFemale"
+        }
+      ]
+    },
+    {
+      "id": "HdgCocNewM1",
+      "name": "New patient, Male (hypertension)",
+      "code": "HDG_NEW_M",
+      "categoryCombo": {
+        "id": "HdgCcPType1"
+      },
+      "categoryOptions": [
+        {
+          "id": "HdgCoNew001"
+        },
+        {
+          "id": "HdgCoMale01"
+        }
+      ]
+    },
+    {
+      "id": "HdgCocRetF1",
+      "name": "Returning patient, Female (hypertension)",
+      "code": "HDG_RET_F",
+      "categoryCombo": {
+        "id": "HdgCcPType1"
+      },
+      "categoryOptions": [
+        {
+          "id": "HdgCoRet001"
+        },
+        {
+          "id": "HdgCoFemale"
+        }
+      ]
+    },
+    {
+      "id": "HdgCocRetM1",
+      "name": "Returning patient, Male (hypertension)",
+      "code": "HDG_RET_M",
+      "categoryCombo": {
+        "id": "HdgCcPType1"
+      },
+      "categoryOptions": [
+        {
+          "id": "HdgCoRet001"
+        },
+        {
+          "id": "HdgCoMale01"
+        }
+      ]
+    }
+  ],
+  "dataElements": [
+    {
+      "id": "HdgDeSeen01",
+      "name": "Hypertension patients seen",
+      "shortName": "HTN patients seen",
+      "code": "HDG_HTN_SEEN",
+      "description": "Adults with hypertension seen at the facility in the month, counted once each.",
+      "domainType": "AGGREGATE",
+      "valueType": "INTEGER_ZERO_OR_POSITIVE",
+      "aggregationType": "SUM",
+      "zeroIsSignificant": true,
+      "categoryCombo": {
+        "id": "HdgCcPType1"
+      }
+    },
+    {
+      "id": "HdgDeCtrl01",
+      "name": "Hypertension patients with BP controlled",
+      "shortName": "HTN patients BP controlled",
+      "code": "HDG_HTN_CTRL",
+      "description": "Of the hypertension patients seen, those whose blood pressure at the visit was below 140/90 mmHg.",
+      "domainType": "AGGREGATE",
+      "valueType": "INTEGER_ZERO_OR_POSITIVE",
+      "aggregationType": "SUM",
+      "zeroIsSignificant": true,
+      "categoryCombo": {
+        "id": "HdgCcPType1"
+      }
+    }
+  ],
+  "dataSets": [
+    {
+      "id": "HdgDsHtnMon",
+      "name": "Hypertension monthly report",
+      "shortName": "HTN monthly",
+      "code": "HDG_HTN_MONTHLY",
+      "periodType": "Monthly",
+      "openFuturePeriods": 0,
+      "expiryDays": 0,
+      "timelyDays": 15,
+      "categoryCombo": {
+        "id": "bjDvmb4bfuf"
+      },
+      "dataSetElements": [
+        {
+          "dataElement": {
+            "id": "HdgDeSeen01"
+          },
+          "dataSet": {
+            "id": "HdgDsHtnMon"
+          }
+        },
+        {
+          "dataElement": {
+            "id": "HdgDeCtrl01"
+          },
+          "dataSet": {
+            "id": "HdgDsHtnMon"
+          }
+        }
+      ],
+      "organisationUnits": [
+        {
+          "id": "HdgRiverCl1"
+        },
+        {
+          "id": "HdgHillCl01"
+        }
+      ]
+    }
+  ],
+  "indicatorTypes": [
+    {
+      "id": "HdgItPct001",
+      "name": "Percent (HDG)",
+      "factor": 100,
+      "number": false
+    }
+  ],
+  "indicators": [
+    {
+      "id": "HdgInCtrl01",
+      "name": "Hypertension control rate",
+      "shortName": "HTN control rate",
+      "code": "HDG_HTN_CONTROL",
+      "description": "Hypertension patients with blood pressure controlled, as a percentage of hypertension patients seen.",
+      "indicatorType": {
+        "id": "HdgItPct001"
+      },
+      "numerator": "#{HdgDeCtrl01}",
+      "numeratorDescription": "Hypertension patients with BP controlled",
+      "denominator": "#{HdgDeSeen01}",
+      "denominatorDescription": "Hypertension patients seen",
+      "annualized": false,
+      "decimals": 1
+    }
+  ],
+  "validationRules": [
+    {
+      "id": "HdgVrCtrl01",
+      "name": "BP controlled not more than patients seen",
+      "code": "HDG_VR_CTRL",
+      "instruction": "Patients with BP controlled cannot exceed patients seen. Check both numbers.",
+      "importance": "HIGH",
+      "periodType": "Monthly",
+      "operator": "less_than_or_equal_to",
+      "leftSide": {
+        "expression": "#{HdgDeCtrl01}",
+        "description": "Patients with BP controlled",
+        "missingValueStrategy": "SKIP_IF_ALL_VALUES_MISSING"
+      },
+      "rightSide": {
+        "expression": "#{HdgDeSeen01}",
+        "description": "Patients seen",
+        "missingValueStrategy": "SKIP_IF_ALL_VALUES_MISSING"
+      }
+    }
+  ]
+}

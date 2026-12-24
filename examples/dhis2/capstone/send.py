@@ -5,6 +5,10 @@ Usage:
   python3 send.py out/dvs.json --send     ... then import, and read the values back
   python3 send.py out/dvs.json --delete   remove these values again (soft delete)
 
+--send and --delete refuse to run against the shared public demo (play.dhis2.org and
+play.im.dhis2.org): write to a DHIS2 of your own. --send also stops if the target cells already
+hold values that another user stored, unless you add --overwrite.
+
 Environment:
   DHIS2        base URL, for example https://play.im.dhis2.org/stable-2-43-3
   DHIS2_TOKEN  a personal access token, or
@@ -21,6 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 BASE = os.environ.get("DHIS2", "").rstrip("/")
+PUBLIC_DEMOS = ("play.dhis2.org", "play.im.dhis2.org")
 
 
 def call(method, path, params=None, body=None):
@@ -29,6 +34,7 @@ def call(method, path, params=None, body=None):
         url += "?" + urllib.parse.urlencode(params, doseq=True)
     req = urllib.request.Request(url, method=method)
     req.add_header("Accept", "application/json")
+    req.add_header("X-Requested-With", "XMLHttpRequest")   # a bad login gives 401, not a 302 to the login page
     if os.environ.get("DHIS2_TOKEN"):
         req.add_header("Authorization", f"ApiToken {os.environ['DHIS2_TOKEN']}")
     else:
@@ -104,15 +110,38 @@ def import_values(dvs, **params):
         sys.exit("Import did not go through cleanly; nothing more is sent.")
 
 
-def read_back(dvs):
-    want = {(v["orgUnit"], v["categoryOptionCombo"]): v["value"] for v in dvs["dataValues"]}
-    org_units = sorted({ou for ou, _ in want})
+def stored_values(dvs):
+    """The values DHIS2 holds now in the cells this data value set writes, by (org unit, COC)."""
+    org_units = sorted({v["orgUnit"] for v in dvs["dataValues"]})
     got = get("dataValueSets", dataSet=dvs["dataSet"], period=dvs["period"], orgUnit=org_units)
     # When all values share an org unit (or period), DHIS2 moves it to the top of
     # the response and leaves it out of each value.
-    have = {(v.get("orgUnit", got.get("orgUnit")), v["categoryOptionCombo"]): v["value"]
-            for v in got.get("dataValues", []) if v["dataElement"] == dvs["dataValues"][0]["dataElement"]}
-    bad = {k: (w, have.get(k)) for k, w in want.items() if have.get(k) != w}
+    element = dvs["dataValues"][0]["dataElement"]
+    return {(v.get("orgUnit", got.get("orgUnit")), v["categoryOptionCombo"]): v
+            for v in got.get("dataValues", []) if v["dataElement"] == element}
+
+
+def check_targets(dvs):
+    """Stop if a target cell holds a value someone else stored: this send would replace it."""
+    me = get("me", fields="username")["username"]
+    others = {k: (v["value"], v.get("storedBy")) for k, v in stored_values(dvs).items()
+              if v.get("storedBy") != me}
+    if others and "--overwrite" not in sys.argv:
+        print("These cells already hold values stored by another user (cell: value, stored by):")
+        for k, v in sorted(others.items()):
+            print(f"  {k}: {v}")
+        sys.exit("Not sending. Choose another period, or add --overwrite if replacing them is intended.")
+
+
+def read_back(dvs):
+    want = {(v["orgUnit"], v["categoryOptionCombo"]): v["value"] for v in dvs["dataValues"]}
+    element = dvs["dataValues"][0]["dataElement"]
+    zero_significant = get(f"dataElements/{element}", fields="zeroIsSignificant").get("zeroIsSignificant", False)
+    have = {k: v["value"] for k, v in stored_values(dvs).items()}
+    # A data element with zeroIsSignificant=false may not store zeros: some DHIS2 versions skip
+    # them on import. "Sent 0, nothing stored" then means the same as "0 stored".
+    bad = {k: (w, have.get(k)) for k, w in want.items()
+           if have.get(k) != w and not (w == "0" and k not in have and not zero_significant)}
     if bad:
         sys.exit(f"Read-back mismatch (sent, stored): {bad}")
     print(f"Read back: all {len(want)} values stored as sent")
@@ -123,6 +152,11 @@ def main():
         sys.exit("Set DHIS2 and either DHIS2_TOKEN or AUTH")
     dvs = json.loads(Path(sys.argv[1]).read_text())
     mapping = json.loads((HERE / "mapping.json").read_text())
+
+    writes = "--send" in sys.argv or "--delete" in sys.argv
+    if writes and urllib.parse.urlparse(BASE).hostname in PUBLIC_DEMOS:
+        sys.exit(f"{BASE} is the shared public demo: writing there changes data for everyone. "
+                 "Point DHIS2 at your own copy (http://localhost:8080 in the workbench).")
 
     if "--delete" in sys.argv:
         print("Deleting:")
@@ -135,6 +169,7 @@ def main():
     if "--send" not in sys.argv:
         print("Dry run only. Add --send to import.")
         return
+    check_targets(dvs)
     print("Import:")
     import_values(dvs, atomic="true")
     read_back(dvs)

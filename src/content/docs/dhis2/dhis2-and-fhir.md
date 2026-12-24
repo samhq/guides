@@ -22,7 +22,7 @@ The two systems answer different questions:
 | Who | Patient | Nobody; individuals are gone |
 | Where | Location, Organization, referenced from the event | Org unit, part of the value's key |
 | When | A timestamp on the event | A period such as `202611` |
-| What | Codes (CVX, SNOMED CT, ICD-11, local) | Data element plus category option combo |
+| What | Codes (CVX, the US vaccine codes; SNOMED CT; ICD-11; local codes) | Data element plus category option combo |
 | Definition of an indicator | Measure resource with CQL logic | Indicator expression over data element cells |
 
 Everything below is about crossing those rows without losing meaning.
@@ -91,7 +91,7 @@ A DHIS2 data set is also a form. The natural mapping is:
 | Value type (NUMBER, BOOLEAN, …) | Item type (decimal, boolean, …) |
 | One report (org unit, period) | One QuestionnaireResponse, with the org unit and period in its subject and extensions |
 
-The DHIS2 FHIR page describes this data set to Questionnaire mapping as work in progress, and the community has experimented with it (for example HISP Zimbabwe). It shines when the other side is a form tool that already speaks Questionnaire. For tracker programs the same pattern has been used in pilots: in PAHO's vaccine-safety work, DHIS2 tracker data is mapped onto a profiled Questionnaire.
+The DHIS2 FHIR page describes this data set to Questionnaire mapping as work in progress, and the community has experimented with it (for example HISP Zimbabwe, one of the regional HISP groups that support DHIS2 in their countries). It shines when the other side is a form tool that already speaks Questionnaire. For tracker programs the same pattern has been used in pilots: in the vaccine-safety work of PAHO (the Pan American Health Organization, WHO's regional office for the Americas), DHIS2 tracker data is mapped onto a profiled Questionnaire.
 
 For the integration in this guide, a Questionnaire does not help much. Your source is clinical records, not forms, and you would still need the mapping table to turn answers into cells. Know the pattern exists; do not build around it unless the other side needs it.
 
@@ -103,13 +103,14 @@ The FHIR resource for “a number computed over a population” is **MeasureRepo
 
 | | ADX (XML) | mADX (FHIR) |
 |---|---|---|
-| Structure definition | Data structure definition (SDMX-style) | Measure profile, plus a terminology service |
+| Structure definition | Data structure definition, in the style of SDMX (a statistics exchange standard) | Measure profile, plus a terminology service |
 | Report | `<adx>` with `<group>` per org unit and period | MeasureReport |
-| Disaggregation | Attributes on `<dataValue>` (`LOC_FIX_OUTREACH="FIXED"`) | `group.stratifier.stratum` with codes |
+| Disaggregation | One attribute per category on `<dataValue>` (`LOC_FIX_OUTREACH="FIXED"`) | One `component` per category in `group.stratifier.stratum`, each a code and a value |
+| The number | `value` on `<dataValue>` | `measureScore` on the group and on each stratum |
 | Sending | HTTP POST to the receiver | FHIR update of the MeasureReport |
 | DHIS2 accepts it directly | Yes, `/api/dataValueSets` with `Content-Type: application/adx+xml` | No; you transform it to a data value set |
 
-Here is what the measles numbers for Ngelehun CHC look like as a MeasureReport, with one stratum per DHIS2 cell. The stratifier codes are this example's own; agreeing them is the whole job:
+Here is what the measles numbers for Ngelehun CHC look like as a MeasureReport in the mADX shape, with one stratum per DHIS2 cell. Each stratum carries one `component` per category, a code for the category and a code for the option, just as ADX carries one attribute per category. The code systems are this example's own; agreeing them is the whole job:
 
 ```json
 {
@@ -121,19 +122,29 @@ Here is what the measles numbers for Ngelehun CHC look like as a MeasureReport, 
   "period": { "start": "2026-11-01", "end": "2026-11-30" },
   "group": [{
     "code": { "coding": [{ "system": "https://example.org/dhis2/dataelement-code", "code": "DE_34" }] },
-    "population": [{ "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "numerator" }] }, "count": 7 }],
+    "measureScore": { "value": 7 },
     "stratifier": [{
-      "code": [{ "text": "LOC_FIX_OUTREACH + EPI_NUTR_AGE" }],
+      "code": [
+        { "coding": [{ "system": "https://example.org/dhis2/category-code", "code": "LOC_FIX_OUTREACH" }] },
+        { "coding": [{ "system": "https://example.org/dhis2/category-code", "code": "EPI_NUTR_AGE" }] }
+      ],
       "stratum": [
-        { "value": { "text": "FIXED, <1y" },    "population": [{ "count": 3 }] },
-        { "value": { "text": "OUTREACH, <1y" }, "population": [{ "count": 2 }] },
-        { "value": { "text": "FIXED, >1y" },    "population": [{ "count": 1 }] },
-        { "value": { "text": "OUTREACH, >1y" }, "population": [{ "count": 1 }] }
+        { "component": [
+            { "code": { "coding": [{ "system": "https://example.org/dhis2/category-code", "code": "LOC_FIX_OUTREACH" }] },
+              "value": { "coding": [{ "system": "https://example.org/dhis2/option-code", "code": "FIXED" }] } },
+            { "code": { "coding": [{ "system": "https://example.org/dhis2/category-code", "code": "EPI_NUTR_AGE" }] },
+              "value": { "coding": [{ "system": "https://example.org/dhis2/option-code", "code": "<1y" }] } } ],
+          "measureScore": { "value": 3 } },
+        { "component": [ "... LOC_FIX_OUTREACH = OUTREACH, EPI_NUTR_AGE = <1y ..." ], "measureScore": { "value": 2 } },
+        { "component": [ "... LOC_FIX_OUTREACH = FIXED, EPI_NUTR_AGE = >1y ..." ],    "measureScore": { "value": 1 } },
+        { "component": [ "... LOC_FIX_OUTREACH = OUTREACH, EPI_NUTR_AGE = >1y ..." ], "measureScore": { "value": 1 } }
       ]
     }]
   }]
 }
 ```
+
+The shape follows mADX: the number is the `measureScore`, and each disaggregation is a coded component, never a joined text such as “FIXED, <1y” (the same mistake as matching option combos by name, [Part 6, Example 3](../category-model-in-practice/#example-3-matching-cocs-by-name)). It is not a conformant mADX message on its own: mADX also expects a Measure that defines these stratifiers and code systems published through a terminology service, which a real project agrees with the ministry. Note that the demo's `OUTREACH` option code really holds a line break ([Part 6, Example 1](../category-model-in-practice/#example-1-a-typo-in-a-code)); a mapping by code would have to use the code as stored, or the HMIS team would fix it first.
 
 Turning that into a DHIS2 data value set is a lookup per stratum: stratum to COC, measure group to data element, subject to org unit, period to the DHIS2 period string. That lookup is the [mapping table from Part 6](../category-model-in-practice/#the-mapping-table) again. MeasureReport is a good **interface** between a clinical analytics engine and your DHIS2 sender, especially if several programmes produce reports. It does not remove the mapping; it moves it.
 
@@ -141,12 +152,12 @@ Turning that into a DHIS2 data value set is a lookup per stratum: stratum to COC
 
 **WHO SMART Guidelines** publish WHO recommendations in machine-readable layers: narrative guidance, a **Digital Adaptation Kit** (DAK) that lists data elements, decision logic and indicators in spreadsheets, and FHIR IGs that turn those into profiles, CQL libraries and Measures. The CQL guide has a [short introduction](../../cql/cql-in-the-fhir-ecosystem/#who-smart-guidelines), and the [WHO SMART Guidelines guide](../../smart/) covers them in full.
 
-The immunization IG defines **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose” (version 0.2.0, draft, June 2025). Put it next to the demo's indicator:
+The immunization IG defines **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose”. The table below is checked against the published WHO Immunizations IG 1.0.0 ([smart.who.int/immunizations](https://smart.who.int/immunizations/Measure-IMMZIND12.html)), the version the [SMART Guidelines guide](../../smart/indicators/) uses; WHO's continuous build at build.fhir.org shows what is coming next. Put it next to the demo's indicator:
 
 | | WHO IMMZ.IND.12 (FHIR Measure) | DHIS2 demo: Measles Coverage <1y |
 |---|---|---|
 | Scoring | Proportion | Indicator of type per cent (factor 100) |
-| Numerator | Patients with at least one Immunization that is completed, not subpotent, with a measles or rubella-containing vaccine code, `protocolApplied.doseNumber` = 1, given in the measurement period | `#{YtbsuPPo010.Prlt0C1RF0s} + #{YtbsuPPo010.V6L425pT3A0}`: the two <1y cells of Measles doses given |
+| Numerator | Patients with at least one Immunization that is completed, not subpotent (a dose not marked as below the full strength or volume), with a measles or rubella-containing vaccine code, `protocolApplied.doseNumber` = 1, given in the measurement period | `#{YtbsuPPo010.Prlt0C1RF0s} + #{YtbsuPPo010.V6L425pT3A0}`: the two <1y cells of Measles doses given |
 | Denominator | “As defined by the Member States”; the CQL is just `true` | `#{DTVRnCGamkV}`: Total population < 1 year, an estimate stored in DHIS2 |
 | Age | Stratifiers by age at the end of the measurement period, including “under 1 year” | Category option <1y, decided at data entry |
 | Place | Stratifier by the patient's address (state) | Org unit of the reporting facility |
@@ -169,11 +180,37 @@ When a country has installed a package, your mapping is easier to write: the cod
 
 ## Tools you may meet
 
-- **The DHIS2 Integration Toolkit**: open-source examples and reference implementations from the DHIS2 integration team, many built on Apache Camel, including FHIR transformations for org units and option sets and an example of turning tracker data into QuestionnaireResponses.
+- **The DHIS2 Integration Toolkit**: open-source examples and reference implementations from the DHIS2 integration team, many built on Apache Camel (an open-source Java framework for moving and transforming messages between systems), including FHIR transformations for org units and option sets and an example of turning tracker data into QuestionnaireResponses.
 - **Example FHIR IGs for DHIS2**: the DHIS2 team publishes demonstration IGs that describe DHIS2 resources as FHIR profiles. They are marked as under development and for demonstration only.
 - **The older DHIS2 FHIR Adapter**: a separate project that mapped FHIR resources into tracker programs through configurable rules. You will find it in older projects and forum posts.
 
 None of these is required. A small program that reads FHIR, applies a mapping table and calls `/api/dataValueSets` is a perfectly good integration, and it is what [Part 14](../capstone/) builds.
+
+## Things to try
+
+1. Write the data value set that the MeasureReport above becomes, using the mapping table from Part 6, and dry-run it.
+
+   <details><summary>What you should see</summary>
+
+   ```json
+   { "dataSet": "BfMAe6Itzgt", "period": "202611", "orgUnit": "DiszpKrYNg8", "dataValues": [
+     { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "Prlt0C1RF0s", "value": "3" },
+     { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "V6L425pT3A0", "value": "2" },
+     { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "psbwp3CQEhs", "value": "1" },
+     { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "hEFKSsPV5et", "value": "1" } ] }
+   ```
+
+   Subject `OU_559` becomes `DiszpKrYNg8`, the group's `DE_34` becomes `YtbsuPPo010`, each stratum's two components become one option combo, and the period becomes `202611`. The dry run answers `SUCCESS`, `updated 4`.
+
+   </details>
+
+2. Name two differences between WHO IMMZ.IND.12 and the demo's measles coverage that a CQL library reused from WHO would get wrong for DHIS2.
+
+   <details><summary>What you should see</summary>
+
+   Any two of: WHO measures age at the end of the period, DHIS2 at the dose; WHO places the patient by address, DHIS2 by the facility that gave the dose; WHO counts patients, DHIS2 counts doses; WHO has no fixed/outreach split. The capstone adapts exactly these.
+
+   </details>
 
 ## Sources
 
@@ -182,7 +219,7 @@ None of these is required. A small program that reads FHIR, applies a mapping ta
 - DHIS2 Example FHIR Implementation Guide (demonstration only) ([johanghole.github.io](https://johanghole.github.io/alldevs-demo-ig)).
 - DHIS2 community forum, *FHIR support for aggregate data exchange?* ([community.dhis2.org](https://community.dhis2.org/t/fhir-support-for-aggregate-data-exchange/64241)).
 - IHE QRPH, *Mobile Aggregate Data Exchange (mADX)*, version 3.0.0 ([profiles.ihe.net](https://profiles.ihe.net/QRPH/mADX)).
-- WHO SMART Guidelines immunization IG, Measure IMMZ.IND.12, version 0.2.0 draft ([build.fhir.org](https://build.fhir.org/ig/WorldHealthOrganization/smart-immunizations/Measure-IMMZIND12.html)).
+- WHO SMART Guidelines Immunizations IG 1.0.0, Measure IMMZ.IND.12 ([smart.who.int](https://smart.who.int/immunizations/Measure-IMMZIND12.html)) and its CQL (`IMMZIND12Logic`, `IMMZElements`, `IMMZIndicatorElements`), checked 24 December 2026.
 - DHIS2 documentation, *Expanded Programme on Immunization (EPI) aggregate: system design* ([docs.dhis2.org](https://docs.dhis2.org/en/implement/health/immunization/expanded-programme-on-immunization-epi-aggregate/design.html)).
 - DHIS2 FHIR Adapter wiki ([github.com/dhis2/dhis2-fhir-adapter](https://github.com/dhis2/dhis2-fhir-adapter/wiki)).
 - The absence of a FHIR endpoint was checked on the public demo, DHIS2 2.43.3, December 2026, and against the 2.43 Web API documentation source.

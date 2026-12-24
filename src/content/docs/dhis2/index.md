@@ -24,7 +24,7 @@ By the end you will be able to:
 
 [Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later part uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, [Part 14](./capstone/) is the capstone project, and [Part 15](./setting-up-from-scratch/) configures DHIS2 itself, on an empty instance of your own.
 
-If you only have an afternoon, read Parts 1, 2, 5 and 6, then do the capstone in Part 14.
+If you only have an afternoon, read Parts 1, 2, 5, 6 and 8, then do the capstone in Part 14. Part 8 is where data value sets, dry runs and import summaries are explained, and the capstone uses all three.
 
 ## The running example
 
@@ -35,7 +35,7 @@ The demo is shared and public. Anyone with the demo login can change it, and it 
 ## Setting up
 
 :::tip[Nothing to install]
-Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile dhis2 up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the empty DHIS2 for Part 15, at `localhost:8080`.
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker, or in your browser with GitHub Codespaces. Parts 1 to 14 read from the public demo, so the tools alone are enough: `docker compose up -d` in the repository's `workbench` folder. Add a DHIS2 of your own only when you need one, because each needs about 4 GB of memory or more: the copy of the demo below, for writing and for when the demo's analytics are down, or `docker compose --profile dhis2 up -d`, the empty DHIS2 for Part 15, at `localhost:8080`. Run only one of them at a time; both use port 8080.
 :::
 
 You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.11 or later, and Node.js 22 or later for its CQL version. Part 15 also needs Docker, to run an empty DHIS2 on your computer.

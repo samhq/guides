@@ -1,6 +1,6 @@
 ---
 title: "Data elements, data sets and periods"
-description: "A data value answers three questions: what was counted, where, and when. This part covers the “what” (data elements), the forms that group them (data sets) and the “when” (periods and their codes)."
+description: "A data value answers five questions: what was counted, how it is split, where, when, and for which reporting stream. This part covers the “what” (data elements), the forms that group them (data sets) and the “when” (periods and their codes)."
 sidebar:
   order: 4
   label: "4. Data elements, data sets and periods"
@@ -54,13 +54,15 @@ The properties that matter for an integration:
 | `BOOLEAN`, `TRUE_ONLY` | yes/no, or a tick |
 | `TEXT`, `LONG_TEXT` | free text |
 
-DHIS2 checks values against the type. In our tests on 2.43.3, `"abc"` for a `NUMBER` was rejected (conflict `E8122`), but `-3` was accepted, because a negative number is still a number. Measles doses given would be better typed as `INTEGER_ZERO_OR_POSITIVE`. You cannot change that, but your integration can refuse to send nonsense in the first place.
+DHIS2 checks values against the type. In dry runs on 2.43.3, `"abc"` for a `NUMBER` was rejected (conflict `E8122`), but `-3` was accepted (`p4-not-a-number.json` and `p4-negative.json` in `examples/dhis2/dryruns/`; [Part 2](../talking-to-dhis2/#trying-a-write-without-storing-it) shows how to send them), because a negative number is still a number. Measles doses given would be better typed as `INTEGER_ZERO_OR_POSITIVE`. You cannot change that, but your integration can refuse to send nonsense in the first place.
 
 **aggregationType** says how values combine when DHIS2 adds up across places and periods. `SUM` is by far the most common: three months of doses add up to a quarter's doses. Population figures use `AVERAGE_SUM_ORG_UNIT`, summed across places but averaged across time, because you do not add the population of January to the population of February. The demo's *Total population < 1 year* (`DTVRnCGamkV`) uses exactly that.
 
-**zeroIsSignificant** is about zeros. The documentation says that, by default, DHIS2 does not store zeros entered in the data entry module, unless the data element is set to store them. Zeros matter for integrations because “0 doses” and “no report” are different facts. In our test on 2.43.3, the API **did** store a `0` for Measles doses given even though `zeroIsSignificant` is false. Whether zeros then appear in analytics depends on a system setting. Agree with the HMIS team whether you should send zeros at all; many countries prefer to.
+**zeroIsSignificant** is about zeros. The documentation says that, by default, DHIS2 does not store zeros entered in the data entry module, unless the data element is set to store them. Zeros matter for integrations because “0 doses” and “no report” are different facts. In our test on 2.43.3, the API **did** store a `0` for Measles doses given even though `zeroIsSignificant` is false. That disagrees with the setting, so do not rely on it: another version, or a later 2.43 patch, may skip such zeros on import, as the data entry app does. An integration should read `zeroIsSignificant` and expect a zero it sent to a non-significant data element to come back as nothing ([Part 13](../designing-an-integration/#zeros-and-deletions)). Whether zeros then appear in analytics depends on a system setting. Agree with the HMIS team whether you should send zeros at all; many countries prefer to.
 
-One more change in 2.43 worth knowing: sending an **empty** value is now an error (`E8120`, “value is required”). Older integrations sometimes sent an empty value to clear a cell; in 2.43 you delete with `importStrategy=DELETE` instead ([Part 8](../aggregate-data-exchange/)).
+One more change in 2.43 worth knowing: sending an **empty** value is now an error (`E8120`, “value is required”; `p4-empty-value.json`). Older integrations sometimes sent an empty value to clear a cell; in 2.43 you delete with `importStrategy=DELETE` instead ([Part 8](../aggregate-data-exchange/)).
+
+**optionSet**, when set, limits the data element to a fixed list of coded answers. The demo's facility assessment scores equipment from 1 to 5: *Glucometer is present* (`y3S3a9e4ugi`) uses the option set *Score 1 to 5* (`SokRAajDrRz`), whose options have the codes `1` to `5`. You send the option's **code**. A dry run with `4` succeeds; with `7` it fails with `E8123`, “value `7` is no valid option for data element `y3S3a9e4ugi`”. Option sets are used far more in tracker programmes than in aggregate forms, and they are what DHIS2 maps to FHIR ValueSets ([Part 12](../dhis2-and-fhir/)).
 
 **categoryCombo** says how the data element is split, for example by location and age. It is the bridge to the category model, so hold that thought.
 
@@ -96,6 +98,12 @@ So Child Health has 31 data elements, is reported **monthly** by 1,161 org units
 
 A data element can be in several data sets. That sounds harmless, but it has a sharp edge. As [Part 6](../category-model-in-practice/) shows, the same data element can be split differently in different data sets. That is why you should always say which data set you are reporting for.
 
+### Approval locks a month
+
+Many national instances **approve** data: a district officer reviews a month's reports and approves them, then the region, then the ministry. Approval is set up as a **data approval workflow**, with one or more **approval levels** (each tied to an org unit level), and the workflow is assigned to the data set. Once a month is approved for an org unit, its data is locked: further imports for those cells are refused, in 2.43.3 with conflict `E8033`, “Untimely data entry (already approved)”, until someone with the authority unapproves it.
+
+For an integration this matters in two ways. A design that resends the last three months on every run ([Part 13](../designing-an-integration/#periods-and-late-data)) will hit approved months, and with `atomic=true` the whole send is refused. And you will be offered `force=true`, which the 2.43 documentation describes as a superuser-only override of approval, input periods and expiry; an integration should never use it, because it overrides decisions people made on purpose. Ask the HMIS team whether the data set has a workflow (`GET /api/dataSets/{id}?fields=workflow[name,dataApprovalLevels[name,orgUnitLevel]]`) and how long after month end approval usually happens. This guide describes approval from the documentation and the 2.43.3 source; it does not demonstrate it.
+
 ### Completing a data set
 
 When a facility finishes its monthly report, it marks the data set **complete**. Completeness drives the reporting-rate statistics that managers watch closely (“what share of facilities reported this month?”). An integration that sends a full report can mark it complete in the same request by adding `completeDate` to the data value set, as shown in Part 8. Ask the HMIS team whether they want your integration to do that. If the integration covers only some of a form's data elements, the answer is usually no.
@@ -121,7 +129,7 @@ These codes are often called ISO period codes, because they are based on ISO 860
 
 - **Monthly is `yyyyMM`, with no dash.** `202611`, not `2026-11`. In our tests 2.43.3 also accepted `2026-11`, but the documented format is `202611`; use that.
 - **Weeks are ISO weeks.** An ISO week starts on Monday, and week 1 is the week that contains the year's first Thursday. So 1 January can belong to week 52 or 53 of the previous year, and 31 December to week 1 of the next. Do not compute weeks by dividing the day of the year by seven; use a library that implements ISO weeks (in Python, `date.isocalendar()`).
-- **The period type must match the data set.** Sending `2026W45` to monthly Child Health gave conflict `E8021`, “Data set not usable with period(s)”.
+- **The period type must match the data set.** Sending `2026W45` to monthly Child Health gave conflict `E8021`, “Data set not usable with period(s)” (`p4-weekly-period.json`).
 - **Time zones.** A dose given at 23:30 on 31 October in Freetown is an October dose. Convert timestamps to the country's local date *before* you assign a period, especially if your source stores times in UTC.
 
 Turning a date into a period is something your integration does for every record. Here it is in Python for the two most common types:
@@ -158,6 +166,32 @@ You now know four of the five coordinates of a data value. For one value of Meas
 | category option combo | ? | which split: fixed or outreach, under or over one year |
 
 That question mark is the category model. It is the next two parts, and it is where most integrations go wrong.
+
+## Things to try
+
+1. What are the period type, open future periods and expiry days of the data set *EPI Stock* (`TuL8IOPzpHh`)? Can you send data for the current month?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/dataSets/TuL8IOPzpHh?fields=name,periodType,openFuturePeriods,expiryDays"
+   ```
+
+   ```json
+   {"name":"EPI Stock","periodType":"Monthly","expiryDays":0.0,"openFuturePeriods":0}
+   ```
+
+   Monthly, no future periods, never closes. The current month counts as a future period, so with `openFuturePeriods` 0 it is refused (`E8030`) until the month is over.
+
+   </details>
+
+2. Write the period strings for: ISO week 2 of 2027; April to June 2026; March and April 2026 as a bi-month.
+
+   <details><summary>What you should see</summary>
+
+   `2027W2`, `2026Q2` and `202602B`: in the bi-month format the two digits are the bi-month's number (March–April is the second), not a month.
+
+   </details>
 
 ## Sources
 

@@ -100,6 +100,8 @@ curl -sg -u $AUTH "$DHIS2/api/analytics?dimension=dx:BfMAe6Itzgt.REPORTING_RATE;
 | REPORTING_RATE | 85.71 |
 | REPORTING_RATE_ON_TIME | 85.71 |
 
+Bo has 125 facilities ([Part 3](../org-units/)) but 126 expected reports. Expected reports count the org units the data set is assigned to, and an assignment need not be a facility. On the demo, Child Health is assigned to 124 of Bo's facilities, to one chiefdom and to Bo district itself: 126. Check the assignment list, not the hierarchy, when you work out what a reporting rate should be.
+
 This is why the question “should my integration mark reports complete?” matters. If it sends data but never marks the report complete, the facility looks like it did not report, and its reporting rate drops. If it marks a report complete while sending only some of its data elements, the form looks finished when it is not. Settle this with the HMIS team, per data set.
 
 There are finer measures too, such as the completeness of individual data elements and the share of facilities that report consistently month after month. They are usually configured as indicators and shown on data-quality dashboards.
@@ -108,11 +110,20 @@ There are finer measures too, such as the completeness of individual data elemen
 
 Some checks compare DHIS2 with the outside world: does measles coverage from routine data agree with the last household survey? Does the under-one population (the coverage denominator) agree with census projections? Coverage above 100% is a classic sign that the denominator is too low or that children from outside the area are being vaccinated. These checks need human judgement and other data sources, and DHIS2 supports them mainly through dashboards and the WHO tools below.
 
+## Predictors and min-max values
+
+Two features generate numbers rather than check them, and you will meet both on national instances:
+
+- **Predictors** compute a value from past data and store it as a data element, for example an outbreak threshold of “the mean plus two standard deviations of the same weeks in the last five years”. A validation rule can then compare this week's cases with the predicted threshold. Your integration's values feed predictors, so a wrong cell can raise a false alarm, or hide a real one.
+- **Min-max values** are bounds per data element, org unit and option combo, generated from past data. Data entry apps warn when a value falls outside them; the outlier analysis above can use them too.
+
+Both are configured by the HMIS team, and both depend on the history your integration writes.
+
 ## The WHO data-quality tools
 
 WHO publishes a toolkit for routine health information data quality. Two parts of it run inside DHIS2:
 
-- **The WHO Data Quality Tool**, an optional DHIS2 app installed from the App Hub. It produces an annual or monthly data-quality review: completeness and timeliness of core data sets, consistency over time, consistency between related indicators (for example Penta 1 against ANC 1), and comparison with external data such as surveys. Its documentation includes a configuration guide and a guide to interpreting the results.
+- **The WHO Data Quality Tool**, an optional DHIS2 app installed from the App Hub, DHIS2's catalogue of apps. It produces an annual or monthly data-quality review: completeness and timeliness of core data sets, consistency over time, consistency between related indicators (for example Penta 1, the first dose of the pentavalent vaccine, against ANC 1, the first antenatal care visit: in most places the two should be close, since most babies whose mothers attended antenatal care are then vaccinated), and comparison with external data such as surveys. Its documentation includes a configuration guide and a guide to interpreting the results.
 - **Data-quality dashboards**: standard dashboard packages, configured in each country, that show the same measures to district and facility staff every month, without a separate app.
 
 DHIS2 itself also has a **Data Quality** app (on the demo, version 100.1.0) that runs validation rules, outlier detection and follow-up analysis through the same APIs used in this part. Values flagged for follow-up can be reviewed and corrected there.
@@ -127,6 +138,31 @@ Put together, a responsible integration does this after every send:
 4. **Check completeness** matches what was agreed: reports marked complete if, and only if, the integration is responsible for the whole form.
 
 [Part 13](../designing-an-integration/) builds these into the design, and [Part 14](../capstone/) runs the first three.
+
+## Things to try
+
+1. Write the two sides of a validation rule for “measles doses given to children under one in a month must not exceed a twelfth of the under-one population”, and check that DHIS2 understands both.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -s -u $AUTH -H "Content-Type: text/plain" -X POST "$DHIS2/api/validationRules/expression/description" \
+     -d '#{YtbsuPPo010.Prlt0C1RF0s}+#{YtbsuPPo010.V6L425pT3A0}'
+   curl -s -u $AUTH -H "Content-Type: text/plain" -X POST "$DHIS2/api/validationRules/expression/description" \
+     -d '#{DTVRnCGamkV}/12'
+   ```
+
+   Both answer `"message": "Valid"`, described as `Measles doses given Fixed, <1y+Measles doses given Outreach, <1y` and `Total population < 1 year/12`, with the operator *less than or equal to*. Ngelehun's September (16 against 143 / 12 = 11.9) would break it.
+
+   </details>
+
+2. A facility's reporting rate for Child Health drops from 100 % to 0 % the month your integration goes live, although its numbers arrive. What is the likely cause?
+
+   <details><summary>What you should see</summary>
+
+   The integration sends the values but does not mark the report complete, and the facility has stopped completing the form by hand. Reporting rates count completeness registrations, not values. Agree with the HMIS team who marks reports complete ([Completeness and timeliness](#completeness-and-timeliness)).
+
+   </details>
 
 ## Sources
 

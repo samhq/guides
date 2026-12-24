@@ -6,31 +6,50 @@ sidebar:
   label: "Sources"
 ---
 
-Checked in December 2026. Every API call and response in the guide was run against the public demo, **DHIS2 2.43.3** (revision 541f865, built 4 December 2026) at `play.im.dhis2.org/stable-2-43-3`, between 17 and 19 December 2026. Values written during testing were deleted afterwards.
+## Versions used
 
-## DHIS2
+| Tool or standard | Version |
+|---|---|
+| DHIS2 | 2.43.3 (revision 541f865, built 4 December 2026): the public demo, the workbench's copy of the demo, and an empty instance (`dhis2/core:2.43.3`) |
+| Database for local instances | PostgreSQL 16 with PostGIS 3, the site's own image `ghcr.io/samhq/guides-postgis:16-3` |
+| WHO Immunizations IG | 1.0.0 |
+| IHE mADX | 3.0.0 |
+| FHIR | R4 (4.0.1) |
+
+DHIS2 announces patches in a short form, such as “v43.1”, with Docker images tagged the same way (`dhis2/core:43.1`), while `/api/system/info` and the demo's address use the long form, `2.43.1`. They name the same release.
+
+## Test runs
+
+Every read request in Parts 2 to 13 was first run against the public demo between 17 and 19 December 2026, and is checked in CI on every change against a copy of the same database (`examples/dhis2/demo/check_pages.py`), with the dry runs in `examples/dhis2/dryruns/`. Writes ran only on DHIS2s of our own: the copy of the demo, and the empty instance of Part 15 (`setup.py` and `integration_user.py`, 22 and 24 December 2026). The answers to every “Things to try” were checked on 24 December 2026.
+
+## Sources
+
+Checked in December 2026.
+
+### DHIS2
 
 - Developer documentation for 2.43, “Using the API”: [introduction](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html), [metadata](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html), [data](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data.html), [data validation](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-validation.html), [data exchange](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-exchange.html), [tracker](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/tracker.html), [analytics](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/analytics.html), [maintenance](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/maintenance.html). The documentation source (the `dhis2/dhis2-docs` repository, 2.43 branch) was read alongside.
 - User guide for 2.43, [configuring the system: metadata](https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/metadata.html).
+- DHIS2 source, `ErrorCode.java` at tag `2.43.3` and on branch `2.42`, for the error codes and the version differences in Part 8.
 - [DHIS2 2.43 release notes](https://github.com/dhis2/dhis2-releases/tree/master/releases/2.43), and the 2.42 notes for the removal of the old tracker endpoints.
 - Implementation guides: [data quality principles](https://docs.dhis2.org/en/implement/data-quality/principles.html), [EPI aggregate system design](https://docs.dhis2.org/en/implement/health/immunization/expanded-programme-on-immunization-epi-aggregate/design.html).
 - [WHO Data Quality Tool: usage and interpretation](https://docs.dhis2.org/en/use/optional-apps/who-data-quality-tool/usage-and-interpretation.html).
 - [DHIS2 and FHIR](https://dhis2.org/integration/fhir/), [DHIS2 integration](https://dhis2.org/integration/), the [DHIS2 developer blog](https://developers.dhis2.org/blog/2024/05/standing-up-a-fhir-gateway-for-dhis2-from-an-ig), the [example FHIR IG](https://johanghole.github.io/alldevs-demo-ig) and the [DHIS2 FHIR Adapter wiki](https://github.com/dhis2/dhis2-fhir-adapter/wiki).
 - [About DHIS2](https://dhis2.org/about/).
-- Running DHIS2 (Part 15): [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html), [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker), and the `dhis2/core` and `postgis/postgis` images on Docker Hub.
+- Running DHIS2 (Part 15): [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html), [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker), the `dhis2/core` image on Docker Hub, and the official `postgres` image, from which the site builds its PostGIS image (the usual `postgis/postgis` image is published for Intel only).
 - Metadata package installation guides, such as the [hypertension registry](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html) and [TB HMIS](https://docs.dhis2.org/en/implement/health/tuberculosis/tb-hmis/installation.html) packages.
 
-## Standards and WHO
+### Standards and WHO
 
 - [IHE QRPH Mobile Aggregate Data Exchange (mADX) 3.0.0](https://profiles.ihe.net/QRPH/mADX).
-- [WHO SMART Guidelines immunization IG, Measure IMMZ.IND.12](https://build.fhir.org/ig/WorldHealthOrganization/smart-immunizations/Measure-IMMZIND12.html), version 0.2.0 draft.
+- [WHO SMART Guidelines Immunizations IG 1.0.0, Measure IMMZ.IND.12](https://smart.who.int/immunizations/Measure-IMMZIND12.html), with its CQL; the continuous build at build.fhir.org shows later changes.
 - [WHO Data Quality Assurance toolkit](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa).
 - [HL7 FHIR R4](https://hl7.org/fhir/R4/): Immunization, Encounter, Location, Measure, MeasureReport, Questionnaire.
 - [CDC CVX vaccine codes](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx).
 
-## Code
+### Code
 
-- [examples/dhis2](https://github.com/samhq/guides/tree/main/examples/dhis2) in this site's repository: `cocmap.py`, the capstone, with an offline test that runs in CI, and `setup/`, run in CI against an empty DHIS2 2.43.3.
+- [examples/dhis2](https://github.com/samhq/guides/tree/main/examples/dhis2) in this site's repository: `cocmap.py`, the capstone, with an offline test that runs in CI, `dryruns/` and `demo/`, run in CI against a copy of the demo, and `setup/`, run in CI against an empty DHIS2 2.43.3.
 - The CQL examples use the tooling listed in the [CQL guide's sources](../../cql/sources/).
 
 ## Licences and terms of use

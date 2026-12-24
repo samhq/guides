@@ -1,0 +1,9 @@
+{ "dataSet": "HdgDsHtnMon", "period": "202611", "dataValues": [
+  { "orgUnit": "HdgRiverCl1", "dataElement": "HdgDeSeen01", "categoryOptionCombo": "HdgCocNew01", "value": "12" },
+  { "orgUnit": "HdgRiverCl1", "dataElement": "HdgDeSeen01", "categoryOptionCombo": "HdgCocRet01", "value": "48" },
+  { "orgUnit": "HdgRiverCl1", "dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocNew01", "value": "4" },
+  { "orgUnit": "HdgRiverCl1", "dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocRet01", "value": "31" },
+  { "orgUnit": "HdgHillCl01", "dataElement": "HdgDeSeen01", "categoryOptionCombo": "HdgCocNew01", "value": "5" },
+  { "orgUnit": "HdgHillCl01", "dataElement": "HdgDeSeen01", "categoryOptionCombo": "HdgCocRet01", "value": "20" },
+  { "orgUnit": "HdgHillCl01", "dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocNew01", "value": "2" },
+  { "orgUnit": "HdgHillCl01", "dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocRet01", "value": "24" } ] }

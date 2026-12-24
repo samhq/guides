@@ -25,7 +25,7 @@ flowchart LR
   S2 -.-> E2
 ```
 
-- A **tracked entity type** is a kind of thing that can be tracked. The demo has nine, among them *Person*, *Malaria Entity*, *Focus area* and *Lab sample*. Most programmes track persons.
+- A **tracked entity type** is a kind of thing that can be tracked. In December 2026 the demo had nine (the count changes as the demo changes), among them *Person*, *Malaria Entity*, *Focus area* and *Lab sample*. Most programmes track persons.
 - A **tracked entity** is one individual. It has **attributes** that describe it across programmes: first name, last name, gender, a unique ID. In older DHIS2 versions and documentation it is called a TEI, a tracked entity instance.
 - A **program** defines a workflow. A program *with registration* (a tracker program) follows tracked entities over time. A program *without registration* (an event program) records standalone, anonymous events.
 - A **program stage** is a step in the program, such as *Birth* or *Baby Postnatal*. Each stage has its own form, made of **tracker data elements** (domain type `TRACKER`, from Part 4). A stage can be repeatable, allowing several events.
@@ -186,6 +186,29 @@ Sometimes a ministry asks for case-based data instead of counts: individual vacc
 - **Volume and synchronisation.** Records change, merge and get corrected. Keeping two record systems in step is much harder than sending monthly totals.
 
 If the goal is an indicator in the HMIS, aggregate data is usually the right answer, and it is what the rest of this guide assumes. If the goal is a shared individual record, look at FHIR-based exchange, where DHIS2 also has tools ([Part 12](../dhis2-and-fhir/)).
+
+## Things to try
+
+1. How many tracker programs (with registration) and event programs (without) does the demo have?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/programs?filter=programType:eq:WITH_REGISTRATION&fields=id&pageSize=1"
+   curl -sg -u $AUTH "$DHIS2/api/programs?filter=programType:eq:WITHOUT_REGISTRATION&fields=id&pageSize=1"
+   ```
+
+   In December 2026, 7 and 9 (read the pagers' `total`).
+
+   </details>
+
+2. The ministry wants measles doses counted from tracker events, not sent by your integration. Which DHIS2 object does that, and what stays your job?
+
+   <details><summary>What you should see</summary>
+
+   A **program indicator** (or an event-to-aggregate process the HMIS team runs) counts the events. Your job moves upstream: getting the right events into tracker, with the right dates, org units and data elements, because the program indicator counts whatever is there.
+
+   </details>
 
 ## Sources
 

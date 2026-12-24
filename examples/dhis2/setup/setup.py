@@ -112,15 +112,7 @@ def main():
         check(f"user assigned to Example Country ({collection})", status in (200, 204), f"HTTP {status}")
 
     step(f"Enter data for {PERIOD}")
-    values = {  # (org unit, data element, option combo): value
-        ("HdgRiverCl1", "HdgDeSeen01", "HdgCocNew01"): 12, ("HdgRiverCl1", "HdgDeSeen01", "HdgCocRet01"): 48,
-        ("HdgRiverCl1", "HdgDeCtrl01", "HdgCocNew01"): 4, ("HdgRiverCl1", "HdgDeCtrl01", "HdgCocRet01"): 31,
-        ("HdgHillCl01", "HdgDeSeen01", "HdgCocNew01"): 5, ("HdgHillCl01", "HdgDeSeen01", "HdgCocRet01"): 20,
-        ("HdgHillCl01", "HdgDeCtrl01", "HdgCocNew01"): 2, ("HdgHillCl01", "HdgDeCtrl01", "HdgCocRet01"): 24,
-    }
-    dvs = {"dataSet": "HdgDsHtnMon", "period": PERIOD, "dataValues": [
-        {"orgUnit": ou, "dataElement": de, "categoryOptionCombo": coc, "value": str(v)}
-        for (ou, de, coc), v in values.items()]}
+    dvs = json.loads((HERE / "values-202611.json").read_text())   # the eight values the page shows
     _, report = api("POST", "dataValueSets", dvs)
     report = report.get("response", report)
     counts = report.get("importCount", {})

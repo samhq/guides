@@ -6,7 +6,7 @@ sidebar:
   label: "Cheat sheet"
 ---
 
-Checked against DHIS2 2.43.3. `$DHIS2` is the base URL and `$AUTH` is `user:password`; with a token, use `-H "Authorization: ApiToken d2pat_…"` instead of `-u $AUTH`. Always use `curl -g` when a URL contains `[` or `]`.
+Checked against DHIS2 2.43.3. `$DHIS2` is the base URL and `$AUTH` is `user:password`; with a token, use `-H "Authorization: ApiToken d2p_…"` instead of `-u $AUTH`. Always use `curl -g` when a URL contains `[` or `]`.
 
 ## Setup and system
 
@@ -150,22 +150,31 @@ curl -sg -u $AUTH "$DHIS2/api/tracker/trackedEntities?program=IpHINAT79UW&orgUni
 
 ## Error codes you will meet
 
+These are DHIS2 2.43's codes. 2.42 and earlier use `E7600` to `E7645` for data values, with other wording ([Part 8](../aggregate-data-exchange/#error-codes-you-will-meet)).
+
 | Code | Meaning | Usual cause |
 |---|---|---|
 | E8000 | Atomic mode: not all values valid | one bad value with `atomic=true` |
 | E8002 | Data set detection failed | no `dataSet`, and the data element is in several |
 | E8004 | Data set UID not valid | a code sent where a UID was expected |
+| E8010 | User cannot enter data for data set | no data write sharing on the data set |
+| E8011 | User cannot enter data for org unit | outside the user's capture org units |
+| E8012 | User cannot enter data for category option | no data write sharing on an option |
 | E8020 | Data set not usable with data element | data element not in that data set |
 | E8021 | Data set not usable with period | wrong period type |
+| E8022 | Data set not usable with org unit | data set not assigned there |
 | E8023 | Data set not usable with attribute option combo | missing or wrong AOC |
 | E8024 | Data set + data element not usable with COC | default COC sent, or a COC from another combo |
 | E8030 | Untimely data entry for data set | period too far in the future, or expired |
 | E8031 | Untimely data entry for org unit | org unit closed |
 | E8032 | Untimely data entry for attribute option combo | attribute option outside its dates |
+| E8033 | Untimely data entry (already approved) | month approved and locked |
 | E8104 | Data element UID not valid | a code sent without `dataElementIdScheme=CODE` |
 | E8108 | Category option combo not found (ADX) | a category or option code that does not match |
 | E8120 | Value is required | empty value |
 | E8122 | Not a valid value for the value type | text in a NUMBER field |
+| E8123 | Not a valid option | value not a code in the option set |
+| E3000 | Not allowed to create objects of type … | metadata import without the authority |
 
 ## Before every send
 

@@ -32,6 +32,8 @@ National instances usually run analytics nightly too, because a full run can tak
 If every analytics request in this part answers with `"rows": []`, or with error `E7154`, "Analytics tables may be outdated", the public demo's analytics tables are not ready, even if `/api/system/info` reports a recent `lastAnalyticsTableSuccess`. That happened in December 2026. The raw data is still there (the `dataValueSets` requests in [Part 8](../aggregate-data-exchange/) still work). Use the workbench's copy of the demo, [set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer), where you build the tables yourself.
 :::
 
+One more layer can hide new numbers: many instances **cache** analytics answers, for minutes or hours, as a system setting. A value can then stay stale even after the tables are rebuilt. If an analytics answer does not change when you expect it to, ask the HMIS team about the cache before you suspect your data.
+
 Users with the right authority can start a run with `POST /api/resourceTables/analytics`. Parameters such as `lastYears=1`, `skipEvents=true` and `skipEnrollment=true` limit it to recent aggregate data. On a production server, leave this to the administrators: an unexpected run can slow the whole system.
 
 ## The analytics API
@@ -109,6 +111,8 @@ Two variants are useful for integrations:
 - `GET /api/analytics/dataValueSet.json?...` returns the analytics result in data value set format, ready to import into another DHIS2. Values are marked with the comment `[aggregated]`.
 - `GET /api/analytics/rawData.json?...` returns the underlying values without totals, for when you want to process them yourself.
 
+This part covers aggregate analytics only. Tracker and event data has its own analytics endpoints, such as `GET /api/analytics/events/query/{program}` for a list of events and `/api/analytics/events/aggregate/{program}` for counts, with program stages and data elements as dimensions. The [2.43 analytics documentation](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/analytics.html) describes them; [Part 9](../tracker-basics/#from-tracker-to-aggregate) shows how program indicators turn tracker data into aggregate numbers.
+
 ## Pivot tables, charts and dashboards
 
 The **Data Visualizer** app builds pivot tables and charts by choosing dimensions with a mouse. Saved visualisations are metadata objects, so you can find them through the API:
@@ -129,6 +133,28 @@ After an integration sends data, check in two steps:
 2. **After the next analytics run, query the indicator** with `GET /api/analytics` for the same org unit and period, and compare it with the value you expect. This proves the data flows through to what people see.
 
 Step 2 catches mistakes that step 1 cannot. If a value sits in a cell the indicator does not read (Part 6, Example 7), step 1 looks perfect and step 2 shows the indicator unchanged. [Part 14](../capstone/) does both.
+
+## Things to try
+
+1. On 24 December 2026, which months does `pe:LAST_3_MONTHS` cover?
+
+   <details><summary>What you should see</summary>
+
+   September, October and November 2026. Relative periods count back from the last complete period; the current month is not included.
+
+   </details>
+
+2. Ask analytics for the four *Measles doses given* cells at Ngelehun CHC in September 2026, split by option combo. How do you know the answer is right?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/analytics?dimension=dx:YtbsuPPo010&dimension=co&dimension=pe:202609&filter=ou:DiszpKrYNg8"
+   ```
+
+   Four rows, one per combo, with 4, 12, 2 and 23: the same as the raw values from `dataValueSets` ([Part 7's exercise](../indicators/#things-to-try)). Analytics should agree with the raw data for a single facility and month; if it returns no rows, the demo's tables are not ready ([above](#analytics-tables)) and your copy of the demo is the place to try.
+
+   </details>
 
 ## Sources
 

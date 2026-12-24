@@ -29,7 +29,6 @@ PUBLIC_DEMO = "https://play.im.dhis2.org/stable-2-43-3"
 # Requests whose shown output is not expected to match a copy of the demo, and why.
 NOT_COMPARED = {
     "/api/me\"": "redirect and status codes depend on how the server is set up",
-    "/api/identifiableObjects/": "the page shows a deliberately failing request",
     "intervalSinceLastAnalyticsTableSuccess": "times of the last analytics run differ on every server",
     "dataValueSets?dataSet=BfMAe6Itzgt&period=202612": "reads back the values Part 8 sends first",
 }
@@ -37,7 +36,8 @@ NOT_COMPARED = {
 
 def requests_on(page: str):
     text = (PAGES / f"{page}.md").read_text()
-    blocks = re.findall(r"```(\w*)\n(.*?)```", text, re.S)
+    found = list(re.finditer(r"```(\w*)\n(.*?)```", text, re.S))
+    blocks = [(m.group(1), m.group(2)) for m in found]
     for i, (_, body) in enumerate(blocks):
         if "$DHIS2" not in body or "curl" not in body:
             continue
@@ -45,7 +45,9 @@ def requests_on(page: str):
                            and not line.strip().startswith("#"))
         if re.search(r"\s-(X|d|F)\s|--data|-T\s", command):
             continue                                   # writes: Part 15 tests those on a local DHIS2
-        shown = blocks[i + 1][1] if i + 1 < len(blocks) and "curl" not in blocks[i + 1][1] else ""
+        # The output is the next block only if nothing but blank space separates the two.
+        adjacent = i + 1 < len(found) and not text[found[i].end():found[i + 1].start()].strip()
+        shown = blocks[i + 1][1] if adjacent and "curl" not in blocks[i + 1][1] else ""
         yield command, shown
 
 

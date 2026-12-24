@@ -8,6 +8,15 @@ sidebar:
 
 [Part 5](../category-model/) built the category model on paper. This part is about what happens when an integration meets it in a real instance. Everything here comes from the public demo running DHIS2 2.43.3, so you can reproduce each example. Each one is a mistake that real integrations make.
 
+Every payload below is a file in `examples/dhis2/dryruns/`, and every request is a dry run ([Part 2](../talking-to-dhis2/#trying-a-write-without-storing-it)), so nothing is stored, even on the public demo. Send one by hand, for example:
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" -X POST \
+  "$DHIS2/api/dataValueSets?dryRun=true" --data @examples/dhis2/dryruns/ex4-default-coc.json
+```
+
+or all of them, each checked against the error code this page shows: `python3 examples/dhis2/dryruns/run.py`.
+
 The good news first: DHIS2 2.43 catches more of these mistakes than older versions did. The bad news: the most damaging mistake of all, putting a number in the **wrong but valid** cell, can never be caught by DHIS2. Only your mapping and your tests can prevent it.
 
 ## Step one: list what the data set really accepts
@@ -32,7 +41,12 @@ Look closely at the Outreach option's code. That is the first example.
 
 The Outreach category option's code is not `OUTREACH`. It is `OUTREACH`, a line break, and `OUTREACH` again: somebody pasted it twice. In the data entry app nobody notices, because codes are never shown there. In an integration that maps by code, it is fatal.
 
-ADX, the standard aggregate format you will meet in Part 8, identifies disaggregations by category and option **codes**. Here is an ADX message with one fixed and one outreach value, sent as a dry run with `idScheme=CODE`:
+ADX, the standard aggregate format you will meet in Part 8, identifies disaggregations by category and option **codes**. Here is an ADX message with one fixed and one outreach value (`ex1-code-typo.adx.xml`), sent as a dry run with `idScheme=CODE`. ADX is XML, so the header changes:
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/adx+xml" -X POST \
+  "$DHIS2/api/dataValueSets?dryRun=true&idScheme=CODE" --data @examples/dhis2/dryruns/ex1-code-typo.adx.xml
+```
 
 ```xml
 <adx xmlns="urn:ihe:qrph:adx:2015" exported="2026-12-19T09:00:00Z">
@@ -54,7 +68,7 @@ Notice something else in that table: the age options have codes `<1y` and `>1y`.
 
 The demo's mortality data has a third problem: its Morbidity Age COCs have **no codes at all**.
 
-**What to do.** Map by UID when codes are unreliable, or ask the HMIS team to fix the codes (they will thank you). Never assume a code is clean: print it with its invisible characters shown, as the script does with `!r`. If you must use names for one category, DHIS2 lets you mix schemes. For ADX, `categoryOptionIdScheme=NAME` together with `idScheme=CODE` matched “Fixed” and “Outreach” by name and imported both values.
+**What to do.** Map by UID when codes are unreliable, or ask the HMIS team to fix the codes (they will thank you). Never assume a code is clean: print it with its invisible characters shown, as the script does with `!r`. If you must use names for one category, DHIS2 lets you mix schemes. For ADX, `categoryOptionIdScheme=NAME` together with `idScheme=CODE` matched “Fixed” and “Outreach” by name and accepted both values (`ex1b-options-by-name.adx.xml`).
 
 ## Example 2: one data element, three different splits
 
@@ -87,12 +101,12 @@ Same data element, three different sets of valid cells, depending on the data se
 
 How does 2.43 react? These are dry runs of one value for November 2026:
 
-| What was sent | Result |
-|---|---|
-| data set *by age group* + COC 0-11m | accepted |
-| data set *by age group* + no COC (so: default) | `409 E8024` data set + data element not usable with COC `HllvX50cXC0` |
-| data set *Mortality < 5 years* + COC 0-11m | `409 E8024` not usable with COC `sqGRzCziswD` |
-| no data set + COC 0-11m | `409 E8002` data set detection failed, found multiple sets |
+| What was sent | File | Result |
+|---|---|---|
+| data set *by age group* + COC 0-11m | `ex2a-by-age-0-11m.json` | accepted |
+| data set *by age group* + no COC (so: default) | `ex2b-by-age-no-coc.json` | `409 E8024` data set + data element not usable with COC `HllvX50cXC0` |
+| data set *Mortality < 5 years* + COC 0-11m | `ex2c-plain-set-0-11m.json` | `409 E8024` not usable with COC `sqGRzCziswD` |
+| no data set + COC 0-11m | `ex2d-no-data-set.json` | `409 E8002` data set detection failed, found multiple sets |
 
 So 2.43 checks the COC against the data set, and if you leave the data set out while the data element is in more than one, it refuses to guess. Older versions were more forgiving, which meant values could be stored under a combo the form did not use, where they quietly disappeared from reports. **Always send `dataSet`.**
 
@@ -124,7 +138,7 @@ A set has no order, so category order no longer matters, and a missing combinati
 
 ## Example 4: forgetting the default COC
 
-Sending a value without `categoryOptionCombo` means “default”. For Measles doses given, 2.43.3 answers:
+Sending a value without `categoryOptionCombo` means “default”. For Measles doses given (`ex4-default-coc.json`), 2.43.3 answers:
 
 ```
 409  E8024  Data set BfMAe6Itzgt + data element YtbsuPPo010 not usable with
@@ -135,7 +149,7 @@ That is good: the mistake is loud. Notice two details. The error names the defau
 
 ## Example 5: one bad value rejects the whole report
 
-In 2.43.3, a COC that the data set does not allow rejects **every value in the data value set**, not just the bad one. This report has one good value and one with the default COC:
+In 2.43.3, a COC that the data set does not allow rejects **every value in the data value set**, not just the bad one. This report (`ex5-one-bad-coc.json`) has one good value and one with the default COC:
 
 ```json
 {
@@ -157,13 +171,13 @@ Neither value was stored. By contrast, a value-level problem, such as `"x"` in a
 
 ## Example 6: forgetting the attribute option combo
 
-EPI Stock has the Project attribute combo (Part 5). Leave out the AOC:
+EPI Stock has the Project attribute combo (Part 5). Leave out the AOC (`ex6a-no-aoc.json`):
 
 ```
 409  E8023  Data set TuL8IOPzpHh not usable with attribute option combo(s): `[HllvX50cXC0]`
 ```
 
-Supply an AOC whose option has expired, “Provide access to primary health care” (`BqblOcSwGey`, ended 1 October 2016):
+Supply an AOC whose option has expired, “Provide access to primary health care” (`BqblOcSwGey`, ended 1 October 2016; `ex6b-expired-aoc.json`):
 
 ```
 409  E8032  Untimely data entry for attribute option combo BqblOcSwGey and period(s): `[202611]`
@@ -201,7 +215,7 @@ All of this comes together in a **mapping table**: one row for every cell your i
 | Source concept | Data set | Data element | Category options | COC UID | COC code | Rule |
 |---|---|---|---|---|---|---|
 | First measles dose (MCV1), facility session, age < 12 months at dose | `BfMAe6Itzgt` Child Health | `YtbsuPPo010` Measles doses given | Fixed `qkPbeWaFsnU`, <1y `btOyqprQ9e8` | `Prlt0C1RF0s` | COC_292 | age in whole months at dose date < 12 |
-| MCV1, outreach session, age < 12 months | `BfMAe6Itzgt` | `YtbsuPPo010` | Outreach `wbrDrL2aYEc`, <1y `btOyqprQ9e8` | `V6L425pT3A0` | COC_290 | encounter class = field |
+| MCV1, outreach session, age < 12 months | `BfMAe6Itzgt` | `YtbsuPPo010` | Outreach `wbrDrL2aYEc`, <1y `btOyqprQ9e8` | `V6L425pT3A0` | COC_290 | outreach session in the source record |
 | MCV1, facility session, age ≥ 12 months | `BfMAe6Itzgt` | `YtbsuPPo010` | Fixed `qkPbeWaFsnU`, >1y `GEqzEKCHoGA` | `psbwp3CQEhs` | COC_291 | |
 | MCV1, outreach session, age ≥ 12 months | `BfMAe6Itzgt` | `YtbsuPPo010` | Outreach `wbrDrL2aYEc`, >1y `GEqzEKCHoGA` | `hEFKSsPV5et` | COC_289 | |
 | Later measles doses (MCV2 and up) | none | none | none | none | none | not this data element; do not send |
@@ -215,6 +229,34 @@ The columns that matter:
 - **A row for what you will not send**, so unknowns are a decision, not an accident.
 
 Add the date the row was checked against live metadata, and who on the HMIS side agreed it. [Part 13](../designing-an-integration/) puts this table inside a full integration design, and [Part 14](../capstone/) uses exactly this table.
+
+## Things to try
+
+1. Find the data element for Penta 1 doses (the first dose of the pentavalent vaccine) in Child Health, and list the option combos it accepts there.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/dataElements?filter=name:ilike:penta1&fields=id,name&paging=false"
+   python3 examples/dhis2/cocmap.py BfMAe6Itzgt fClA2Erf6IO
+   ```
+
+   *Penta1 doses given* is `fClA2Erf6IO`. `cocmap.py` prints the same four combos as for measles, `Prlt0C1RF0s`, `psbwp3CQEhs`, `V6L425pT3A0` and `hEFKSsPV5et`, because it uses the same combo.
+
+   </details>
+
+2. Write a data value set with one outreach dose for a child over one, at Ngelehun CHC in November 2026, and dry-run it on the demo.
+
+   <details><summary>What you should see</summary>
+
+   ```json
+   { "dataSet": "BfMAe6Itzgt", "period": "202611", "orgUnit": "DiszpKrYNg8",
+     "dataValues": [{ "dataElement": "YtbsuPPo010", "categoryOptionCombo": "hEFKSsPV5et", "value": "1" }] }
+   ```
+
+   With `?dryRun=true`: HTTP 200, status `SUCCESS`, `updated 1`, no conflicts. `hEFKSsPV5et` is the combo of *Outreach* and *>1y*, found by its options, not by its name.
+
+   </details>
 
 ## Sources
 

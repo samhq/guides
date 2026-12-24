@@ -27,12 +27,14 @@ Write these down, get answers in writing, and keep them with the code. Each one 
 **What are the rules of time?**
 
 - When is the reporting deadline (the data set's timely days)? When do periods lock (expiry days, data input periods)?
+- Is the data set approved, and at which levels? How long after month end is a month usually approved? Approved data is locked ([Part 4](../data-elements-data-sets-and-periods/#approval-locks-a-month)).
 - How late can source records arrive, and how far back may you correct?
 - If a count drops to zero after a correction, should you send `0` or delete the value?
 
 **How will you connect?**
 
-- Which account will the integration use, with which authorities and which org units?
+- Which account will the integration use, with which authorities and which org units? Which user group gives it data write access to the data set and to its category options ([Part 2](../talking-to-dhis2/#what-a-user-can-do))?
+- Which DHIS2 version runs in production? Error codes and import counts changed in 2.43 ([Part 8](../aggregate-data-exchange/#error-codes-you-will-meet)).
 - Is there a test instance with the same metadata, and how often is it refreshed?
 
 ## The mapping spec
@@ -70,7 +72,7 @@ Turning an event into a period looks trivial and is not:
 - **Use the right date.** The date the dose was given, not the date the record was entered or last updated.
 - **Expect late records.** Records arrive days or weeks after the event: a tablet that synced late, a register entered at month end. If you compute November once on 1 December, you miss them.
 
-The usual answer is to **recompute a window**: on every run, compute the current period and the previous few (say three), and send them all. Because each send replaces the cells completely (below), recomputing is safe. Stop at the period where DHIS2 locks data; the HMIS team tells you where that is, and the dry run will refuse locked periods with a conflict.
+The usual answer is to **recompute a window**: on every run, compute the current period and the previous few (say three), and send them all. Because each send replaces the cells completely (below), recomputing is safe. Stop at the period where DHIS2 locks data; the HMIS team tells you where that is, and the dry run will refuse locked periods with a conflict. Approved months are locked too, and with `atomic=true` one approved month in the window refuses the whole send, so leave approved periods out of the window rather than reaching for `force=true`.
 
 ## Make every send a replacement
 
@@ -82,7 +84,7 @@ An integration will send the same period many times: the window above, retries a
 
 ### Zeros and deletions
 
-Sending zeros has consequences. A data element with `zeroIsSignificant=false` (as Measles doses given is) is meant to store no zeros, yet on 2.43 a zero sent through the API was stored ([Part 4](../data-elements-data-sets-and-periods/)). Stored zeros make a facility look like it reported zero doses, which is different from not reporting. The alternatives:
+Sending zeros has consequences. A data element with `zeroIsSignificant=false` (as Measles doses given is) is meant to store no zeros, yet on 2.43.3 a zero sent through the API was stored ([Part 4](../data-elements-data-sets-and-periods/)). Other versions may skip it. Stored zeros make a facility look like it reported zero doses, which is different from not reporting. The alternatives:
 
 | Approach | Effect | Risk |
 |---|---|---|
@@ -91,6 +93,8 @@ Sending zeros has consequences. A data element with `zeroIsSignificant=false` (a
 | Omit empty cells, never delete | Simplest | **Wrong**: a corrected count that drops to zero keeps its old value forever |
 
 The first is the easiest to make correct and is what the capstone does. Whatever you choose, never choose the third. Agree the choice with the HMIS team, because they read the numbers.
+
+Let the preflight read `zeroIsSignificant` for each data element you fill: where it is true, send `0`; where it is false, either send `0` and accept that it may not be stored, or delete instead. And make the read-back understand it: the capstone's `send.py` treats “sent `0`, nothing stored” as a match when the data element's `zeroIsSignificant` is false, so a version that skips such zeros does not stop every run.
 
 ## Records you cannot place
 
@@ -126,8 +130,8 @@ flowchart LR
 
 ## Accounts and tokens
 
-- **Use a dedicated user** for the integration, never a person's account and never a superuser. Give it a role with the authorities it needs (adding and deleting data values, reading the metadata it checks), data write access to the data set through sharing, and only the org units it reports for. Superusers skip checks you want to apply, like the data set assignment above.
-- **Use a personal access token** instead of a password. A token is created for a user (in the user profile, or with `POST /api/apiToken`), starts with `d2pat_`, is shown only once, and is sent as `Authorization: ApiToken d2pat_…`. Tokens can be restricted by expiry date, allowed IP addresses, HTTP methods and referrers. `send.py` uses `DHIS2_TOKEN` when it is set.
+- **Use a dedicated user** for the integration, never a person's account and never a superuser. Give it a role with the authorities it needs (`F_DATAVALUE_ADD`, and `F_DATAVALUE_DELETE` if it deletes), data write access through sharing to the data set **and to every category option** it sends, and only the org units it reports for. Superusers skip checks you want to apply, like the data set assignment above. [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) sets up such a user and shows each refusal it meets.
+- **Use a personal access token** instead of a password. A token is created for a user (in the user profile, or with `POST /api/apiToken`), starts with `d2p_`, is shown only once, and is sent as `Authorization: ApiToken d2p_…`. Tokens can be restricted by expiry date (30 days by default), allowed IP addresses, HTTP methods and referrers; the documentation warns that the IP restriction trusts a header a client can set, and that the referrer restriction is not a security feature. `send.py` uses `DHIS2_TOKEN` when it is set.
 - **Keep the token out of the code**: an environment variable or a secret store. Rotate it before it expires.
 
 Every value the integration writes is then stored with its username, and DHIS2 keeps an audit trail of every change at `GET /api/audits/dataValue`. On the demo, the audit for the capstone's test showed CREATE for new cells, UPDATE for changed cells and DELETE for the clean-up, each with user and time, unlike the import counts. Resending unchanged values added no audit entries.
@@ -156,6 +160,32 @@ An integration that fails quietly is worse than none, because people stop enteri
 - [ ] Validation and outlier checks run after each send.
 - [ ] A dedicated, least-privilege user with a token.
 - [ ] Alerts for missed runs, conflicts, mismatches and silent facilities.
+
+## Things to try
+
+1. A correction moves one dose at Ngelehun CHC in November from Fixed <1y to Fixed >1y. What does the next run send, and what changes in DHIS2?
+
+   <details><summary>What you should see</summary>
+
+   The next run sends all four cells for November, as always. Two change: Fixed <1y goes down by one and Fixed >1y up by one. Nothing else is needed because each send replaces the cells; an integration that sent only “new” doses would leave the wrong value in Fixed <1y forever.
+
+   </details>
+
+2. Your preflight should decide how to treat zeros for *Measles doses given*. What does it read, and what does it find?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/dataElements/YtbsuPPo010?fields=zeroIsSignificant"
+   ```
+
+   ```json
+   {"zeroIsSignificant":false}
+   ```
+
+   Zeros are not significant, so a zero you send may not be stored, depending on the version: send it and accept “nothing stored” at read-back, as `send.py` does, or delete instead. Agree which with the HMIS team.
+
+   </details>
 
 ## Sources
 

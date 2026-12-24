@@ -10,11 +10,19 @@ Every part so far has worked with metadata someone else configured: the demo's d
 
 This part does that, on an **empty** DHIS2 running on your computer, for a small programme: monthly hypertension reports from two clinics. Everything is created from one file, `metadata.json`, imported through the API, and then tested by entering a month of data, running the validation rule and reading the indicator from analytics.
 
-The code is in `examples/dhis2/setup/`: the metadata file, `docker-compose.yml` for the empty instance, and `setup.py`, which runs every step below with a check. Every push runs it against a fresh DHIS2 2.43.3.
+The code is in `examples/dhis2/setup/`: the metadata file, `docker-compose.yml` for the empty instance, `setup.py`, which runs every step below with a check, and `integration_user.py`, which sets up a least-privilege integration user. Every push runs both against a fresh DHIS2 2.43.3.
 
-## Why a file, not the Maintenance app
+You can let the scripts do everything, or follow the steps by hand with `curl`; both end in the same state. The scripts, in the workbench's tools container:
 
-The Maintenance app is the usual way to configure DHIS2 by hand, and the right way to explore. For anything that must be repeated, a metadata file is better:
+```bash
+cd examples/dhis2/setup
+python3 setup.py               # imports, enters a month, validates and analyses, with a check at each step
+python3 integration_user.py    # the integration user, at the end of this part
+```
+
+## Why a file, not the Metadata Management app
+
+The Metadata Management app (the Maintenance app before 2.43) is the usual way to configure DHIS2 by hand, and the right way to explore. For anything that must be repeated, a metadata file is better:
 
 - **The same everywhere.** Most programmes have a development, a test and a production instance. Importing one file into each gives identical objects, with identical UIDs, so data, forms and integrations move between them without mapping.
 - **Reviewed and versioned.** The file lives in version control. A change to an indicator formula is a line in a diff that a colleague can review, not a click nobody saw.
@@ -54,9 +62,9 @@ services:
       - dhis2-home:/opt/dhis2
 ```
 
-The database image is PostgreSQL 16 with PostGIS, built by this site for both Intel and ARM computers from the official `postgres` image; the usual `postgis/postgis` image is published for Intel only, and runs slowly under emulation on Apple Silicon. `dhis.conf` tells DHIS2 how to reach its database; `dhis2.home` tells it where `dhis.conf` is. (Setting only a `DHIS2_HOME` environment variable did not work with this image when we tried it; the `dhis2.home` option does.) After about a minute, DHIS2 answers at `http://localhost:8080`, with the user `admin` and the password `district`. On any instance others can reach, change that password first.
+The database image is PostgreSQL 16 with PostGIS, built by this site for both Intel and ARM computers from the official `postgres` image; the usual `postgis/postgis` image is published for Intel only, and runs slowly under emulation on Apple Silicon. `dhis.conf` tells DHIS2 how to reach its database; `dhis2.home` tells it where `dhis.conf` is. (Setting only a `DHIS2_HOME` environment variable did not work with this image when we tried it; the `dhis2.home` option does.) The first start on an empty database runs every schema migration and takes a few minutes (about 80 seconds in the workbench in December 2026; `setup.py` waits up to 7.5 minutes for it). Then DHIS2 answers at `http://localhost:8080`, with the user `admin` and the password `district`. On any instance others can reach, change that password first.
 
-An empty DHIS2 really is empty: one user, no org units, no data elements, and a single category combo, `default` (UID `bjDvmb4bfuf`, the same in every instance). Everything else comes from the file.
+An empty DHIS2 really is empty: one user, no org units, no data elements, and a single category combo, `default` (UID `bjDvmb4bfuf` in every new instance; very old databases can have other default UIDs, so read them rather than assume them on someone else's server). Everything else comes from the file.
 
 ## The design
 
@@ -130,7 +138,7 @@ The **category option combos** are the part people miss. Every data value is sto
 curl -s -u admin:district -X POST "http://localhost:8080/api/maintenance/categoryOptionComboUpdate"
 ```
 
-and saving a category combo through its own endpoint, `POST /api/categoryCombos`, as the Maintenance app does, generates them straight away. But generated option combos get random UIDs, different in every instance, and every integration that sends data by UID would need mapping per instance. Listing them in the file, with fixed UIDs, avoids that. `setup.py` still runs the maintenance task after the import, and checks that it found nothing to add.
+and saving a category combo through its own endpoint, `POST /api/categoryCombos`, generates them straight away. But generated option combos get random UIDs, different in every instance, and every integration that sends data by UID would need mapping per instance. Listing them in the file, with fixed UIDs, avoids that. `setup.py` still runs the maintenance task after the import, and checks that it found nothing to add.
 
 ### Data elements and the data set
 
@@ -190,7 +198,15 @@ curl -s -u admin:district -H "Content-Type: application/json" -X POST \
   --data @metadata.json
 ```
 
-then the same with `importMode=COMMIT`. `atomicMode=ALL` means all or nothing: one invalid object and nothing is stored. `setup.py` does both, and imports a second time:
+then the same with `importMode=COMMIT`:
+
+```bash
+curl -s -u admin:district -H "Content-Type: application/json" -X POST \
+  "http://localhost:8080/api/metadata?importMode=COMMIT&importStrategy=CREATE_AND_UPDATE&atomicMode=ALL" \
+  --data @metadata.json
+```
+
+`atomicMode=ALL` means all or nothing: one invalid object and nothing is stored. `setup.py` does both, and imports a second time:
 
 ```text
 == Check the metadata (importMode=VALIDATE)
@@ -217,7 +233,7 @@ FAIL the metadata is valid: OrganisationUnitLevel: Property `level` with value `
 (OrganisationUnitLevel) already exists on object H1KlN4QIauv; ...
 ```
 
-The demo already has levels 1 to 3, with its own names and UIDs. A file written for an empty instance is not automatically portable. Those metadata packages are written for existing instances: they bring the programme but not the facilities, an installer assigns the data sets to the instance's own org units, and where a favourite needs the root org unit the file holds a placeholder such as `<OU_ROOT_UID>` to replace before import. DHIS2 even has a [hypertension registry package](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html). To share this programme, you would split the file in two: the org units, for the empty instance only, and the rest, for anyone.
+The demo already has levels 1 to 3, with its own names and UIDs. A file written for an empty instance is not automatically portable. Those metadata packages are written for existing instances: they bring the programme but not the facilities, an installer assigns the data sets to the instance's own org units, and where a favourite (a saved chart, table or map) needs the root org unit the file holds a placeholder such as `<OU_ROOT_UID>` to replace before import. DHIS2 even has a [hypertension registry package](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html). To share this programme, you would split the file in two: the org units, for the empty instance only, and the rest, for anyone.
 
 ## Use it
 
@@ -233,7 +249,12 @@ curl -s -u admin:district -X POST "http://localhost:8080/api/users/$ME/dataViewO
 
 ### Enter a month
 
-November 2026, for both clinics, by UID ([Part 8](../aggregate-data-exchange/)). Hilltop Clinic's numbers contain a mistake on purpose: 26 patients controlled out of 25 seen.
+November 2026, for both clinics, by UID ([Part 8](../aggregate-data-exchange/)). Hilltop Clinic's numbers contain a mistake on purpose: 26 patients controlled out of 25 seen. The values are in `values-202611.json`:
+
+```bash
+curl -s -u admin:district -H "Content-Type: application/json" -X POST \
+  "http://localhost:8080/api/dataValueSets" --data @values-202611.json
+```
 
 ```json
 { "dataSet": "HdgDsHtnMon", "period": "202611", "dataValues": [
@@ -252,6 +273,8 @@ ok   eight values stored: {"imported": 0, "updated": 8, "ignored": 0, "deleted":
 ```
 
 Eight new values, reported as `updated`: on an empty instance too, 2.43 counts every stored value as `updated` ([Part 8](../aggregate-data-exchange/#what-changed-in-243-counts)).
+
+Why November and not this month? The data set allows no future periods (`openFuturePeriods` is 0), and DHIS2 counts the current, unfinished month as future. Sending December 2026 in December gives `E8030 Untimely data entry for data set HdgDsHtnMon and period(s): [202612]` ([Part 4](../data-elements-data-sets-and-periods/#data-sets)).
 
 ### Run the validation rule
 
@@ -274,11 +297,12 @@ Analytics reads from tables that a background job builds ([Part 10](../analytics
 
 ```bash
 curl -s -u admin:district -X POST "http://localhost:8080/api/resourceTables/analytics?skipEvents=true&skipEnrollment=true&skipTrackedEntities=true&lastYears=1"
-# ...poll /api/system/tasks/ANALYTICS_TABLE/{job id} until a message says completed, then:
+# the answer's response.id is the job id; ask until a message has "completed": true
+curl -s -u admin:district "http://localhost:8080/api/system/tasks/ANALYTICS_TABLE/<job id>"
 curl -s -u admin:district "http://localhost:8080/api/analytics?dimension=dx:HdgInCtrl01;HdgDeSeen01;HdgDeCtrl01&dimension=ou:HdgRiverCl1;HdgHillCl01;HdgNorthDst&dimension=pe:202611"
 ```
 
-On a database this small the tables take a few seconds. The result:
+On a database this small the tables take a few seconds. The answer's `rows` hold UIDs, such as `["HdgInCtrl01", "HdgHillCl01", "202611", "104.0"]`, with their names in `metaData.items`. `setup.py` prints them with names:
 
 ```text
      Hypertension control rate                  Hilltop Clinic     104
@@ -294,23 +318,102 @@ On a database this small the tables take a few seconds. The result:
 
 A control rate of 104%: analytics computes whatever was stored. The district figure, 61 ÷ 85 = 71.8%, is computed from the summed counts, not by averaging the clinics' rates, and includes Hilltop's impossible numbers. This is why the validation rule exists, and why someone must act on its report before figures go out ([Part 11](../data-quality/)).
 
+## An integration user, not a superuser
+
+Everything above ran as `admin`, a superuser, which skips most access checks. An integration should run as a user that can do its one job and nothing else ([Part 13](../designing-an-integration/#accounts-and-tokens)). On a real instance the HMIS team sets this up; here you can watch each piece matter. `integration_user.py` does it step by step, and refuses to run against a shared server:
+
+1. **A user role** with only two authorities, `F_DATAVALUE_ADD` and `F_DATAVALUE_DELETE`. Tested with a role that had none, the same import was refused with HTTP 403.
+2. **A user group**, *Hypertension integrators*, which sharing will name.
+3. **A user**, `hdg-integration`, in that role and group, with North District as its data capture org unit (where it may write) and data view org unit (where it may read). Its password is generated on each run and never printed.
+4. **A personal access token**, created by logging in as that user. From here on, every call uses only `Authorization: ApiToken d2p_...`, as an integration would ([Part 2](../talking-to-dhis2/#logging-in)).
+
+Then it sends one value with the token, changing one thing at a time:
+
+```text
+== 1. Send before any sharing
+     E8010: Current user cannot enter data for data set: `HdgDsHtnMon`
+== 2. Share the data set: metadata read, data read and write
+     E8012: Current user cannot enter data for category option(s): `[HdgCoNew001]`
+== 3. Share the category options too
+     HTTP 200, status SUCCESS, counts {'imported': 0, 'updated': 1, 'ignored': 0, 'deleted': 0}
+== 4. Send for Example Country, above the user's capture scope
+     E8011: Current user cannot enter data for org unit(s): `[HdgCountry1]`
+== 5. Send for North District, inside the scope but not assigned to the data set
+     E8022: Data set HdgDsHtnMon not usable with org unit(s): `[HdgNorthDst]`
+== 6. Try to import metadata with the token
+     E3000: User `Hypertension Integration [HdgUserInt1] (User)` is not allowed to create objects of type Integration test element [HdgDeTry001] (DataElement)
+```
+
+Each refusal is one of the checks a superuser never meets:
+
+- **Sharing on the data set** (step 1). Data write access is set per object, here `r-rw----` for the group: metadata read, data read and write ([Part 2, what a user can do](../talking-to-dhis2/#what-a-user-can-do)).
+- **Sharing on every category option** (step 2). Each option carries its own data sharing, so an integration can be allowed some disaggregations and not others. This is the step most often missed on real instances.
+- **Capture scope** (step 4). The user may write for its capture org units and everything below them, not above.
+- **Data set assignment** (step 5). Even inside the scope, a data set accepts values only for the org units it is assigned to; North District itself reports nothing.
+- **Authorities** (step 6). The role can send data, not change metadata.
+
+Sharing is set with the sharing API, one object at a time:
+
+```bash
+curl -s -u admin:district -H "Content-Type: application/json" -X POST \
+  "http://localhost:8080/api/sharing?type=dataSet&id=HdgDsHtnMon" \
+  -d '{"object": {"publicAccess": "rw------", "userGroupAccesses": [{"id": "HdgGrpInt01", "access": "r-rw----"}]}}'
+```
+
+At the end the script deletes the token, and checks that it no longer logs in (401). It removes the user, group and role at the start of every run, so running it twice gives the same result.
+
 ## What a real configuration adds
 
-- **Users and roles.** An integration user with only the authorities it needs, and data entry users assigned to their own facilities, not a superuser ([Part 2](../talking-to-dhis2/#who-am-i)). Users carry passwords, so they are usually created separately from the shared metadata file.
-- **Sharing.** Who can see and edit each object, and who can capture data for the data set.
+- **Users and roles for people.** Data entry users assigned to their own facilities, and analysts with data view access to their districts. Users carry passwords, so they are usually created separately from the shared metadata file.
+- **Approval.** If the programme approves data, a data approval workflow with its levels, assigned to the data set ([Part 4](../data-elements-data-sets-and-periods/#approval-locks-a-month)).
 - **Forms.** A section form or custom form for the data set, so data entry looks like the paper register.
-- **Presentation.** Translations, legend sets for the control rate, and dashboards.
+- **Presentation.** Translations, legend sets (colour bands, such as red below 50% control) for the control rate, and dashboards.
 - **Promotion between instances.** Import into development, test with real users, then import the same file into test and production. DHIS2's metadata versioning and synchronisation features can automate the last step.
 
 ## Things to try
 
-1. Correct Hilltop Clinic's data (24 returning patients controlled becomes 19), send it again, and run the validation rule: no violations. Rebuild analytics and read the new rate.
-2. Add the demo's idea of sex disaggregation: a second category, *Sex*, in the category combo. Count the option combos you now need, and add them with fixed UIDs.
-3. Delete the instance and start again, `docker compose down -v && docker compose up -d`, then `python3 setup.py`. The same UIDs come back, every time.
+These change the instance. To start again from nothing at any point: `docker compose --profile dhis2 down -v` in the `workbench` folder (or `docker compose down -v` in `examples/dhis2/setup`), start it again, and run `python3 setup.py`.
+
+1. Correct Hilltop Clinic's data (24 returning patients controlled becomes 19), send it again, and run the validation rule. Rebuild analytics and read the new rates.
+
+   <details><summary>What you should see</summary>
+
+   Send `{"dataSet": "HdgDsHtnMon", "period": "202611", "orgUnit": "HdgHillCl01", "dataValues": [{"dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocRet01", "value": "19"}]}`: one value `updated`. The validation rule returns `[]`, no violations: 2 + 19 = 21 controlled out of 25 seen. After the analytics rebuild, the control rate is 84.0 for Hilltop Clinic (21 / 25), 58.3 for Riverside Clinic, unchanged, and 65.9 for North District (56 / 85).
+
+   </details>
+
+2. Add sex disaggregation: a second category, *Sex*, in the hypertension category combo. How many option combos do you now need? Write them into a copy of `metadata.json` with fixed UIDs, and import it into the instance that already holds November's data.
+
+   <details><summary>What you should see</summary>
+
+   Four: New and Returning, each with Female and Male. `metadata-with-sex.json` in `examples/dhis2/setup` is one answer: two new category options, the *Sex* category, the combo with both categories, and four option combos in place of the two. Imported where data exists, DHIS2 refuses the whole file:
+
+   ```text
+   CategoryOptionCombo E1130 Importing 4 CategoryOptionCombos does not match the expected amount of 2 for CategoryCombo HdgCcPType1
+   CategoryCombo E1120 Update cannot be applied as it would make existing data values inaccessible
+   ```
+
+   The eight stored values point to the two old option combos, which the change would remove (`E1120`). Even without data, an import cannot reshape a combo that already exists (`E1130`: DHIS2 checks the new option combos against the combo it has). Changing the disaggregation of a data element that holds data means a new data element or a data migration, a decision for the HMIS team, which is why Part 13 asks about disaggregations before anything is sent. On a new, empty instance the same file imports cleanly, `created 24`, and the combo has your four UIDs:
+
+   ```bash
+   curl -s -u admin:district -H "Content-Type: application/json" -X POST \
+     "http://localhost:8080/api/metadata?importStrategy=CREATE_AND_UPDATE&atomicMode=ALL" --data @metadata-with-sex.json
+   ```
+
+   </details>
+
+3. Delete the instance and start again, then run `python3 setup.py` and `python3 integration_user.py`. What changes?
+
+   <details><summary>What you should see</summary>
+
+   Nothing: every check passes again, with the same UIDs, because they come from the file and the scripts, not from the server. Only the integration user's password and token are new, as they should be.
+
+   </details>
 
 ## Sources
 
 - DHIS2 documentation, 2.43: metadata import (`importMode`, `importStrategy`, `atomicMode`), system identifiers (`/api/system/id`), maintenance (`/api/maintenance/categoryOptionComboUpdate`), data analysis (`/api/dataAnalysis/validationRules`), analytics tables and the analytics API ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).
 - DHIS2 documentation: [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html) and [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker); the image `dhis2/core:2.43.3` on Docker Hub, and the official `postgres:16` image, with PostGIS added, for the database.
 - DHIS2 metadata package installation guides, for example the [hypertension registry](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html) and [TB HMIS](https://docs.dhis2.org/en/implement/health/tuberculosis/tb-hmis/installation.html) packages, for org unit placeholders and assignment.
-- The set-up in `examples/dhis2/setup/`, run against an empty DHIS2 2.43.3 and, with `--validate-only`, against the public demo, 22 December 2026.
+- DHIS2 documentation, 2.43: users, user roles, sharing and personal access tokens ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html)); the `ErrorCode` list in the 2.43.3 source for `E8010`, `E8011`, `E8012` and `E8022`.
+- The set-up in `examples/dhis2/setup/`, run against an empty DHIS2 2.43.3 and, with `--validate-only`, against the public demo, 22 December 2026; `integration_user.py` and the answers to "Things to try", 24 December 2026.

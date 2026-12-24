@@ -37,7 +37,14 @@ That is “Ngelehun CHC, Child Health, December 2026: 9 measles doses Fixed <1y 
 
 Each value can also carry a `comment` and a `followup` flag. And you can move `period` and `orgUnit` into each value instead of the top, to send values for many places and periods in one batch. Keep `dataSet` at the top either way; [Part 6](../category-model-in-practice/) showed why.
 
-Save the JSON above as `dvs.json` and send it:
+Save the JSON above as `dvs.json`. Check it first with a dry run, which stores nothing and is safe anywhere ([Dry runs](#dry-runs) explains it):
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" \
+  -d @dvs.json "$DHIS2/api/dataValueSets?dryRun=true" | python3 -m json.tool
+```
+
+Then, on your own copy, send it for real:
 
 ```bash
 curl -s -u $AUTH -H "Content-Type: application/json" \
@@ -155,25 +162,42 @@ For an integration that sends whole reports, all-or-nothing is usually what you 
 
 ### Error codes you will meet
 
-These are the conflicts we triggered on 2.43.3 while writing this guide:
+These are the conflicts we triggered on 2.43.3 while writing this guide. The `E8xxx` codes are new in 2.43; see the box below for older versions.
 
 | Code | Meaning | Typical cause |
 |---|---|---|
 | `E8002` | data set detection failed, found multiple sets | no `dataSet` given and the data element is in several |
 | `E8004` | data set UID not valid | a code sent where a UID was expected (set `idScheme`) |
+| `E8010` | current user cannot enter data for data set | no data write sharing on the data set for this user ([Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser)) |
+| `E8011` | current user cannot enter data for org unit | org unit outside the user's data capture scope |
+| `E8012` | current user cannot enter data for category option | no data write sharing on a category option |
 | `E8020` | data set not usable with data element | the data element is not in that data set |
 | `E8021` | data set not usable with period | wrong period type (weekly into a monthly set) |
+| `E8022` | data set not usable with org unit | data set not assigned to that org unit (a superuser is not stopped) |
 | `E8023` | data set not usable with attribute option combo | missing or wrong AOC |
 | `E8024` | data set + data element not usable with COC | missing COC (default) or a COC from another combo |
 | `E8030` | untimely data entry for data set | period beyond `openFuturePeriods`, or expired |
 | `E8031` | untimely data entry for org unit | org unit closed for that period |
 | `E8032` | untimely data entry for attribute option combo | attribute option outside its start/end dates |
+| `E8033` | untimely data entry (already approved) | the month is approved and locked ([Part 4](../data-elements-data-sets-and-periods/#approval-locks-a-month)); from the 2.43.3 source, not triggered here |
 | `E8104` | data element UID not valid | a code sent without `dataElementIdScheme=CODE` |
 | `E8108` | category option combo not found (ADX) | a category or option code that does not match |
 | `E8120` | value is required | empty value (use `DELETE` to remove values in 2.43) |
 | `E8122` | not a valid value for the value type | `"abc"` in a NUMBER field |
+| `E8123` | not a valid option | a value that is not a code in the data element's option set |
 
 Treat any conflict as a stop signal for that report: log it with the payload, fix the cause, and resend. Never “retry until it works”.
+
+:::note[If your instance is 2.40 to 2.42]
+Many national instances run a version or two behind. On those versions:
+
+- **The error codes are different.** 2.42 has none of the `E8xxx` codes; its data value errors are `E7600` to `E7645`, with other wording and grouping, for example `E7613`, “Category option combo not found or not accessible for writing data”. Match on the meaning, and log the full message, not only the code.
+- **The counts mean what the documentation says**: `imported` for new values, `updated` for changed ones, `ignored` for unchanged or refused ones. The 2.43 behaviour above does not apply.
+- **`atomic` may not exist.** It is undocumented even in 2.43; test it on your version, and check `rejectedIndexes` yourself either way.
+- **Zeros** for a data element with `zeroIsSignificant=false` may be skipped on import ([Part 4](../data-elements-data-sets-and-periods/#data-elements)).
+
+Ask the HMIS team which version they run (`GET /api/system/info`, field `version`), and test against that version, not the demo's.
+:::
 
 ## Id schemes: sending codes instead of UIDs
 
@@ -272,13 +296,15 @@ curl -s -u $AUTH -H "Content-Type: application/json" \
 }
 ```
 
-`GET /api/system/tasks/DATAVALUE_IMPORT/{id}` returns progress messages (“Import complete with status SUCCESS, 0 created, 2 updated, 0 deleted, 0 ignored”), and `GET /api/system/taskSummaries/DATAVALUE_IMPORT/{id}` returns the full import summary when the job is done. For a monthly report from a few hundred facilities, synchronous imports are fine.
+`GET /api/system/tasks/DATAVALUE_IMPORT/{id}` returns progress messages (“Import complete with status SUCCESS, 0 created, 2 updated, 0 deleted, 0 ignored”), and `GET /api/system/taskSummaries/DATAVALUE_IMPORT/{id}` returns the full import summary when the job is done. For a monthly report from a few hundred facilities, synchronous imports are fine. In our test the job did not appear in the task list for about ten seconds, so a client that polls at once and finds nothing should wait and ask again, not conclude that the job failed.
+
+Some practice for large or frequent imports, from experience rather than the documentation: send one report (one data set, period and org unit) per data value set rather than one huge batch, so a conflict stops one report, not all of them; keep batches to some thousands of values; and schedule imports away from the nightly analytics run, which competes for the same database. Ask the HMIS team when that run happens.
 
 ## Other formats: CSV and ADX
 
 The same endpoint accepts **CSV** (`Content-Type: application/csv`; send the file with `--data-binary` so line breaks survive) and XML. CSV is handy for one-off loads from spreadsheets.
 
-**ADX** (Aggregate Data Exchange) is an IHE standard for aggregate data, designed with DHIS2 in mind. Its main difference from DHIS2's own format: disaggregations are written as **one attribute per category**, using category and option codes, instead of a COC identifier:
+**ADX** (Aggregate Data Exchange) is a standard for aggregate data from IHE (Integrating the Healthcare Enterprise, an organisation that writes profiles of how to use standards such as FHIR for particular jobs), designed with DHIS2 in mind. Its main difference from DHIS2's own format: disaggregations are written as **one attribute per category**, using category and option codes, instead of a COC identifier:
 
 ```xml
 <adx xmlns="urn:ihe:qrph:adx:2015" exported="2026-12-19T09:00:00Z">
@@ -297,7 +323,7 @@ ADX's appeal is that the sender never needs DHIS2's COC UIDs, only the categorie
 - Because the demo's Outreach code contains a line break ([Part 6](../category-model-in-practice/), Example 1), the message above only worked with `categoryOptionIdScheme=NAME`, matching options by name. That is why it says `Fixed` and `Outreach`.
 - Exporting ADX with `Accept: application/adx+xml`, as the documentation describes, returned JSON in our tests.
 
-ADX also has a FHIR-based successor, **mADX**, which represents the same reports as FHIR `Measure` and `MeasureReport` resources. [Part 12](../dhis2-and-fhir/) covers it.
+ADX also has a FHIR-based sibling, **mADX**, which represents the same reports as FHIR `Measure` and `MeasureReport` resources. [Part 12](../dhis2-and-fhir/) covers it.
 
 ## DHIS2 to DHIS2: the aggregate data exchange service
 
@@ -305,10 +331,34 @@ One more tool, because you will hear about it: DHIS2 has a built-in **aggregate 
 
 If your source is itself DHIS2, use this service instead of writing your own integration.
 
+## Things to try
+
+1. Write a data value set with the two <1y measles cells for Ngelehun CHC in November 2026, values 5 and 2, and send it as a dry run to the public demo. What do the counts say?
+
+   <details><summary>What you should see</summary>
+
+   ```json
+   { "dataSet": "BfMAe6Itzgt", "period": "202611", "orgUnit": "DiszpKrYNg8", "dataValues": [
+     { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "Prlt0C1RF0s", "value": "5" },
+     { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "V6L425pT3A0", "value": "2" } ] }
+   ```
+
+   HTTP 200, status `SUCCESS`, `imported 0, updated 2`: in 2.43 every value that would be stored counts as updated, new or not.
+
+   </details>
+
+2. An import answers HTTP 200, status `WARNING`, `updated 19`, `rejectedIndexes: [4]`. What was stored, and what should the integration do?
+
+   <details><summary>What you should see</summary>
+
+   Nineteen values were stored; the fifth value in `dataValues` (index 4) was not. Read its conflict, fix the cause, and resend the report: with replacement sends ([Part 13](../designing-an-integration/#make-every-send-a-replacement)) resending all twenty is safe. With `atomic=true` the same report would have been refused whole, which is usually better for a report that only makes sense complete.
+
+   </details>
+
 ## Sources
 
 - DHIS2 2.43 Web API documentation, *Data*: data value sets, import parameters, identifier schemes, async import, ADX ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data.html)).
 - DHIS2 2.43 Web API documentation, *Data exchange* ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-exchange.html)) and *Data validation* (complete data set registrations) ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-validation.html)).
 - DHIS2 2.43 release notes, “Platform API performance improvements” and aggregate data exchange changes: [ReleaseNote-2.43.md](https://github.com/dhis2/dhis2-releases/blob/master/releases/2.43/ReleaseNote-2.43.md).
-- IHE QRPH Aggregate Data Exchange (ADX) profile, and its FHIR successor mADX ([profiles.ihe.net/QRPH/mADX](https://profiles.ihe.net/QRPH/mADX/)).
+- IHE QRPH Aggregate Data Exchange (ADX) profile, and its FHIR sibling mADX ([profiles.ihe.net/QRPH/mADX](https://profiles.ihe.net/QRPH/mADX/)).
 - All import summaries, counts and conflicts recorded on the public demo, DHIS2 2.43.3, December 2026.

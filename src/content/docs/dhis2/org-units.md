@@ -86,7 +86,7 @@ curl -sg -u $AUTH "$DHIS2/api/organisationUnits?filter=closedDate:!null&fields=n
 ]}
 ```
 
-If your source system still has records for a closed facility, DHIS2 will refuse the data: a test value for Mayombo MCHP in November 2026 came back with conflict `E8031`, “Untimely data entry for org unit”. The ministry may want such records attributed to another facility instead. Decide this with the HMIS team; do not let the import errors decide it for you.
+If your source system still has records for a closed facility, DHIS2 will refuse the data: a dry run of one value for Mayombo MCHP in November 2026 (`examples/dhis2/dryruns/p3-closed-facility.json`; how to send it is in [Part 2](../talking-to-dhis2/#trying-a-write-without-storing-it)) came back with conflict `E8031`, “Untimely data entry for org unit”. The ministry may want such records attributed to another facility instead. Decide this with the HMIS team; do not let the import errors decide it for you.
 
 ## Where data lives: entry level and aggregation
 
@@ -94,7 +94,7 @@ Data values are normally stored at the **lowest level**, the facility. DHIS2 nev
 
 This has a consequence integrations must respect: **send data to the level where it is collected**, normally the facility. If you send a district total to the district org unit while facilities also report, analytics will add your district value *and* the facility values together, and the district total doubles.
 
-DHIS2 will not always stop you. Each data set is **assigned** to the org units that report on it, and Child Health is assigned to 1,161 facilities, not to districts. Yet in our test on 2.43.3, logged in as the demo's superuser, a value for the Bo district org unit was accepted, even with the import option `strictOrganisationUnits=true`. Check assignments yourself before sending (Part 13 shows how), and treat “DHIS2 accepted it” as a minimum, not as proof that the data is right.
+DHIS2 will not always stop you. Each data set is **assigned** to the org units that report on it, and Child Health is assigned to 1,161 facilities, not to districts. Yet in our test on 2.43.3, logged in as the demo's superuser, a value for the Bo district org unit was accepted: a superuser skips the assignment check. An ordinary user, such as an integration's, gets conflict `E8022`, “Data set not usable with org unit(s)”, which [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) shows. Check assignments yourself before sending (Part 13 shows how), and treat “DHIS2 accepted it” as a minimum, not as proof that the data is right.
 
 To see which data sets an org unit reports on:
 
@@ -102,7 +102,7 @@ To see which data sets an org unit reports on:
 curl -sg -u $AUTH "$DHIS2/api/organisationUnits/DiszpKrYNg8?fields=dataSets[id,name]" | python3 -m json.tool
 ```
 
-Ngelehun CHC is assigned 26 data sets, including Child Health (`BfMAe6Itzgt`), the one that holds Measles doses given.
+Ngelehun CHC is assigned about 26 data sets (the demo changes now and then; 27 in a later check), including Child Health (`BfMAe6Itzgt`), the one that holds Measles doses given.
 
 ## Groups and group sets
 
@@ -125,7 +125,7 @@ A **group set** collects related groups into one dimension. The demo has four:
 
 | Group set | Groups |
 |---|---|
-| Facility Type | Hospital, Clinic, CHP, CHC, MCHP |
+| Facility Type | Hospital, Clinic, CHP (community health post), CHC (community health centre), MCHP (maternal and child health post) |
 | Facility Ownership | Public facilities, Mission, NGO, Private Clinic |
 | Location Rural/Urban | Rural, Urban |
 | Area | Northern, Southern, Eastern and Western Area |
@@ -150,6 +150,32 @@ The hardest org unit problem in an integration is not technical. Your source sys
 Whichever you use, check each matched org unit is a facility (the right level), is open for the period you are reporting, and is assigned to the data set you report on.
 
 DHIS2 often *is* the country's master facility list. In that case other systems should take their facility list from DHIS2. FHIR has a standard way to publish such a list, the mCSD profile, which maps org units to FHIR `Location` and `Organization` resources. [Part 12](../dhis2-and-fhir/) covers it.
+
+## Things to try
+
+1. List the org units directly below the chiefdom Badjia (`YuQRtpLP10I`), with their levels.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/organisationUnits/YuQRtpLP10I?fields=name,children[id,name,level]"
+   ```
+
+   ```json
+   {"name":"Badjia","children":[{"name":"Njandama MCHP","id":"g8upMTyEZGZ","level":4},{"name":"Ngelehun CHC","id":"DiszpKrYNg8","level":4}]}
+   ```
+
+   Two facilities, both at level 4.
+
+   </details>
+
+2. A source system still sends records for Mayombo MCHP. Can its November 2026 data go into DHIS2, and what would you do?
+
+   <details><summary>What you should see</summary>
+
+   No: it closed on 1 December 2008 (`closedDate`), and a dry run is refused with `E8031` (`examples/dhis2/dryruns/p3-closed-facility.json`). Do not drop the records silently: report them, and ask the HMIS team whether they belong to another, open facility.
+
+   </details>
 
 ## Sources
 

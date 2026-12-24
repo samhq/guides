@@ -81,6 +81,12 @@ The vaccine codes are **CVX** codes, the US CDC vaccine code system that FHIR ex
 
 ## Version 1: CQL
 
+Every command from here on runs in the capstone's folder, in the workbench's tools container:
+
+```bash
+cd examples/dhis2/capstone
+```
+
 If you have not met CQL, the [CQL guide](../../cql/) starts from zero. The library below uses a handful of its ideas, each with a pointer:
 
 - a **retrieve** with a value set, `[Immunization: "Measles-containing vaccines"]` ([retrieves](../../cql/retrieves-and-contexts/), [terminology](../../cql/terminology-in-cql/));
@@ -384,6 +390,8 @@ Import:
 Read back: all 4 values stored as sent
 ```
 
+Two guards keep this safe. `send.py` refuses `--send` and `--delete` when `DHIS2` points at the public demo, whatever you type. And before importing it reads the four target cells: if any already holds a value that another user stored, it lists them and stops, because the send would replace someone else's numbers. That happens if your copy of the demo was downloaded after the demo's dates moved on and November 2026 now has data; choose another period, or add `--overwrite` if replacing them is really what you want.
+
 Both the dry run and the import report four “updated”, whether a cell was new or not: the 2.43 counting from [Part 8](../aggregate-data-exchange/#what-changed-in-243-counts). The read-back is what proves the write; the data value audit (`/api/audits/dataValue`) tells which cells were created and which changed. Running `--send` again changes nothing and is safe.
 
 ## What DHIS2 does with it
@@ -429,11 +437,34 @@ The values are soft-deleted ([Part 8](../aggregate-data-exchange/#deleting-and-c
 - **A MeasureReport in the middle.** Have the computation produce an mADX-style MeasureReport and the sender translate it ([Part 12](../dhis2-and-fhir/#aggregate-data-measurereport-madx-and-adx)), if other programmes need the same interface.
 - **The WHO libraries themselves.** The SMART immunization IG's CQL for IMMZ.IND.12 can replace our dose test, with our own functions for session, age at dose and facility. The CQL guide's [worked example](../../cql/worked-example/) shows how to package and run libraries on a FHIR server.
 
+## Things to try
+
+1. Work on a copy of `mapping.json`: change the facility's UID to `g8upMTyEZGZ`, leave its code as `OU_559`, and run `send.py` without flags against the public demo. Undo with `git checkout mapping.json`.
+
+   <details><summary>What you should see</summary>
+
+   ```text
+   Preflight failed:
+     org unit g8upMTyEZGZ has code OU_167609, mapping says OU_559
+   ```
+
+   `g8upMTyEZGZ` is Njandama MCHP. The preflight stops before the dry run: a mapping that points at the wrong facility never reaches the import.
+
+   </details>
+
+2. Suppose the builder had guessed Alusine's dose into a <1y cell. What would Ngelehun CHC's coverage for November be?
+
+   <details><summary>What you should see</summary>
+
+   (3 + 2 + 1) / 143 × 365 / 30 × 100 = 51.05 %, against 42.54 % without the guess: one record moves the facility's figure by about a fifth.
+
+   </details>
+
 ## Sources
 
 - Capstone code and test data: [examples/dhis2/capstone](https://github.com/samhq/guides/tree/main/examples/dhis2/capstone) (MIT licence).
 - DHIS2 2.43 Web API documentation, *Data* and *Metadata* ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data.html)).
-- WHO SMART Guidelines immunization IG, Measure IMMZ.IND.12, version 0.2.0 draft ([build.fhir.org](https://build.fhir.org/ig/WorldHealthOrganization/smart-immunizations/Measure-IMMZIND12.html)).
+- WHO SMART Guidelines Immunizations IG 1.0.0, Measure IMMZ.IND.12 and its CQL ([smart.who.int](https://smart.who.int/immunizations/Measure-IMMZIND12.html)), for the dose test.
 - HL7 FHIR R4: Immunization, Encounter, Location ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/immunization.html)).
 - CDC, CVX vaccine codes ([cdc.gov](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx)).
 - CQL tooling: the reference translator, `cql-execution` and `cql-exec-fhir` (see the [CQL guide's sources](../../cql/sources/)).

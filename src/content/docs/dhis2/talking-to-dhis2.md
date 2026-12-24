@@ -34,13 +34,13 @@ DHIS2 supports three ways to authenticate an API request.
 
 **Basic authentication** sends a username and password with every request. It is what `curl -u admin:district` does, and it is the quickest way to explore. The documentation warns that it sends credentials in clear text, and that it may become opt-in in a future version.
 
-**Personal access tokens (PATs)** are the documented recommendation for scripts and integrations. A user creates a token in their profile, or with `POST /api/apiToken`, and restricts it: an expiry date, allowed IP addresses, allowed HTTP methods. The token is sent in a header:
+**Personal access tokens (PATs)** are the documented recommendation for scripts and integrations. A user creates a token in their profile, or with `POST /api/apiToken`, and restricts it: an expiry date (30 days unless you choose another), allowed IP addresses, allowed HTTP methods, allowed referrers. The token is sent in a header:
 
 ```
-Authorization: ApiToken d2pat_...
+Authorization: ApiToken d2p_...
 ```
 
-A token acts with the permissions of the user who created it, so create it for a dedicated integration user with only the rights it needs, never for a superuser.
+Two of those restrictions are weaker than they look, and the documentation says so: the IP allowlist trusts the `X-Forwarded-For` header, which a client can set, and the referrer restriction is not a security feature at all. Expiry and the token's user are what protect you. A token acts with the permissions of the user who created it, so create it for a dedicated integration user with only the rights it needs, never for a superuser. [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) does exactly that on a DHIS2 of your own.
 
 **OAuth2** is also supported, for apps that act on behalf of a logged-in user.
 
@@ -59,6 +59,18 @@ curl -s -o /dev/null -w "%{http_code}\n" "$DHIS2/api/me"
 ```
 
 DHIS2 does not answer `401 Unauthorized`. It answers with a **redirect to the login page**. A careless client follows the redirect, receives an HTML login page with status 200, and tries to parse it as data. Always check that the response really is JSON, and treat a redirect from an API call as “not logged in”.
+
+One header changes this. With `X-Requested-With: XMLHttpRequest`, the header browsers' scripts send, DHIS2 answers like an API:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -H "X-Requested-With: XMLHttpRequest" "$DHIS2/api/me"
+```
+
+```
+401
+```
+
+The guide's scripts send it on every request.
 
 A wrong password, on the other hand, does give a `401`:
 
@@ -90,7 +102,43 @@ curl -sg -u $AUTH "$DHIS2/api/me?fields=username,organisationUnits[name],userRol
 }
 ```
 
-(The real list of roles is longer.) Two things decide what a user may do: **user roles**, which grant authorities such as “add data values”, and **assigned org units**, which limit where. A user assigned to Sierra Leone can reach every facility below it. An integration user for one district should be assigned only to that district.
+(The real list of roles is longer.) The next section explains what roles and org units decide.
+
+## What a user can do
+
+Three things decide what a user, or a token, may do. A superuser such as the demo's `admin` skips most of the checks, so an integration that works as `admin` can still fail as its real user.
+
+**Authorities**, granted through **user roles**, say *what kind* of action is allowed: `F_DATAVALUE_ADD` to send data values, `F_DATAELEMENT_PUBLIC_ADD` to create data elements, `ALL` for a superuser. An integration that only sends aggregate data needs `F_DATAVALUE_ADD`, and `F_DATAVALUE_DELETE` if it deletes.
+
+**Org unit scopes** say *where*. Each user has three lists, and each covers the org units listed and everything below them:
+
+- **data capture** (`organisationUnits`): where the user may enter or send data;
+- **data view** (`dataViewOrganisationUnits`): whose data the user may read in analytics;
+- **search** (`teiSearchOrganisationUnits`): where the user may look up tracked people ([Part 9](../tracker-basics/)).
+
+A user assigned to Sierra Leone can reach every facility below it. An integration user for one district should be assigned only to that district.
+
+**Sharing** says *which objects*. Every shareable object, from a data set to a category option, has an access string for the public and for named users and user groups. The first two characters are metadata access (`rw` read and write, `r-` read only); the next two are data access (`rw` may enter data, `r-` may read data); the rest are unused. Read an object's sharing with `fields=sharing`:
+
+```bash
+curl -sg -u $AUTH "$DHIS2/api/dataSets/BfMAe6Itzgt?fields=name,sharing"
+```
+
+```json
+{
+  "name": "Child Health",
+  "sharing": {
+    "owner": "GOLswS44mh8",
+    "public": "rwr-----",
+    "userGroups": {
+      "tH0GcNZZ1vW": { "displayName": "_DATASET_Data entry clerk", "access": "r-rw----", "id": "tH0GcNZZ1vW" },
+      "...": "..."
+    }
+  }
+}
+```
+
+Everyone may read and edit the data set's metadata and read its data (`rwr-----`), but only members of groups such as *Data entry clerk* may enter data for it (`r-rw----`). Data sharing is checked on the data set **and on every category option** of the values you send: the Child Health form's *Fixed* option is `rwrw----` for the public, but on another instance it may not be. When a first import fails with “Current user cannot enter data for…”, the question for the HMIS team is: which user group has data write access on the data set and on its category options? [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) shows each of these refusals on a DHIS2 of your own.
 
 ## Reading metadata
 
@@ -219,7 +267,17 @@ If you have a UID and do not know what type of object it belongs to, ask:
 curl -s -u $AUTH "$DHIS2/api/identifiableObjects/Prlt0C1RF0s" | python3 -m json.tool
 ```
 
-You will see later that `Prlt0C1RF0s` is the category option combo “Fixed, <1y”.
+```json
+{
+    "code": "COC_292",
+    "name": "Fixed, <1y",
+    "categoryCombo": { "id": "dzjKKQq0cSO" },
+    "href": "https://play.im.dhis2.org/stable-2-43-3/api/categoryOptionCombos/Prlt0C1RF0s",
+    "...": "..."
+}
+```
+
+The answer has no type field. Read the type from `href`: this is a category option combo, “Fixed, <1y”, which [Part 5](../category-model/) explains.
 
 ## Errors and messages
 
@@ -236,6 +294,64 @@ When something goes wrong, DHIS2 usually answers with a **web message**, a small
 ```
 
 `status` is `OK`, `WARNING` (partly successful) or `ERROR`. The useful detail is usually inside `response`. [Part 8](../aggregate-data-exchange/) shows how to read it for data imports.
+
+## Trying a write without storing it
+
+Parts 3 to 6 show what DHIS2 says when you send a value it does not accept. You can reproduce every one of those answers on the public demo without changing anything: add `dryRun=true`, and DHIS2 runs every check and stores nothing.
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" -X POST "$DHIS2/api/dataValueSets?dryRun=true" \
+  -d '{"dataSet": "BfMAe6Itzgt", "period": "202611", "orgUnit": "DiszpKrYNg8",
+       "dataValues": [{"dataElement": "YtbsuPPo010", "categoryOptionCombo": "Prlt0C1RF0s", "value": "5"}]}'
+```
+
+The answer is an import summary: `"status": "SUCCESS"`, with counts as if the value had been stored (`"updated": 1`). Change the value to `five` and the status is `ERROR`, with the conflict `E8122`, “value `five` is no valid NUMBER”. Use `dryRun=true` for every write on the public demo; [Part 8](../aggregate-data-exchange/) explains the summary in full and does real writes on your own copy.
+
+## Things to try
+
+1. Find the UID, code and level of the district called Bo.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/organisationUnits?filter=name:eq:Bo&fields=id,code,name,level"
+   ```
+
+   ```json
+   {"pager":{"page":1,"total":1,"pageSize":50,"pageCount":1},"organisationUnits":[{"code":"OU_264","name":"Bo","id":"O6uvpzGd5pu","level":2}]}
+   ```
+
+   `filter=name:eq:Bo` matches the whole name; `ilike:bo` would also find Bombali, Bonthe and many facilities.
+
+   </details>
+
+2. How many data elements have “measles” in their name? Get the number without downloading them all.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/dataElements?filter=name:ilike:measles&fields=id&pageSize=1"
+   ```
+
+   The pager's `total` is the answer: 13 in December 2026. `pageSize=1` keeps the response small while the pager still counts everything.
+
+   </details>
+
+3. Who may enter data for the category option *Outreach* (`wbrDrL2aYEc`)?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/categoryOptions/wbrDrL2aYEc?fields=name,sharing[public]"
+   ```
+
+   ```json
+   {"name":"Outreach","sharing":{"public":"rwrw----"}}
+   ```
+
+   Everyone: the public access string gives metadata read and write (`rw`) and data read and write (`rw`). On a national instance, expect data write to be limited to user groups.
+
+   </details>
 
 ## Sources
 

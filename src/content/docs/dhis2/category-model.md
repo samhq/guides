@@ -105,7 +105,7 @@ curl -sg -u $AUTH "$DHIS2/api/categoryOptionCombos/Prlt0C1RF0s?fields=id,code,na
 
 The COC's **name** is built by joining the option names in category order, “Fixed, <1y”. Its **categoryOptions** list is what the COC *means*. Part 6 explains why you should identify COCs by their options, never by their names.
 
-The number of COCs grows fast: a combo of sex (2 options) × age (6 options) × location (2 options) has 24 cells. The demo has 25 category combos and 237 COCs. National instances have thousands.
+The number of COCs grows fast: a combo of sex (2 options) × age (6 options) × location (2 options) has 24 cells. In December 2026 the demo had 25 category combos and 237 COCs (the demo changes now and then, so yours may differ by a few). National instances have thousands.
 
 ## The default combo
 
@@ -118,13 +118,13 @@ Most data elements are not split at all. DHIS2 still needs every data value to h
 | Category option | default | `xYerKDKCefk` |
 | Category option combo | default | `HllvX50cXC0` |
 
-If you send a data value without a `categoryOptionCombo`, DHIS2 assumes the default COC. For an unsplit data element that is exactly right. For Measles doses given it is wrong, and [Part 6](../category-model-in-practice/) shows what 2.43 does about it. The default UIDs are the same in many DHIS2 instances, but do not hard-code them: look them up with `GET /api/categoryOptionCombos?filter=name:eq:default`.
+If you send a data value without a `categoryOptionCombo`, DHIS2 assumes the default COC. For an unsplit data element that is exactly right. For Measles doses given it is wrong, and [Part 6](../category-model-in-practice/) shows what 2.43 does about it. The default UIDs are the same in every new DHIS2 instance, but very old databases can differ, so on someone else's server do not hard-code them: look them up with `GET /api/categoryOptionCombos?filter=name:eq:default`.
 
 ## Layer 5: attribute categories and attribute option combos
 
 Everything so far splits *what was counted*. Sometimes the same numbers must also be tagged with *who they are reported for*: which donor-funded project, which implementing partner, whether the figure is a target or a result. DHIS2 uses the same machinery for this, but attaches it to the **data set** instead of the data element.
 
-A category whose `dataDimensionType` is `ATTRIBUTE` is an **attribute category**. The demo has three: Implementing Partner, Project, and Target vs Result. A data set can have an **attribute combo** made of attribute categories, and its cells are **attribute option combos** (**AOCs**).
+A category whose `dataDimensionType` is `ATTRIBUTE` is an **attribute category**. In December 2026 the demo had three: Implementing Partner, Project, and Target vs Result. A data set can have an **attribute combo** made of attribute categories, and its cells are **attribute option combos** (**AOCs**).
 
 The demo's *EPI Stock* data set (`TuL8IOPzpHh`) uses the Project combo. Every stock report must say which project it belongs to:
 
@@ -166,6 +166,36 @@ For our running example, every coordinate is now known:
 ## Category option groups (briefly)
 
 One more layer exists for analysis, not for data entry. **Category option groups** and **group sets** collect options into broader groups, for example combining fine age bands into “under five” and “five and over”. They change how data can be *viewed*, not how it is stored, so integrations that send data can ignore them.
+
+## Things to try
+
+1. How many category option combos does the combo *Location and age group* (`dzjKKQq0cSO`) have, and why that number?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/categoryCombos/dzjKKQq0cSO?fields=name,categories[name],categoryOptionCombos~size"
+   ```
+
+   ```json
+   {"name":"Location and age group","categories":[{"name":"Location Fixed/Outreach"},{"name":"EPI/nutrition age"}],"categoryOptionCombos":4}
+   ```
+
+   Four: two locations times two age groups. Every combination of one option from each category is a cell.
+
+   </details>
+
+2. How many data elements use that combo? What does that tell you about a mapping you write for measles?
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/dataElements?filter=categoryCombo.id:eq:dzjKKQq0cSO&fields=id&pageSize=1"
+   ```
+
+   The pager's `total` is 31 (December 2026): BCG, OPV, Penta, PCV, yellow fever and more share the same four cells. The option combo part of your measles mapping works for all of them; only the data element changes.
+
+   </details>
 
 ## Sources
 

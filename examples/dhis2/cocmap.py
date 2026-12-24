@@ -14,6 +14,7 @@ BASE, AUTH = os.environ["DHIS2"], os.environ["AUTH"]
 def get(path):
     req = urllib.request.Request(f"{BASE}/api/{path}", headers={
         "Accept": "application/json",
+        "X-Requested-With": "XMLHttpRequest",   # a bad login gives 401, not a redirect
         "Authorization": "Basic " + base64.b64encode(AUTH.encode()).decode()})
     with urllib.request.urlopen(req) as r:
         if "json" not in r.headers.get("Content-Type", ""):
@@ -21,7 +22,7 @@ def get(path):
         return json.load(r)
 
 ds_uid, de_uid = sys.argv[1], sys.argv[2]
-combo_fields = "id,name,categories[id,code,name],categoryOptionCombos[id,code,name,categoryOptions[id,code,name]]"
+combo_fields = "id,name,categories[id,code,name,categoryOptions[id]],categoryOptionCombos[id,code,name,categoryOptions[id,code,name]]"
 ds = get(f"dataSets/{ds_uid}?fields=name,dataSetElements[dataElement[id,name,"
          f"categoryCombo[{combo_fields}]],categoryCombo[{combo_fields}]]")
 match = [e for e in ds["dataSetElements"] if e["dataElement"]["id"] == de_uid]
@@ -32,7 +33,9 @@ combo = e.get("categoryCombo") or e["dataElement"]["categoryCombo"]
 source = "data set override" if e.get("categoryCombo") else "data element"
 
 print(f"{e['dataElement']['name']} in {ds['name']}: combo '{combo['name']}' (from {source})")
-order = [c["id"] for c in combo["categories"]]
+# Print each COC's options in the order of the combo's categories, not in whatever order DHIS2 sends.
+position = {o["id"]: i for i, c in enumerate(combo["categories"]) for o in c["categoryOptions"]}
 for coc in sorted(combo["categoryOptionCombos"], key=lambda c: c["name"]):
-    opts = ", ".join(f"{o['name']} [{o['id']}, code {o.get('code')!r}]" for o in coc["categoryOptions"])
+    options = sorted(coc["categoryOptions"], key=lambda o: position.get(o["id"], len(position)))
+    opts = ", ".join(f"{o['name']} [{o['id']}, code {o.get('code')!r}]" for o in options)
     print(f"  {coc['id']}  code={coc.get('code')!r:12}  {opts}")

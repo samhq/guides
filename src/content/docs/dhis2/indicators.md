@@ -154,6 +154,34 @@ Validation rules run when a user clicks “Run validation” in data entry, on a
 
 Validation rules are also a good place to catch the “valid but wrong cell” mistakes from Part 6. A rule such as “measles doses <1y in a month must not exceed twice the monthly share of the under-one population” would flag a facility whose numbers suddenly double because >1y doses landed in the <1y cell. Suggest such rules to the HMIS team when you design an integration.
 
+## Things to try
+
+1. Ngelehun CHC reported 4 measles doses Fixed <1y and 12 Outreach <1y in September 2026, and its under-one population is 143. What does *Measles Coverage <1y* show for that month? Check the raw values first.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -sg -u $AUTH "$DHIS2/api/dataValueSets?dataSet=BfMAe6Itzgt&period=202609&orgUnit=DiszpKrYNg8" \
+     | python3 -c "import json,sys; [print(v['categoryOptionCombo'], v['value']) for v in json.load(sys.stdin)['dataValues'] if v['dataElement'] == 'YtbsuPPo010']"
+   ```
+
+   The request returns the whole Child Health report, about a hundred values; the filter keeps Measles doses given. Its four cells hold 4 (`Prlt0C1RF0s`), 12 (`V6L425pT3A0`), 2 and 23. Only the two <1y cells count: (4 + 12) / 143 × 365 / 30 × 100 = 136.13 %. Over 100 %: a small facility's population estimate is easily too low, and an outreach team may vaccinate children from elsewhere. This is the kind of number Part 11's checks exist for.
+
+   </details>
+
+2. Check that an expression you write is valid before you put it in an indicator: describe `#{YtbsuPPo010.Prlt0C1RF0s}+#{YtbsuPPo010.V6L425pT3A0}`.
+
+   <details><summary>What you should see</summary>
+
+   ```bash
+   curl -s -u $AUTH -H "Content-Type: text/plain" -X POST "$DHIS2/api/indicators/expression/description" \
+     -d '#{YtbsuPPo010.Prlt0C1RF0s}+#{YtbsuPPo010.V6L425pT3A0}'
+   ```
+
+   `"message": "Valid"` and the description `Measles doses given Fixed, <1y+Measles doses given Outreach, <1y`. A UID typo makes the message say what it could not find.
+
+   </details>
+
 ## Sources
 
 - DHIS2 2.43 Web API documentation, *Metadata*: aggregate indicators (expression variables), program indicators, indicator types, `/api/expressions/description` ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).

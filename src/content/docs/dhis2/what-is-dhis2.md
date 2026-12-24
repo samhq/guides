@@ -20,7 +20,7 @@ DHIS2 replaces that chain with one database. A facility, or the district on its 
 
 DHIS2 handles three kinds of data. You will meet all three, but this guide concentrates on the first.
 
-- **Aggregate data.** Counts and totals for a place and a period: “Ngelehun CHC gave 9 measles doses to children under one in November 2026.” No individuals, just numbers. Monthly HMIS reports are aggregate data. So are weekly disease surveillance reports, where facilities report suspected cases of measles, cholera and other notifiable diseases every week.
+- **Aggregate data.** Counts and totals for a place and a period: “Ngelehun CHC gave 9 measles doses to children under one in November 2026.” No individuals, just numbers. Monthly HMIS reports are aggregate data. So are weekly disease surveillance reports, where facilities report suspected cases of measles, cholera and other notifiable diseases (diseases the law requires to be reported to the health authorities) every week.
 - **Tracker data.** Records about individuals followed over time: a child enrolled in an immunisation programme, with an event for each vaccination visit. DHIS2 calls the individual a **tracked entity**. Tracker is covered in [Part 9](../tracker-basics/).
 - **Event data.** Single, anonymous events that are not linked to a person over time, such as one malaria test result. Event programmes are a simpler cousin of tracker.
 
@@ -28,7 +28,7 @@ Tracker and event data can be turned into aggregate numbers inside DHIS2, so in 
 
 ## Who runs it
 
-A national DHIS2 instance usually belongs to the **Ministry of Health**. Within the ministry, an **HMIS unit** (sometimes called the health information or M&E unit) owns the instance. They decide which data is collected, maintain the configuration (DHIS2 calls it **metadata**) and train staff.
+A national DHIS2 instance usually belongs to the **Ministry of Health**. Within the ministry, an **HMIS unit** (sometimes called the health information unit, or the M&E unit, for monitoring and evaluation) owns the instance. They decide which data is collected, maintain the configuration (DHIS2 calls it **metadata**) and train staff.
 
 Around them sit several other groups:
 
@@ -69,6 +69,8 @@ flowchart TB
   A --> U1 & U2 & U3
 ```
 
+(EMRs are electronic medical record systems, the software clinics use to record care for each patient.)
+
 A few things to notice, because each gets a part of its own later:
 
 - **The org unit hierarchy** mirrors the country's health system: nation, then districts, then smaller areas, then facilities. Sierra Leone in the demo has four levels: National, District, Chiefdom and Facility. Data is normally entered at the lowest level, and DHIS2 adds it up the tree. See [Part 3](../org-units/).
@@ -102,6 +104,24 @@ The task this guide prepares you for looks like this. You have a source of healt
 5. checks what DHIS2 accepted.
 
 Steps 2 and 3 are where integrations go wrong, and most of this guide is about getting them right. [Part 13](../designing-an-integration/) turns it into a checklist, and [Part 14](../capstone/) does it for real against the demo.
+
+## Things to try
+
+1. Sort these into aggregate data, tracker data and metadata: (a) “Ngelehun CHC gave 16 measles doses to children under one in September 2026”; (b) the record that Fatmata, born 3 March 2026, received her first measles dose on 2 December; (c) the definition of the data element *Measles doses given*.
+
+   <details><summary>What you should see</summary>
+
+   (a) Aggregate data: a count for a place and a period. (b) Tracker data: one person, one event. (c) Metadata: configuration that says what can be recorded. An integration that turns records like (b) into counts like (a) is exactly what this guide builds.
+
+   </details>
+
+2. Your integration needs a new data element that the national instance does not have. Who decides whether it is created, and why not just create it yourself?
+
+   <details><summary>What you should see</summary>
+
+   The HMIS unit of the ministry, which owns the instance. Every data element changes forms, indicators and the reports that districts read, and the same definition must hold in every facility; an integration user should not even have the authority to change metadata ([Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) shows the refusal).
+
+   </details>
 
 ## Sources
 

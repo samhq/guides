@@ -172,6 +172,7 @@ jobs:
       - run: .github/scripts/wb 'cd examples/dhis2/capstone && python3 verify.py'
       # An empty DHIS2 2.43.3, configured from metadata.json and checked end to end (Part 15).
       - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 setup.py http://localhost:8080'
+      - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 integration_user.py && python3 integration_user.py > /dev/null && echo "second run ok"'
 
   verify-dhis2-demo:
     name: Verify the DHIS2 guide's requests on a copy of the demo
@@ -188,6 +189,7 @@ jobs:
       # runs every read request in Parts 2 to 13 as the pages print it and compares the answers.
       - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/prepare.py --last-years 2'
       - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/check_pages.py'
+      - run: .github/scripts/wb 'cd examples/dhis2 && DHIS2=http://localhost:8080 AUTH=admin:district NO_PROXY="*" python3 dryruns/run.py'
       # Part 14: the capstone's send, analytics and the predicted 42.54, then delete.
       - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/capstone_on_copy.py'
 

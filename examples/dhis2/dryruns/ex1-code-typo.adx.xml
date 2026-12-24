@@ -1,0 +1,6 @@
+<adx xmlns="urn:ihe:qrph:adx:2015" exported="2026-12-19T09:00:00Z">
+  <group orgUnit="OU_559" period="2026-11-01/P1M" dataSet="DS_359711">
+    <dataValue dataElement="DE_34" LOC_FIX_OUTREACH="FIXED" EPI_NUTR_AGE="&lt;1y" value="9"/>
+    <dataValue dataElement="DE_34" LOC_FIX_OUTREACH="OUTREACH" EPI_NUTR_AGE="&lt;1y" value="3"/>
+  </group>
+</adx>
