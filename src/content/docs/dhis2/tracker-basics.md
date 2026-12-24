@@ -1,6 +1,6 @@
 ---
 title: "Tracker basics"
-description: "Tracker is DHIS2's model for data about individuals over time: tracked entities, programmes, stages, enrolments and events. This chapter explains the model, reads and validates real tracker data, and shows how tracker data becomes aggregate numbers."
+description: "Tracker is DHIS2's model for data about individuals over time: tracked entities, programmes, stages, enrolments and events. This part explains the model, reads and validates real tracker data, and shows how tracker data becomes aggregate numbers."
 sidebar:
   order: 9
   label: "9. Tracker basics"

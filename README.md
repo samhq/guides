@@ -15,7 +15,7 @@ Practical guidebooks on health data standards and systems, written for people ne
 | [DICOM](https://healthdataguides.com/dicom/) | DICOM files, data elements, IODs and SOP classes, pixel data, classic networking and DICOMweb, viewers, segmentations and measurement reports, DICOM and FHIR, de-identification, worklists and MPPS, and TLS, on synthetic images with Orthanc, OHIF and Python. |
 | [Health information exchange (HIE)](https://healthdataguides.com/hie/) | The OpenHIE architecture, an interoperability layer (OpenHIM) and a mediator, patient identity and record linkage (by hand and with Splink), a client registry with HAPI FHIR's MDM, PIXm and PDQm, a facility registry (mCSD), a shared health record with patient summaries, documents (MHD), notifications, orders and referrals, security and consent, on a synthetic district of 2,000 people. |
 
-The guides assume no prior knowledge of the topic, only some programming.
+The guides assume no health knowledge, only some programming; each guide's first page says exactly what it expects. [AUTHORING.md](AUTHORING.md) is how they are written, and [review/](review/) how they are checked.
 
 ## Tested examples
 
@@ -79,23 +79,27 @@ path.
 
 ```
 src/content/docs/
-  index.mdx          landing page
-  fhir/              FHIR guide, one page per part
-  cql/               CQL guide, one page per part
-examples/
-  cql/               tested CQL libraries, sample data, verify script
-  fhir/              Python and transaction examples from the FHIR guide
-grammars/            CQL syntax highlighting
-plugins/             build-time Mermaid rendering
-.github/workflows/   build, verify and deploy to GitHub Pages
+  index.mdx            home page
+  run-the-examples.md  setting up the workbench
+  <guide>/             one folder per guide (fhir, cql, dhis2, smart, terminology,
+                       analytics, cds-hooks, dicom, hie), one page per part
+src/components/        home page cards, learning paths, sidebar, footer
+examples/<guide>/      each guide's tested code, data and checks (CDS Hooks: examples/cds)
+workbench/             the Docker image with every tool, and compose.yaml with one profile per guide
+.devcontainer/         one GitHub Codespaces configuration per guide
+grammars/              CQL syntax highlighting
+plugins/               build-time Mermaid rendering, link marks and legacy redirects
+review/                how the guides are reviewed, and the log of reviews
+.github/workflows/     build, verify every guide's examples, deploy to GitHub Pages
+AUTHORING.md           how guides and parts are written
 ```
 
 ## Adding a guide
 
-1. Create a folder under `src/content/docs/`, for example `src/content/docs/sql-on-fhir/`,
-   with an `index.md` and one Markdown file per part.
-2. Add a sidebar group for it in `sidebar.config.mjs`.
-3. Add a card for it on the landing page, `src/content/docs/index.mdx`.
+Follow the checklist in [AUTHORING.md](AUTHORING.md#adding-a-guide). It covers the pages every
+guide has, the sidebar, the home page card and learning paths, the examples and their CI job, the
+workbench profile and dev container, the setup page, cross-links with the other guides, NOTICE,
+and a review run.
 
 ## Page names and part numbers
 

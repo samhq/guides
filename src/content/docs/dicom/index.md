@@ -81,3 +81,7 @@ The tools, all free and open source:
 | [dicomweb-client](https://dicomweb-client.readthedocs.io/) | a DICOMweb client in Python | MIT |
 
 All the code is in [`examples/dicom`](https://github.com/samhq/guides/tree/main/examples/dicom) in the guide's repository. Every lab is checked on each change, end to end, against Orthanc and a FHIR server.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it” and “Imaging” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [HIE guide](../hie/) and before the [DHIS2 guide](../dhis2/).

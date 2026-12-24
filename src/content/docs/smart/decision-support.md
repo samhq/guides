@@ -6,7 +6,7 @@ sidebar:
   label: "7. Decision support"
 ---
 
-Decision support is the heart of SMART Guidelines: the part that turns “give MCV1 at 9 months” into a system that says, for this child, today, “MCV1 is due”. This chapter follows the measles decision table from [Part 5](../reading-a-dak-data-and-logic/) into its L3 form, line by line, and then explains what happens when software runs it.
+Decision support is the heart of SMART Guidelines: the part that turns “give MCV1 at 9 months” into a system that says, for this child, today, “MCV1 is due”. This part follows the measles decision table from [Part 5](../reading-a-dak-data-and-logic/) into its L3 form, line by line, and then explains what happens when software runs it.
 
 ## The pieces
 

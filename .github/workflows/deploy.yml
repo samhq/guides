@@ -312,6 +312,8 @@ jobs:
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
       # Parts 24-27: forms, HL7 v2, patient summaries, consent and provenance.
       - run: .github/scripts/wb 'cd examples/fhir && python3 forms/run.py && python3 v2/run.py && python3 ips/run.py && python3 consent/run.py'
+      # The examples on the site page "FHIR for the other guides".
+      - run: .github/scripts/wb 'cd examples/fhir && python3 primer/check.py && python3 primer/check.py >/dev/null'
       # Part 21: every SMART launch, through the launcher, with checks.
       - run: .github/scripts/wb 'cd examples/fhir/smart-launch && python3 run.py http://localhost:9000 http://localhost:8090/fhir'
       # Labs and capstone once more: everything must also work on a server that has been used.
@@ -332,6 +334,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: python3 scripts/check-part-links.py
       - run: npm ci
       # Diagrams are drawn to SVG during the build, in a headless Chromium.
       - run: npx playwright install --with-deps chromium

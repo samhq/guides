@@ -15,7 +15,7 @@ This part follows a referral. Farida Yasmin, a hypertension patient at the River
 The server must be able to generate summaries. HAPI FHIR does it when started with `hapi.fhir.ips_enabled=true`, alongside the IPS package from the capstone ([Part 20](../capstone/#run-it)):
 
 ```bash
-docker run -d --name fhir -p 8080:8080 \
+docker run -d --name fhir -p 127.0.0.1:8080:8080 \
   -e hapi.fhir.ips_enabled=true \
   -e hapi.fhir.implementationguides.ips.name=hl7.fhir.uv.ips \
   -e hapi.fhir.implementationguides.ips.version=2.0.1 \

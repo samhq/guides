@@ -15,6 +15,14 @@ sidebar:
 - **Integration and FHIR:** the DHIS2 [integration](https://dhis2.org/integration/) and [FHIR](https://dhis2.org/integration/fhir/) pages and the Integration Toolkit linked from them.
 - **WHO data quality:** the [WHO Data Quality Assurance toolkit](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa) and the WHO Data Quality Tool documentation on docs.dhis2.org.
 - **Standards from Part 12:** [IHE mADX](https://profiles.ihe.net/QRPH/mADX), the WHO [SMART Guidelines immunization IG](https://build.fhir.org/ig/WorldHealthOrganization/smart-immunizations/), and on this site the [FHIR guide](../../fhir/) and the [CQL guide](../../cql/).
-- **Also on this site:** the [WHO SMART Guidelines guide](../../smart/) for indicators defined in WHO's digital guidelines; the [clinical terminologies guide](../../terminology/) for the codes behind data elements and option sets; and the [analytics and privacy guide](../../analytics/) for computing indicators from records, checking their quality and publishing them without exposing patients.
+- **On this site:**
+  - The [FHIR guide](../../fhir/) for the records your integration reads.
+  - The [CQL guide](../../cql/) for writing indicator logic over those records.
+  - The [clinical terminologies guide](../../terminology/) for the codes behind data elements and option sets.
+  - The [CDS Hooks guide](../../cds-hooks/) for decision support at the point of care, the other half of a programme's digital tools.
+  - The [HIE guide](../../hie/) for the exchange that collects records from facilities and feeds national reporting.
+  - The [DICOM guide](../../dicom/) for imaging, which reaches DHIS2 only as counts.
+  - The [WHO SMART Guidelines guide](../../smart/) for indicators defined in WHO's digital guidelines.
+  - The [analytics and privacy guide](../../analytics/) for computing indicators from records, checking their quality and publishing them without exposing patients.
 
 A suggested path after this guide: pick a real data set from your country's HMIS (or a WHO metadata package installed on a test instance), write the mapping table for one programme's numbers, and run the capstone's preflight against it. The questions you cannot answer from metadata are the ones to take to the HMIS team.

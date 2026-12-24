@@ -6,9 +6,9 @@ sidebar:
   label: "12. DHIS2 and FHIR"
 ---
 
-Most integrations that feed DHIS2 start from clinical systems, and more and more of those speak **FHIR**. This chapter maps the territory between the two. You do not need deep FHIR knowledge to follow it; each FHIR idea is explained where it appears, with a link to the [FHIR guide](../../fhir/) for more.
+Most integrations that feed DHIS2 start from clinical systems, and more and more of those speak **FHIR**. This part maps the territory between the two. You do not need deep FHIR knowledge to follow it; each FHIR idea is explained where it appears, with a link to the [FHIR guide](../../fhir/) for more.
 
-The first fact to hold on to: **DHIS2 core has no FHIR API.** The 2.43 Web API documentation and release notes do not mention FHIR, and asking the demo for `/api/fhir/metadata` returns 404. Everything in this chapter happens in tools, adapters and agreements around DHIS2, not inside it. Your integration talks FHIR on one side and the DHIS2 Web API on the other.
+The first fact to hold on to: **DHIS2 core has no FHIR API.** The 2.43 Web API documentation and release notes do not mention FHIR, and asking the demo for `/api/fhir/metadata` returns 404. Everything in this part happens in tools, adapters and agreements around DHIS2, not inside it. Your integration talks FHIR on one side and the DHIS2 Web API on the other.
 
 ## Two worlds, side by side
 
@@ -67,7 +67,7 @@ That is a near match for the DHIS2 org unit tree. A Ngelehun CHC org unit could 
 }
 ```
 
-The DHIS2 team has built transformations that express org units as mCSD-compatible resources, and option sets as FHIR **ValueSets** (a ValueSet is a list of allowed codes; see the [terminology chapter](../../fhir/terminology/)). They are part of the DHIS2 Integration Toolkit, not of DHIS2 core.
+The DHIS2 team has built transformations that express org units as mCSD-compatible resources, and option sets as FHIR **ValueSets** (a ValueSet is a list of allowed codes; see the [terminology part](../../fhir/terminology/)). They are part of the DHIS2 Integration Toolkit, not of DHIS2 core.
 
 What matters for an integration is the direction of trust. Often the health ministry runs a **facility registry**, and DHIS2 and the clinical systems both copy from it. Then:
 

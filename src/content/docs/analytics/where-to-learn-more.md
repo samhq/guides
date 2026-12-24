@@ -14,6 +14,14 @@ sidebar:
 - **Statistical disclosure control:** Hundepool and colleagues' *Statistical Disclosure Control* (Wiley, 2012) is the standard text; the [sdcTools](https://github.com/sdcTools) organisation hosts τ-ARGUS, sdcTable and sdcMicro with their manuals; [OpenSAFELY's output checking guidance](https://bennett.ox.ac.uk/blog/2023/03/the-five-safes-framework-and-applying-it-to-opensafely) shows how a trusted research environment checks what leaves.
 - **Differential privacy:** Near and Abuah's [*Programming Differential Privacy*](https://open.umn.edu/opentextbooks/textbooks/programming-differential-privacy) is a free, hands-on book with Python examples, starting from de-identification and k-anonymity; Cowan, Shoemate and Pereira's *Hands-On Differential Privacy* (O'Reilly, 2024) uses OpenDP; and the [OpenDP documentation](https://docs.opendp.org) has tutorials. The Census Bureau's [brief on the TopDown Algorithm](https://www.census.gov/library/publications/2023/decennial/c2020br-04.html) shows differential privacy at national scale.
 - **Synthetic data:** [Synthea](https://github.com/synthetichealth/synthea) and its [wiki](https://github.com/synthetichealth/synthea/wiki), including how to write your own disease modules; the OHDSI [Eunomia datasets](https://github.com/OHDSI/EunomiaDatasets) for small OMOP databases to practise on.
-- **On this site:** the [FHIR guide](../../fhir/) for the resources the views read, and for security, audit and consent in FHIR; the [CQL guide](../../cql/) for writing indicator logic as CQL libraries behind a `Measure`; the [DHIS2 guide](../../dhis2/) for where aggregate indicators are reported; the [WHO SMART Guidelines guide](../../smart/) for indicators defined in WHO's digital guidelines; and the [clinical terminologies guide](../../terminology/) for the value sets that decide which codes an indicator counts.
+- **On this site:**
+  - The [FHIR guide](../../fhir/) for the resources the views read, and for security, audit and consent in FHIR.
+  - The [CQL guide](../../cql/) for writing indicator logic as CQL libraries behind a `Measure`.
+  - The [clinical terminologies guide](../../terminology/) for the value sets that decide which codes an indicator counts.
+  - The [CDS Hooks guide](../../cds-hooks/) for measuring whether decision support changes care.
+  - The [HIE guide](../../hie/) for record linkage and the shared record that analysis often starts from.
+  - The [DICOM guide](../../dicom/) for de-identifying images, where the identifiers hide in headers and pixels.
+  - The [DHIS2 guide](../../dhis2/) for where aggregate indicators are reported.
+  - The [WHO SMART Guidelines guide](../../smart/) for indicators defined in WHO's digital guidelines.
 
 A suggested path after this guide: take one indicator your programme reports today and trace it backwards. Write down its exact definition, where each count comes from, what checks run on the data, and who sees the result at which level of detail. Then run the capstone with your indicator in place of MCV1. The gaps you find between what is reported and what you can reproduce are where a pipeline earns its keep.

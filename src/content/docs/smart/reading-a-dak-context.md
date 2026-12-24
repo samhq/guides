@@ -6,7 +6,7 @@ sidebar:
   label: "4. Reading a DAK: context"
 ---
 
-A **Digital Adaptation Kit** (DAK) describes what a digital system must do to follow a set of WHO recommendations, without saying how to build it. This chapter and the next read one from end to end: the **WHO Digital adaptation kit for immunizations**, published in January 2025. This chapter covers the components that set the scene: who the system is for and what work it supports. [Part 5](../reading-a-dak-data-and-logic/) covers the components you build from: data, logic, indicators and requirements.
+A **Digital Adaptation Kit** (DAK) describes what a digital system must do to follow a set of WHO recommendations, without saying how to build it. This part and the next read one from end to end: the **WHO Digital adaptation kit for immunizations**, published in January 2025. This part covers the components that set the scene: who the system is for and what work it supports. [Part 5](../reading-a-dak-data-and-logic/) covers the components you build from: data, logic, indicators and requirements.
 
 ## How a DAK is laid out
 

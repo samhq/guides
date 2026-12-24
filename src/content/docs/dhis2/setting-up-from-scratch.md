@@ -46,7 +46,7 @@ services:
   dhis2:
     image: dhis2/core:2.43.3
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       CATALINA_OPTS: "-Dcontext.path='' -Ddhis2.home=/opt/dhis2"
     volumes:

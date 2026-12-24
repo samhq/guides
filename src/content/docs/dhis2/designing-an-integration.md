@@ -6,7 +6,7 @@ sidebar:
   label: "13. Designing an integration"
 ---
 
-The earlier chapters each covered one piece. This one puts them in order, as the design of an integration that computes indicator data from health records and reports it to a national DHIS2. Almost every serious problem in such projects is decided here, before any code: a wrong mapping, a double count, a facility that silently stops reporting. The code in [Part 14](../capstone/) is short because this chapter did the thinking.
+The earlier parts each covered one piece. This one puts them in order, as the design of an integration that computes indicator data from health records and reports it to a national DHIS2. Almost every serious problem in such projects is decided here, before any code: a wrong mapping, a double count, a facility that silently stops reporting. The code in [Part 14](../capstone/) is short because this part did the thinking.
 
 ## Questions for the HMIS team
 

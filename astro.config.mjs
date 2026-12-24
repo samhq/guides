@@ -54,7 +54,7 @@ export default defineConfig({
       expressiveCode: {
         shiki: { langs: [{ ...cqlGrammar, name: 'cql', aliases: ['CQL'] }] },
       },
-      plugins: [starlightSidebarTopics(guides, { exclude: ['/', '/privacy', '/progress', '/run-the-examples'] })],
+      plugins: [starlightSidebarTopics(guides, { exclude: ['/', '/privacy', '/progress', '/run-the-examples', '/field', '/fhir-primer', '/words'] })],
       components: {
         Sidebar: './src/components/Sidebar.astro',
         PageTitle: './src/components/PageTitle.astro',

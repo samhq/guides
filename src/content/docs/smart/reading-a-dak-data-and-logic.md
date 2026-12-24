@@ -6,7 +6,7 @@ sidebar:
   label: "5. Reading a DAK: data and logic"
 ---
 
-[Part 4](../reading-a-dak-context/) set the scene. This chapter reads the components developers build from: the data dictionary, the decision-support and scheduling logic, the indicators, the requirements and the tests. We follow measles through each of them, so by the end you will have traced one recommendation through the whole DAK.
+[Part 4](../reading-a-dak-context/) set the scene. This part reads the components developers build from: the data dictionary, the decision-support and scheduling logic, the indicators, the requirements and the tests. We follow measles through each of them, so by the end you will have traced one recommendation through the whole DAK.
 
 The examples use the spreadsheets in the immunizations IG repository at `v1.0.0`. The guide's repository has a small script, [`read_dak.py`](https://github.com/samhq/guides/tree/main/examples/smart), that prints parts of them in a readable form:
 
@@ -232,7 +232,7 @@ Put together, the measles recommendation appears in every component:
 | 8 Requirements | IMMZ.FXNREQ.063 to 065 |
 | 9 Tests | Measles08.1 to Measles14.1 |
 
-That table is worth making for any recommendation you implement. It is your checklist for what software must handle, and the map you will use in the next chapter to find the matching L3 artifacts.
+That table is worth making for any recommendation you implement. It is your checklist for what software must handle, and the map you will use in the next part to find the matching L3 artifacts.
 
 ## Sources
 

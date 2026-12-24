@@ -10,7 +10,7 @@ a monthly hypertension report configured on an empty DHIS2 from one metadata fil
 | `dhis.conf` | DHIS2's database settings for the compose file |
 | `setup.py` | imports the metadata, enters a month of data, runs the validation rule and checks the indicator in analytics |
 
-Requires Docker and Python 3.10+ (standard library only).
+Requires Docker and Python 3.11+ (standard library only).
 
 ```bash
 docker compose up -d            # wait about a minute for http://localhost:8080

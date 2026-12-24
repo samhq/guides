@@ -69,3 +69,7 @@ The tools, all free and open source:
 | [DuckDB](https://duckdb.org/) | an in-process database that Splink runs its SQL on | MIT |
 
 All the code is in [`examples/hie`](https://github.com/samhq/guides/tree/main/examples/hie) in the guide's repository. Every lab is checked on each change, end to end, against the same servers.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Public health programmes” and “Health information exchange” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [CDS Hooks guide](../cds-hooks/) and before the [DICOM guide](../dicom/).

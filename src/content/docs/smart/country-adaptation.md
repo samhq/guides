@@ -6,7 +6,7 @@ sidebar:
   label: "10. Country adaptation"
 ---
 
-WHO's content is generic by design. The immunizations IG is explicit about this: WHO's content is a starting point, and each government has to interpret it and fit it to its own policies, procedures and digital systems before using it. A national registry does not run “the WHO measles logic”; it runs the country's measles logic, derived from WHO's. This chapter covers what changes, how to build an adapted IG, and how to keep the link back to WHO's content so that you can maintain it.
+WHO's content is generic by design. The immunizations IG is explicit about this: WHO's content is a starting point, and each government has to interpret it and fit it to its own policies, procedures and digital systems before using it. A national registry does not run “the WHO measles logic”; it runs the country's measles logic, derived from WHO's. This part covers what changes, how to build an adapted IG, and how to keep the link back to WHO's content so that you can maintain it.
 
 ## Why adaptation is built in
 

@@ -6,7 +6,7 @@ sidebar:
   label: "11. Running a server"
 ---
 
-The public servers used in this guide are for learning. A production system needs a terminology service it can depend on: always available, fast, holding the editions and versions your country uses, under licences that cover your use, and inside your own network if the data or the policy requires it. This chapter covers the options, shows a server running on your own machine, and explains how to work when there is no server at all.
+The public servers used in this guide are for learning. A production system needs a terminology service it can depend on: always available, fast, holding the editions and versions your country uses, under licences that cover your use, and inside your own network if the data or the policy requires it. This part covers the options, shows a server running on your own machine, and explains how to work when there is no server at all.
 
 ## Do you need your own?
 
@@ -39,7 +39,7 @@ Others exist, including commercial products from health IT vendors. HL7's FHIR T
 HAPI FHIR is the quickest way to see a terminology server you control. With Docker:
 
 ```bash
-docker run -d --name hapi -p 8080:8080 hapiproject/hapi:v9.0.0-1
+docker run -d --name hapi -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
 # wait until http://localhost:8080/fhir/metadata answers (about a minute)
 ```
 

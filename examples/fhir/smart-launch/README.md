@@ -13,7 +13,7 @@ SMART library so every step is visible.
 | `backend_service.py` | SMART Backend Services: a key pair, the signed client assertion, a token with `system/` scopes |
 | `run.py` | every launch in Part 21, played without a browser, with checks |
 
-Requires Docker and Python 3.10+.
+Requires Docker and Python 3.11+.
 
 ```bash
 pip install -r requirements.txt

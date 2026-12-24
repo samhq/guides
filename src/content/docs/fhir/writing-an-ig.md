@@ -86,7 +86,7 @@ Three of these settings are hard to change later, so choose them first:
 
 - **`id`** is the package name, which others will use to depend on your IG, like `hl7.fhir.uv.ips`. Use a prefix you own. Prefixes such as `hl7.` and `ihe.` belong to those organisations, and the package registry only accepts them from their own publishers.
 - **`canonical`** is the base of the URL of every profile, extension, code system and value set the IG defines. `ClinicPatient` becomes `https://healthdataguides.com/ig/clinic/StructureDefinition/clinic-patient`, and that URL is what resources put in `meta.profile` and what other IGs reference. It should be a URL you control, where you will publish the IG. Avoid `example.org`: it reads as a placeholder, and the validator rejects example URLs in some places. Testing this IG with an `example.org` identifier system gave *Example URLs are not allowed in this context*.
-- **`fhirVersion`** fixes the FHIR version, R4 (4.0.1) here, which is still what most systems run ([Part 19](../versions-in-practice/)).
+- **`fhirVersion`** fixes the FHIR version, R4 (4.0.1) here, which is still what most systems run ([Part 23](../versions-in-practice/)).
 
 The rest can change freely. `status` and `version` describe this release. `releaseLabel` is shown on every page: `ci-build` says it is work in progress. `pages` and `menu` decide the site's pages and navigation.
 
@@ -193,7 +193,7 @@ Description: "All the measurement positions in this IG."
 * include codes from system MeasurementPositionCS
 ```
 
-A **code system** defines codes; a **value set** chooses codes, from one or more code systems, for a use. Bindings always point to value sets. Here the value set includes every code of one small code system; real value sets often pick codes from LOINC or SNOMED CT instead, with rules such as "this concept and its descendants" ([terminologies guide, Part 9](../../terminology/value-set-design/)).
+A **code system** defines codes; a **value set** chooses codes, from one or more code systems, for a use. Bindings always point to value sets. Here the value set includes every code of one small code system; real value sets often pick codes from LOINC or SNOMED CT instead, with rules such as "this concept and its descendants" ([terminologies guide, Part 8](../../terminology/value-set-design/)).
 
 Define your own codes only for things no standard covers, such as a local category. Each local code system is one more thing every receiving system must learn, and one more mapping for anyone who analyses the data later.
 
@@ -346,13 +346,13 @@ curl -L -o input-cache/publisher.jar \
 java -jar input-cache/publisher.jar -ig .
 ```
 
-The publisher runs SUSHI first, then loads the IG and its dependencies, validates every resource and example, generates narratives and the pages for each artifact (the formal views of each profile, tables, examples in JSON, XML and Turtle, spreadsheets), and finally runs Jekyll to render the site. For this IG, the whole build took about a minute; a large IG takes many minutes and several gigabytes of memory ([SMART guide, Part 11](../../smart/the-tooling/#step-2-build-the-ig)).
+The publisher runs SUSHI first, then loads the IG and its dependencies, validates every resource and example, generates narratives and the pages for each artifact (the formal views of each profile, tables, examples in JSON, XML and Turtle, spreadsheets), and finally runs Jekyll to render the site. For this IG, the whole build took about a minute; a large IG takes many minutes and several gigabytes of memory ([SMART Guidelines guide, Part 11](../../smart/the-tooling/#step-2-build-the-ig)).
 
 When it finishes, `output/` holds:
 
 - `index.html` and the pages for every artifact: the website. For this small IG, the publisher generated 1,373 HTML pages (each artifact gets several views, in each format) and checked 46,322 links in them.
 - `package.tgz`: the package, which other IGs and tools load by its id and version.
-- `qa.html`: the **QA report**, every error, warning and hint the publisher found (also as `qa.txt` and, with the counts, `qa.json`). Fix the errors; read the warnings; record the ones you have checked and accepted in `input/ignoreWarnings.txt`, with a comment saying why. The [SMART guide's Part 11](../../smart/the-tooling/#reading-the-qa-report) describes what to look for.
+- `qa.html`: the **QA report**, every error, warning and hint the publisher found (also as `qa.txt` and, with the counts, `qa.json`). Fix the errors; read the warnings; record the ones you have checked and accepted in `input/ignoreWarnings.txt`, with a comment saying why. The [SMART Guidelines guide's Part 11](../../smart/the-tooling/#reading-the-qa-report) describes what to look for.
 
 ### What the first full build found
 

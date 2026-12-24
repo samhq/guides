@@ -6,7 +6,7 @@ sidebar:
   label: "9. Mapping"
 ---
 
-A **map** links codes in one code system to codes in another. You need maps whenever data crosses a boundary between systems that use different codes: a clinic's local lab codes into a national laboratory system, a hospital's SNOMED CT diagnoses into ICD-10 for statistics, CVX vaccine codes from imported software into a national immunization registry. This chapter covers how to make maps that are honest about what they say, and how to keep them working.
+A **map** links codes in one code system to codes in another. You need maps whenever data crosses a boundary between systems that use different codes: a clinic's local lab codes into a national laboratory system, a hospital's SNOMED CT diagnoses into ICD-10 for statistics, CVX vaccine codes from imported software into a national immunization registry. This part covers how to make maps that are honest about what they say, and how to keep them working.
 
 ## Two kinds of mapping job
 

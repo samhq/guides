@@ -6,7 +6,7 @@ sidebar:
   label: "13. Capstone"
 ---
 
-This chapter uses everything in the guide on two clinical questions:
+This part uses everything in the guide on two clinical questions:
 
 - **Measles surveillance.** Has this child had a measles-containing vaccine? Has a suspected case been confirmed by the laboratory?
 - **Pre-eclampsia.** Does this pregnant woman have pre-eclampsia, and are her blood pressure and urine protein recorded?
@@ -15,7 +15,7 @@ The two are different on purpose. Measles needs products (vaccines) and laborato
 
 You will choose code systems, write four value sets, expand them, check eighteen coded records against them, map a clinic's local codes to standard ones, use a value set in a CQL decision, and optionally publish the clinic's codes on your own server.
 
-The code is in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone) (MIT licence). It needs Python 3.10 or later and nothing else: the client, `tx.py` in the folder above, uses only the standard library. Step 5 also needs Node.js 22. Everything shown here was run in December 2026 against tx.fhir.org, with the versions listed in [How to use this guide](../).
+The code is in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone) (MIT licence). It needs Python 3.11 or later and nothing else: the client, `tx.py` in the folder above, uses only the standard library. Step 5 also needs Node.js 22. Everything shown here was run in December 2026 against tx.fhir.org, with the versions listed in [How to use this guide](../).
 
 ```mermaid
 flowchart TB
@@ -300,4 +300,4 @@ The receiving system learns that Riverside looked at PENTA and recorded no SNOME
 - The capstone code, run in December 2026 against tx.fhir.org (FHIRsmith 1.2.1) with SNOMED CT International Edition 20260701, LOINC 2.83 (and 2.77), ICD-10 2019-covid-expanded, ICD-11 MMS 2026-01, CVX 20250715 and ATC 2026; HAPI FHIR v9.0.0 for step 6.
 - HL7, FHIR R4, `ValueSet/$expand`, `ValueSet/$validate-code` and `ConceptMap/$translate` ([hl7.org/fhir/R4/terminology-service.html](https://hl7.org/fhir/R4/terminology-service.html)).
 - SNOMED International, SNOMED CT browser ([browser.ihtsdotools.org](https://browser.ihtsdotools.org/)); LOINC search ([loinc.org/search](https://loinc.org/search/)); WHO ICD-11 browser ([icd.who.int/browse](https://icd.who.int/browse/2026-01/mms/en)).
-- WHO, *Measles: Vaccine-Preventable Diseases Surveillance Standards* (2018), case confirmation ([who.int](https://www.who.int/publications/m/item/vaccine-preventable-diseases-surveillance-standards-measles)); *Manual for the Laboratory-based Surveillance of Measles, Rubella, and Congenital Rubella Syndrome*, chapter 4, IgM detection for confirmation and IgG interpretation ([who.int](https://www.who.int/docs/default-source/immunization/vpd_surveillance/lab_networks/measles_rubella/manual/chapter-4.pdf)).
+- WHO, *Measles: Vaccine-Preventable Diseases Surveillance Standards* (2018), case confirmation ([who.int](https://www.who.int/publications/m/item/vaccine-preventable-diseases-surveillance-standards-measles)); *Manual for the Laboratory-based Surveillance of Measles, Rubella, and Congenital Rubella Syndrome*, chapter 4, IgM detection for confirmation and IgG interpretation ([who.int](https://www.who.int/docs/default-source/immunization/vpd_surveillance/lab_networks/measles_rubella/manual/part-4.pdf)).

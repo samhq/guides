@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I can write SQL” to “I can design a pipeline that turns health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients.” It assumes you can write basic SQL: `SELECT`, `JOIN`, `GROUP BY`. It assumes nothing about health analytics, and you do not need to know FHIR, CQL or DHIS2. Where a chapter touches them, it explains just enough in place and links to the other guides on this site.
+This guide takes you from “I can write SQL” to “I can design a pipeline that turns health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients.” It assumes you can write basic SQL: `SELECT`, `JOIN`, `GROUP BY`. It assumes nothing about health analytics, and you do not need to know FHIR, CQL or DHIS2. Where a part touches them, it explains just enough in place and links to the other guides on this site.
 
 By the end you will be able to:
 
@@ -23,7 +23,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./why-health-data-is-hard/) shows why health data is hard to analyse. [Part 2](./from-records-to-tables/) gets records into tables, and [Part 3](./sql-on-fhir/) does it the standard way for FHIR, with SQL-on-FHIR views. [Part 4](./modelling/) builds cohorts and indicators on top, and [Part 5](./research-data-models/) looks at OMOP, the model research networks use. [Part 6](./indicators/) is about indicators themselves, and [Part 7](./data-quality/) about checking the data behind them. Parts [8](./privacy-principles/), [9](./de-identification/) and [10](./releasing-aggregates/) cover privacy: the principles, de-identifying records, and publishing aggregates. [Part 11](./capstone/), the **capstone**, puts it all together: one pipeline, from simulated records to tables you could publish, whose code the earlier chapters build piece by piece. Parts [12](./omop-tables/) to [15](./omop-cohorts/), **OMOP in depth**, are optional and come after it: they query real OMOP sample databases, convert the capstone's records to OMOP, and define cohorts and run quality checks the way OHDSI does.
+[Part 1](./why-health-data-is-hard/) shows why health data is hard to analyse. [Part 2](./from-records-to-tables/) gets records into tables, and [Part 3](./sql-on-fhir/) does it the standard way for FHIR, with SQL-on-FHIR views. [Part 4](./modelling/) builds cohorts and indicators on top, and [Part 5](./research-data-models/) looks at OMOP, the model research networks use. [Part 6](./indicators/) is about indicators themselves, and [Part 7](./data-quality/) about checking the data behind them. Parts [8](./privacy-principles/), [9](./de-identification/) and [10](./releasing-aggregates/) cover privacy: the principles, de-identifying records, and publishing aggregates. [Part 11](./capstone/), the **capstone**, puts it all together: one pipeline, from simulated records to tables you could publish, whose code the earlier parts build piece by piece. Parts [12](./omop-tables/) to [15](./omop-cohorts/), **OMOP in depth**, are optional and come after it: they query real OMOP sample databases, convert the capstone's records to OMOP, and define cohorts and run quality checks the way OHDSI does.
 
 If you only have an afternoon, read Parts 1, 4, 7 and 10, then run the capstone.
 
@@ -47,7 +47,7 @@ Every example in this guide runs in the [workbench](../run-the-examples/), which
 
 You need:
 
-- **Python 3.10 or later**, with three packages: `pip install duckdb==2.0.1 fhirpathpy==3.0.3 pysof==0.2.13`.
+- **Python 3.11 or later**, with three packages: `pip install duckdb==2.0.1 fhirpathpy==3.0.3 pysof==0.2.13`.
 - **Java 17 or later**, to run Synthea. Synthea's README asks for JDK 17 or newer.
 - About 2 GB of disk space for the generated data.
 
@@ -61,7 +61,7 @@ python3 generate.py
 
 `generate.py` downloads Synthea v4.0.0 (about 200 MB, once) and generates two populations, asking for 3,000 children aged 0 to 5 and 1,500 adults aged 18 to 85, with fixed random seeds. Synthea counts living people: anyone who dies during the simulation is replaced by a new person, and the dead stay in the output, so the files hold 3,010 children and 1,761 adults (4,771 people). It takes a few minutes. The records are written as **NDJSON**: one FHIR resource, as JSON, per line.
 
-Then run the rest of the pipeline once, so that every table the chapters query exists (the flattened views in `data/views/`, the models in `data/analytics.duckdb`, the outputs in `data/out/`):
+Then run the rest of the pipeline once, so that every table the parts query exists (the flattened views in `data/views/`, the models in `data/analytics.duckdb`, the outputs in `data/out/`):
 
 ```bash
 python3 run.py --skip-generate
@@ -98,10 +98,14 @@ Each row of the file is a whole FHIR `Immunization` resource, and `->>` pulls on
 ## Conventions
 
 - **Versions.** Everything here was run in December 2026 with DuckDB 2.0.1, Synthea v4.0.0, fhirpathpy 3.0.3 and pysof 0.2.13. SQL-on-FHIR examples follow version 2.0.0 of the specification, and [Part 3](./sql-on-fhir/) notes what changes in the 3.0.0 ballot. Your numbers will match the guide's exactly if you use the same versions and set DuckDB's time zone to UTC (`SET TimeZone = 'UTC';`) before any query on dates: the capstone checks its outputs on every change, in continuous integration (CI).
-- **Unsuppressed numbers, on purpose.** The chapters quote exact counts for small districts, including some that [Part 10](./releasing-aggregates/) then hides. That is safe only because the data is synthetic. With real data, those numbers would stay inside the controlled setting.
+- **Unsuppressed numbers, on purpose.** The parts quote exact counts for small districts, including some that [Part 10](./releasing-aggregates/) then hides. That is safe only because the data is synthetic. With real data, those numbers would stay inside the controlled setting.
 - **SQL** is DuckDB's dialect, which is close to PostgreSQL's. Where another engine differs in a way that matters, the text says so.
 - **Not legal advice.** [Part 8](./privacy-principles/) describes the main privacy laws so you can find your way around them. What applies to your data is a question for your organisation's data protection officer or lawyer.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Public health programmes” and “Data analysis and research” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes last, after the [WHO SMART Guidelines guide](../smart/).
 
 ## Sources
 

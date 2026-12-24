@@ -61,7 +61,7 @@ patient("1980-06-15", diabetes(), visit("2026-05-10"), hba1c("2026-06-01", 9.0))
 
 ## Run a library, check its results
 
-`run` evaluates a library for one patient with the guide's engine ([Part 17](../existing-tooling/#in-javascript)), with the fixed "now" of 18 December 2026 and the sample value sets, and returns each definition's value as plain JSON. `expectResults` compares the definitions a test names, and records that they were tested:
+`run` evaluates a library for one patient with the guide's engine ([Part 18](../existing-tooling/#in-javascript)), with the fixed "now" of 18 December 2026 and the sample value sets, and returns each definition's value as plain JSON. `expectResults` compares the definitions a test names, and records that they were tested:
 
 ```js
 export async function run(library, bundle, { parameters = {}, now } = {}) {
@@ -200,7 +200,7 @@ Three tests pin down the boundaries of the year:
 
 ## Is every definition tested?
 
-`untested` reads the library's compiled ELM ([Part 16](../under-the-hood/)), lists every definition, and removes the ones some test passed to `expectResults`. The last test asserts that nothing is left:
+`untested` reads the library's compiled ELM ([Part 17](../under-the-hood/)), lists every definition, and removes the ones some test passed to `expectResults`. The last test asserts that nothing is left:
 
 ```js
 test("every definition in both libraries is tested", () => {

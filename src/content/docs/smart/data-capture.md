@@ -6,7 +6,7 @@ sidebar:
   label: "9. Data capture"
 ---
 
-Decision support and indicators both read FHIR data: `Patient`, `Immunization`, `Observation`. Somebody has to create that data, usually a health worker filling in a form. SMART IGs define those forms too, as FHIR **Questionnaires**, and define how the answers become FHIR resources. This chapter gives an outline of how that works, using the immunizations IG, and points to the places to go deeper.
+Decision support and indicators both read FHIR data: `Patient`, `Immunization`, `Observation`. Somebody has to create that data, usually a health worker filling in a form. SMART IGs define those forms too, as FHIR **Questionnaires**, and define how the answers become FHIR resources. This part gives an outline of how that works, using the immunizations IG, and points to the places to go deeper.
 
 ## The pipeline
 
@@ -79,7 +79,7 @@ The IG ships completed example responses for each antigen, such as `Example.IMMZ
 
 On mobile, the **Android FHIR SDK**'s SDC library renders Questionnaires and supports extraction on the device, which is how several offline SMART implementations capture data ([Part 12](../implementing-l3-in-software/)).
 
-## What to take from this chapter
+## What to take from this part
 
 - Each data-capturing workflow activity has a Questionnaire whose items are the DAK's data elements, coded and with the dictionary's answer options and conditions.
 - The forms are a reference. Countries and vendors often build their own screens, and that is fine, **as long as the data they produce matches the profiles** that decision support and indicators read.

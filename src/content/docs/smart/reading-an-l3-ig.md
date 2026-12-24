@@ -6,7 +6,7 @@ sidebar:
   label: "6. Reading an L3 IG"
 ---
 
-The L3 implementation guide expresses the DAK in FHIR. Opening one for the first time is intimidating: the immunizations IG holds over 700 resources. This chapter gives you a map. It explains each kind of artifact, shows the measles example of each, and, most importantly, shows which DAK component each one comes from, so you always know why an artifact exists.
+The L3 implementation guide expresses the DAK in FHIR. Opening one for the first time is intimidating: the immunizations IG holds over 700 resources. This part gives you a map. It explains each kind of artifact, shows the measles example of each, and, most importantly, shows which DAK component each one comes from, so you always know why an artifact exists.
 
 ## Finding your way around
 
@@ -81,7 +81,7 @@ Examples, such as test patients and completed questionnaires, are in a separate 
 | Personas (2) | Narrative page; in the continuous build, also one resource per persona | *Generic Personas* page |
 | Scenarios, workflows, requirements (3, 4, 8) | Narrative pages and diagrams | The *Business Processes* page |
 
-The rest of this chapter walks through the artifact types in that order.
+The rest of this part walks through the artifact types in that order.
 
 ## Code systems: the DAK's own vocabulary
 

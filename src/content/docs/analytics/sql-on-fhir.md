@@ -8,7 +8,7 @@ sidebar:
 
 [Part 2](../from-records-to-tables/#query-json-or-flatten-it-first) argued for flattening FHIR records into tables once, carefully, instead of every analyst writing their own JSON paths. **SQL on FHIR** is the standard way to write those flattening rules. Its central idea is the **ViewDefinition**: a small JSON document that says which columns to take from one type of FHIR resource. Any engine that understands ViewDefinitions turns the same definition into the same table.
 
-This chapter teaches ViewDefinitions on the capstone's four views, then runs them three ways. You need only a little FHIR: a **resource** is one record, such as a `Patient` or an `Immunization`; it has a `resourceType` and an `id`; and it refers to other resources with **references** such as `"Patient/123"`. The [FHIR guide](../../fhir/the-big-picture/) explains these properly, and its chapter on [Bulk Data and SQL on FHIR](../../fhir/beyond-basic-rest/#sql-on-fhir-analytics-on-fhir-data) introduces the idea.
+This part teaches ViewDefinitions on the capstone's four views, then runs them three ways. You need only a little FHIR: a **resource** is one record, such as a `Patient` or an `Immunization`; it has a `resourceType` and an `id`; and it refers to other resources with **references** such as `"Patient/123"`. The [FHIR guide](../../fhir/the-big-picture/) explains these properly, and its part on [Bulk Data and SQL on FHIR](../../fhir/beyond-basic-rest/#sql-on-fhir-analytics-on-fhir-data) introduces the idea.
 
 ## Where views sit
 
@@ -20,7 +20,7 @@ The specification describes three layers:
 
 The split is the point. ViewDefinitions are portable because they say nothing about the database. And they stay simple because they leave everything else (joins, aggregation, sorting) to SQL.
 
-The guide uses **SQL on FHIR 2.0.0**, the published release, dated 9 October 2024. A version 3.0.0 went to HL7 ballot in September 2026; [the end of this chapter](#whats-changing-in-version-3) lists what changes.
+The guide uses **SQL on FHIR 2.0.0**, the published release, dated 9 October 2024. A version 3.0.0 went to HL7 ballot in September 2026; [the end of this part](#whats-changing-in-version-3) lists what changes.
 
 ## A first view
 
@@ -54,7 +54,7 @@ Reading it from the top:
 - `constant` defines a named value, used in expressions as `%cvx`. Constants keep long URIs out of the paths and in one place.
 - `select` holds the columns. Each `column` has a `name` (which must be a valid SQL name: a letter, then letters, digits or underscores), a `path`, and a `type`.
 
-Each `path` is a **FHIRPath** expression: a small language for navigating FHIR resources, a little like a file path with filters. `status` takes the `status` element. `vaccineCode.coding.where(system = %cvx).code.first()` goes into the vaccine code, keeps only codings from the CVX system, takes their codes, and keeps the first. `occurrence.ofType(dateTime)` handles a **choice element**: `occurrence` can be a date-time or a string, and stored as `occurrenceDateTime` or `occurrenceString`; `ofType` picks the date-time. The [FHIR guide's FHIRPath chapter](../../fhir/validation-and-fhirpath/#fhirpath-in-15-minutes) is a 15-minute introduction.
+Each `path` is a **FHIRPath** expression: a small language for navigating FHIR resources, a little like a file path with filters. `status` takes the `status` element. `vaccineCode.coding.where(system = %cvx).code.first()` goes into the vaccine code, keeps only codings from the CVX system, takes their codes, and keeps the first. `occurrence.ofType(dateTime)` handles a **choice element**: `occurrence` can be a date-time or a string, and stored as `occurrenceDateTime` or `occurrenceString`; `ofType` picks the date-time. The [FHIR guide's FHIRPath part](../../fhir/validation-and-fhirpath/#fhirpath-in-15-minutes) is a 15-minute introduction.
 
 Look at what the view does not do. It does not assume the CVX code is the first coding: it filters by system. It does not guess the field name `occurrenceDateTime`: it asks for the date-time form of `occurrence`. These are exactly the hidden assumptions that hand-written JSON queries make.
 

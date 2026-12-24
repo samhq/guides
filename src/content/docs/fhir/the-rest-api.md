@@ -28,7 +28,7 @@ It tells you the FHIR version, the resource types supported, which interactions 
 | `If-Match` | `W/"3"` | Only update if the current version is 3 (see versioning) |
 | `If-None-Exist` | `identifier=http://example.org/national-id\|1988123456789` | Conditional create (see below) |
 | `Prefer` | `return=representation` | Ask the server to send back the full resource after a write |
-| `Authorization` | `Bearer eyJ...` | An OAuth access token ([Part 12](../security/)) |
+| `Authorization` | `Bearer eyJ...` | An OAuth access token ([Part 14](../security/)) |
 
 If you cannot set headers, for example in a browser link, add `?_format=json` to the URL.
 
@@ -210,5 +210,5 @@ Always log OperationOutcomes in full. The `diagnostics` and `expression` fields 
 
 ## Paths you will also see
 
-- **Operations** start with `$`: `[base]/Patient/1234/$everything`, `[base]/$export`. [Part 13](../beyond-basic-rest/) covers them.
+- **Operations** start with `$`: `[base]/Patient/1234/$everything`, `[base]/$export`. [Part 15](../beyond-basic-rest/) covers them.
 - **Compartment searches**: `[base]/Patient/1234/Observation` is equivalent to searching Observations for that patient, where the server supports it.

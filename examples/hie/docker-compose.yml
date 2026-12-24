@@ -15,12 +15,12 @@ services:
   shr:
     image: hapiproject/hapi:v9.0.0-1
     ports:
-      - "8080:8080"   # the shared health record (and the facility registry)
-      - "8084:8084"   # the client registry
-      - "8085:8085"   # OpenHIM's API
-      - "5001:5001"   # OpenHIM: the exchange's front door, HTTP
-      - "5443:5443"   # OpenHIM: the exchange's front door, HTTPS
-      - "9010:9010"   # OpenHIM's console
+      - "127.0.0.1:8080:8080"   # the shared health record (and the facility registry)
+      - "127.0.0.1:8084:8084"   # the client registry
+      - "127.0.0.1:8085:8085"   # OpenHIM's API
+      - "127.0.0.1:5001:5001"   # OpenHIM: the exchange's front door, HTTP
+      - "127.0.0.1:5443:5443"   # OpenHIM: the exchange's front door, HTTPS
+      - "127.0.0.1:9010:9010"   # OpenHIM's console
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

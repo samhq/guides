@@ -12,8 +12,8 @@ services:
   orthanc:
     image: orthancteam/orthanc:26.12.0
     ports:
-      - "8042:8042"   # HTTP: Orthanc's REST API, DICOMweb (/dicom-web) and OHIF (/ohif/)
-      - "4242:4242"   # classic DICOM (DIMSE)
+      - "127.0.0.1:8042:8042"   # HTTP: Orthanc's REST API, DICOMweb (/dicom-web) and OHIF (/ohif/)
+      - "127.0.0.1:4242:4242"   # classic DICOM (DIMSE)
     environment:
       ORTHANC__NAME: "Riverside Clinic PACS"
       ORTHANC__AUTHENTICATION_ENABLED: "false"
@@ -35,7 +35,7 @@ services:
   fhir:
     image: hapiproject/hapi:v9.0.0-1
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
 volumes:
   orthanc-data:

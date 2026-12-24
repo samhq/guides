@@ -2,7 +2,7 @@
 
 Start a local HAPI FHIR server first, for example:
 
-    docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
+    docker run -d --name fhir -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
 
 then, after SUSHI has compiled ig-design/ (check_ig.py does that):
 

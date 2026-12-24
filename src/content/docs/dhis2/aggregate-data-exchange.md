@@ -6,7 +6,7 @@ sidebar:
   label: "8. Aggregate data exchange"
 ---
 
-This chapter is about the moment of truth: sending numbers into DHIS2. The main tool is one endpoint, `POST /api/dataValueSets`. You will learn its format, how to read what it answers, how to test without writing (dry runs), and what changed in DHIS2 2.43, which matters if you have read older tutorials.
+This part is about the moment of truth: sending numbers into DHIS2. The main tool is one endpoint, `POST /api/dataValueSets`. You will learn its format, how to read what it answers, how to test without writing (dry runs), and what changed in DHIS2 2.43, which matters if you have read older tutorials.
 
 Everything here was run against the demo on DHIS2 2.43.3. The examples write to **December 2026 at Ngelehun CHC**, a month the demo has no data for, and delete their values afterwards. Please do the same.
 

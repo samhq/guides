@@ -6,7 +6,7 @@ sidebar:
   label: "8. Indicators"
 ---
 
-Decision support helps one health worker with one patient. **Indicators** look the other way: they add up what happened across many patients, so programme managers can see coverage, gaps and trends. A DAK defines indicators in a table ([Part 5](../reading-a-dak-data-and-logic/#component-7-indicators-and-performance-metrics)); the L3 IG turns each computable one into a FHIR **Measure**. This chapter follows **IMMZ.IND.12**, coverage of the first dose of measles and rubella-containing vaccine, from table to Measure to report, and on to a national HMIS.
+Decision support helps one health worker with one patient. **Indicators** look the other way: they add up what happened across many patients, so programme managers can see coverage, gaps and trends. A DAK defines indicators in a table ([Part 5](../reading-a-dak-data-and-logic/#component-7-indicators-and-performance-metrics)); the L3 IG turns each computable one into a FHIR **Measure**. This part follows **IMMZ.IND.12**, coverage of the first dose of measles and rubella-containing vaccine, from table to Measure to report, and on to a national HMIS.
 
 ## The Measure resource
 

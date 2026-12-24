@@ -110,7 +110,7 @@ For an exchange, the IPS is the answer to the doctor at 11 pm: one request, and 
 Building the SHR was the easy part. Running one raises questions the code does not answer:
 
 - **What goes in.** Everything, or a defined set (problems, medicines, allergies, results, encounters)? A defined set is easier to keep clean and to protect.
-- **Checking what comes in.** The mediator could validate each resource against a national profile before storing it, with the FHIR server's `$validate` or the validator (FHIR [Part 11](../../fhir/validation-and-fhirpath/)), and check codes against a terminology server ([terminology guide](../../terminology/)). Bad data refused at the door is far cheaper than bad data found later.
+- **Checking what comes in.** The mediator could validate each resource against a national profile before storing it, with the FHIR server's `$validate` or the validator (FHIR [Part 11](../../fhir/validation-and-fhirpath/)), and check codes against a terminology server ([terminologies guide](../../terminology/)). Bad data refused at the door is far cheaper than bad data found later.
 - **Two facilities disagreeing.** The clinic's medicine list says amlodipine 5 mg, the hospital's discharge says 10 mg. The SHR keeps both, each with its source and date; deciding which is current is a clinical job, not the exchange's.
 - **Corrections and deletions.** A facility that sent a wrong result must be able to correct it, and readers must see the correction. FHIR's versioning keeps the history; Provenance records who changed what.
 - **Merges in the client registry.** When the steward merges two people, their records in the SHR sit under two EUIDs. [Part 18](../in-production/) covers what to do about it.

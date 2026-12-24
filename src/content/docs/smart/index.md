@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I have heard of WHO SMART Guidelines” to “I can open any Digital Adaptation Kit and L3 implementation guide, understand what each part is for, and explain how it turns into working software.” It assumes you know a little programming. It assumes nothing about SMART Guidelines, and only a little about FHIR, CQL or DHIS2; where a chapter needs them, it explains just enough in place and links to the full guides on this site.
+This guide takes you from “I have heard of WHO SMART Guidelines” to “I can open any Digital Adaptation Kit and L3 implementation guide, understand what each part is for, and explain how it turns into working software.” It assumes you know a little programming. It assumes nothing about SMART Guidelines, and only a little about FHIR, CQL or DHIS2; where a part needs them, it explains just enough in place and links to the full guides on this site.
 
 By the end you will be able to:
 
@@ -41,11 +41,11 @@ The same IG also defines the indicator **IMMZ.IND.12**, “Immunization coverage
 Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile smart up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the HAPI FHIR server with clinical reasoning for Part 13, at `localhost:8080/fhir`.
 :::
 
-Most chapters only need a web browser: every artifact discussed is published, and you can open it while you read. The hands-on parts need more:
+Most parts only need a web browser: every artifact discussed is published, and you can open it while you read. The hands-on parts need more:
 
 - **git**, to clone the IG source repositories from GitHub.
 - **Node.js 22 or later**, for the capstone's CQL engine (the same tooling as the [CQL guide](../cql/existing-tooling/)).
-- **Python 3.10 or later**, with `openpyxl` (`pip install openpyxl`) to read the DAK spreadsheets.
+- **Python 3.11 or later**, with `openpyxl` (`pip install openpyxl`) to read the DAK spreadsheets.
 - **Java 17 or later** and **Ruby with Jekyll**, only if you want to build an IG yourself in [Part 11](./the-tooling/).
 - **Docker**, only for the optional HAPI FHIR server in Part 13.
 - **SUSHI** (`npm install -g fsh-sushi`), for the national IG in [Part 14](./adapting-for-a-country/).
@@ -65,7 +65,7 @@ history  ignoreWarnings.txt  images  images-source  indicators  maps  models  pa
 profiles  resources  scenarios  scheduling-logic  system-requirements  testing  tests  vocabulary
 ```
 
-You will meet most of those folders in the chapters that follow.
+You will meet most of those folders in the parts that follow.
 
 ## Conventions
 
@@ -79,6 +79,10 @@ You will meet most of those folders in the chapters that follow.
 - **Licences.** WHO's SMART Guidelines content is published under Creative Commons Attribution-NonCommercial-ShareAlike 3.0 IGO, and the software in the IG repositories under a 3-clause BSD licence. This guide's own text is CC BY 4.0 and its code MIT, but the excerpts of WHO's content it shows (CQL, FSH, FHIR JSON, spreadsheet rows and the like, each named by file or artifact) remain WHO's, under WHO's licence, and are not covered by CC BY 4.0. Excerpts are kept short and link to their originals, and the guide's code downloads WHO's artifacts from WHO rather than copying them here.
 - **FHIR, CQL and DHIS2.** Explained in place, with links to the [FHIR guide](../fhir/), the [CQL guide](../cql/) and the [DHIS2 guide](../dhis2/). You do not need to read them first.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Public health programmes” and “Decision support” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [DHIS2 guide](../dhis2/) and before the [analytics and privacy guide](../analytics/).
 
 ## Sources
 

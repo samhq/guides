@@ -83,7 +83,7 @@ The count is 4, not 3, because the entered-in-error test is still an Observation
 | VS Code + CQL extension | The `cqframework.cql` extension: syntax highlighting, live errors, ELM output and running libraries against local test data | Day-to-day authoring |
 | CQL Runner | A web tool for running CQL against a FHIR server, listed on the [eCQI CQL tools page](https://ecqi.healthit.gov/cql/tools-resources) | Quick tests against server data |
 | HAPI FHIR server with clinical reasoning | A FHIR server that runs CQL through FHIR operations such as `$cql`, `Library/$evaluate` and `Measure/$evaluate-measure` | Running CQL the way production systems do |
-| Libraries in code | The reference translator and engine for the JVM and JavaScript, plus others | Building your own applications ([Part 17](../existing-tooling/)) |
+| Libraries in code | The reference translator and engine for the JVM and JavaScript, plus others | Building your own applications ([Part 18](../existing-tooling/)) |
 
 **Start with the Playground.** Paste `Hello` in, run it, then change things and see what breaks. When you move to real data, install VS Code with the CQL extension. The extension needs a Java runtime, because it runs the reference Java tooling behind the scenes.
 
@@ -92,14 +92,14 @@ The count is 4, not 3, because the entered-in-error test is still an Observation
 The HAPI FHIR server can run CQL once its clinical reasoning module is switched on:
 
 ```bash
-docker run -d --name fhir-cr -p 8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:latest
+docker run -d --name fhir-cr -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:latest
 ```
 
 :::note[In the workbench]
 The `cql` profile runs a HAPI FHIR server with clinical reasoning at `localhost:8080/fhir` (version 9.0.0); skip this command. See [running the examples](../../run-the-examples/).
 :::
 
-The environment variable sets the server’s `hapi.fhir.cr.enabled` setting. Load some patient data ([FHIR guide, Part 17](../../fhir/your-own-server/), shows how to generate it with Synthea), then evaluate a single expression with the `$cql` operation:
+The environment variable sets the server’s `hapi.fhir.cr.enabled` setting. Load some patient data ([FHIR guide, Part 19](../../fhir/your-own-server/), shows how to generate it with Synthea), then evaluate a single expression with the `$cql` operation:
 
 ```
 POST http://localhost:8080/fhir/$cql

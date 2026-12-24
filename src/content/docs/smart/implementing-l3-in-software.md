@@ -6,7 +6,7 @@ sidebar:
   label: "12. Implementing L3 in software"
 ---
 
-L4 is software that runs in clinics and offices: a registry, a community health app, a reporting pipeline. This chapter is about getting from the L3 IG to such software. It names real engines and platforms so you know where to look, but the choices are yours: none of this depends on a particular stack.
+L4 is software that runs in clinics and offices: a registry, a community health app, a reporting pipeline. This part is about getting from the L3 IG to such software. It names real engines and platforms so you know where to look, but the choices are yours: none of this depends on a particular stack.
 
 ## Two strategies
 
@@ -31,7 +31,7 @@ A useful middle way: build by hand if you must, but **test against the L3 conten
 | **cql-execution** with `cql-exec-fhir` | JavaScript | ELM evaluation against FHIR data | No `$apply`; you write that part (the capstone does) |
 | **matchbox** | Java | StructureMap transformations, validation | For SDC extraction ([Part 9](../data-capture/)) |
 
-The [CQL guide's tooling chapter](../../cql/existing-tooling/) compares the CQL engines in depth. Two facts matter most for SMART Guidelines:
+The [CQL guide's tooling part](../../cql/existing-tooling/) compares the CQL engines in depth. Two facts matter most for SMART Guidelines:
 
 - **CQL must be compiled to ELM** before most engines can run it. Published IGs include ELM in their `Library` resources, so you can often use it directly; if you translate yourself, use a translator version that supports the CQL in the IG (the immunizations libraries use fluent functions, a CQL 1.5 feature).
 - **`$apply` and `$evaluate-measure` are separate from CQL evaluation.** An engine that evaluates CQL is not automatically an engine that applies PlanDefinitions. Clinical Reasoning and the Android Workflow library do both; with a bare CQL engine you implement the plan-walking yourself, as in [Part 7](../decision-support/#what-apply-does).
@@ -50,7 +50,7 @@ Many systems do both: decisions on the device at the point of care, indicators o
 
 WHO's starter kit sets out the current approach. Software is considered **L4 compliant** if it complies with **L2 and L3**. Compliance is **self-attested**: WHO provides the L2 and L3 SOPs, does not prequalify or certify software, and expects L3 compliance to be assessed in sandbox and test environments, with structured test plans under development. The starter kit also acknowledges legacy systems that use the DAK as a product requirements document but cannot ingest L3.
 
-In practice, a credible claim of compliance rests on what earlier chapters described: traceability from your logic to the DAK, and evidence that your system passes the IG's test cases.
+In practice, a credible claim of compliance rests on what earlier parts described: traceability from your logic to the DAK, and evidence that your system passes the IG's test cases.
 
 ## What an app does with a decision
 

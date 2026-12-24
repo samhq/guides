@@ -17,6 +17,14 @@ sidebar:
 - **Workflow:** IHE's [Radiology domain](https://www.ihe.net/ihe_domains/radiology/) and its technical framework, with Scheduled Workflow, the AI profiles and the others in [Part 14](../workflow-integration/#ihe-profiles). IHE Connectathons test real products against them.
 - **De-identification:** PS3.15 Annex E; the [RSNA Clinical Trial Processor](https://mircwiki.rsna.org/index.php?title=CTP-The_RSNA_Clinical_Trial_Processor); pydicom's [deid](https://pydicom.github.io/deid/); [dicognito](https://github.com/blairconrad/dicognito). The [analytics and privacy guide](../../analytics/privacy-principles/) covers the principles and the law.
 - **Community:** the [Society for Imaging Informatics in Medicine](https://siim.org/) (SIIM), with its annual meeting and hackathons; the comp.protocols.dicom newsgroup and the Orthanc and OHIF discussion forums; the imaging streams on [chat.fhir.org](https://chat.fhir.org/) for imaging and FHIR.
-- **On this site:** the [FHIR guide](../../fhir/) for the record around the images, the [clinical terminologies guide](../../terminology/) for the codes in SR and FHIR, the [CDS Hooks guide](../../cds-hooks/) for acting on a measurement, and the [analytics and privacy guide](../../analytics/) for using imaging data in research safely.
+- **On this site:**
+  - The [FHIR guide](../../fhir/) for the record around the images.
+  - The [CQL guide](../../cql/) for logic over the FHIR Observations a measurement becomes.
+  - The [clinical terminologies guide](../../terminology/) for the codes in SR and FHIR.
+  - The [CDS Hooks guide](../../cds-hooks/) for acting on a measurement.
+  - The [HIE guide](../../hie/) for sharing records and documents between organisations, the way imaging reports and studies are shared too.
+  - The [DHIS2 guide](../../dhis2/) for national reporting, where imaging appears only as counts.
+  - The [WHO SMART Guidelines guide](../../smart/) for WHO's digital guidelines.
+  - The [analytics and privacy guide](../../analytics/) for using imaging data in research safely.
 
 A suggested next step: load one public CT collection into the guide's Orthanc, run `iod_check.py` and `dciodvfy` over it, and look at what real scanners put in their files that `generate.py` does not.

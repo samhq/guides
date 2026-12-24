@@ -103,7 +103,7 @@ The fix is one header on every call the mediator makes, `Cache-Control: no-cache
 
 - **Copies are copies.** Once Riverside has seen a record, it is in Riverside's system. Withdrawal stops future sharing, not what was already shared.
 - **Notifications with a payload skip the check.** A subscription that sends the resource itself goes straight from the shared record to the subscriber ([Part 13](../notifications/)). Where consent applies, send empty notifications and let the subscriber read through the exchange.
-- **The labels must be right.** If the hospital forgets the `PSY` label, nothing is protected. Some exchanges label automatically from codes (any diagnosis in a mental-health code range is `PSY`), which needs the terminology work in the [terminology guide](../../terminology/value-set-design/).
+- **The labels must be right.** If the hospital forgets the `PSY` label, nothing is protected. Some exchanges label automatically from codes (any diagnosis in a mental-health code range is `PSY`), which needs the terminology work in the [terminologies guide](../../terminology/value-set-design/).
 - **Direct access defeats it.** Anyone who can reach the shared record's server directly bypasses the mediator. That is the network design from [Part 15](../security/), not an option.
 
 [Part 17](../capstone/) runs the whole exchange, end to end.

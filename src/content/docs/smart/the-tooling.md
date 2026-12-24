@@ -6,7 +6,7 @@ sidebar:
   label: "11. The tooling"
 ---
 
-You do not need to author IGs to use them, but knowing how they are built explains much of what you see: why the source is in FSH, why each IG has three web addresses, why a resource's version matches the IG's. This chapter covers the tools, the starter kit that standardises their use, where the results are published, and how to build an IG yourself.
+You do not need to author IGs to use them, but knowing how they are built explains much of what you see: why the source is in FSH, why each IG has three web addresses, why a resource's version matches the IG's. This part covers the tools, the starter kit that standardises their use, where the results are published, and how to build an IG yourself.
 
 ## The toolchain
 

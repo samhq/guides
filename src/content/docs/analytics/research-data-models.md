@@ -6,7 +6,7 @@ sidebar:
   label: "5. Research data models"
 ---
 
-The capstone builds its own small models for its own two indicators. That is the right choice for a district's routine reporting. Researchers who want to run the *same* study on data from dozens of hospitals in several countries need something else: a shared structure, so one piece of analysis code runs everywhere unchanged. That is what a **common data model** is for, and the most widely used one in observational health research is the **OMOP Common Data Model**. This chapter is an outline: enough to know what OMOP is, when you might meet it, and how it relates to FHIR.
+The capstone builds its own small models for its own two indicators. That is the right choice for a district's routine reporting. Researchers who want to run the *same* study on data from dozens of hospitals in several countries need something else: a shared structure, so one piece of analysis code runs everywhere unchanged. That is what a **common data model** is for, and the most widely used one in observational health research is the **OMOP Common Data Model**. This part is an outline: enough to know what OMOP is, when you might meet it, and how it relates to FHIR.
 
 ## OMOP and OHDSI
 

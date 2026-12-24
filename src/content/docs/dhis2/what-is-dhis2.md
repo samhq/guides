@@ -1,6 +1,6 @@
 ---
 title: "What DHIS2 is"
-description: "DHIS2 is the software many countries use to run their national health information system. This chapter explains what it does, who runs it, and how a country instance is organised."
+description: "DHIS2 is the software many countries use to run their national health information system. This part explains what it does, who runs it, and how a country instance is organised."
 sidebar:
   order: 1
   label: "1. What DHIS2 is"
@@ -69,7 +69,7 @@ flowchart TB
   A --> U1 & U2 & U3
 ```
 
-A few things to notice, because each becomes a chapter later:
+A few things to notice, because each gets a part of its own later:
 
 - **The org unit hierarchy** mirrors the country's health system: nation, then districts, then smaller areas, then facilities. Sierra Leone in the demo has four levels: National, District, Chiefdom and Facility. Data is normally entered at the lowest level, and DHIS2 adds it up the tree. See [Part 3](../org-units/).
 - **Metadata is configured centrally.** Data elements, data sets, categories and indicators are defined once by the HMIS team and used everywhere. An integration does not create metadata. It looks it up and sends data that matches it. See Parts [4](../data-elements-data-sets-and-periods/) to [7](../indicators/).

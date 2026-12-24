@@ -1,0 +1,28 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:7f4b2c1e-0000-4000-8000-000000000001",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [{ "system": "http://example.org/riverside/mrn", "value": "P-0001" }],
+        "name": [{ "family": "Rahman", "given": ["Amina"] }],
+        "gender": "female",
+        "birthDate": "1988-04-12"
+      },
+      "request": { "method": "POST", "url": "Patient", "ifNoneExist": "identifier=http://example.org/riverside/mrn|P-0001" }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": { "coding": [{ "system": "http://loinc.org", "code": "4548-4", "display": "Hemoglobin A1c/Hemoglobin.total in Blood" }] },
+        "subject": { "reference": "urn:uuid:7f4b2c1e-0000-4000-8000-000000000001" },
+        "effectiveDateTime": "2026-10-14",
+        "valueQuantity": { "value": 9.4, "unit": "%", "system": "http://unitsofmeasure.org", "code": "%" }
+      },
+      "request": { "method": "POST", "url": "Observation" }
+    }
+  ]
+}

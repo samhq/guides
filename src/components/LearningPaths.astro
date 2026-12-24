@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 // Suggested orders for reading the guides. Each guide stands on its own;
 // these paths are for readers who are new to the whole field.
 const guides = {
@@ -13,14 +14,18 @@ const guides = {
   hie: { name: 'HIE', href: 'hie/' },
 } as const;
 type Key = keyof typeof guides;
-interface Step { guide: Key; note?: string }
+// `parts` lists the parts a path needs from a guide, by page id ('fhir/security'), or as a range
+// of page ids ('fhir/why-fhir-exists..fhir/bundles-and-transactions'). The note ("Parts 1–9, 14")
+// is worked out from the pages' current numbers when the site is built, so it never goes stale.
+interface Step { guide: Key; parts?: string[] }
 interface Path { title: string; who: string; steps: Step[]; wide?: boolean }
 
+const FHIR_BASICS = 'fhir/why-fhir-exists..fhir/bundles-and-transactions';
 const paths: Path[] = [
   {
     title: 'New to all of it',
-    who: 'The whole field, in an order where each guide builds on the ones before it. WHO SMART Guidelines draws on the guides before it, so it comes late.',
-    steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'hie' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
+    who: 'All nine guides, in an order where each builds on the ones before it. This is weeks of work: the shorter paths below take only what each kind of work needs.',
+    steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'hie' }, { guide: 'dicom' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
     wide: true,
   },
   {
@@ -30,30 +35,78 @@ const paths: Path[] = [
   },
   {
     title: 'Public health programmes',
-    who: 'Connecting a country’s facilities, national reporting and indicators, and putting WHO recommendations into its systems.',
-    steps: [{ guide: 'hie' }, { guide: 'dhis2' }, { guide: 'smart' }, { guide: 'analytics' }],
+    who: 'National reporting and indicators, connecting a country’s facilities, and putting WHO recommendations into its systems.',
+    steps: [
+      { guide: 'dhis2' },
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
+      { guide: 'hie' }, { guide: 'smart' }, { guide: 'analytics' },
+    ],
   },
   {
     title: 'Data analysis and research',
     who: 'Turning records into tables and indicators you can trust, and sharing them safely.',
-    steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'analytics' }],
+    steps: [
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest'] },
+      { guide: 'terminology' }, { guide: 'analytics' },
+    ],
   },
   {
     title: 'Decision support',
     who: 'Rules that reach clinicians while they work: writing the logic, delivering it as cards, and publishing it as guidelines.',
-    steps: [{ guide: 'fhir', note: 'Parts 1–9, 21' }, { guide: 'cql' }, { guide: 'cds-hooks' }, { guide: 'smart' }],
+    steps: [
+      { guide: 'fhir', parts: ['fhir/why-fhir-exists..fhir/writing-an-ig', 'fhir/security', 'fhir/smart-app-launch'] },
+      { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/loinc', 'terminology/value-set-design', 'terminology/terminology-server-operations'] },
+      { guide: 'cql', parts: ['cql/what-is-cql..cql/testing-your-cql', 'cql/existing-tooling'] },
+      { guide: 'cds-hooks' }, { guide: 'smart' },
+    ],
   },
   {
     title: 'Health information exchange',
     who: 'Connecting clinics, hospitals and laboratories: patient identity, registries, a shared record, and the reporting it feeds.',
-    steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'hie' }, { guide: 'dhis2' }],
+    steps: [
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
+      { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/loinc', 'terminology/value-set-design', 'terminology/terminology-server-operations'] },
+      { guide: 'hie' }, { guide: 'dhis2' },
+    ],
   },
   {
     title: 'Imaging',
     who: 'Medical images and the systems around them: archives, viewers, measurement reports, and linking imaging to the patient record.',
-    steps: [{ guide: 'fhir', note: 'Parts 1–9' }, { guide: 'terminology' }, { guide: 'dicom' }],
+    steps: [
+      { guide: 'fhir', parts: [FHIR_BASICS] },
+      { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/snomed-ct-the-model'] },
+      { guide: 'dicom' },
+    ],
   },
 ];
+
+// Turn page ids into "Parts 1–9, 14, 25–27", from each page's sidebar label ("14. Security").
+const docs = await getCollection('docs');
+const numberOf = (id: string): number => {
+  const doc = docs.find((d) => d.id === id);
+  const n = parseInt(String(doc?.data.sidebar?.label ?? ''), 10);
+  if (!doc || Number.isNaN(n)) throw new Error(`LearningPaths: no numbered page "${id}"`);
+  return n;
+};
+const noteFor = (parts?: string[]): string | undefined => {
+  if (!parts) return undefined;
+  const nums = new Set<number>();
+  for (const p of parts) {
+    const [a, b] = p.split('..');
+    const from = numberOf(a), to = b ? numberOf(b) : from;
+    if (to < from) throw new Error(`LearningPaths: range "${p}" runs backwards`);
+    for (let n = from; n <= to; n++) nums.add(n);
+  }
+  const sorted = [...nums].sort((x, y) => x - y);
+  const runs: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
+    runs.push(j > i ? `${sorted[i]}–${sorted[j]}` : `${sorted[i]}`);
+    i = j + 1;
+  }
+  return (sorted.length > 1 ? 'Parts ' : 'Part ') + runs.join(', ');
+};
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <div class="paths">
@@ -67,7 +120,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
             <a href={base + guides[s.guide].href}>
               <span class="path__num">{i + 1}</span>
               <span class="path__name">{guides[s.guide].name}</span>
-              {s.note && <span class="path__note">{s.note}</span>}
+              {noteFor(s.parts) && <span class="path__note">{noteFor(s.parts)}</span>}
               <span class="path__go" aria-hidden="true">→</span>
             </a>
           </li>

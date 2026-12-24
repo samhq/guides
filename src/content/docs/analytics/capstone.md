@@ -6,7 +6,7 @@ sidebar:
   label: "11. Capstone"
 ---
 
-This chapter runs everything in the guide as one pipeline, from simulated health records to tables meant for publication. You have met each step in its own chapter; here they run together, in order, and a final check confirms the outputs are exactly what they should be.
+This part runs everything in the guide as one pipeline, from simulated health records to tables meant for publication. You have met each step in its own part; here they run together, in order, and a final check confirms the outputs are exactly what they should be.
 
 The pipeline answers two questions, by district and month for January to November 2026:
 
@@ -15,7 +15,7 @@ The pipeline answers two questions, by district and month for January to Novembe
 
 And it produces what different people need: indicator tables for the programme, quality reports for the data team, a pseudonymised extract for a researcher, a generalised extract for wider sharing, and suppressed tables for publication.
 
-The code is in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics) (MIT licence). It needs Python 3.10 or later with three packages, and Java 17 or later for Synthea; [How to use this guide](../#setting-up) has the details. Everything shown here was run in December 2026 with Synthea v4.0.0, DuckDB 2.0.1, fhirpathpy 3.0.3 and pysof 0.2.13.
+The code is in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics) (MIT licence). It needs Python 3.11 or later with three packages, and Java 17 or later for Synthea; [How to use this guide](../#setting-up) has the details. Everything shown here was run in December 2026 with Synthea v4.0.0, DuckDB 2.0.1, fhirpathpy 3.0.3 and pysof 0.2.13.
 
 ```mermaid
 flowchart TB
@@ -42,7 +42,7 @@ python3 run.py
 
 `run.py` runs the steps below in order and stops if one fails. From scratch it takes about five and a half minutes on a two-core machine, most of it Synthea; `python3 run.py --skip-generate` reuses the generated data and takes about two.
 
-| Path | What it is | Chapter |
+| Path | What it is | Part |
 |---|---|---|
 | `generate.py` | Downloads Synthea and generates the two populations | [Part 2](../from-records-to-tables/) |
 | `views/*.json`, `viewrun.py`, `load.py` | SQL-on-FHIR views, a small runner, and the loader to Parquet | [Part 3](../sql-on-fhir/) |
@@ -51,7 +51,7 @@ python3 run.py
 | `quality.py`, `make_faulty.py` | Quality checks, and a copy of the data with known faults | [Part 7](../data-quality/) |
 | `deidentify.py` | The two extracts | [Part 9](../de-identification/) |
 | `release.py` | The suppressed tables | [Part 10](../releasing-aggregates/) |
-| `verify.py`, `expected/`, `tests/` | Output checks and tests, run in CI | this chapter |
+| `verify.py`, `expected/`, `tests/` | Output checks and tests, run in CI | this part |
 
 ## Step 1: Generate the records
 
@@ -249,4 +249,4 @@ The structure carries over; the inputs and the stakes change.
 - Synthea, *Synthetic Patient Population Simulator*, v4.0.0 ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea)); Walonoski J, et al. Synthea: an approach, method, and software mechanism for generating synthetic patients and the synthetic electronic health care record. *JAMIA* 2018;25(3):230–238. doi:10.1093/jamia/ocx079.
 - *SQL on FHIR* 2.0.0, published at sql-on-fhir.org ([sql-on-fhir.org/ig/2.0.0](https://sql-on-fhir.org/ig/2.0.0/)).
 - HL7, FHIR Bulk Data Access ([hl7.org/fhir/uv/bulkdata](https://hl7.org/fhir/uv/bulkdata/)).
-- Sources for each step are listed in its chapter.
+- Sources for each step are listed in its part.

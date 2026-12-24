@@ -43,7 +43,7 @@ A blood pressure is an `Observation` with two **components**, systolic and diast
 
 Four ideas carry you through the rest of the guide.
 
-**Codes.** Clinical meaning is carried by codes from standard code systems: `85354-9` from **LOINC** means "blood pressure panel"; `197361` from **RxNorm** means "amlodipine 5 MG Oral Tablet". A code is always paired with its system's URL. A **value set** is a named list of codes, such as "the blood pressure medicines". The [terminology guide](../../terminology/) explains code systems and value sets in depth.
+**Codes.** Clinical meaning is carried by codes from standard code systems: `85354-9` from **LOINC** means "blood pressure panel"; `197361` from **RxNorm** means "amlodipine 5 MG Oral Tablet". A code is always paired with its system's URL. A **value set** is a named list of codes, such as "the blood pressure medicines". The [terminologies guide](../../terminology/) explains code systems and value sets in depth.
 
 **References.** One resource points at another with a reference such as `"subject": { "reference": "Patient/cds-amina" }`. In CDS Hooks, the context carries bare ids (`"patientId": "cds-amina"`) and the resources carry references.
 

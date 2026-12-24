@@ -77,7 +77,7 @@ An exchange is mostly standards, chosen so that each facility's software has to 
 - **FHIR** for most messages: patients, observations, documents, orders. The [FHIR guide](../../fhir/) teaches it from the start; this guide explains what it needs as it goes.
 - **IHE profiles**, which say exactly how to use FHIR (and older standards) for common exchange jobs: PIXm and PDQm for patient identity, mCSD for facilities and health workers, MHD for documents, and others. IHE (Integrating the Healthcare Enterprise) is an international organisation of users and vendors that writes these profiles and tests them at events called Connectathons.
 - **HL7 version 2** inside many hospitals, translated at the edge: [FHIR Part 25](../../fhir/hl7-v2/) does that translation.
-- **Terminologies** such as LOINC and SNOMED CT, so that a creatinine result means the same thing everywhere. The [terminology guide](../../terminology/) covers them.
+- **Terminologies** such as LOINC and SNOMED CT, so that a creatinine result means the same thing everywhere. The [terminologies guide](../../terminology/) covers them.
 
 ## What you will build
 

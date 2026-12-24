@@ -8,7 +8,7 @@ sidebar:
 
 An indicator is only as good as the records behind it. Duplicated doses inflate coverage; a district whose data never arrived drags it down; a typo in a blood pressure reading turns a controlled patient into an uncontrolled one. **Data quality checks** look for these problems systematically, every time the pipeline runs, before anyone sees a number.
 
-This chapter builds the capstone's checks, `quality.py`, and runs them twice: on the clean synthetic data, and on a copy with known faults added on purpose.
+This part builds the capstone's checks, `quality.py`, and runs them twice: on the clean synthetic data, and on a copy with known faults added on purpose.
 
 ## What quality means
 

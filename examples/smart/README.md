@@ -9,7 +9,7 @@ Code from the [WHO SMART Guidelines guide](https://healthdataguides.com/smart/).
 
 ## read_dak.py
 
-Requires Python 3.10+ and `openpyxl`. Run it from a clone of the immunizations IG:
+Requires Python 3.11+ and `openpyxl`. Run it from a clone of the immunizations IG:
 
 ```bash
 git clone --depth 1 --branch v1.0.0 https://github.com/WorldHealthOrganization/smart-immunizations.git
@@ -42,7 +42,7 @@ node verify.mjs               # compare with WHO's expected results
 node indicator.mjs IMMZIND12 2025-01-01 2025-12-31
 
 # optional
-docker run -d --name hapi -p 8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
+docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
 node hapi.mjs
 ```
 

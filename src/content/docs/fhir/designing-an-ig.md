@@ -246,10 +246,10 @@ Usage: #definition
 
 ## Test the design on a real server
 
-The CapabilityStatement says what a server must do; only a server can show that the design works. `examples/fhir/check_api.py` runs the use cases against a local HAPI FHIR server ([Part 18](../your-own-server/)):
+The CapabilityStatement says what a server must do; only a server can show that the design works. `examples/fhir/check_api.py` runs the use cases against a local HAPI FHIR server ([Part 19](../your-own-server/)):
 
 ```bash
-docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
+docker run -d --name fhir -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
 python3 check_ig.py ig-design     # compiles the IG first
 python3 check_api.py
 ```

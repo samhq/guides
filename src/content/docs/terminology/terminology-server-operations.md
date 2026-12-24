@@ -8,7 +8,7 @@ sidebar:
 
 A **terminology server** knows code systems, value sets and maps, and answers questions about them. Instead of loading SNOMED CT or LOINC into your own application, you ask the server. FHIR defines a standard set of operations for this, so the same requests work on any FHIR terminology server, whichever product it is.
 
-This chapter goes through the five operations you will use, with real requests to tx.fhir.org and its real answers (December 2026). [Part 11](../running-a-terminology-server/) covers which servers exist and how to run your own.
+This part goes through the five operations you will use, with real requests to tx.fhir.org and its real answers (December 2026). [Part 11](../running-a-terminology-server/) covers which servers exist and how to run your own.
 
 | Operation | Question it answers | Endpoint |
 |---|---|---|

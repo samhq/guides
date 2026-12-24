@@ -2,7 +2,7 @@
 
 Code from the [health data analytics and privacy guide](https://healthdataguides.com/analytics/): a pipeline that turns synthetic FHIR records into indicator tables, checks their quality, and writes a pseudonymised extract (for a named researcher) and, in `data/out/publish/`, a generalised extract and suppressed aggregate tables.
 
-Requires Python 3.10+ and Java 17+ (for Synthea), and about 2 GB of disk space.
+Requires Python 3.11+ and Java 17+ (for Synthea), and about 2 GB of disk space.
 
 ```bash
 pip install -r requirements.txt

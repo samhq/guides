@@ -14,6 +14,14 @@ sidebar:
 - **Terminology servers to try:** [tx.fhir.org](https://tx.fhir.org/) for learning; [HAPI FHIR](https://hapifhir.io/) (as in Part 11); [Snowstorm](https://github.com/IHTSDO/snowstorm) and [Snowstorm Lite](https://github.com/IHTSDO/snowstorm-lite) for SNOMED CT; [Ontoserver](https://ontoserver.csiro.au/), which offers evaluation licences; [Open Concept Lab](https://openconceptlab.org/) for managing your own code systems and maps.
 - **Mapping tools:** [Snap2SNOMED](https://snap.snomedtools.org/) for SNOMED CT in member countries, and [RELMA](https://loinc.org/relma/) for local laboratory codes to LOINC (in maintenance mode, ahead of a future discontinuation).
 - **Community:** the `terminology` channel on the [chat.fhir.org](https://chat.fhir.org/) Zulip is where terminology server developers and implementers answer questions, including about tx.fhir.org. HL7's Terminology Infrastructure work group maintains the FHIR terminology resources and HL7 Terminology. SNOMED International and Regenstrief run user forums and annual conferences.
-- **On this site:** the [FHIR guide](../../fhir/terminology/) for the terminology resources in FHIR, the [CQL guide](../../cql/terminology-in-cql/) for terminology in logic, the [DHIS2 guide](../../dhis2/) for where indicators end up, the [WHO SMART Guidelines guide](../../smart/) for value sets inside WHO's digital guidelines, and the [analytics and privacy guide](../../analytics/) for counting with value sets across whole populations.
+- **On this site:**
+  - The [FHIR guide](../../fhir/) for the terminology resources in FHIR.
+  - The [CQL guide](../../cql/) for terminology in logic.
+  - The [CDS Hooks guide](../../cds-hooks/) for rules that depend on value sets, delivered as cards.
+  - The [HIE guide](../../hie/) for codes checked and mapped as records cross an exchange.
+  - The [DICOM guide](../../dicom/) for the SNOMED CT and DICOM codes inside imaging reports.
+  - The [DHIS2 guide](../../dhis2/) for where indicators end up.
+  - The [WHO SMART Guidelines guide](../../smart/) for value sets inside WHO's digital guidelines.
+  - The [analytics and privacy guide](../../analytics/) for counting with value sets across whole populations.
 
 A suggested path after this guide: take one form your health system uses, list its coded fields, and for each one write down which code system it uses today, which value set it should be bound to, and where that value set lives. Then expand one of those value sets on a terminology server and compare the expansion with what the form really offers. The differences you find are the work a terminology project needs to do.

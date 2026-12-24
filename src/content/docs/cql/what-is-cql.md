@@ -82,7 +82,7 @@ CQL has two forms:
 - **CQL** is the human-friendly text you write.
 - **ELM (Expression Logical Model)** is a machine-friendly tree, serialised as JSON or XML. It is what engines actually execute.
 
-A **translator** (also called the compiler) turns CQL into ELM. It checks syntax and types, resolves names and inserts automatic conversions. An **engine** then evaluates the ELM against data. Most real systems ship ELM alongside the CQL text, so an engine never needs to parse CQL itself. [Part 16](../under-the-hood/) explains this pipeline in detail.
+A **translator** (also called the compiler) turns CQL into ELM. It checks syntax and types, resolves names and inserts automatic conversions. An **engine** then evaluates the ELM against data. Most real systems ship ELM alongside the CQL text, so an engine never needs to parse CQL itself. [Part 17](../under-the-hood/) explains this pipeline in detail.
 
 ## Where CQL is used
 
@@ -99,7 +99,7 @@ A **translator** (also called the compiler) turns CQL into ELM. It checks syntax
 | --- | --- | --- |
 | 1.0 to 1.4 | Historical | Trial-use releases from 2015 to 2019 |
 | **1.5.x** | **Normative (ANSI standard since 2020)** | The version tools support today. 1.5.3 is the current errata release, reaffirmed as an ANSI standard in 2026. |
-| 2.0 | Trial use, published 2026 | Adds new features without breaking changes ([Part 19](../cql-2-0/)) |
+| 2.0 | Trial use, published 2026 | Adds new features without breaking changes ([Part 20](../cql-2-0/)) |
 
 The specification lives at [cql.hl7.org](https://cql.hl7.org). Its **Author’s Guide** (chapter 2) is an excellent second read after this guide.
 

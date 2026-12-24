@@ -6,7 +6,7 @@ sidebar:
   label: "8. Value set design"
 ---
 
-A value set is a small artifact with a large effect. The value set behind a form decides what clinicians can record; the one behind a rule decides which patients it fires for; the one behind an indicator decides what gets counted. This chapter is about designing them well. The [FHIR guide](../../fhir/terminology/#codesystem-valueset-and-conceptmap) shows the `ValueSet` resource itself; here the focus is on the decisions.
+A value set is a small artifact with a large effect. The value set behind a form decides what clinicians can record; the one behind a rule decides which patients it fires for; the one behind an indicator decides what gets counted. This part is about designing them well. The [FHIR guide](../../fhir/terminology/#codesystem-valueset-and-conceptmap) shows the `ValueSet` resource itself; here the focus is on the decisions.
 
 ## Start from the purpose
 

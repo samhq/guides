@@ -56,7 +56,7 @@ The response is an OperationOutcome. Some servers can also validate every incomi
 
 ## Validating in code
 
-The main libraries have validators built in. HAPI FHIR in Java and Firely SDK in .NET are the most complete. [Part 14](../labs-curl/) shows HAPI. In Python, model libraries such as `fhir.resources` check structure and types, not profiles or terminology. Python projects often call the HL7 validator or a server’s `$validate` for full checks.
+The main libraries have validators built in. HAPI FHIR in Java and Firely SDK in .NET are the most complete. [Part 16](../labs-curl/) shows HAPI. In Python, model libraries such as `fhir.resources` check structure and types, not profiles or terminology. Python projects often call the HL7 validator or a server’s `$validate` for full checks.
 
 ## FHIRPath in 15 minutes
 
@@ -98,7 +98,7 @@ A few ideas make FHIRPath predictable:
 - **SearchParameter definitions.** Each search parameter’s `expression` is FHIRPath, saying which element it indexes.
 - **FHIRPath Patch** for partial updates.
 - **SDC forms**, for calculated fields and enable-when logic.
-- **SQL on FHIR** view definitions, for analytics ([Part 13](../beyond-basic-rest/), and the [analytics guide](../../analytics/sql-on-fhir/)).
+- **SQL on FHIR** view definitions, for analytics ([Part 15](../beyond-basic-rest/), and the [analytics guide](../../analytics/sql-on-fhir/)).
 - **CQL**, which shares much of its path syntax with FHIRPath.
 
 Good libraries exist for most stacks: [fhirpath.js](https://github.com/HL7/fhirpath.js) for JavaScript, HAPI’s FHIRPath engine for Java and Kotlin, and `fhirpathpy` for Python. The spec is at [hl7.org/fhirpath](https://hl7.org/fhirpath/).

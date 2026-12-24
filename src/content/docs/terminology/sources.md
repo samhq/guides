@@ -66,7 +66,7 @@ Checked in December 2026. Every code, count, request and response in the guide c
 - Regenstrief Institute and the UCUM Organization, *The Unified Code for Units of Measure*, version 2.2 ([ucum.org](https://ucum.org/ucum)), and its licence ([ucum.org/license](https://ucum.org/license)).
 - WHO Collaborating Centre for Drug Statistics Methodology, *ATC structure and principles* and copyright notice ([atcddd.fhi.no](https://atcddd.fhi.no/atc/)); WHO, *The ATC classification system with DDDs* ([who.int](https://www.who.int/standards/classifications/other-classifications/the-anatomical-therapeutic-chemical-classification-system-with-defined-daily-doses)).
 - CDC, *CVX – Vaccines Administered* ([cdc.gov](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx)); HL7 Terminology, *CVX* ([terminology.hl7.org](https://terminology.hl7.org/CodeSystem-CVX.html)).
-- WHO, *Measles: Vaccine-Preventable Diseases Surveillance Standards* ([who.int](https://www.who.int/publications/m/item/vaccine-preventable-diseases-surveillance-standards-measles)) and the *Manual for the Laboratory-based Surveillance of Measles, Rubella, and Congenital Rubella Syndrome*, chapter 4 ([who.int](https://www.who.int/docs/default-source/immunization/vpd_surveillance/lab_networks/measles_rubella/manual/chapter-4.pdf)).
+- WHO, *Measles: Vaccine-Preventable Diseases Surveillance Standards* ([who.int](https://www.who.int/publications/m/item/vaccine-preventable-diseases-surveillance-standards-measles)) and the *Manual for the Laboratory-based Surveillance of Measles, Rubella, and Congenital Rubella Syndrome*, chapter 4 ([who.int](https://www.who.int/docs/default-source/immunization/vpd_surveillance/lab_networks/measles_rubella/manual/part-4.pdf)).
 
 ## HL7 specifications
 

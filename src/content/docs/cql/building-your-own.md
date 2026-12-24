@@ -61,7 +61,7 @@ flowchart LR
 
 **5. Library and context management.** Resolve includes, keep per-library parameters, maintain an expression cache per context value, and handle `Unfiltered` references if you support them.
 
-**6. The provider interfaces.** Data access, type resolution and terminology go behind interfaces like those in [Part 16](../under-the-hood/). Keep FHIR out of the core engine: FHIR support is a plug-in model, not a special case.
+**6. The provider interfaces.** Data access, type resolution and terminology go behind interfaces like those in [Part 17](../under-the-hood/). Keep FHIR out of the core engine: FHIR support is a plug-in model, not a special case.
 
 **7. FHIRHelpers.** Most of FHIRHelpers is ordinary CQL. Your engine can evaluate its ELM like any other library, as long as it implements the few external functions it declares or reports clearly that it does not.
 

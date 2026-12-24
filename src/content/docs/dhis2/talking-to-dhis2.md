@@ -1,12 +1,12 @@
 ---
 title: "Talking to DHIS2"
-description: "Every app, script and integration talks to DHIS2 through one Web API. This chapter covers authentication, reading metadata with fields and filters, and the identifiers you will use everywhere."
+description: "Every app, script and integration talks to DHIS2 through one Web API. This part covers authentication, reading metadata with fields and filters, and the identifiers you will use everywhere."
 sidebar:
   order: 2
   label: "2. Talking to DHIS2"
 ---
 
-Every DHIS2 app, from the web data entry screens to the Android app, talks to the server through one **Web API**. Your integration uses the same API. This chapter gives you the handful of skills every later chapter relies on: logging in, reading metadata, shaping responses, and understanding DHIS2's identifiers.
+Every DHIS2 app, from the web data entry screens to the Android app, talks to the server through one **Web API**. Your integration uses the same API. This part gives you the handful of skills every later part relies on: logging in, reading metadata, shaping responses, and understanding DHIS2's identifiers.
 
 If you have not set up `$DHIS2` and `$AUTH` yet, do that first. The steps are in [How to use this guide](../#setting-up).
 

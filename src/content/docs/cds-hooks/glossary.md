@@ -63,4 +63,4 @@ sidebar:
 | thumbprint | A hash of a public key's fields (RFC 7638), used here as the key's `kid` |
 | `topic` | A code in a card's source saying what the card is about |
 | `usageRequirements` | Plain-words conditions for using a service, in discovery |
-| value set | A named list of codes, such as "blood pressure medicines" ([terminology guide](../../terminology/)) |
+| value set | A named list of codes, such as "blood pressure medicines" ([terminologies guide](../../terminology/)) |

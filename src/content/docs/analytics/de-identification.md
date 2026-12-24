@@ -13,7 +13,7 @@ Two words are worth keeping apart:
 - **Pseudonymised** data has its direct identifiers replaced by codes, so that only someone holding extra information (a key or a lookup table) can link a record back. It is still personal data, and it can usually still be re-identified through its quasi-identifiers ([Part 8](../privacy-principles/#identifiers-quasi-identifiers-and-sensitive-attributes)).
 - **De-identified** or **anonymised** data has been treated until the risk of identifying anyone is very small, by a standard you can state and measure. That is a judgement about risk in a context (who receives the data, and what else they know), not a property of any one technique.
 
-This chapter builds the capstone's `deidentify.py`, which writes one extract of each kind for the children in November's MCV1 cohort: 570 rows.
+This part builds the capstone's `deidentify.py`, which writes one extract of each kind for the children in November's MCV1 cohort: 570 rows.
 
 ```bash
 python3 deidentify.py --demo-key
@@ -109,7 +109,7 @@ So shifting helps a lot, and it is not enough. Someone who knows a child well ca
 
 To share more widely, reduce the detail of the quasi-identifiers themselves:
 
-- **Generalisation** replaces a value with a broader one: a birth date with a month, quarter or year; a village with a district or region; an age with a five-year band; a rare diagnosis with its chapter.
+- **Generalisation** replaces a value with a broader one: a birth date with a month, quarter or year; a village with a district or region; an age with a five-year band; a rare diagnosis with its part.
 - **Suppression** removes what generalisation cannot protect: a whole column, or the few rows that stay unusual (**local suppression**).
 
 The second extract, for wider sharing, has no dates and no pseudonyms. The script first measures how far generalising birth date and place gets, step by step, on the true birth dates; the outcome, the age at vaccination, is computed from the true dates before anything is dropped.

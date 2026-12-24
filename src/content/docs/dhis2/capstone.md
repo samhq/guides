@@ -6,7 +6,7 @@ sidebar:
   label: "14. Capstone"
 ---
 
-This chapter builds the whole thing. Starting from FHIR records of children vaccinated at Ngelehun CHC, it computes the November 2026 numbers for **Measles doses given**, posts them to the public demo as a data value set, and checks that they arrived. The numerator of the demo's **Measles Coverage <1y** indicator is then right, and DHIS2 does the rest.
+This part builds the whole thing. Starting from FHIR records of children vaccinated at Ngelehun CHC, it computes the November 2026 numbers for **Measles doses given**, posts them to the public demo as a data value set, and checks that they arrived. The numerator of the demo's **Measles Coverage <1y** indicator is then right, and DHIS2 does the rest.
 
 The computation is written twice: once in plain **Python**, and once in **CQL**, the language WHO SMART Guidelines use for their indicators. Use whichever fits your stack. A test checks that both give exactly the same answer.
 

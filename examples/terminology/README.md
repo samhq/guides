@@ -6,7 +6,7 @@ Code from the [clinical terminologies guide](https://healthdataguides.com/termin
 - `rollup.py` – group coded diagnoses by SNOMED CT hierarchy for analytics (guide, Part 12)
 - `capstone/` – value sets, validation, mapping and decision support for measles and pre-eclampsia (guide, Part 13)
 
-Requires Python 3.10+. The server is `https://tx.fhir.org/r4` unless the `TX` environment variable names another FHIR terminology server. tx.fhir.org is a shared community service: use it for learning and testing, not in production.
+Requires Python 3.11+. The server is `https://tx.fhir.org/r4` unless the `TX` environment variable names another FHIR terminology server. tx.fhir.org is a shared community service: use it for learning and testing, not in production.
 
 ```bash
 python3 -c "import tx; print(tx.lookup('http://loinc.org', '8480-6')['display'][0])"

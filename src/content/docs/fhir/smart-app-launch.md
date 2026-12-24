@@ -16,7 +16,7 @@ The code is in `examples/fhir/smart-launch/`. Every push runs it against a fresh
 
 ## The set-up
 
-You need Docker and Python 3.10 or later.
+You need Docker and Python 3.11 or later.
 
 ```bash
 cd examples/fhir/smart-launch

@@ -11,7 +11,7 @@ A local FHIR server takes one Docker command, and realistic synthetic patients t
 ## A local HAPI FHIR server in two minutes
 
 ```bash
-docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
+docker run -d --name fhir -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
 ```
 
 :::note[In the workbench]

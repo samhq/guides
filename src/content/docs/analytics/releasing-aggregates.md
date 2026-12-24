@@ -8,7 +8,7 @@ sidebar:
 
 Aggregates feel safe: no names, no rows, just counts. But a count of 1 is a person, and a percentage of 100 is a statement about every person in a group. If a district has three children aged 12 to 23 months and the table says 0% are vaccinated, everyone in that village who knows the three families knows their vaccination status.
 
-**Statistical disclosure control** is the set of rules that stop published tables revealing individuals. This chapter builds the capstone's `release.py`, which turns the indicator tables built in [Part 4](../modelling/#indicators-counts-by-place-and-period) into tables meant for publication, and shows the ways such tables still leak, including three leaks that earlier versions of the capstone itself had.
+**Statistical disclosure control** is the set of rules that stop published tables revealing individuals. This part builds the capstone's `release.py`, which turns the indicator tables built in [Part 4](../modelling/#indicators-counts-by-place-and-period) into tables meant for publication, and shows the ways such tables still leak, including three leaks that earlier versions of the capstone itself had.
 
 ```bash
 python3 release.py
@@ -32,7 +32,7 @@ A table of counts can disclose in three ways:
 - **Attributes**: if all, or none, of a group have a characteristic, everyone known to be in the group has, or lacks, it. That needs no small count: 60 of 60 vaccinated reveals all 60.
 - **By derivation**: a hidden number can often be worked out from the numbers that are shown, in the same table, in last month's table, or in another release.
 
-The first two are handled by **primary suppression**; the third needs everything else in this chapter.
+The first two are handled by **primary suppression**; the third needs everything else in this part.
 
 ## Primary suppression
 
@@ -232,7 +232,7 @@ Before an aggregate table leaves the pipeline:
 6. **Completeness of rows**: every category present, so absence reveals nothing.
 7. **The whole release**: all tables and extracts published together, checked for differencing across filters, periods, geographies and kinds of output.
 8. **Where it is applied**: in the pipeline, before any dashboard or file, with only the release folder leaving the controlled setting.
-9. **A second pair of eyes**: someone other than the author tries to recover a hidden value, as trusted research environments check every output that leaves ([Part 8](../privacy-principles/#the-five-safes)). The capstone's own reviews found the three leaks described in this chapter that way, over two rounds; a third round might find more.
+9. **A second pair of eyes**: someone other than the author tries to recover a hidden value, as trusted research environments check every output that leaves ([Part 8](../privacy-principles/#the-five-safes)). The capstone's own reviews found the three leaks described in this part that way, over two rounds; a third round might find more.
 
 ## Sources
 

@@ -55,7 +55,7 @@ Most of what makes an exchange work is not software:
 - **Who owns each registry**, who may change it, and how disputes are settled ("that is not my record").
 - **The legal basis** for sharing, the policy on consent, and the rules for sensitive categories, set by law and by the ministry, and written into the mediator's rules rather than invented by engineers ([Part 16](../consent/)).
 - **Data protection**: a record of what is processed and why, an assessment of the risks, agreements with every facility and supplier, retention periods, and how patients exercise their rights to see and correct their records and to see who accessed them.
-- **Terminology**: which code systems and value sets facilities must use, who maintains them, and the terminology service that serves them (the [terminology guide](../../terminology/)).
+- **Terminology**: which code systems and value sets facilities must use, who maintains them, and the terminology service that serves them (the [terminologies guide](../../terminology/)).
 - **Support**: who facilities call when something fails, and the transaction log that lets that person see what happened.
 
 ## Testing facility systems

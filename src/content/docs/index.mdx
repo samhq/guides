@@ -33,6 +33,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="Learn how health data is modelled, exchanged and secured with HL7 FHIR: resources, terminology, the REST API, search, profiles and SMART on FHIR. Then build apps and libraries."
     href="fhir/"
     guide="fhir"
+    needs="a little programming, and how a web API works."
     image={fhirCover}
     imageAlt="Illustration of linked FHIR resources around a Patient"
   />
@@ -42,6 +43,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="Write clinical logic in Clinical Quality Language, from your first library to a complete quality measure. Then go under the hood: ELM, engines and building your own tooling."
     href="cql/"
     guide="cql"
+    needs="basic programming."
     image={cqlCover}
     imageAlt="Illustration of CQL code next to a timeline of intervals"
   />
@@ -51,6 +53,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="How national health information systems work: org units, the category model, indicators and data exchange. Then report indicators from FHIR records without getting the mapping wrong."
     href="dhis2/"
     guide="dhis2"
+    needs="a little programming, and how a web API works."
     image={dhis2Cover}
     imageAlt="Illustration of an org unit tree next to a measles coverage chart"
   />
@@ -60,6 +63,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="How a WHO guideline becomes software: the five layers, Digital Adaptation Kits and L3 implementation guides, decision support, indicators and country adaptation. Then run a WHO recommendation against WHO's own test patients."
     href="smart/"
     guide="smart"
+    needs="a little programming."
     image={smartCover}
     imageAlt="Illustration of the L1 to L4 layers next to a measles decision table"
   />
@@ -69,6 +73,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="SNOMED CT, LOINC, ICD-10 and ICD-11 in depth: how each code system works, finding and checking codes, designing value sets, mapping local codes and working with a terminology server. Then build it all for measles and pre-eclampsia."
     href="terminology/"
     guide="terminology"
+    needs="a little programming, and how to send an HTTP request."
     image={terminologyCover}
     imageAlt="Illustration of a pre-eclampsia concept hierarchy next to a value set with SNOMED CT, ICD-10 and ICD-11 codes"
   />
@@ -78,6 +83,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="Turn health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients: SQL-on-FHIR, OMOP, pseudonymisation and small-cell suppression. Then build the whole pipeline on synthetic data."
     href="analytics/"
     guide="analytics"
+    needs="basic SQL."
     image={analyticsCover}
     imageAlt="Illustration of a district coverage table with suppressed cells next to a pipeline from FHIR records to indicators"
   />
@@ -87,6 +93,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="Put decision support in front of clinicians while they work: hooks, prefetch, cards, suggestions, feedback and signed calls. Then build a service in Node.js with CQL rules, and the client that calls it in Python."
     href="cds-hooks/"
     guide="cds-hooks"
+    needs="a little programming, and how to send an HTTP request."
     image={cdsHooksCover}
     imageAlt="Illustration of a critical card suggesting paracetamol instead of naproxen, next to the flow from the order-sign hook to cards"
   />
@@ -96,6 +103,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="How medical images are stored, moved and viewed: DICOM files, pixel data, classic networking and DICOMweb, viewers, segmentations and measurement reports. Then link imaging to FHIR, de-identify it for research, and connect scanners to orders."
     href="dicom/"
     guide="dicom"
+    needs="a little Python, and how to send an HTTP request."
     image={dicomCover}
     imageAlt="Illustration of a chest CT slice in a viewer with a measured nodule, next to the patient, study, series and instance hierarchy"
   />
@@ -105,6 +113,7 @@ import hieCover from '../../assets/guide-hie.svg';
     description="Connect clinics, hospitals and laboratories that each run their own software: an interoperability layer, one identity per patient through record linkage and a client registry, registries, a shared record, documents, notifications, orders and consent. Built with OpenHIM, HAPI FHIR and Python."
     href="hie/"
     guide="hie"
+    needs="a little Python, and how to send an HTTP request."
     image={hieCover}
     imageAlt="Illustration of a clinic, two hospitals and a laboratory connected through an interoperability layer to the client registry, facility registry, shared record and documents"
   />
@@ -113,9 +122,11 @@ import hieCover from '../../assets/guide-hie.svg';
 
 ## Learning paths
 
-Every guide starts from zero and explains, in place, the little it needs from the others, so you can begin with whichever one your work needs. If health data is new to you altogether, these paths give an order that builds up. Within a guide, skip any part you already know.
+Every guide starts from zero and explains, in place, the little it needs from the others, so you can begin with whichever one your work needs. If health data is new to you altogether, these paths give an order that builds up. Where a path needs only some parts of a guide, it lists them. Within a guide, skip any part you already know.
 
 <LearningPaths />
+
+Three pages help across all the guides: [the field at a glance](./field/) shows what the guides cover and what they leave out, [FHIR for the other guides](./fhir-primer/) collects the FHIR ideas that several guides use, and [words that change meaning](./words/) lists terms that mean different things in different standards.
 
 
 ## Run the examples without installing anything
@@ -125,8 +136,8 @@ Every example, lab and exercise runs in one ready-made workbench, with all the t
 ## How these guides are written
 
 <CardGrid>
-  <Card title="No prior knowledge assumed" icon="open-book">
-    Each guide starts from zero and builds up step by step, with worked examples on realistic data.
+  <Card title="No health knowledge assumed" icon="open-book">
+    Each guide starts from zero on its subject, says on its card what programming it expects, and builds up step by step, with worked examples on realistic data.
   </Card>
   <Card title="Tested examples" icon="approve-check">
     Code examples run in CI, and API calls were run against live servers. The results shown are real.

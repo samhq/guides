@@ -8,9 +8,9 @@ sidebar:
 
 Health data is among the most sensitive data there is. A diagnosis of HIV, a mental health condition, a pregnancy, a missed vaccination in a community that distrusts vaccines: released carelessly, any of these can lead to stigma, discrimination or worse. And unlike a password, a diagnosis cannot be changed after it leaks.
 
-Analytics creates particular risks, because it gathers many people's records in one place and then releases things derived from them. This chapter covers the principles; [Part 9](../de-identification/) the techniques for records; [Part 10](../releasing-aggregates/) the techniques for published tables.
+Analytics creates particular risks, because it gathers many people's records in one place and then releases things derived from them. This part covers the principles; [Part 9](../de-identification/) the techniques for records; [Part 10](../releasing-aggregates/) the techniques for published tables.
 
-**This chapter is not legal advice.** It describes the main frameworks so you can find your way around them and ask good questions. What applies to your data depends on your country, your organisation and your purpose: ask your data protection officer, your ethics committee or a lawyer.
+**This part is not legal advice.** It describes the main frameworks so you can find your way around them and ask good questions. What applies to your data depends on your country, your organisation and your purpose: ask your data protection officer, your ethics committee or a lawyer.
 
 ## Identifiers, quasi-identifiers and sensitive attributes
 

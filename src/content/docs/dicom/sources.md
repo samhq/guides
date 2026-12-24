@@ -49,7 +49,7 @@ Also ISO 12052:2026, the ISO edition of DICOM.
 ## Codes
 
 - [LOINC](https://loinc.org/): [24627-2](https://loinc.org/24627-2) (CT Chest). LOINC is copyright Regenstrief Institute, Inc., and free to use under the [LOINC licence](https://loinc.org/license/).
-- [SNOMED CT](https://www.snomed.org/): 27925004 (Nodule), 3341006 (Right lung structure), 81827009 (Diameter), 51185008 (Thoracic structure). SNOMED CT is copyright SNOMED International; use in production needs a licence, free in member countries and for low-income countries. The [terminology guide's licence notes](../../terminology/snomed-ct-the-model/) say more.
+- [SNOMED CT](https://www.snomed.org/): 27925004 (Nodule), 3341006 (Right lung structure), 81827009 (Diameter), 51185008 (Thoracic structure). SNOMED CT is copyright SNOMED International; use in production needs a licence, free in member countries and for low-income countries. The [terminologies guide's licence notes](../../terminology/snomed-ct-the-model/) say more.
 - DICOM's own coding scheme (DCM), part of PS3.16: modality codes, 113100–113111 for de-identification methods, 126010 and the other TID 1500 concepts.
 
 ## Security

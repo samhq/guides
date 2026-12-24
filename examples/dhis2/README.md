@@ -19,7 +19,7 @@ Code from the [DHIS2 guide](https://healthdataguides.com/dhis2/).
 | `send.py` | preflight checks, dry run, import, read-back, delete |
 | `verify.py` | offline check that both versions give the expected report |
 
-Requires Python 3.10+ (standard library only) and Node.js 22+.
+Requires Python 3.11+ (standard library only) and Node.js 22+.
 
 ```bash
 (cd ../cql && npm ci)                 # once, for the CQL engine

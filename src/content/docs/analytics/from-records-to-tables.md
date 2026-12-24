@@ -6,7 +6,7 @@ sidebar:
   label: "2. From records to tables"
 ---
 
-Analysis needs tables: rows and columns, one type per column. Health records arrive as nested documents, messages, exports and database dumps. This chapter covers the plumbing between the two: how data gets out of the source systems, where you keep it, how you update it, and which file formats and engines to use.
+Analysis needs tables: rows and columns, one type per column. Health records arrive as nested documents, messages, exports and database dumps. This part covers the plumbing between the two: how data gets out of the source systems, where you keep it, how you update it, and which file formats and engines to use.
 
 ## Extract, load, transform
 

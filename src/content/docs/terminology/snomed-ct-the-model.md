@@ -8,7 +8,7 @@ sidebar:
 
 **SNOMED CT** is the most comprehensive clinical terminology in the world. It is owned and maintained by **SNOMED International**, a not-for-profit organisation whose members are countries. The International Edition, released monthly, has more than 360,000 concepts, covering clinical findings, procedures, body structures, organisms, substances, medicines and much more. Use SNOMED CT when you need to record clinical meaning in detail: diagnoses and problems, procedures, allergies, vaccines and medicines, findings, specimens and body sites.
 
-This chapter explains how SNOMED CT is built. [Part 4](../snomed-ct-in-practice/) shows how to query it, how its releases are organised, and its licence.
+This part explains how SNOMED CT is built. [Part 4](../snomed-ct-in-practice/) shows how to query it, how its releases are organised, and its licence.
 
 In FHIR, SNOMED CT's system URI is `http://snomed.info/sct`.
 

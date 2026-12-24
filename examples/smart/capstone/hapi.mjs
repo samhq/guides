@@ -2,7 +2,7 @@
 // server with its clinical reasoning module, and compare with apply.mjs.
 //
 // Start the server first (Docker):
-//   docker run -d --name hapi -p 8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
+//   docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
 // Then: node fetch.mjs && node hapi.mjs [base] [PatientId]
 //   defaults: http://localhost:8080/fhir, all seven measles test patients
 import { readFileSync, readdirSync } from "node:fs";

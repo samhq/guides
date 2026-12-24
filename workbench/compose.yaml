@@ -27,19 +27,19 @@ services:
     # start with: HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     ports:
-      - "8080:8080"   # FHIR, DHIS2, SMART and terminology servers
-      - "8090:8090"   # the FHIR server again (FHIR Part 21)
-      - "9000:9000"   # the SMART launcher (FHIR Part 21)
-      - "8000:8000"   # the app you launch in FHIR Part 21
-      - "8382:8382"   # WHO's ICD-API (terminology Part 6)
-      - "3300:3300"   # the CDS service (CDS Hooks guide)
-      - "8042:8042"   # Orthanc: REST API, DICOMweb and the OHIF viewer (DICOM guide)
-      - "4242:4242"   # Orthanc: classic DICOM (DICOM guide)
-      - "8084:8084"   # the client registry (HIE guide)
-      - "8085:8085"   # OpenHIM's API (HIE guide)
-      - "5001:5001"   # OpenHIM: the exchange's front door, HTTP (HIE guide)
-      - "5443:5443"   # OpenHIM: the exchange's front door, HTTPS (HIE guide)
-      - "9010:9010"   # OpenHIM's console (HIE guide)
+      - "127.0.0.1:8080:8080"   # FHIR, DHIS2, SMART and terminology servers
+      - "127.0.0.1:8090:8090"   # the FHIR server again (FHIR Part 21)
+      - "127.0.0.1:9000:9000"   # the SMART launcher (FHIR Part 21)
+      - "127.0.0.1:8000:8000"   # the app you launch in FHIR Part 21
+      - "127.0.0.1:8382:8382"   # WHO's ICD-API (terminology Part 6)
+      - "127.0.0.1:3300:3300"   # the CDS service (CDS Hooks guide)
+      - "127.0.0.1:8042:8042"   # Orthanc: REST API, DICOMweb and the OHIF viewer (DICOM guide)
+      - "127.0.0.1:4242:4242"   # Orthanc: classic DICOM (DICOM guide)
+      - "127.0.0.1:8084:8084"   # the client registry (HIE guide)
+      - "127.0.0.1:8085:8085"   # OpenHIM's API (HIE guide)
+      - "127.0.0.1:5001:5001"   # OpenHIM: the exchange's front door, HTTP (HIE guide)
+      - "127.0.0.1:5443:5443"   # OpenHIM: the exchange's front door, HTTPS (HIE guide)
+      - "127.0.0.1:9010:9010"   # OpenHIM's console (HIE guide)
 
   # --- FHIR guide ----------------------------------------------------------------
   fhir:

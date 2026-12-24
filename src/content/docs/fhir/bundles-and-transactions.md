@@ -128,6 +128,6 @@ Use a batch when the entries are unrelated, for example to read 30 resources in 
 | Resources depend on each other (patient + encounter + observations) | Transaction |
 | Data must stay consistent if something fails | Transaction |
 | Many unrelated reads or writes; partial success is fine | Batch |
-| Moving millions of resources | Neither; use Bulk Data ([Part 13](../beyond-basic-rest/)) |
+| Moving millions of resources | Neither; use Bulk Data ([Part 15](../beyond-basic-rest/)) |
 
 Keep transactions to a reasonable size, typically a few hundred entries. Very large transactions hold database locks for a long time, and many servers impose limits.

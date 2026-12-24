@@ -8,7 +8,7 @@ sidebar:
 
 The views from [Part 3](../sql-on-fhir/) are flat, but they are not yet answers. Between a table of immunizations and “83.5% of children aged 12 to 23 months had MCV1 in November” sit many decisions: which vaccines count, which statuses, which children, which dates, which district. **Modelling** is writing those decisions down as SQL, in an order that makes each one visible and testable.
 
-The capstone's models are five SQL files in `examples/analytics/models/`, run in order by `build.py`. This chapter walks through them.
+The capstone's models are five SQL files in `examples/analytics/models/`, run in order by `build.py`. This part walks through them.
 
 ## Three layers
 

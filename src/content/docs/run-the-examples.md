@@ -53,7 +53,7 @@ Good to know:
 
 - **WHO's ICD-API** starts only once you accept WHO's ICD-11 licence: `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d`.
 - **DHIS2** needs about 4 GB of memory. On Docker Desktop, raise the limit under Settings, Resources, if DHIS2 stops while it starts.
-- **Ports.** The workbench uses ports 8080, 8090, 9000, 8000, 8382, 3300, 8042, 4242, 8084, 8085, 5001, 5443 and 9010 on your computer. Stop anything else using them first.
+- **Ports.** The workbench uses ports 8080, 8090, 9000, 8000, 8382, 3300, 8042, 4242, 8084, 8085, 5001, 5443 and 9010 on your computer. Stop anything else using them first. They are open only to your own computer (`127.0.0.1`), not to the rest of your network: the lab servers have no real access control and hold whatever you load into them. Keep it that way, and keep the same rule for servers you start with `docker run` (`-p 127.0.0.1:8080:8080`).
 - **Linux.** Files you create from the workbench belong to user id 1000. If yours is different (`id -u`), start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d`.
 - **Commands that start servers.** Where a guide tells you to run `docker run` or `docker compose up` to start a server, the workbench's profile has already started it. Skip that step.
 
@@ -84,13 +84,14 @@ The servers' ports are forwarded for you: open them from the **Ports** tab, next
 Two parts work differently in Codespaces:
 
 - **FHIR guide, Part 21.** Launching the app in a browser relies on `localhost` addresses. Codespaces in a web browser gives forwarded ports addresses of their own, so for that step open the codespace in Visual Studio Code on your desktop, which forwards real `localhost` ports, or run the workbench on your computer. The automatic checks (`python3 run.py`) work everywhere.
-- **Terminology guide, Part 6.** WHO's ICD-API is not started in Codespaces, because it needs you to accept WHO's licence first. Use WHO's hosted API, as the part describes, or the workbench on your computer.
+- **Terminologies guide, Part 6.** WHO's ICD-API is not started in Codespaces, because it needs you to accept WHO's licence first. Use WHO's hosted API, as the part describes, or the workbench on your computer.
 
 ## What is in the workbench
 
 | Tool | Version |
 |---|---|
-| Python, with requests, fhir.resources, fhirpy, cryptography, openpyxl, DuckDB, fhirpathpy and pysof | 3.12 |
+| Python | 3.12 |
+| Python packages: requests, fhir.resources, fhirpy, cryptography (FHIR, CDS Hooks, HIE); openpyxl (SMART Guidelines); DuckDB, fhirpathpy, pysof (analytics); pydicom, pynetdicom, highdicom, dicomweb-client, NumPy, Pillow (DICOM); Splink (HIE) | 2.34.2, 8.4.0, 2.3.3, 51.0.1; 3.1.5; 2.0.1, 3.0.3, 0.2.13; 3.0.2, 3.0.4, 0.29.1, 0.62.0, 2.5.5, 13.0.0; 5.0.0 |
 | Node.js, with SUSHI and the CQL engine | 22.24, SUSHI 3.21.1 |
 | Java (Temurin) and Maven, with Lab C's libraries | 21, Maven 3.9.11 |
 | FHIR validator, IG Publisher | 7.0.10, 3.0.11 |
@@ -98,7 +99,7 @@ Two parts work differently in Codespaces:
 | Synthea | v4.0.0 |
 | curl, jq, git | |
 
-A few things still come from the internet when you use them: the public servers some chapters use on purpose (tx.fhir.org, the DHIS2 demo, the public HAPI server), FHIR packages that SUSHI and the IG Publisher download, WHO's immunization package in the SMART Guidelines guide, and the OHDSI sample databases in the analytics guide.
+A few things still come from the internet when you use them: the public servers some parts use on purpose (tx.fhir.org, the DHIS2 demo, the public HAPI server), FHIR packages that SUSHI and the IG Publisher download, WHO's immunization package in the SMART Guidelines guide, and the OHDSI sample databases in the analytics guide.
 
 The workbench is built from [`workbench/`](https://github.com/samhq/guides/tree/main/workbench) in the repository, for Intel and ARM computers; its README has the details. The image is `ghcr.io/samhq/guides-workbench`.
 

@@ -15,6 +15,14 @@ sidebar:
 - **Names:** transliteration and naming conventions differ by country and community. For South Asian names, national registration and civil-registration agencies' rules for romanisation are worth reading before writing standardisation rules; for any population, a sample of real records reviewed by people who know the names beats any rule written from outside.
 - **FHIR for exchanges:** the [workflow](https://hl7.org/fhir/R4/workflow.html) and [workflow management](https://hl7.org/fhir/R4/workflow-management.html) pages for ServiceRequest and Task; [Subscription](https://hl7.org/fhir/R4/subscription.html) in R4 and the [Subscriptions R5 Backport](https://hl7.org/fhir/uv/subscriptions-backport/) implementation guide; [Consent](https://hl7.org/fhir/R4/consent.html) and the [security labels](https://hl7.org/fhir/R4/security-labels.html) page; the [International Patient Summary](https://hl7.org/fhir/uv/ips/). The [FHIR guide](../../fhir/) on this site covers FHIR from the start, including summaries, consent and provenance in Parts 26 and 27.
 - **Community:** the IHE and implementers streams on [chat.fhir.org](https://chat.fhir.org/), where profile authors answer questions; OpenHIE's forum; HAPI FHIR's [Google group](https://groups.google.com/g/hapi-fhir).
-- **On this site:** the [FHIR guide](../../fhir/) for the records the exchange carries, the [clinical terminologies guide](../../terminology/) for the codes inside them, the [DHIS2 guide](../../dhis2/) for national reporting fed by the exchange, the [analytics and privacy guide](../../analytics/) for using exchange data safely, and the [WHO SMART Guidelines guide](../../smart/) for the recommendations an exchange's data can support.
+- **On this site:**
+  - The [FHIR guide](../../fhir/) for the records the exchange carries.
+  - The [CQL guide](../../cql/) for logic over the shared record.
+  - The [clinical terminologies guide](../../terminology/) for the codes inside them.
+  - The [CDS Hooks guide](../../cds-hooks/) for decision support that can use the shared record.
+  - The [DICOM guide](../../dicom/) for imaging, which exchanges share through the same document registries.
+  - The [DHIS2 guide](../../dhis2/) for national reporting fed by the exchange.
+  - The [WHO SMART Guidelines guide](../../smart/) for the recommendations an exchange's data can support.
+  - The [analytics and privacy guide](../../analytics/) for using exchange data safely.
 
 A suggested next step: take a sample of real, de-identified registrations from your own setting (with permission), run Part 7's linkage on them, and have someone who knows the names review fifty pairs at each score band. The disagreements between the model and the reviewer are the most useful thing you will learn about matching in your population.

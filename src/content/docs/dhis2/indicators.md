@@ -1,12 +1,12 @@
 ---
 title: "Indicators, program indicators and validation rules"
-description: "DHIS2 stores counts and calculates everything else. This chapter shows how indicators, program indicators and validation rules are defined, how DHIS2 computes them, and why integrations should send inputs, not results."
+description: "DHIS2 stores counts and calculates everything else. This part shows how indicators, program indicators and validation rules are defined, how DHIS2 computes them, and why integrations should send inputs, not results."
 sidebar:
   order: 7
   label: "7. Indicators and validation rules"
 ---
 
-Data elements hold counts. The figures people actually discuss (coverage, rates, ratios) are **indicators**, calculated from those counts whenever someone asks. This chapter shows how DHIS2 defines them, how it computes them, and the one rule that follows for integrations: **send the inputs, not the results**.
+Data elements hold counts. The figures people actually discuss (coverage, rates, ratios) are **indicators**, calculated from those counts whenever someone asks. This part shows how DHIS2 defines them, how it computes them, and the one rule that follows for integrations: **send the inputs, not the results**.
 
 ## An indicator, taken apart
 
@@ -92,7 +92,7 @@ So a monthly coverage of 48% means “at this month's pace, 48% of infants would
 
 ## Send inputs, not results
 
-Here is the most important design rule in this chapter. Suppose your source system can calculate measles coverage itself. Should it send the percentage to DHIS2?
+Here is the most important design rule in this part. Suppose your source system can calculate measles coverage itself. Should it send the percentage to DHIS2?
 
 No. Send the **counts**, the four cells of Measles doses given, and let DHIS2 compute coverage. Reasons:
 

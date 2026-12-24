@@ -12,7 +12,7 @@ By the end you will be able to:
 
 - Explain what DHIS2 is, who runs it and how a country instance is organised.
 - Find your way around the org unit hierarchy, data elements, data sets and periods.
-- Read and build the **category model**: categories, category combos, category option combos and attribute option combos. This is the part integrations most often get wrong, so it gets two chapters.
+- Read and build the **category model**: categories, category combos, category option combos and attribute option combos. This is the part integrations most often get wrong, so it gets two parts.
 - Understand how indicators, program indicators and validation rules are defined and calculated.
 - Send aggregate data with the `dataValueSets` API, read the import summary, and fix what it reports.
 - Understand tracker data, analytics and DHIS2's data-quality tools well enough to work with the people who run them.
@@ -22,7 +22,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later chapter uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, [Part 14](./capstone/) is the capstone project, and [Part 15](./setting-up-from-scratch/) configures DHIS2 itself, on an empty instance of your own.
+[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later part uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, [Part 14](./capstone/) is the capstone project, and [Part 15](./setting-up-from-scratch/) configures DHIS2 itself, on an empty instance of your own.
 
 If you only have an afternoon, read Parts 1, 2, 5 and 6, then do the capstone in Part 14.
 
@@ -38,7 +38,7 @@ The demo is shared and public. Anyone with the demo login can change it, and it 
 Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile dhis2 up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the empty DHIS2 for Part 15, at `localhost:8080`.
 :::
 
-You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.10 or later, and Node.js 22 or later for its CQL version. Part 15 also needs Docker, to run an empty DHIS2 on your computer.
+You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.11 or later, and Node.js 22 or later for its CQL version. Part 15 also needs Docker, to run an empty DHIS2 on your computer.
 
 The demo's address changes when a new DHIS2 version comes out. The short address `https://play.dhis2.org/demo` always redirects to the current stable version, so start by asking where it points:
 
@@ -81,6 +81,10 @@ The `admin` account is a **superuser** on the demo. Real national instances neve
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
 
 A word of encouragement: DHIS2 looks huge at first. It has hundreds of API endpoints and dozens of apps. An integration that reports aggregate data needs a small, well-understood core, and this guide focuses on that core. The core has one genuinely tricky idea, the category model, and you will have it mastered by Part 6.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Public health programmes” and “Health information exchange” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [DICOM guide](../dicom/) and before the [WHO SMART Guidelines guide](../smart/).
 
 ## Sources
 

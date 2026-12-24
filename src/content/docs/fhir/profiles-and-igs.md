@@ -105,8 +105,8 @@ IGs worth knowing about:
 | IG | What it is for |
 | --- | --- |
 | International Patient Summary (IPS) | A minimal, cross-border patient summary |
-| SMART App Launch | How apps authorise and launch against FHIR servers ([Part 12](../security/)) |
-| Bulk Data Access | Exporting large datasets ([Part 13](../beyond-basic-rest/)) |
+| SMART App Launch | How apps authorise and launch against FHIR servers ([Part 14](../security/)) |
+| Bulk Data Access | Exporting large datasets ([Part 15](../beyond-basic-rest/)) |
 | Structured Data Capture (SDC) | Smart forms: Questionnaires that pre-fill and extract data |
 | Clinical Practice Guidelines (CPG) | Computable guidelines and decision support |
 | WHO SMART Guidelines | WHO recommendations (antenatal care, immunisation and more) as FHIR IGs ([WHO SMART Guidelines guide](../../smart/)) |

@@ -1,6 +1,6 @@
 ---
 title: "Org units"
-description: "Organisation units are the places in DHIS2: the country, its districts and its facilities. This chapter covers the hierarchy, levels, groups and group sets, and how an integration finds the right facility."
+description: "Organisation units are the places in DHIS2: the country, its districts and its facilities. This part covers the hierarchy, levels, groups and group sets, and how an integration finds the right facility."
 sidebar:
   order: 3
   label: "3. Org units"

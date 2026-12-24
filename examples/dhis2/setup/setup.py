@@ -9,7 +9,7 @@ reads the indicator back, with a check at every step. --validate-only imports th
 importMode=VALIDATE: safe on a shared server such as the public demo.
 
 Credentials come from DHIS2_AUTH (user:password), default admin:district, the published login
-of DHIS2's demo databases and of a new empty instance. Needs Python 3.10 or later; standard
+of DHIS2's demo databases and of a new empty instance. Needs Python 3.11 or later; standard
 library only.
 """
 import base64

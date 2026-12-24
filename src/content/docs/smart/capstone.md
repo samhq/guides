@@ -6,7 +6,7 @@ sidebar:
   label: "13. Capstone"
 ---
 
-This chapter puts the whole guide together. We take one recommendation, follow it through every layer, then run WHO's L3 content against WHO's example patients and check that we get WHO's expected answers. Along the way you will build a small, readable version of `$apply`, so nothing about it stays mysterious, and then run the same thing on a real clinical reasoning engine.
+This part puts the whole guide together. We take one recommendation, follow it through every layer, then run WHO's L3 content against WHO's example patients and check that we get WHO's expected answers. Along the way you will build a small, readable version of `$apply`, so nothing about it stays mysterious, and then run the same thing on a real clinical reasoning engine.
 
 The code is in [examples/smart/capstone](https://github.com/samhq/guides/tree/main/examples/smart/capstone) (MIT licence). It downloads WHO's content when you run it rather than copying it into this repository, because WHO's content has its own licence. Everything shown here was run in December 2026 against the immunizations IG **1.0.0**.
 
@@ -179,7 +179,7 @@ The site's CI runs this on every change. It is the same idea as L4 compliance te
 To see that this matches a production engine, run HAPI FHIR with its clinical reasoning module, load the same content and patients, and call `$apply` for each patient:
 
 ```bash
-docker run -d --name hapi -p 8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
+docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
 # wait until http://localhost:8080/fhir/metadata answers (about a minute), then:
 node hapi.mjs                      # or: node hapi.mjs http://localhost:8080/fhir Measles09.3
 ```

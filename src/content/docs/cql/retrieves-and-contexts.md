@@ -83,7 +83,7 @@ The provider can answer in different ways:
 - **From memory**, filtering a Bundle of the patient’s data. This is common in CDS Hooks, where the data arrives as prefetch ([CDS Hooks guide](../../cds-hooks/building-the-service/#running-cql-inside-the-service)).
 - **From a database or data lake**, translated into SQL.
 
-This separation keeps CQL portable. The same library runs whether the data sits on a server, in a phone app or in a warehouse. [Part 16](../under-the-hood/) shows the actual interface engines implement.
+This separation keeps CQL portable. The same library runs whether the data sits on a server, in a phone app or in a warehouse. [Part 17](../under-the-hood/) shows the actual interface engines implement.
 
 ## Practical tips
 

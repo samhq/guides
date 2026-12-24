@@ -15,6 +15,14 @@ sidebar:
 - **Designing decision support:** Osheroff and colleagues' *Improving Outcomes with Clinical Decision Support: An Implementer's Guide* (HIMSS, 2nd edition 2012), the source of the five rights; Bates and colleagues, *Ten commandments for effective clinical decision support* (J Am Med Inform Assoc 2003); and the research on alert overriding in [Sources](../sources/#decision-support-research).
 - **Regulation:** the US FDA's guidance on [clinical decision support software](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software), revised January 2026; and, in Europe, the Medical Device Coordination Group's guidance on qualifying and classifying software.
 - **Community:** the `#cds hooks` stream on the [chat.fhir.org](https://chat.fhir.org/) Zulip, where the specification's authors and implementers answer questions; HL7's Clinical Decision Support work group, which maintains the specification and the hook library; and HL7 FHIR connectathons, which usually have a CDS Hooks track.
-- **On this site:** the [FHIR guide](../../fhir/) for the data and its API, the [CQL guide](../../cql/) for writing and testing logic, the [WHO SMART Guidelines guide](../../smart/) for guidelines published as computable content, the [clinical terminologies guide](../../terminology/) for the codes and value sets rules depend on, and the [analytics and privacy guide](../../analytics/) for measuring outcomes and protecting data.
+- **On this site:**
+  - The [FHIR guide](../../fhir/) for the data and its API.
+  - The [CQL guide](../../cql/) for writing and testing logic.
+  - The [clinical terminologies guide](../../terminology/) for the codes and value sets rules depend on.
+  - The [HIE guide](../../hie/) for the shared record and consent rules a service may sit behind.
+  - The [DICOM guide](../../dicom/) for imaging results a rule might act on.
+  - The [DHIS2 guide](../../dhis2/) for national reporting, where the counts behind a rule's targets end up.
+  - The [WHO SMART Guidelines guide](../../smart/) for guidelines published as computable content.
+  - The [analytics and privacy guide](../../analytics/) for measuring outcomes and protecting data.
 
 A suggested next step: take a rule your own clinic cares about, write it down in words with a clinician, write its tests from the words ([Part 14](../testing-a-service/)), and only then write its CQL and its card. Run it over a month of de-identified data and count how often it would fire before anyone sees a card.

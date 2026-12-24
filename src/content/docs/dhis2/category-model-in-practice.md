@@ -6,7 +6,7 @@ sidebar:
   label: "6. The category model in practice"
 ---
 
-[Part 5](../category-model/) built the category model on paper. This chapter is about what happens when an integration meets it in a real instance. Everything here comes from the public demo running DHIS2 2.43.3, so you can reproduce each example. Each one is a mistake that real integrations make.
+[Part 5](../category-model/) built the category model on paper. This part is about what happens when an integration meets it in a real instance. Everything here comes from the public demo running DHIS2 2.43.3, so you can reproduce each example. Each one is a mistake that real integrations make.
 
 The good news first: DHIS2 2.43 catches more of these mistakes than older versions did. The bad news: the most damaging mistake of all, putting a number in the **wrong but valid** cell, can never be caught by DHIS2. Only your mapping and your tests can prevent it.
 

@@ -1,6 +1,6 @@
 ---
 title: "The category model: concepts"
-description: "Categories are how DHIS2 splits a number into parts: by age, by sex, by fixed site or outreach. This chapter builds the category model one layer at a time, from categories to attribute option combos."
+description: "Categories are how DHIS2 splits a number into parts: by age, by sex, by fixed site or outreach. This part builds the category model one layer at a time, from categories to attribute option combos."
 sidebar:
   order: 5
   label: "5. The category model: concepts"
@@ -8,7 +8,7 @@ sidebar:
 
 A count is rarely just a count. “Measles doses given” is useful, but the immunisation programme wants to know how many were given to children under one (that drives coverage) and how many at outreach sessions (that shows whether remote communities are reached). DHIS2 handles this kind of split, called **disaggregation**, with the **category model**.
 
-The category model has five layers. Each is simple on its own. They become confusing only when you meet them all at once, so this chapter builds them up one at a time, using Measles doses given as the example throughout. [Part 6](../category-model-in-practice/) then shows how integrations get them wrong.
+The category model has five layers. Each is simple on its own. They become confusing only when you meet them all at once, so this part builds them up one at a time, using Measles doses given as the example throughout. [Part 6](../category-model-in-practice/) then shows how integrations get them wrong.
 
 ## Layer 1: category options
 

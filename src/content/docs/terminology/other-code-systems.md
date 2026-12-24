@@ -6,7 +6,7 @@ sidebar:
   label: "7. Other code systems"
 ---
 
-SNOMED CT, LOINC and ICD cover most clinical meaning, but real data uses other code systems too. This chapter covers the four kinds you are most likely to meet. For each: what it is for, how its codes work, and where it fits.
+SNOMED CT, LOINC and ICD cover most clinical meaning, but real data uses other code systems too. This part covers the four kinds you are most likely to meet. For each: what it is for, how its codes work, and where it fits.
 
 | Code system | Covers | Owner | FHIR system URI |
 |---|---|---|---|

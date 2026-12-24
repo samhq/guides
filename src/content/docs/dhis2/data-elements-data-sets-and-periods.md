@@ -1,6 +1,6 @@
 ---
 title: "Data elements, data sets and periods"
-description: "A data value answers three questions: what was counted, where, and when. This chapter covers the “what” (data elements), the forms that group them (data sets) and the “when” (periods and their codes)."
+description: "A data value answers three questions: what was counted, where, and when. This part covers the “what” (data elements), the forms that group them (data sets) and the “when” (periods and their codes)."
 sidebar:
   order: 4
   label: "4. Data elements, data sets and periods"
@@ -14,7 +14,7 @@ Every aggregate data value in DHIS2 answers a handful of questions:
 - **When**? A **period**, such as November 2026.
 - **For which reporting stream?** An **attribute option combo**, usually “default” (also Part 5).
 
-This chapter covers the “what” and the “when”, plus the **data set**, the form that ties data elements to org units and a reporting frequency.
+This part covers the “what” and the “when”, plus the **data set**, the form that ties data elements to org units and a reporting frequency.
 
 ## Data elements
 
@@ -157,7 +157,7 @@ You now know four of the five coordinates of a data value. For one value of Meas
 | period | `202611` | November 2026 |
 | category option combo | ? | which split: fixed or outreach, under or over one year |
 
-That question mark is the category model. It is the next two chapters, and it is where most integrations go wrong.
+That question mark is the category model. It is the next two parts, and it is where most integrations go wrong.
 
 ## Sources
 

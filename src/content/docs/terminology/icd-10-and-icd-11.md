@@ -109,7 +109,7 @@ Keep the client secret out of your code and your repository; read it from the en
 WHO also publishes the ICD-API as a Docker container, which needs no account:
 
 ```bash
-docker run -d --name icdapi -p 8382:80 \
+docker run -d --name icdapi -p 127.0.0.1:8382:80 \
   -e acceptLicense=true -e include=2026-01_en -e saveAnalytics=false \
   whoicd/icd-api:2.6.0
 ```

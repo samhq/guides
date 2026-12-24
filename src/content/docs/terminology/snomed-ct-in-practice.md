@@ -6,7 +6,7 @@ sidebar:
   label: "4. SNOMED CT in practice"
 ---
 
-[Part 3](../snomed-ct-the-model/) explained how SNOMED CT is built. This chapter is about using it: selecting sets of concepts with ECL, reference sets, inactive concepts, editions and versions, searching, and the licence.
+[Part 3](../snomed-ct-the-model/) explained how SNOMED CT is built. This part is about using it: selecting sets of concepts with ECL, reference sets, inactive concepts, editions and versions, searching, and the licence.
 
 ## The Expression Constraint Language
 

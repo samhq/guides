@@ -14,7 +14,7 @@ real server.
 1. Start HAPI FHIR with the packages the IG builds on (IPS, and the extensions package IPS uses):
 
    ```bash
-   docker run -d --name fhir -p 8080:8080 \
+   docker run -d --name fhir -p 127.0.0.1:8080:8080 \
      -e hapi.fhir.implementationguides.ips.name=hl7.fhir.uv.ips \
      -e hapi.fhir.implementationguides.ips.version=2.0.1 \
      -e hapi.fhir.implementationguides.ips.installMode=STORE_AND_INSTALL \

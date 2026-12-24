@@ -45,3 +45,7 @@ Every example in this guide runs in the [workbench](../run-the-examples/), which
 - **Tested examples.** Every CQL example in this guide was compiled with the reference CQL-to-ELM translator (version 5.9.0) and run against sample data, unless the text says otherwise. Where the guide shows a result, it is the result the engine returned. The libraries, test patients and a script that checks every result are in the repository's [`examples/cql`](https://github.com/samhq/guides/tree/main/examples/cql) folder, and CI re-runs them on every change.
 - **Running example.** Most examples follow one fictional patient, Amina Rahman, born 12 April 1988, who has type 2 diabetes. She has HbA1c blood tests: 8.8% in November 2025, 8.1% in March 2026 and 9.4% in October 2026. One more test, recorded in November 2026, was marked as entered in error. HbA1c is a lab test that reflects average blood sugar over about three months.
 - **Notation.** `// comment` and `/* comment */` are CQL comments. A result is shown as `→ value`.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Building clinical software” and “Decision support” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes after the [clinical terminologies guide](../terminology/) and before the [CDS Hooks guide](../cds-hooks/).

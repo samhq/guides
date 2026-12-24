@@ -96,7 +96,7 @@ Because OpenHIE describes components rather than products, each has several impl
 | Client registry | **OpenCR** (IntraHealth; built on HAPI FHIR), **SanteMPI** (SanteSuite), **HAPI FHIR's MDM module**, which this guide uses |
 | Facility registry | **GOFR** (IntraHealth), or any FHIR server holding mCSD resources, as here |
 | Health worker registry | **iHRIS** |
-| Terminology service | **Open Concept Lab** (OCL), or any FHIR terminology server; the [terminology guide](../../terminology/terminology-server-operations/) runs one |
+| Terminology service | **Open Concept Lab** (OCL), or any FHIR terminology server; the [terminologies guide](../../terminology/terminology-server-operations/) runs one |
 | Shared health record | any FHIR server; here HAPI FHIR |
 | HMIS | **DHIS2**, with [its own guide](../../dhis2/) |
 

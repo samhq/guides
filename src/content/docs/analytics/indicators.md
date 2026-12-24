@@ -6,7 +6,7 @@ sidebar:
   label: "6. Indicators"
 ---
 
-An **indicator** is a number that summarises how something is going, defined so precisely that two teams with the same data get the same value. Most health indicators are proportions: of the people who should have received something, how many did. This chapter is about getting the definition right, then carrying the indicator to where it is used: as a FHIR `Measure`, as a table by district and month, and as a report to a health management information system (HMIS).
+An **indicator** is a number that summarises how something is going, defined so precisely that two teams with the same data get the same value. Most health indicators are proportions: of the people who should have received something, how many did. This part is about getting the definition right, then carrying the indicator to where it is used: as a FHIR `Measure`, as a table by district and month, and as a report to a health management information system (HMIS).
 
 ## The definition
 

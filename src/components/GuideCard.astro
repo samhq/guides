@@ -13,8 +13,10 @@ interface Props {
   layout?: 'stacked' | 'row';
   /** Guide key, such as "fhir"; the reader's progress in it is shown on the card. */
   guide?: string;
+  /** What a reader needs to know first, shown under the description. */
+  needs?: string;
 }
-const { title, description, href, image, imageAlt, cta = 'Start reading', layout = 'stacked', guide } = Astro.props;
+const { title, description, href, image, imageAlt, cta = 'Start reading', layout = 'stacked', guide, needs } = Astro.props;
 ---
 
 <a class:list={['guide-card', `guide-card--${layout}`]} href={href} data-guide={guide}>
@@ -24,6 +26,7 @@ const { title, description, href, image, imageAlt, cta = 'Start reading', layout
   <div class="guide-card__body">
     <h3 class="guide-card__title">{title}</h3>
     <p class="guide-card__desc">{description}</p>
+    {needs && <p class="guide-card__needs"><strong>You need:</strong> {needs}</p>}
     <div class="guide-card__progress" hidden>
       <div class="guide-card__bar"><span></span></div>
       <span class="guide-card__count"></span>
@@ -56,6 +59,7 @@ const { title, description, href, image, imageAlt, cta = 'Start reading', layout
   .guide-card__body { padding: 1.5rem 1.5rem 1.75rem; display: flex; flex-direction: column; gap: 0.75rem; flex: 1; }
   .guide-card__title { margin: 0; font-size: var(--sl-text-3xl); line-height: 1.15; color: var(--sl-color-white); }
   .guide-card__desc { margin: 0; color: var(--sl-color-gray-2); font-size: var(--sl-text-base); line-height: 1.6; }
+  .guide-card__needs { margin: 0; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
   .guide-card__cta { margin-top: auto; padding-top: 0.5rem; font-weight: 600; color: var(--sl-color-accent-high); }
   .guide-card:hover .guide-card__cta { text-decoration: underline; }
   /* Reading progress, filled in by progress.ts for returning readers. */

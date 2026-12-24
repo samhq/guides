@@ -61,3 +61,7 @@ Without the workbench, you need:
 All the code is in [`examples/cds`](https://github.com/samhq/guides/tree/main/examples/cds) in the guide's repository, and every example is checked on each change: the service's tests, and an end-to-end run of client, service and FHIR server.
 
 The specification this guide follows is **CDS Hooks 2.0.1**, the current published release (Standard for Trial Use 2). Where the next release, 3.0, changes something, the guide says so.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Building clinical software” and “Decision support” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [CQL guide](../cql/) and before the [HIE guide](../hie/).

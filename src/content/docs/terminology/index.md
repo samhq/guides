@@ -24,7 +24,7 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./why-terminology-matters/) shows why terminology matters, and [Part 2](./core-ideas/) gives you the core ideas every later chapter uses. Parts 3 to 7 cover the code systems: SNOMED CT in two chapters, then LOINC, ICD, and the other systems you will meet. Parts 8 and 9 are about the two jobs you will do most often: designing **value sets** and **mapping** codes. Parts 10 and 11 cover **terminology servers**, first the operations and then running one. [Part 12](./terminology-in-practice/) puts terminology to work in forms, decision support, indicators, validation and analytics, and [Part 13](./capstone/) is the capstone.
+[Part 1](./why-terminology-matters/) shows why terminology matters, and [Part 2](./core-ideas/) gives you the core ideas every later part uses. Parts 3 to 7 cover the code systems: SNOMED CT in two parts, then LOINC, ICD, and the other systems you will meet. Parts 8 and 9 are about the two jobs you will do most often: designing **value sets** and **mapping** codes. Parts 10 and 11 cover **terminology servers**, first the operations and then running one. [Part 12](./terminology-in-practice/) puts terminology to work in forms, decision support, indicators, validation and analytics, and [Part 13](./capstone/) is the capstone.
 
 If you only have an afternoon, read Parts 1, 2, 8 and 10, then do the capstone.
 
@@ -42,7 +42,7 @@ The guide follows two clinical topics from start to finish.
 Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile terminology up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the HAPI FHIR server for Part 11, and WHO's ICD-API for Part 6 once you accept WHO's licence.
 :::
 
-Most chapters need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.10 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. Docker is optional, for running a terminology server yourself in [Part 11](./running-a-terminology-server/).
+Most parts need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.11 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. Docker is optional, for running a terminology server yourself in [Part 11](./running-a-terminology-server/).
 
 The hands-on parts use **tx.fhir.org**, the public FHIR terminology server run by HL7, which hosts SNOMED CT, LOINC, ICD-10, ICD-11, UCUM, ATC, CVX and more. You need no account. Try it now:
 
@@ -88,11 +88,15 @@ The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell
   - UCUM 2.2, ATC 2026 and CVX as of 15 July 2025.
 
   Code systems release new versions often: SNOMED CT International every month, LOINC twice a year, ICD-11 every year. Your results may differ slightly from those printed here. That is not an error, and [Part 8](./value-set-design/) explains how to design for it.
-- **Licences.** SNOMED CT, LOINC and ICD-11 each have their own licence. This guide quotes only short examples of their content, to explain how they work, and points you to the official browsers for the rest. [Part 4](./snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, and each code system's chapter covers its own.
+- **Licences.** SNOMED CT, LOINC and ICD-11 each have their own licence. This guide quotes only short examples of their content, to explain how they work, and points you to the official browsers for the rest. [Part 4](./snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, and each code system's part covers its own.
 
   The codes and terms quoted here are not covered by this site's CC BY 4.0 licence; they remain under their owners' licences. SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under CC BY-ND 4.0; the few relationships, synonyms and hierarchy query results shown to explain SNOMED CT are quoted for teaching and are not licensed for reuse; SNOMED CT was originally created by the College of American Pathologists, and “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org); LOINC is copyright © Regenstrief Institute, Inc. and the LOINC Committee and is available at no cost under the license at https://loinc.org/license; LOINC® is a registered United States trademark of Regenstrief Institute, Inc. ICD-10 and ICD-11 content is © World Health Organization; ICD-11 is cited as International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under CC BY-ND 3.0 IGO. ATC codes are © WHO Collaborating Centre for Drug Statistics Methodology; UCUM is © Regenstrief Institute, Inc.
 - **Code examples** in the text look like `398254007 |Pre-eclampsia|`: the code, then its name between vertical bars. This is how SNOMED CT writes them, and the guide uses it for other code systems too where it helps.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Building clinical software”, “Data analysis and research”, “Decision support”, “Health information exchange” and “Imaging” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes after the [FHIR guide](../fhir/) and before the [CQL guide](../cql/).
 
 ## Sources
 

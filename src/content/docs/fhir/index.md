@@ -24,7 +24,7 @@ Parts 1 and 2 give you the big picture. Read them first, even if you are impatie
 
 Parts 10 to 15 cover the tools that make FHIR fit real projects: profiles, validation, writing and designing an implementation guide, security and the bigger features. Parts 16 to 19 are hands-on: labs with curl, Python and Java or Kotlin, and running your own server. [Part 20](./capstone/), the capstone, builds a clinic app for the IG from Part 13 and runs it against a real server, and [Part 21](./smart-app-launch/) gives an app its access token with SMART App Launch. [Part 22](./building-apps-and-libraries/) is advice for people building applications and libraries. [Part 23](./versions-in-practice/) explains how the FHIR versions differ. Parts 24 to 27 cover the records around the core: forms with Questionnaire and SDC ([Part 24](./forms/)), HL7 version 2 messages and how to turn them into FHIR ([Part 25](./hl7-v2/)), patient summaries with IPS ([Part 26](./patient-summaries/)), and Consent and Provenance ([Part 27](./consent-and-provenance/)).
 
-If you only have an afternoon, read Parts 1, 2, 3, 7 and 8, then do the curl lab in [Part 14](./labs-curl/).
+If you only have an afternoon, read Parts 1, 2, 3, 7 and 8, then do the curl lab in [Part 16](./labs-curl/).
 
 ## Running the examples
 
@@ -35,9 +35,13 @@ Every example in this guide runs in the [workbench](../run-the-examples/), which
 ## Conventions
 
 - **Version.** Everything here is FHIR **R4** (version 4.0.1) unless it says otherwise. R4 is what most systems run today. Notes marked *R5/R6* point out where newer versions differ.
-- **Examples.** Requests are shown as plain HTTP or `curl`, with JSON bodies. Python and Java/Kotlin versions appear in the labs, from [Part 15](./labs-curl/).
+- **Examples.** Requests are shown as plain HTTP or `curl`, with JSON bodies. Python and Java/Kotlin versions appear in the labs, from [Part 16](./labs-curl/).
 - **Base URL.** `[base]` means the root address of a FHIR server, for example `https://hapi.fhir.org/baseR4`.
 - **Names.** Resource names are written in `PascalCase` (`Patient`, `Observation`). Element names are written in `camelCase` (`birthDate`).
 - **The spec.** The official specification lives at [hl7.org/fhir/R4](https://hl7.org/fhir/R4/). This guide links to it often. Treat it as your reference book and this guide as your teacher.
 
 A word of encouragement: FHIR looks huge at first. The specification has around 145 resource types and thousands of pages. You do not need most of it. A small core explains almost everything else, and this guide focuses on that core.
+
+## Where this guide fits
+
+This guide is part of the “New to all of it”, “Building clinical software”, “Public health programmes”, “Data analysis and research”, “Decision support”, “Health information exchange” and “Imaging” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes first, before the [clinical terminologies guide](../terminology/).

@@ -1,0 +1,76 @@
+# Starter links for a review run. Paste this whole file into the first message when you start
+# a review: links pasted by the person are fetched without an approval card, and so are links
+# from those pages to other pages on the same site. Keep it under 100 links (one message).
+#
+# Health Data Guides
+https://healthdataguides.com/
+https://github.com/samhq/guides
+#
+# FHIR and HL7
+https://hl7.org/fhir/R4/
+https://hl7.org/fhir/
+https://build.fhir.org/
+https://terminology.hl7.org/
+https://hl7.org/fhir/smart-app-launch/
+https://hl7.org/fhir/uv/ips/
+https://hl7.org/fhir/uv/sdc/
+https://hl7.org/fhir/uv/bulkdata/
+https://hl7.org/fhir/uv/cpg/
+https://hl7.org/fhir/us/cqfmeasures/
+https://cql.hl7.org/
+https://cds-hooks.hl7.org/
+https://sql-on-fhir.org/ig/2.0.0/
+https://fshschool.org/docs/sushi/
+https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation
+https://hapifhir.io/hapi-fhir/docs/
+https://packages.fhir.org/hl7.fhir.r4.core
+https://tx.fhir.org/
+https://chat.fhir.org/
+#
+# Terminologies
+https://www.snomed.org/
+https://docs.snomed.org/
+https://loinc.org/
+https://icd.who.int/icdapi
+https://icd.who.int/browse/2026-01/mms/en
+https://unitsofmeasure.org/
+https://www.nlm.nih.gov/research/umls/rxnorm/
+https://www.whocc.no/atc_ddd_index/
+#
+# WHO SMART Guidelines and WHO
+https://smart.who.int/
+https://smart.who.int/immunizations/
+https://www.who.int/
+#
+# DHIS2
+https://docs.dhis2.org/
+https://developers.dhis2.org/
+https://dhis2.org/
+https://databases.dhis2.org/
+#
+# Health information exchange
+https://profiles.ihe.net/ITI/
+https://www.ihe.net/
+https://openhim.org/
+https://guides.ohie.org/
+#
+# DICOM
+https://dicom.nema.org/medical/dicom/current/output/html/
+https://pydicom.github.io/
+https://orthanc.uclouvain.be/book/
+https://docs.ohif.org/
+#
+# Analytics
+https://ohdsi.github.io/CommonDataModel/
+https://ohdsi.github.io/Hades/
+https://www.ohdsi.org/
+https://duckdb.org/docs/stable/
+https://moj-analytical-services.github.io/splink/
+#
+# Tools and registries
+https://github.com/hapifhir/hapi-fhir/releases
+https://github.com/cqframework
+https://github.com/WorldHealthOrganization
+https://pypi.org/
+https://www.npmjs.com/
+https://hub.docker.com/

@@ -1,12 +1,12 @@
 ---
 title: "Core ideas"
-description: "The ideas every later chapter uses: code systems, codes and displays, hierarchies and subsumption, pre- and post-coordination, versions, value sets (intensional and extensional), expansions, mappings, and the difference between a terminology and a classification."
+description: "The ideas every later part uses: code systems, codes and displays, hierarchies and subsumption, pre- and post-coordination, versions, value sets (intensional and extensional), expansions, mappings, and the difference between a terminology and a classification."
 sidebar:
   order: 2
   label: "2. Core ideas"
 ---
 
-This chapter introduces the ideas that every later chapter builds on. They apply to every code system, so each idea is shown with real codes from more than one.
+This part introduces the ideas that every later part builds on. They apply to every code system, so each idea is shown with real codes from more than one.
 
 ## Code systems and codes
 
@@ -18,7 +18,7 @@ A code is only meaningful inside its code system. `03` is *MMR* in CVX, and some
 { "system": "http://snomed.info/sct", "code": "398254007", "display": "Pre-eclampsia" }
 ```
 
-The URIs of the common code systems are fixed by their owners and by HL7, and you must use them exactly. The [FHIR guide](../../fhir/terminology/#the-code-systems-you-will-meet) lists them; later chapters repeat each one where it is introduced.
+The URIs of the common code systems are fixed by their owners and by HL7, and you must use them exactly. The [FHIR guide](../../fhir/terminology/#the-code-systems-you-will-meet) lists them; later parts repeat each one where it is introduced.
 
 ## Displays and designations
 

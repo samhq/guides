@@ -11,7 +11,7 @@ These labs turn the earlier parts into practice. Lab A uses only `curl`, so anyo
 **Which server?** Your own. Start a local HAPI FHIR server with Docker ([Part 19](../your-own-server/)):
 
 ```bash
-docker run -d --name fhir -p 8080:8080 hapiproject/hapi:v9.0.0-1
+docker run -d --name fhir -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
 ```
 
 and use `http://localhost:8080/fhir`. On your own server, the results are only yours, nothing you send is public, and the labs give the same results every time. The public HAPI test server at `https://hapi.fhir.org/baseR4` works too, with two warnings: **everything you put there is public**, and it is wiped from time to time. Never use real patient data on it, and invent your own identifier system, such as `http://example.org/<yourname>/id`, to avoid other people's test data.

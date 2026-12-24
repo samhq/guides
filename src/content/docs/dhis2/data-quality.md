@@ -6,7 +6,7 @@ sidebar:
   label: "11. Data quality"
 ---
 
-A national HMIS is only as useful as its data is trusted. DHIS2 has a set of data-quality tools, and the health programmes use them every month. An integration is a new data source, so it will be judged by the same checks. This chapter shows what they are and how to run them yourself, before anyone else finds your mistakes.
+A national HMIS is only as useful as its data is trusted. DHIS2 has a set of data-quality tools, and the health programmes use them every month. An integration is a new data source, so it will be judged by the same checks. This part shows what they are and how to run them yourself, before anyone else finds your mistakes.
 
 The checks follow the dimensions in WHO's data-quality guidance:
 
@@ -14,7 +14,7 @@ The checks follow the dimensions in WHO's data-quality guidance:
 - **Internal consistency**: do related numbers agree with each other (validation rules), and with the same facility's history (outliers)?
 - **External consistency**: do the numbers agree with other sources, such as surveys and population estimates?
 
-The [analytics guide's data quality chapter](../../analytics/data-quality/) applies the same dimensions to record-level data, before it is aggregated.
+The [analytics guide's data quality part](../../analytics/data-quality/) applies the same dimensions to record-level data, before it is aggregated.
 
 ## Validation rules in action
 
@@ -115,7 +115,7 @@ WHO publishes a toolkit for routine health information data quality. Two parts o
 - **The WHO Data Quality Tool**, an optional DHIS2 app installed from the App Hub. It produces an annual or monthly data-quality review: completeness and timeliness of core data sets, consistency over time, consistency between related indicators (for example Penta 1 against ANC 1), and comparison with external data such as surveys. Its documentation includes a configuration guide and a guide to interpreting the results.
 - **Data-quality dashboards**: standard dashboard packages, configured in each country, that show the same measures to district and facility staff every month, without a separate app.
 
-DHIS2 itself also has a **Data Quality** app (on the demo, version 100.1.0) that runs validation rules, outlier detection and follow-up analysis through the same APIs used in this chapter. Values flagged for follow-up can be reviewed and corrected there.
+DHIS2 itself also has a **Data Quality** app (on the demo, version 100.1.0) that runs validation rules, outlier detection and follow-up analysis through the same APIs used in this part. Values flagged for follow-up can be reviewed and corrected there.
 
 ## What an integration should run
 

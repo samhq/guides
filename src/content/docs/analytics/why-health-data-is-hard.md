@@ -8,7 +8,7 @@ sidebar:
 
 A district health officer asks a simple question: what share of children aged 12 to 23 months have had their first measles vaccine? The records to answer it exist. Every dose was written down somewhere. Yet getting a number you can trust takes more work than the question suggests, because health records were made for caring for one person at a time, not for counting.
 
-This chapter goes through the six things that make health data hard to analyse, each shown on the synthetic records from [Setting up](../#setting-up). Every later chapter deals with one or more of them.
+This part goes through the six things that make health data hard to analyse, each shown on the synthetic records from [Setting up](../#setting-up). Every later part deals with one or more of them.
 
 ## Records are nested
 
@@ -154,7 +154,7 @@ flowchart LR
   P --> O["Released outputs<br/>tables, extracts"]
 ```
 
-Keep the raw records as they arrived, so you can always rebuild. Flatten them into views that are easy to query. Check the data's quality before building anything on it. Build models in layers, with every rule written down once. Apply privacy controls to everything that leaves. The next ten chapters take these steps one at a time.
+Keep the raw records as they arrived, so you can always rebuild. Flatten them into views that are easy to query. Check the data's quality before building anything on it. Build models in layers, with every rule written down once. Apply privacy controls to everything that leaves. The next ten parts take these steps one at a time.
 
 ## Sources
 

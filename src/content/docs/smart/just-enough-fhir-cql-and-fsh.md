@@ -6,7 +6,7 @@ sidebar:
   label: "3. Just enough FHIR, CQL and FSH"
 ---
 
-An L3 implementation guide is written in three languages: **FHIR** for data and definitions, **CQL** for logic, and **FHIR Shorthand (FSH)** for the source files. You do not need to master any of them to read this guide, but you need to recognise them. This chapter gives you that, using real content from the immunizations IG. Each section links to the guide on this site that covers the topic properly.
+An L3 implementation guide is written in three languages: **FHIR** for data and definitions, **CQL** for logic, and **FHIR Shorthand (FSH)** for the source files. You do not need to master any of them to read this guide, but you need to recognise them. This part gives you that, using real content from the immunizations IG. Each section links to the guide on this site that covers the topic properly.
 
 ## FHIR in five ideas
 

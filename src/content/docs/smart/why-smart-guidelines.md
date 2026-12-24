@@ -8,7 +8,7 @@ sidebar:
 
 WHO publishes recommendations for almost every area of health care: antenatal care, immunization, HIV, tuberculosis, child health. They are written for people: guideline panels weigh evidence, and the result is a document that a trained health worker reads and applies with judgement.
 
-Software has no judgement. When a ministry buys an electronic immunization registry or a community health app, someone has to turn those documents into rules a computer can follow. Until recently, every country and every software vendor did that translation separately, from the PDF, again and again. This chapter shows why that is harder than it looks, and what WHO SMART Guidelines change.
+Software has no judgement. When a ministry buys an electronic immunization registry or a community health app, someone has to turn those documents into rules a computer can follow. Until recently, every country and every software vendor did that translation separately, from the PDF, again and again. This part shows why that is harder than it looks, and what WHO SMART Guidelines change.
 
 ## One sentence, many decisions
 
@@ -46,7 +46,7 @@ WHO's answer is **SMART Guidelines**: Standards-based, Machine-readable, Adaptiv
 - **Requirements-based.** The machine-readable content is built on an explicit set of requirements: who the users are, what workflows they follow, what data they record. Those requirements are useful even to a project that never touches FHIR.
 - **Testable.** Each decision comes with test cases: example patients and the answer the logic should give. Software can be checked against them.
 
-In practice, SMART Guidelines are a set of published products that sit between the guideline and the software. You will meet them in the next chapter as **layers**: the narrative guideline (L1), the **Digital Adaptation Kit** (L2), the **FHIR implementation guide** (L3), executable software (L4), and dynamic, data-driven extensions (L5).
+In practice, SMART Guidelines are a set of published products that sit between the guideline and the software. You will meet them in the next part as **layers**: the narrative guideline (L1), the **Digital Adaptation Kit** (L2), the **FHIR implementation guide** (L3), executable software (L4), and dynamic, data-driven extensions (L5).
 
 ## Where they came from
 

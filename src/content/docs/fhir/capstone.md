@@ -29,7 +29,7 @@ The use cases come from the IG's Requirements page. Around them, a real client n
 Start HAPI FHIR with the packages the IG builds on. The clinic patient is based on the IPS patient ([Part 13](../designing-an-ig/#build-on-what-exists)), so the server needs IPS, and IPS uses HL7's extensions package:
 
 ```bash
-docker run -d --name fhir -p 8080:8080 \
+docker run -d --name fhir -p 127.0.0.1:8080:8080 \
   -e hapi.fhir.implementationguides.ips.name=hl7.fhir.uv.ips \
   -e hapi.fhir.implementationguides.ips.version=2.0.1 \
   -e hapi.fhir.implementationguides.ips.installMode=STORE_AND_INSTALL \
@@ -271,7 +271,7 @@ The error names the element. An app that showed only "HTTP 400" would leave its 
 The capstone is a client you can read in one sitting. A clinic app in production also needs:
 
 - **Security.** Sign-in and authorisation with SMART on FHIR, and TLS everywhere ([Part 14](../security/)); [Part 21](../smart-app-launch/) builds an app that launches with SMART.
-- **Offline work.** Clinics lose connectivity. Queue visits on the device and send them when the network returns; conditional creates and conditional references make retries safe ([Part 21](../building-apps-and-libraries/#offline-first-and-mobile-apps)).
+- **Offline work.** Clinics lose connectivity. Queue visits on the device and send them when the network returns; conditional creates and conditional references make retries safe ([Part 22](../building-apps-and-libraries/#offline-first-and-mobile-apps)).
 - **Retries with care.** Retry reads and conditional creates freely. Never retry a plain create blindly: a timeout does not mean it failed.
 - **A user interface** that shows validation messages in words health workers understand.
 - **Monitoring.** Log every refused request with its OperationOutcome; patterns in them find bugs and training needs.
