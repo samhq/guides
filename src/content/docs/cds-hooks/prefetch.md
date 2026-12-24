@@ -107,7 +107,7 @@ export function render(template, context) {
 }
 ```
 
-A search `Bundle` may also hold `OperationOutcome` entries with warnings about the search; the service drops those before the CQL sees the data. `fetchQuery` follows a search result's `next` links for a few pages, because a server may split a search across pages. A client that prefetches a search should do the same, and CDS Hooks 3.0 adds an example of it.
+A search `Bundle` may also hold `OperationOutcome` entries with warnings about the search; the service drops those before the CQL sees the data. `fetchQuery` follows a search result's `next` links for a few pages, because a server may split a search across pages. A `next` link is a URL found inside the data, so it follows one only if it is on the same FHIR server, under the same base; otherwise it refuses the call rather than send the client's token elsewhere ([Part 10](../security/#the-fhir-access-token)). A client that prefetches a search should do the same, and CDS Hooks 3.0 adds an example of it.
 
 ## See it work
 

@@ -42,13 +42,17 @@ node verify.mjs               # compare with WHO's expected results
 node indicator.mjs IMMZIND12 2025-01-01 2025-12-31
 
 # optional
-docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
+docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true \
+  -e SPRING_APPLICATION_JSON='{"hapi":{"fhir":{"cr":{"cql":{"compiler":{"enable_date_range_optimization":false}}}}}}' \
+  hapiproject/hapi:v9.0.0-1
 node hapi.mjs
 ```
 
 ## Licence
 
-This code is MIT licensed, like all code in this repository. It does not include WHO's content: `fetch.mjs` downloads it into `who/`, which git ignores. WHO's SMART Guidelines content is licensed CC BY-NC-SA 3.0 IGO.
+The code here is MIT licensed, like the rest of this repository, **except `adaptation/ig/`**. The capstone does not include WHO's content: `fetch.mjs` downloads it into `who/`, which git ignores. WHO's SMART Guidelines content is licensed CC BY-NC-SA 3.0 IGO.
+
+`adaptation/ig/` (the national IG's FSH, CQL and page) is an adaptation of WHO's content, so it is licensed **CC BY-NC-SA 3.0 IGO**, as WHO's licence requires of adaptations, with attribution to WHO. This is an adaptation of WHO's SMART Guidelines immunizations IG 1.0.0. It was not created by the World Health Organization (WHO); WHO is not responsible for its content or accuracy and does not endorse it. `adaptation/run.mjs` and `adaptation/tests/` are MIT.
 
 ## Adaptation
 

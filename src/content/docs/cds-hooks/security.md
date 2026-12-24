@@ -219,7 +219,7 @@ The client gets this token from its own authorisation server, issued **to the se
 
 The service's side of the bargain:
 
-- **Use the token only with `fhirServer`.** Never send it anywhere else, and never to a URL found inside the data.
+- **Use the token only with `fhirServer`.** Never send it anywhere else, and never to a URL found inside the data. Paging links (`next`), `fullUrl`s and references are all URLs inside the data: before following one with the token, check that it is on `fhirServer`, under its base path. `onServer()` in `data.mjs` does this, and a test checks that a `next` link to another server is refused and that the other server never sees the token.
 - **Never log it, store it or reuse it** after the call.
 - **Check `fhirServer`.** A service that fetches from whatever URL a request names can be made to call internal systems on an attacker's behalf (server-side request forgery). The guide's service reads only from FHIR servers listed for that client in `trusted-clients.json`, and refuses others with 400.
 

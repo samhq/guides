@@ -123,7 +123,7 @@ The engine sets the `"Measurement Period"` parameter from the dates, evaluates t
 
 These are real numbers: the seven measles test patients from the immunizations IG, evaluated for 2025 with the CQL engine used in [Part 13](../capstone/). Three had their first measles dose in 2025. All three were vaccinated before their first birthday, yet all three are in the *1–2 years* stratum, because they had turned one by the end of the year. And the “score” of 43% means nothing: it is 3 out of the 7 test patients, not out of the children who should have been vaccinated.
 
-Not every engine gets this far. On a HAPI FHIR server (v9.0.0, December 2026), the same request returned the same three population counts, but each stratifier came back as a single empty stratum. Check stratified results before you send them anywhere.
+Not every engine gets this far. On a HAPI FHIR server (v9.0.0, December 2026), the same request returned the same three population counts, but each stratifier came back as a single empty stratum. Check stratified results before you send them anywhere. The [CQL guide](../../cql/worked-example/#known-limits-of-hapi-900) keeps the list of HAPI 9.0.0's known limits in one place.
 
 Reports come in types: **individual** (one patient, useful for checking logic), **subject-list** (which patients were in which population) and **summary** (the counts, which is what reporting needs).
 

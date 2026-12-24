@@ -166,23 +166,20 @@ The server needs the two value sets, with `url` values that match the CQL declar
   "status": "active",
   "compose": {
     "include": [
-      { "system": "http://snomed.info/sct", "concept": [{ "code": "44054006", "display": "Diabetes mellitus type 2" }] },
+      { "system": "http://snomed.info/sct", "concept": [{ "code": "44054006", "display": "Type 2 diabetes mellitus" }] },
       { "system": "http://hl7.org/fhir/sid/icd-10", "concept": [{ "code": "E11", "display": "Type 2 diabetes mellitus" }] }
     ]
   }
 }
 ```
 
-Create `office-visit` the same way, with SNOMED CT `185349003` (“Encounter for check up”). A real measure would use a published, much larger value set.
+`office-visit` is made the same way, with SNOMED CT `185349003` (“Encounter for check up”). `server/build.py` writes both, from the codes in `data/` that the local tests use, and adds an `expansion` listing the codes, so the server can use them without loading SNOMED CT or ICD-10. A real measure would use a published, much larger value set.
 
 ## Step 6: package the libraries
 
-This small Python script turns a `.cql` file into a Library resource:
+`make_library.py`, in `examples/cql`, turns a `.cql` file into a Library resource. The whole of its work is this: base64-encode the CQL and put it in `content`:
 
 ```python
-import base64, json, sys
-
-name, version, path, base = sys.argv[1:5]  # e.g. DiabetesCare 1.0.0 DiabetesCare.cql http://example.org/fhir
 with open(path, "rb") as f:
     data = base64.b64encode(f.read()).decode("ascii")
 
@@ -196,42 +193,94 @@ library = {
     "type": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/library-type", "code": "logic-library"}]},
     "content": [{"contentType": "text/cql", "data": data}],
 }
-print(json.dumps(library, indent=2))
 ```
 
+From `examples/cql`:
+
 ```bash
-python3 make_library.py DiabetesCare 1.0.0 DiabetesCare.cql http://example.org/fhir > Library-DiabetesCare.json
-python3 make_library.py DiabetesHbA1cPoorControl 1.0.0 DiabetesHbA1cPoorControl.cql http://example.org/fhir > Library-DiabetesHbA1cPoorControl.json
+python3 make_library.py DiabetesCare 1.0.0 libraries/DiabetesCare.cql http://example.org/fhir > Library-DiabetesCare.json
+python3 make_library.py DiabetesHbA1cPoorControl 1.0.0 libraries/DiabetesHbA1cPoorControl.cql http://example.org/fhir > Library-DiabetesHbA1cPoorControl.json
 ```
+
+`server/build.py` makes the same two Libraries into `server/out/`, which Step 7 loads.
 
 The HAPI clinical reasoning module translates CQL to ELM itself and ships FHIRHelpers built in, so these minimal Library resources are enough to start.
 
 ## Step 7: load and evaluate on HAPI
 
-With the server from [Part 3](../first-library/) running at `http://localhost:8080/fhir`:
+Now run the same measure inside a FHIR server, with the server from [Part 3](../first-library/#running-cql-on-a-local-fhir-server) at `http://localhost:8080/fhir` (in the workbench, the `cql` profile). The server needs everything the measure refers to, as FHIR resources:
+
+| File, in `server/out/` | What it is |
+|---|---|
+| `ValueSet-diabetes.json`, `ValueSet-office-visit.json` | The two value sets of Step 5 |
+| `Library-DiabetesCare.json`, `Library-DiabetesHbA1cPoorControl.json` | The two libraries of Step 6 |
+| `Measure-diabetes-hba1c-poor-control.json` | The Measure from [Part 14](../cql-in-the-fhir-ecosystem/#measure-quality-measures), with an `id` on its group and each population |
+| `amina-transaction.json` and four more | Each test patient's record as a transaction Bundle |
+
+`server/build.py` writes them all. Load them, printing each status so that a failure shows:
 
 ```bash
+cd examples/cql
+python3 server/build.py
 BASE=http://localhost:8080/fhir
 JSON='Content-Type: application/fhir+json'
 
 for r in ValueSet-diabetes ValueSet-office-visit Library-DiabetesCare Library-DiabetesHbA1cPoorControl Measure-diabetes-hba1c-poor-control; do
   type=${r%%-*}; id=${r#*-}
-  curl -s -X PUT "$BASE/$type/$id" -H "$JSON" --data @"$r.json" > /dev/null
+  echo "$r $(curl -s -o /dev/null -w '%{http_code}' -X PUT "$BASE/$type/$id" -H "$JSON" --data @server/out/$r.json)"
 done
 
-# Load the five test patients (transaction Bundles of their data)
 for p in amina karim rina jamal nadia; do
-  curl -s -X POST "$BASE" -H "$JSON" --data @"$p-transaction.json" > /dev/null
+  echo "$p $(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE" -H "$JSON" --data @server/out/$p-transaction.json)"
 done
+```
 
-# One patient
+Each line ends in `201` (created) or `200`. Then evaluate, for one patient and for everyone:
+
+```bash
 curl -s "$BASE/Measure/diabetes-hba1c-poor-control/\$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31&subject=Patient/amina-01"
-
-# Everyone
 curl -s "$BASE/Measure/diabetes-hba1c-poor-control/\$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31&reportType=population"
 ```
 
-Use the Measure JSON from [Part 14](../cql-in-the-fhir-ecosystem/), saved as `Measure-diabetes-hba1c-poor-control.json`. The population report should show 3 in the denominator, 2 in the numerator and a score of about 0.667. As noted in [Part 3](../first-library/), these server commands follow the HAPI documentation but were not run while preparing this guide. The CQL and its results were.
+The answer is a **MeasureReport**. The population report, trimmed:
+
+```json
+{
+  "resourceType": "MeasureReport",
+  "status": "complete",
+  "type": "summary",
+  "measure": "http://example.org/fhir/Measure/diabetes-hba1c-poor-control|1.0.0",
+  "period": { "start": "2026-01-01T00:00:00+00:00", "end": "2026-12-31T23:59:59+00:00" },
+  "improvementNotation": { "coding": [ { "code": "decrease", "...": "..." } ] },
+  "group": [ {
+    "id": "main",
+    "population": [
+      { "id": "initial-population", "count": 3, "...": "..." },
+      { "id": "denominator", "count": 3, "...": "..." },
+      { "id": "numerator", "count": 2, "...": "..." }
+    ],
+    "measureScore": { "value": 0.33333333333333337 }
+  } ]
+}
+```
+
+The counts are what the local engine found in Step 4: 3 in the denominator and 2 in the numerator. The score is not the 0.667 you might expect: see the next section. `server/run.py` does all of this with checks, and CI runs it twice on every change.
+
+## Known limits of HAPI 9.0.0
+
+Two things in HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`, the newest release in December 2026) affect every guide on this site that runs CQL on it. This section is the one place they are recorded; when a newer release fixes them, the site moves to it.
+
+**CQL fails against the server's own data.** With HAPI's default settings, `$evaluate-measure` on this measure gives every count as 0, and the report's contained OperationOutcome says, once per patient:
+
+```text
+Exception for subjectId: Patient/amina-01, Message: class ca.uhn.fhir.rest.param.CompositeParam cannot be cast to class ca.uhn.fhir.rest.param.DateParam ...
+```
+
+The CQL compiler's *date range optimisation* turns a date filter in a retrieve into a search parameter, and HAPI then fails to run that search. Turning the optimisation off, with the `SPRING_APPLICATION_JSON` setting in [Part 3](../first-library/#running-cql-on-a-local-fhir-server), makes the engine filter dates itself, and the counts come out right. The workbench sets it. The same error is what made `$apply` fail in an earlier version of the [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/#read-the-answer-carefully). Note that the failure is silent: the HTTP status is 200 and the report says 0. Always read a report's contained OperationOutcome.
+
+**The score is inverted when lower is better.** For a proportion measure with `improvementNotation` *decrease*, HAPI 9.0.0 reports 1 minus the proportion: 0.333 here, not 2/3. With `improvementNotation` removed, the same evaluation reports 0.667. Before you publish or compare scores from any engine, compute the proportion from the counts yourself and check that the engine agrees.
+
+The [SMART Guidelines guide](../../smart/indicators/) records a third: stratifiers that come back as a single empty stratum.
 
 ## What a real measure adds
 

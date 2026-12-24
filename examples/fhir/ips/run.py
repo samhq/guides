@@ -174,7 +174,21 @@ def main():
     allergy_line = next(line for line in lines if "Allergies" in line)
     check("the required sections say there is no information, not that there are no allergies",
           "No information about allergies" in allergy_line, allergy_line.strip())
-    check("that summary validates too", not validate(doc2))
+    old_codes = [e["resource"] for e in doc2["entry"]
+                 if (ips.concept_of(e["resource"]).get("coding") or [{}])[0].get("system") == ips.ABSENT_1X]
+    check("but HAPI says so with IPS 1.x codes, which IPS 2.0 removed", len(old_codes) == 3,
+          ", ".join(ips.concept_of(r)["coding"][0]["code"] for r in old_codes))
+
+    step("Say it the IPS 2.0 way")
+    doc3, changes = ips.to_ips2(doc2)
+    print("     " + "\n     ".join(changes))
+    lines = ips.summarize(doc3)
+    print("     " + "\n     ".join(lines))
+    required = [s for s in doc3["entry"][0]["resource"]["section"] if s["title"] in
+                ("Allergies and Intolerances", "Medication List", "Problem List")]
+    check("each required section has no entries and an emptyReason",
+          all(not s.get("entry") and s.get("emptyReason") for s in required))
+    check("the IPS 2.0 form validates", not validate(doc3))
 
     step("Store the document as it was received")
     doc_id = {"system": "https://healthdataguides.com/ig/clinic/sid/summary", "value": fixed["identifier"]["value"]}

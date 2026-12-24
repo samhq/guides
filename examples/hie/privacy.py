@@ -38,7 +38,7 @@ def consent(status: str) -> dict:
         "scope": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/consentscope", "code": "patient-privacy"}]},
         "category": [{"coding": [{"system": "http://loinc.org", "code": "59284-0", "display": "Consent Document"}]}],
         "patient": {"identifier": {"system": CLINIC_NUMBER, "value": "CN-000512"}},
-        "dateTime": "2026-12-01T10:00:00+06:00", "organization": [{"reference": org("RIVERSIDE")}],
+        "dateTime": "2026-12-01T10:00:00+06:00", "organization": [org("RIVERSIDE")],
         "policyRule": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode", "code": "OPTIN"}]},
         "provision": {"type": "permit", "provision": [
             {"type": "permit", "actor": [{"role": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",

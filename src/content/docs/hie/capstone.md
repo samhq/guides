@@ -19,8 +19,11 @@ docker compose exec tools bash
 cd examples/hie
 until curl -sf localhost:8080/fhir/metadata >/dev/null && curl -sf localhost:8084/fhir/metadata >/dev/null; do sleep 5; done
 python3 setup.py && python3 data/generate.py
+mkdir -p out
 python3 mediator/server.py > out/mediator.log 2>&1 &
 ```
+
+The mediator writes its log to `out/mediator.log`; `mkdir -p out` makes the folder on a fresh copy, where it does not exist yet.
 
 Without the workbench, use `docker compose -f examples/hie/docker-compose.yml` instead, and set `HIE_CALLBACK_HOST=host.docker.internal` before running the scripts ([Part 3](../your-exchange/)).
 

@@ -165,6 +165,11 @@ def main() -> None:
     check("the mediator follows its setting from OpenHIM", "switched off in OpenHIM: Southfield sees ['Depressive" in out
           and "and on again: Southfield sees []" in out, out)
 
+    out = lab("enforcement.py")
+    attempts = re.findall(r"^  (ok  |FAIL)  (.+?)(?::|$)", out, re.M)
+    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 14
+          and all(a[0] == "ok  " for a in attempts), out)
+
     print(f"\n{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
 

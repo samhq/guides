@@ -130,6 +130,13 @@ its owners' terms and is not relicensed under CC BY 4.0:
   software; WHO's other SMART repositories state other licences (SMART Base:
   CC BY 3.0 IGO). The SMART Guidelines capstone downloads WHO's content when it
   runs instead of copying it into this repository.
+- examples/smart/adaptation/ig/ (FSH, CQL and page of the example national
+  IG) adapts WHO's measles decision logic from the immunizations
+  implementation guide 1.0.0, copyright World Health Organization. As WHO's
+  licence requires of adaptations, that folder is licensed under CC BY-NC-SA
+  3.0 IGO (https://creativecommons.org/licenses/by-nc-sa/3.0/igo/), not under
+  the MIT licence that covers the rest of the code. It was not created by WHO;
+  WHO is not responsible for its content or accuracy and does not endorse it.
 - The Book of OHDSI is dedicated to the public domain under CC0 1.0. The OMOP
   Common Data Model documentation and OHDSI's tools are licensed under the
   Apache License 2.0.
@@ -149,7 +156,10 @@ its owners' terms and is not relicensed under CC BY 4.0:
 - The DICOM standard (https://www.dicomstandard.org/): copyright NEMA,
   published free of charge. The DICOM guide and its examples quote tag
   numbers, keywords, UIDs, code values and meanings from the DCM coding
-  scheme, and short descriptions from it. Orthanc, OHIF and the Python DICOM
+  scheme, and short descriptions from it. examples/dicom/annex_e1.csv
+  reproduces PS3.15 Table E.1-1 (each attribute's tag, name and de-identification
+  actions), extracted from the 2026e edition, for the example de-identifier to
+  apply. Orthanc, OHIF and the Python DICOM
   libraries are used as published (Docker images and pinned packages); none of
   their code is copied into this repository. All DICOM images in the guide and
   its examples are synthetic, made by examples/dicom/generate.py.

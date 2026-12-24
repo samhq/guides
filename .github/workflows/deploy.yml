@@ -144,12 +144,17 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/workbench
         with:
+          profile: cql
           workbench-image: ${{ needs.plan.outputs.workbench }}
           postgis-image: ${{ needs.plan.outputs.postgis }}
       - run: .github/scripts/wb 'cd examples/cql && npm run verify'
       # Part 16: the measure's tests, then mutation testing of the tests.
       - run: .github/scripts/wb 'cd examples/cql && npm test'
       - run: .github/scripts/wb 'cd examples/cql && npm run mutate'
+      # Parts 3 and 15: $cql and $evaluate-measure on the workbench's HAPI server, twice.
+      - name: Wait for the FHIR server
+        run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
+      - run: .github/scripts/wb 'cd examples/cql && python3 server/run.py && python3 server/run.py >/dev/null && echo "second run ok"'
 
   verify-dhis2:
     name: Verify DHIS2 capstone and set-up
@@ -165,6 +170,24 @@ jobs:
       - run: .github/scripts/wb 'cd examples/dhis2/capstone && python3 verify.py'
       # An empty DHIS2 2.43.3, configured from metadata.json and checked end to end (Part 15).
       - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 setup.py http://localhost:8080'
+
+  verify-dhis2-demo:
+    name: Verify the DHIS2 guide's requests on a copy of the demo
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/workbench
+        with:
+          profile: dhis2-demo
+          workbench-image: ${{ needs.plan.outputs.workbench }}
+          postgis-image: ${{ needs.plan.outputs.postgis }}
+      # Restores DHIS2's Sierra Leone 2.43.3 demo database, builds analytics for recent years, then
+      # runs every read request in Parts 2 to 13 as the pages print it and compares the answers.
+      - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/prepare.py --last-years 2'
+      - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/check_pages.py'
+      # Part 14: the capstone's send, analytics and the predicted 42.54, then delete.
+      - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/capstone_on_copy.py'
 
   verify-smart:
     name: Verify SMART Guidelines capstone and adaptation
@@ -311,7 +334,7 @@ jobs:
       # The capstone: the clinic app's day (Part 20).
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
       # Parts 24-27: forms, HL7 v2, patient summaries, consent and provenance.
-      - run: .github/scripts/wb 'cd examples/fhir && python3 forms/run.py && python3 v2/run.py && python3 ips/run.py && python3 consent/run.py'
+      - run: .github/scripts/wb 'cd examples/fhir && python3 forms/run.py && python3 v2/run.py && python3 ips/run.py && python3 ips/exercises.py && python3 consent/run.py'
       # The examples on the site page "FHIR for the other guides".
       - run: .github/scripts/wb 'cd examples/fhir && python3 primer/check.py && python3 primer/check.py >/dev/null'
       # Part 21: every SMART launch, through the launcher, with checks.
@@ -346,7 +369,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify-cql, verify-cds, verify-dicom, verify-hie, verify-dhis2, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
+    needs: [verify-cql, verify-cds, verify-dicom, verify-hie, verify-dhis2, verify-dhis2-demo, verify-smart, verify-terminology, verify-analytics, verify-fhir, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

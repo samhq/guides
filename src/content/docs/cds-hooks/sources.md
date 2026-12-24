@@ -15,7 +15,7 @@ Checked in December 2026. Every request, response and log line in the guide come
 | CDS Hooks | **2.0.1** (STU 2, technical correction 1); 3.0.0 ballot for the changes in Part 17 |
 | CDS Hooks Library | 1.0.1 |
 | FHIR | R4 (4.0.1) |
-| HAPI FHIR | Docker image `hapiproject/hapi:v9.0.0-1`, with `HAPI_FHIR_CR_ENABLED=true` |
+| HAPI FHIR | Docker image `hapiproject/hapi:v9.0.0-1`, with `HAPI_FHIR_CR_ENABLED=true` and the CQL compiler's date range optimisation off ([CQL guide, Part 15](../../cql/worked-example/#known-limits-of-hapi-900)) |
 | Node.js | 22 |
 | CQL translator and engine | `@cqframework/cql` 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0 (from `examples/cql`) |
 | Python | 3.12, with `requests` 2.34.2 and `cryptography` 51.0.1 |

@@ -11,3 +11,5 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       HAPI_FHIR_CR_ENABLED: "true"
+      # Works around a HAPI 9.0.0 bug with CQL on server data (CQL guide, Part 15, "Known limits of HAPI 9.0.0").
+      SPRING_APPLICATION_JSON: '{"hapi":{"fhir":{"cr":{"cql":{"compiler":{"enable_date_range_optimization":false}}}}}}'

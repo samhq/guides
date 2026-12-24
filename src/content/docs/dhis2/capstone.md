@@ -348,9 +348,9 @@ not sent: zainab-mcv1 (facility=OU_167609, session=FIXED, ageGroup=<1y)
 
 The `dataSet` is there on purpose. Measles doses given is only in Child Health today, but a data element can sit in several data sets with different category combos ([Part 6, example 2](../category-model-in-practice/#example-2-one-data-element-three-different-splits)), and the day someone adds it to a second one, a report without `dataSet` stops working.
 
-## Sending it to the demo
+## Sending it
 
-`send.py` follows the run sequence from [Part 13](../designing-an-integration/#the-run-sequence). Without flags it stops after the dry run:
+`send.py` follows the run sequence from [Part 13](../designing-an-integration/#the-run-sequence). Without flags it stops after the dry run, so it is safe to point at the public demo:
 
 ```bash
 export DHIS2=https://play.im.dhis2.org/stable-2-43-3
@@ -368,9 +368,10 @@ Dry run only. Add --send to import.
 
 The preflight made four calls: system info; the data set, its period type and the data element's category combo; that combo's COCs and their options, compared with the mapping; and the org unit, its code, closed date and data set assignment. Any difference stops the run before anything is written.
 
-Then for real:
+Then for real. Writing needs a DHIS2 of your own, not the shared demo: the workbench's copy of the demo ([set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer)) has the same metadata, so the mapping works unchanged:
 
 ```bash
+export DHIS2=http://localhost:8080
 python3 send.py out/dvs.json --send
 ```
 
@@ -383,23 +384,31 @@ Import:
 Read back: all 4 values stored as sent
 ```
 
-Two cells were new and two replaced old deleted test values, yet both imports report four “updated”: the 2.43 counting from [Part 8](../aggregate-data-exchange/#what-changed-in-243-counts). The read-back is what proves the write. (The data value audit told the true story: CREATE for the new cells, UPDATE for the others.) Running `--send` again changes nothing and is safe.
+Both the dry run and the import report four “updated”, whether a cell was new or not: the 2.43 counting from [Part 8](../aggregate-data-exchange/#what-changed-in-243-counts). The read-back is what proves the write; the data value audit (`/api/audits/dataValue`) tells which cells were created and which changed. Running `--send` again changes nothing and is safe.
 
 ## What DHIS2 does with it
 
-The values are now raw data. The indicator appears after the next analytics run, which on the demo happens overnight ([Part 10](../analytics/)). You can predict it. Measles Coverage <1y is `(Fixed <1y + Outreach <1y) / Total population < 1 year × 100`, annualised for a monthly period. Ngelehun CHC's under-one population for 2026 is 143 on the demo, and November has 30 days:
+The values are now raw data. The indicator appears after the next analytics run ([Part 10](../analytics/)), which on a national server usually happens overnight. You can predict it. Measles Coverage <1y is `(Fixed <1y + Outreach <1y) / Total population < 1 year × 100`, annualised for a monthly period. Ngelehun CHC's under-one population for 2026 is 143 on the demo, and November has 30 days:
 
 ```text
 (3 + 2) / 143 × 365 / 30 × 100 = 42.54
 ```
 
-The next day, `GET /api/analytics?dimension=dx:FbKK4ofIv5R&dimension=pe:202611&filter=ou:DiszpKrYNg8` should return 42.54. If it does not, compare the raw values first, then the indicator definition: the integration's job ends at the right numbers in the right cells.
+On your copy you do not have to wait for the night. Rebuild this year's aggregate analytics tables yourself (about two minutes), then ask:
+
+```bash
+curl -s -u $AUTH -X POST "$DHIS2/api/resourceTables/analytics?lastYears=1&skipEvents=true&skipEnrollment=true&skipTrackedEntities=true"
+# when /api/system/tasks/ANALYTICS_TABLE says "Analytics tables updated":
+curl -sg -u $AUTH "$DHIS2/api/analytics?dimension=dx:FbKK4ofIv5R&dimension=pe:202611&filter=ou:DiszpKrYNg8"
+```
+
+The row for November says `42.54`. If it does not, compare the raw values first, then the indicator definition: the integration's job ends at the right numbers in the right cells. CI runs these steps on a copy of the demo on every change (`examples/dhis2/demo/capstone_on_copy.py`).
 
 The held-back doses matter here too. Had Alusine's dose been guessed into a <1y cell, the numerator would be 6 instead of 5: one record moving a small facility's coverage by a fifth. That is the size of error a silent guess can make.
 
 ## Tidying up
 
-The demo is shared. Remove what you sent:
+Remove what you sent, so the next run starts from the same place:
 
 ```bash
 python3 send.py out/dvs.json --delete

@@ -107,6 +107,61 @@ services:
       - ./dhis2/dhis.conf:/opt/dhis2/dhis.conf:ro
       - dhis2-home:/opt/dhis2
 
+  # --- DHIS2 guide: a copy of the public demo, Sierra Leone 2.43.3 (Parts 2 to 14) ---
+  # Download about 86 MB once; restored about 9 GB once analytics has run; DHIS2 needs 4 GB of
+  # memory and PostgreSQL up to 4 GB more. Run one DHIS2 profile at a time: both use port 8080.
+  dhis2-demo-fetch:
+    profiles: [dhis2-demo]
+    image: ${WORKBENCH_IMAGE:-ghcr.io/samhq/guides-workbench:latest}
+    network_mode: service:tools
+    depends_on: [tools]
+    entrypoint: ["bash", "-c"]
+    command:
+      - >-
+        f=/dl/dhis2-db-sierra-leone.sql.gz;
+        test -s $$f && echo "already downloaded" && exit 0;
+        curl -fsSL -o $$f.part https://databases.dhis2.org/sierra-leone/2.43.3/dhis2-db-sierra-leone.sql.gz
+        && gzip -t $$f.part && mv $$f.part $$f && echo "downloaded $$(du -h $$f | cut -f1)"
+    user: "0:0"
+    volumes:
+      - dhis2-demo-dl:/dl
+
+  dhis2-demo-db:
+    profiles: [dhis2-demo]
+    image: ${POSTGIS_IMAGE:-ghcr.io/samhq/guides-postgis:16-3}
+    build: ./postgis
+    network_mode: service:tools
+    depends_on:
+      dhis2-demo-fetch:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: dhis
+      POSTGRES_PASSWORD: dhis
+      POSTGRES_DB: dhis
+    volumes:
+      - dhis2-demo-db:/var/lib/postgresql/data
+      - dhis2-demo-dl:/dl:ro
+      - ./dhis2/load-demo.sh:/docker-entrypoint-initdb.d/20-load-demo.sh:ro
+    healthcheck:
+      # Over TCP: while the first start restores the database, PostgreSQL listens on its socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U dhis -d dhis"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+
+  dhis2-demo:
+    profiles: [dhis2-demo]
+    image: dhis2/core:2.43.3
+    network_mode: service:tools
+    depends_on:
+      dhis2-demo-db:
+        condition: service_healthy
+    environment:
+      CATALINA_OPTS: "-Dcontext.path='' -Ddhis2.home=/opt/dhis2"
+    volumes:
+      - ./dhis2/dhis.conf:/opt/dhis2/dhis.conf:ro
+      - dhis2-demo-home:/opt/dhis2
+
   # --- SMART Guidelines guide (Part 13), CQL guide (Parts 3 and 15), CDS Hooks guide ---
   smart-fhir:
     profiles: [smart, cql, cds]
@@ -115,6 +170,10 @@ services:
     depends_on: [tools]
     environment:
       HAPI_FHIR_CR_ENABLED: "true"
+      # HAPI 9.0.0 fails to evaluate CQL against its own data when the CQL compiler's date range
+      # optimisation is on (a CompositeParam/DateParam cast error); turning it off avoids the bug.
+      # See the CQL guide, Part 15, "Known limits of HAPI 9.0.0".
+      SPRING_APPLICATION_JSON: '{"hapi":{"fhir":{"cr":{"cql":{"compiler":{"enable_date_range_optimization":false}}}}}}'
 
   # --- Terminology guide (Parts 6 and 11) ---------------------------------------------
   terminology-fhir:
@@ -225,3 +284,6 @@ volumes:
   openhim-db:
   dhis2-db:
   dhis2-home:
+  dhis2-demo-dl:
+  dhis2-demo-db:
+  dhis2-demo-home:

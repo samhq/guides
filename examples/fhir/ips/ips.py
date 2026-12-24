@@ -1,6 +1,7 @@
 """Helpers for International Patient Summary documents (FHIR guide, Part 26).
 
     portable(bundle)    a copy whose entries refer to each other by urn:uuid, not server URLs
+    to_ips2(bundle)     a copy that says "no information" and "none known" the IPS 2.0 way
     summarize(bundle)   the patient and each section's entries, as short lines of text
     to_html(bundle)     the document's own narrative as one HTML page, as a person would read it
 """
@@ -9,7 +10,19 @@ import html
 import uuid
 
 IPS_BUNDLE = "http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips"
-ABSENT = "http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips"
+SCT = "http://snomed.info/sct"
+EMPTY_REASON = "http://terminology.hl7.org/CodeSystem/list-empty-reason"
+# IPS 1.x had its own code system for missing data. IPS 2.0 removed it: a required section with
+# nothing to say has no entries and an emptyReason, and "none known" is a SNOMED CT code.
+# HAPI FHIR 9.0.0's generator still writes the 1.x codes, so receivers meet both.
+ABSENT_1X = "http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips"
+NO_INFO_1X = {"no-allergy-info", "no-medication-info", "no-problem-info"}
+NONE_KNOWN = {   # IPS 1.x code -> SNOMED CT code and preferred term
+    "no-known-allergies": ("716186003", "No known allergy"),
+    "no-known-medications": ("787481004", "No known medications"),
+    "no-known-problems": ("160245001", "No current problems or disability"),
+}
+NONE_KNOWN_SCT = {code for code, _ in NONE_KNOWN.values()}
 
 
 def portable(bundle):
@@ -39,6 +52,43 @@ def portable(bundle):
     return doc
 
 
+def concept_of(resource):
+    return (resource.get("code") or resource.get("medicationCodeableConcept") or
+            resource.get("vaccineCode") or {})
+
+
+def to_ips2(bundle):
+    """Rewrite IPS 1.x statements of missing data in the IPS 2.0 form. An entry that says there
+    is no information is removed, and its section gets emptyReason "unavailable". An entry that
+    says there are none known gets the SNOMED CT code for that. Returns (bundle, changes)."""
+    doc = copy.deepcopy(bundle)
+    composition = doc["entry"][0]["resource"]
+    drop, changes = set(), []
+    for section in composition.get("section", []):
+        keep = []
+        for ref in section.get("entry", []):
+            resource = resolve(doc, ref["reference"])
+            coding = (concept_of(resource).get("coding") or [{}])[0]
+            if coding.get("system") == ABSENT_1X and coding.get("code") in NO_INFO_1X:
+                drop.add(ref["reference"])
+                changes.append(f"{section['title']}: {coding['code']} -> emptyReason unavailable")
+                continue
+            if coding.get("system") == ABSENT_1X and coding.get("code") in NONE_KNOWN:
+                code, term = NONE_KNOWN[coding["code"]]
+                concept_of(resource)["coding"] = [{"system": SCT, "code": code, "display": term}]
+                changes.append(f"{section['title']}: {coding['code']} -> SNOMED CT {code} {term}")
+            keep.append(ref)
+        if section.get("entry") and not keep:
+            del section["entry"]
+            section["emptyReason"] = {"coding": [{"system": EMPTY_REASON, "code": "unavailable",
+                                                  "display": "Unavailable"}],
+                                      "text": "No information available"}
+        elif keep:
+            section["entry"] = keep
+    doc["entry"] = [e for e in doc["entry"] if e["fullUrl"] not in drop]
+    return doc, changes
+
+
 def resolve(bundle, reference):
     return next(e["resource"] for e in bundle["entry"] if e["fullUrl"] == reference or
                 f"{e['resource']['resourceType']}/{e['resource'].get('id')}" == reference)
@@ -46,12 +96,11 @@ def resolve(bundle, reference):
 
 def label(resource):
     """A short description of a section entry."""
-    concept = (resource.get("code") or resource.get("medicationCodeableConcept") or
-               resource.get("vaccineCode") or {})
+    concept = concept_of(resource)
     coding = (concept.get("coding") or [{}])[0]
     text = coding.get("display") or concept.get("text") or coding.get("code", "?")
-    if coding.get("system") == ABSENT:
-        text = f"[{text}]"
+    if coding.get("system") == ABSENT_1X or (coding.get("system") == SCT and coding.get("code") in NONE_KNOWN_SCT):
+        text = f"[{text}]"   # a statement about missing data, not a finding
     if "valueQuantity" in resource:
         q = resource["valueQuantity"]
         text += f": {q['value']} {q.get('unit', '')}"
@@ -69,7 +118,12 @@ def summarize(bundle):
              f"born {patient.get('birthDate')}"]
     for section in composition.get("section", []):
         entries = [label(resolve(bundle, e["reference"])) for e in section.get("entry", [])]
-        lines.append(f"  {section['title']}: " + ("; ".join(entries) if entries else "(empty)"))
+        if entries:
+            lines.append(f"  {section['title']}: " + "; ".join(entries))
+        else:
+            reason = section.get("emptyReason", {})
+            why = reason.get("text") or (reason.get("coding") or [{}])[0].get("code")
+            lines.append(f"  {section['title']}: (empty" + (f": {why})" if why else ")"))
     return lines
 
 

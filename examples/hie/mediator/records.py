@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import copy
 import json
+from urllib.parse import urlencode
 
 import consent
+import policy
 from common import HIM, SHR
 from exchange import Exchange, Problem
 from identity import golden_by_euid, person, resolve
 
-PATIENT_PARAMS = ("patient", "subject", "beneficiary")
+PATIENT_PARAMS = ("patient", "subject", "beneficiary", "for")   # "for": a Task's patient
 
 
 def patient_references(node, key: str = ""):
@@ -39,7 +41,10 @@ def patient_references(node, key: str = ""):
 def stamp(ex: Exchange, resource: dict) -> None:
     """Tag the resource with the facility that sent it, from OpenHIM's client ID: never trust the
     sender to say who it is."""
-    org = consent.ORG_OF_CLIENT.get(ex.client_id, ex.client_id)
+    stamp_as(resource, consent.ORG_OF_CLIENT.get(ex.client_id, ex.client_id))
+
+
+def stamp_as(resource: dict, org: str) -> None:
     meta = resource.setdefault("meta", {})
     meta["tag"] = [t for t in meta.get("tag", []) if t.get("system") != consent.SOURCE_TAG]
     meta["tag"].append({"system": consent.SOURCE_TAG, "code": org})
@@ -77,16 +82,20 @@ def ensure_patients(ex: Exchange, euids: set[str]) -> None:
 
 def write(ex: Exchange, method: str, path: str, body: dict, prefer: str | None, params: dict | None = None) -> tuple[int, str, dict]:
     headers = {"Prefer": prefer} if prefer else {}
-    if body.get("resourceType") == "Bundle" and body.get("type") in ("transaction", "batch"):
+    policy.check_write(ex, method, path, body, params)   # refuses with 403 before anything is written
+    if body.get("resourceType") == "Bundle":
         euids = set()
         for entry in body.get("entry", []):
-            if "resource" in entry:
-                euids |= rewrite(ex, entry["resource"])
+            euids |= rewrite(ex, entry["resource"])
+        policy.label_binaries(body)        # after rewrite: the DocumentReference names Patient/<EUID> now
         body["entry"] = [patient_entry(ex, e) for e in sorted(euids)] + body.get("entry", [])
     else:
         if body.get("resourceType") == "Subscription":
             subscription(ex, body)
+        keep = policy.original_source(ex, path + (f"?{urlencode(params)}" if params else "")) if method == "PUT" else None
         ensure_patients(ex, rewrite(ex, body))
+        if keep and keep != consent.ORG_OF_CLIENT.get(ex.client_id):
+            stamp_as(body, keep)   # a Task's owner updated it: the facility that wrote it stays its source
     r = ex.call("Shared health record: write", method, f"{SHR}{path}", json=body, headers=headers,
                 params=search_params(ex, params or {}))
     out = {k: v for k, v in r.headers.items() if k.lower() in ("location", "etag", "last-modified")}
@@ -114,12 +123,17 @@ def search_params(ex: Exchange, params: dict) -> dict:
 
 
 def read(ex: Exchange, path: str, params: dict) -> tuple[int, str, dict]:
+    policy.check_read(params)
+    params = {k: v for k, v in params.items() if k != "_format"}   # always ask for JSON (Accept header)
     if path.endswith("/$summary") and path.startswith("/Patient/"):
         euid = resolve(ex, f"Patient/{path.split('/')[2]}")
         ensure_patients(ex, {euid})
     r = ex.call("Shared health record: read", "GET", f"{SHR}{path}", params=search_params(ex, params))
-    if r.status_code >= 400 or "json" not in r.headers.get("Content-Type", ""):
+    if r.status_code >= 400:
         return r.status_code, r.text, {}
+    if "json" not in r.headers.get("Content-Type", ""):
+        # Never pass on what consent cannot read.
+        raise Problem(502, "The shared health record answered in a format the exchange cannot check.")
     body = r.json()
     if body.get("resourceType") == "Subscription":
         hide_secret(body)

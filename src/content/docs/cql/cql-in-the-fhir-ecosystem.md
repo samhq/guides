@@ -74,16 +74,20 @@ A **Measure** says which library to use and which definitions are the population
     "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-improvement-notation", "code": "decrease" }]
   },
   "group": [{
+    "id": "main",
     "population": [
       {
+        "id": "initial-population",
         "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "initial-population" }] },
         "criteria": { "language": "text/cql-identifier", "expression": "Initial Population" }
       },
       {
+        "id": "denominator",
         "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "denominator" }] },
         "criteria": { "language": "text/cql-identifier", "expression": "Denominator" }
       },
       {
+        "id": "numerator",
         "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "numerator" }] },
         "criteria": { "language": "text/cql-identifier", "expression": "Numerator" }
       }
@@ -93,6 +97,7 @@ A **Measure** says which library to use and which definitions are the population
 ```
 
 - **Scoring** types: `proportion` (numerator over denominator, the most common), `ratio`, `continuous-variable` (such as average length of stay) and `cohort` (just a list of patients).
+- **Ids.** Give the group and every population, stratifier and supplemental data element an `id`. Engines use them to match the MeasureReport's parts to the Measure's, and HAPI's engine refuses a Measure without them ("id is required on all Elements").
 - **Populations** for proportion measures: initial population, denominator, denominator exclusion, denominator exception, numerator and numerator exclusion. Each points to a Boolean CQL definition by name. `text/cql-identifier` means “the expression is the name of a definition.”
 - **improvementNotation** says whether a higher or lower score is better. For “poor control,” lower is better, so `decrease`.
 - **Stratifiers** break results down by group, such as age band, and **supplementalData** asks for extra facts per patient. Both also point to CQL definitions. Before publishing stratified results, check that small groups cannot identify patients ([analytics guide, Part 10](../../analytics/releasing-aggregates/)).

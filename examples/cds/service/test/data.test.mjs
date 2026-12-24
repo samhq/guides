@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { DataMissing, gather, render } from "../data.mjs";
+import { DataMissing, gather, onServer, render } from "../data.mjs";
 import { bundle, bp, patient } from "./builders.mjs";
 
 test("render fills context tokens and user tokens", () => {
@@ -57,6 +57,40 @@ test("gather fetches what is missing, with the client's token, and follows next 
   } finally {
     server.close();
   }
+});
+
+test("a next link to another server is refused, and the token is not sent there", async () => {
+  const elsewhere = [];
+  const other = createServer((req, res) => { elsewhere.push(req.headers.authorization); res.end("{}"); });
+  await new Promise((resolve) => other.listen(0, resolve));
+  const server = createServer((req, res) => {
+    res.setHeader("Content-Type", "application/fhir+json");
+    const next = { relation: "next", url: `http://127.0.0.1:${other.address().port}/fhir/page2` };
+    res.end(JSON.stringify({ ...bundle(bp(40, 150, 95)), link: [next] }));
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    const request = {
+      context, fhirServer: `http://localhost:${server.address().port}/fhir`,
+      fhirAuthorization: { access_token: "abc", token_type: "Bearer", expires_in: 300, scope: "patient/*.read", subject: "cds" },
+      prefetch: { patient: patient() },
+    };
+    await assert.rejects(gather(templates, request), DataMissing);
+    assert.deepEqual(elsewhere, []);   // the other server was never called
+  } finally {
+    server.close(); other.close();
+  }
+});
+
+test("onServer accepts only URLs under the FHIR server's base", () => {
+  const base = "https://ehr.example/fhir";
+  assert.ok(onServer("https://ehr.example/fhir/Observation?page=2", base));
+  assert.ok(onServer("https://ehr.example/fhir?_getpages=abc", base));
+  assert.ok(!onServer("https://ehr.example/fhirx/Observation", base));       // a different path
+  assert.ok(!onServer("http://ehr.example/fhir/Observation", base));         // a different scheme
+  assert.ok(!onServer("https://ehr.example:8443/fhir/Observation", base));   // a different port
+  assert.ok(!onServer("https://evil.example/fhir/Observation", base));       // a different host
+  assert.ok(!onServer("not a url", base));
 });
 
 test("null means the client found no data: nothing is fetched", async () => {

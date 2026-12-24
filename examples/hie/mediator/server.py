@@ -12,7 +12,8 @@ Routes, all under /fhir:
   GET        Patient/$ihe-pix         PIXm: identifiers in other systems (identity.py)
   GET        Patient?...              PDQm: find people (identity.py)
   GET        Patient/<EUID>           the person (identity.py)
-  anything else                       the shared health record, with patients resolved (records.py)
+  anything else                       the shared health record, with patients resolved (records.py),
+                                      after the checks in policy.py
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))   # common.py, one folder up
 
@@ -31,6 +32,7 @@ import requests  # noqa: E402
 
 import feed  # noqa: E402
 import identity  # noqa: E402
+import policy  # noqa: E402
 import records  # noqa: E402
 from common import API_VERIFY, CALLBACK_HOST, HIM_API, MEDIATOR_PORT, ROOT_USER, load_secrets  # noqa: E402
 from exchange import URN, Exchange, Problem  # noqa: E402
@@ -106,6 +108,7 @@ def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None,
         flat = {k: v[0] if isinstance(v, list) and len(v) == 1 else v for k, v in params.items()}
         return records.write(ex, method, fhir_path, body or {}, prefer, flat)
     if method == "DELETE":
+        policy.check_delete(ex, fhir_path + (f"?{urlencode(params, doseq=True)}" if params else ""))
         r = ex.call("Shared health record: delete", "DELETE", f"{records.SHR}{fhir_path}")
         return r.status_code, r.text, {}
     raise Problem(405, f"{method} is not supported.", code="not-supported")

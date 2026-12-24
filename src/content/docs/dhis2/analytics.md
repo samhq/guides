@@ -28,6 +28,10 @@ curl -s -u $AUTH "$DHIS2/api/system/info?fields=lastAnalyticsTableSuccess,interv
 
 National instances usually run analytics nightly too, because a full run can take hours. Some also run **continuous analytics**, which refreshes the latest data every few minutes. Ask the HMIS team which they use, so you can tell users when your data will appear.
 
+:::caution[Empty rows on the public demo]
+If every analytics request in this part answers with `"rows": []`, or with error `E7154`, "Analytics tables may be outdated", the public demo's analytics tables are not ready, even if `/api/system/info` reports a recent `lastAnalyticsTableSuccess`. That happened in December 2026. The raw data is still there (the `dataValueSets` requests in [Part 8](../aggregate-data-exchange/) still work). Use the workbench's copy of the demo, [set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer), where you build the tables yourself.
+:::
+
 Users with the right authority can start a run with `POST /api/resourceTables/analytics`. Parameters such as `lastYears=1`, `skipEvents=true` and `skipEnrollment=true` limit it to recent aggregate data. On a production server, leave this to the administrators: an unexpected run can slow the whole system.
 
 ## The analytics API

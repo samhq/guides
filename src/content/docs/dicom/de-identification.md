@@ -34,8 +34,9 @@ The basic profile alone removes a lot that research needs, so Annex E also defin
 | Retain Safe Private | keep private elements known to be safe | 113111 |
 | Clean Pixel Data | remove burned-in text from pixels | 113101 |
 | Clean Descriptors | clean free-text descriptions | 113105 |
+| Clean Structured Content | clean the content of structured reports | 113104 |
 
-`deidentify.py` uses the basic profile with Modified Dates and Patient Characteristics, because a nodule study needs the interval between scans and the patient's age and sex.
+`deidentify.py` uses the basic profile with Modified Dates and Patient Characteristics, because a nodule study needs the interval between scans and the patient's age and sex, and Clean Structured Content, so that the measurement report survives.
 
 ## Run it
 
@@ -54,29 +55,41 @@ The keys: by default the tool reads its secret key from `DEID_KEY` and stops if 
 
 ## The attribute actions
 
-The tool's table covers every attribute the example files contain:
+The tool does not choose which attributes to treat: the standard does. `annex_e1.csv` holds Table E.1-1 itself, 657 attributes extracted from PS3.15 2026e, with each one's Basic Profile action and its action under each option the tool uses. For every element, at every level of nesting, the tool looks the tag up and decides:
 
 ```python
-ACTIONS = {
-    "PatientName": "D",              # replaced with the pseudonym
-    "PatientID": "D",                # replaced with the pseudonym
-    "PatientBirthDate": "Z",         # emptied; age is kept instead
-    "PatientSex": "K",               # Retain Patient Characteristics
-    "PatientAge": "K",               # Retain Patient Characteristics
-    "AccessionNumber": "Z",
-    "StudyID": "Z",
-    "ReferringPhysicianName": "Z",
-    "InstitutionName": "X",
-    "StationName": "X",
-    "OperatorsName": "X",
-    "DeviceSerialNumber": "X",
-    "StudyDate": "shift", "SeriesDate": "shift", "AcquisitionDate": "shift", "ContentDate": "shift",
-    "InstanceCreationDate": "shift",
+def _decide(self, element) -> str:
+    if element.keyword in OVERRIDES:         # PatientName, PatientID: the pseudonym; PatientBirthDate: empty
+        ...
+    entry = self.action_for(element.tag)
+    if entry is None:                    # not in the table: fail closed for dates and names
+        if element.VR in ("DA", "DT"):
+            return "shift"
+        return "empty" if element.VR == "PN" else "keep"
+    basic, patient_characteristics, modified_dates = entry
+    if patient_characteristics == "K":
+        return "keep"                    # Retain Patient Characteristics
+    if modified_dates == "C" and element.VR in ("DA", "DT"):
+        return "shift"                   # Retain Longitudinal Temporal Information, Modified Dates
     ...
-}
+    if basic == "K":
+        return "keep"
+    if basic == "D":
+        return "dummy"
+    if basic in ("X", "C") or element.VR == "SQ":
+        return "remove"
+    return "empty"                       # Z, and X/Z, Z/D, X/D, X/Z/D: empty is always allowed
 ```
 
-The actions apply **everywhere in the dataset, including nested sequences**. The first version of this tool applied them only at the top level, and its tests caught the leak: the SEG made by highdicom copies the CT's `InstitutionName` and `StationName` into a sequence describing the source equipment. An identifier inside a sequence identifies just as well as one at the top.
+Three things in it matter more than the rest:
+
+- **Every date, by its type.** The table lists the date attributes it knows, but files carry others, and a single real date beside its shifted twin gives away the shift for every date of that patient. An earlier version of this tool shifted five named dates and left `ContributionDateTime`, which highdicom writes into every SEG and SR, unchanged: a reviewer read the real date and the 47-day shift straight out of the output. Now every `DA` and `DT` is shifted unless the table says to remove it, wherever it is, as PS3.15 itself suggests.
+- **Every name, by its type.** A person's name (`PN`) the table does not know is emptied too.
+- **Descriptions go.** The Basic Profile removes `StudyDescription` and `SeriesDescription`, because free text can name the patient ("CT chest, pt Farah, follow up"). Only the Clean Descriptors option keeps them, after cleaning them, which needs a person or a vocabulary of safe values; this tool does not claim it.
+
+The actions apply **everywhere in the dataset, including nested sequences**. An identifier inside a sequence identifies just as well as one at the top: the SEG made by highdicom copies the CT's `InstitutionName` and `StationName` into a sequence describing the source equipment.
+
+A report's content tree (`ContentSequence`) would be replaced by a dummy under the Basic Profile alone. With **Clean Structured Content**, the tool keeps it and applies the same rules inside: names emptied, dates moved, UIDs replaced. Free text in it is replaced with `REMOVED`, except for two kinds of item known to hold no personal information: the name of the software that made the measurement, and a tracking label such as "Nodule 1".
 
 ## Pseudonyms and keys
 
@@ -111,7 +124,7 @@ June CT:      20260618  ->  shifted by the same number of days
 December CT:  20261217  ->  shifted by the same number of days
 ```
 
-The 182 days between the scans survive, which a test checks. Times are kept. The tool sets `LongitudinalTemporalInformationModified` to `MODIFIED`, so anyone reading the files knows the dates are not real.
+The 182 days between the scans survive, which a test checks. Times of day are kept; a date-time (`DT`) has its date part moved and its time kept. Another test checks that no real date, the study's or the day the SEG and SR were made, is left anywhere in the output. The tool sets `LongitudinalTemporalInformationModified` to `MODIFIED`, so anyone reading the files knows the dates are not real.
 
 ## Private elements
 
@@ -121,8 +134,10 @@ Private elements can hold anything, and in the example files one holds the radio
 
 Text in the pixels survives any header cleaning. The tool trusts `BurnedInAnnotation`:
 
-- `YES`: refuse, unless the image's kind and size are in a table of known text areas, and `--mask-burned-in` was given; then blank that area and set `BurnedInAnnotation` to `NO`;
-- otherwise: go on.
+- `NO`: go on;
+- `YES`, or **missing**: refuse, unless the image's kind and size are in a table of known text areas, and `--mask-burned-in` was given; then blank that area and set `BurnedInAnnotation` to `NO`.
+
+A missing value is treated like `YES`: an image that does not say whether its pixels show text might. The guide's synthetic CT slices say `NO`. A segmentation has no such attribute, because its pixels are a mask, not an image.
 
 ```python
 BURNED_IN_AREAS = {("1.2.840.10008.5.1.4.1.1.1", 512, 512): (0, 48)}   # CR images of this size: top 48 rows
@@ -150,19 +165,20 @@ PatientIdentityRemoved                  YES
 LongitudinalTemporalInformationModified MODIFIED
 DeidentificationMethod                  Health Data Guides example de-identifier 1.0
 DeidentificationMethodCodeSequence      113100 Basic Application Confidentiality Profile
+                                        113104 Clean Structured Content Option
                                         113107 Retain Longitudinal Temporal Information Modified Dates Option
                                         113108 Retain Patient Characteristics Option
 ```
 
 ## The tests
 
-`test_deidentify.py` has 13 tests. They need the example images (`generate.py`), but no server:
+`test_deidentify.py` has 18 tests. They need the example images (`generate.py`), but no server:
 
 ```bash
 python3 -m unittest -v test_deidentify
 ```
 
-They check that no identifier from a list (name parts, IDs, accession numbers, birth date, institution, operator, station) appears anywhere in the output, nested sequences and file meta included; that private elements are gone; that age and sex stay; that the same input gives the same output and another key gives other pseudonyms and UIDs; that UIDs are replaced but SOP classes kept; that slices of one series stay together; that the interval between studies survives; that the method is recorded; that burned-in text is refused, or masked with the rest of the pixels unchanged; and that a de-identified SEG and SR still point at the de-identified slices. The list-of-identifiers test is the one that caught the nested `InstitutionName`.
+They check that no identifier from a list (name parts, IDs, accession numbers, birth date, institution, operator, station) appears anywhere in the output, nested sequences and file meta included; that private elements are gone; that age and sex stay; that the same input gives the same output and another key gives other pseudonyms and UIDs; that UIDs are replaced but SOP classes kept; that slices of one series stay together; that the interval between studies survives; that the method is recorded; that burned-in text is refused, or masked with the rest of the pixels unchanged; that a de-identified SEG and SR still point at the de-identified slices; that **no real date** is left anywhere, in a CT, a SEG or an SR; that attributes the guide's own files lack (an address, other patient IDs, a performing or requesting physician, an institution's address, a protocol name, comments, an acquisition date-time) are removed, emptied or shifted; that descriptions are removed; that free text in a report is cleaned; and that an image which does not say whether it has burned-in text is refused. The list-of-identifiers test is the one that caught the nested `InstitutionName`; the real-dates and extra-attributes tests are the ones the earlier version would have failed.
 
 ## Is it enough?
 
@@ -179,6 +195,12 @@ Whatever the tool, test it on your own data the way this part's tests do: search
 
 ## Try it
 
-1. Add `StudyDescription` "CT CHEST - FARAH FOLLOW-UP" to a copy of a slice, and run the tests' identifier check on its de-identified version. What should the tool do with descriptions?
+1. Add `StudyDescription` "CT CHEST - FARAH FOLLOW-UP" and an attribute that is easy to forget, `(0010,21B0)` *Additional Patient History* "Seen by Dr Rahim", to a copy of a slice, and de-identify it. What happens to each, and why?
+
+   <details><summary>What you should see</summary>
+
+   Both are gone. `StudyDescription` has the Basic Profile action `X` (remove); only the Clean Descriptors option would keep it, after cleaning. Additional Patient History is in Table E.1-1 too, also `X`. Look an attribute up in `annex_e1.csv` before you assume it is safe: the table is long because identifiers hide in many places.
+
+   </details>
 2. Give the radiograph a different size (resize its pixels to 400 × 400) and run with `--mask-burned-in`. What happens, and is that the right behaviour?
 3. Run the tool twice with different `DEID_KEY` values. Could a researcher link the two outputs? Should they be able to?

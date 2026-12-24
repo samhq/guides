@@ -179,10 +179,14 @@ The site's CI runs this on every change. It is the same idea as L4 compliance te
 To see that this matches a production engine, run HAPI FHIR with its clinical reasoning module, load the same content and patients, and call `$apply` for each patient:
 
 ```bash
-docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1
+docker run -d --name hapi -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true \
+  -e SPRING_APPLICATION_JSON='{"hapi":{"fhir":{"cr":{"cql":{"compiler":{"enable_date_range_optimization":false}}}}}}' \
+  hapiproject/hapi:v9.0.0-1
 # wait until http://localhost:8080/fhir/metadata answers (about a minute), then:
 node hapi.mjs                      # or: node hapi.mjs http://localhost:8080/fhir Measles09.3
 ```
+
+The `SPRING_APPLICATION_JSON` setting turns off a CQL compiler optimisation that triggers a HAPI 9.0.0 bug when CQL runs against the server's own data ([CQL guide, Part 15](../../cql/worked-example/#known-limits-of-hapi-900)).
 
 :::note[In the workbench]
 The `smart` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).

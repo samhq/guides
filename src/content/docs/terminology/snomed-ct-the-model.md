@@ -129,7 +129,7 @@ Each line is a property code and its value. In the answer you will see:
 
 Look up each value code the same way to read its name. Put together, the parent and attributes read like a definition: what kind of disorder it is, which body system it affects, what it is about, when it occurs and what it is due to. That is a formal definition a computer can use. Do the same for `14189004` (*Measles*), whose attributes include `246075003` (*Causative agent*).
 
-This guide gives the commands and not the answers on purpose: relationships, like synonyms and the hierarchy, are not in the free Global Patient Set, so they are not reproduced here, and using them in a system of your own needs an Affiliate Licence ([Part 4](../snomed-ct-in-practice/#licensing)). tx.fhir.org shows them to you for learning.
+This guide gives the commands and not the answers on purpose: relationships, like synonyms and the hierarchy, are not in the free Global Patient Set, so they are not reproduced here, and using them in a system of your own needs an Affiliate Licence ([Part 4](../snomed-ct-in-practice/#licensing)). tx.fhir.org shows them, but gives you no licence to use them; [Part 4](../snomed-ct-in-practice/#following-this-guides-labs) explains what that means for following the labs.
 
 Some attributes take a **concrete value**, a number rather than a concept; SNOMED CT uses them for counts and strengths in the medicinal product model, such as how many active ingredients a vaccine product contains.
 

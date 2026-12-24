@@ -233,7 +233,8 @@ Code that teaches a security, privacy or safety pattern must be safe to copy:
   version that has arm64 builds.
 - **Every published port is bound to localhost**: `"127.0.0.1:8080:8080"`. The lab servers have
   no real access control.
-- One HAPI FHIR version across the site, set in one place.
+- One HAPI FHIR version across the site, set in one place. HAPI with clinical reasoning always runs with the CQL compiler's date range optimisation off, wherever a page or Compose file starts it; the CQL guide's [Known limits of HAPI 9.0.0](src/content/docs/cql/worked-example.md#known-limits-of-hapi-900) says why.
+- A guide that teaches against a shared public server offers a local copy for writes and for when the public one is down, as the DHIS2 guide's `dhis2-demo` profile does, and CI tests against the copy.
 - A CI job per guide runs every lab twice from empty servers (`.github/workflows/deploy.yml`).
 - A Codespaces dev container per profile (`.devcontainer/<guide>/`), without prebuilds.
 

@@ -2,10 +2,14 @@
 
 The exchange's policy, before any patient has said anything:
   - a facility always sees the records it wrote itself;
-  - every other record is shared for care, except records labelled sensitive (mental health,
-    HIV, substance use), which are shared only if the patient's Consent permits it.
+  - the directory (organisations, locations, services) and patients' demographics are shared;
+  - every other record about a patient is shared for care, except records labelled sensitive
+    (mental health, HIV, substance use), which are shared only if the patient's Consent permits it;
+  - a record whose patient cannot be found, a Subscription, and a Consent are shown only to the
+    facility that wrote them (a Consent also to the facilities it names as its recorders).
 A patient's active Consent in the SHR can narrow or widen that (FHIR Part 27 explains the
-Consent resource). In an emergency a clinician can "break the glass": the request carries
+Consent resource). If the patient has several active Consents, recorded at different facilities,
+a record is shown only if all of them allow it. In an emergency a clinician can "break the glass": the request carries
 X-Purpose-Of-Use: ETREAT, everything is shown, and the mediator writes an AuditEvent.
 
 The mediator's "enforceConsent" setting, changed in OpenHIM's console, turns this off and on.
@@ -13,7 +17,7 @@ The mediator's "enforceConsent" setting, changed in OpenHIM's console, turns thi
 from __future__ import annotations
 
 from common import ORG_SYSTEM, SHR
-from exchange import Exchange, now
+from exchange import Exchange, Problem, now
 
 SOURCE_TAG = "https://healthdataguides.com/hie/sid/source-facility"
 SENSITIVE = {"PSY", "HIV", "ETH", "SUD"}           # v3 ActCode sensitivity labels used here
@@ -29,13 +33,21 @@ def source_of(resource: dict) -> str | None:
     return next((t["code"] for t in resource.get("meta", {}).get("tag", []) if t.get("system") == SOURCE_TAG), None)
 
 
+# Where each kind of resource names its patient. A resource whose patient cannot be found is
+# shown only to the facility that wrote it (decide), so a missing entry here fails closed.
+PATIENT_PATHS = ("subject", "patient", "for", "beneficiary", "securityContext")
+DIRECTORY = {"Organization", "Location", "HealthcareService", "Endpoint", "Practitioner", "PractitionerRole"}
+
+
 def patient_of(resource: dict) -> str | None:
-    for key in ("subject", "patient"):
-        ref = resource.get(key)
-        if isinstance(ref, dict) and ref.get("reference", "").startswith("Patient/"):
-            return ref["reference"].split("/")[1]
     if resource.get("resourceType") == "Patient":
         return resource.get("id")
+    refs = [resource.get(key) for key in PATIENT_PATHS]
+    if resource.get("resourceType") == "AuditEvent":
+        refs += [e.get("what") for e in resource.get("entity", [])]
+    for ref in refs:
+        if isinstance(ref, dict) and ref.get("reference", "").startswith("Patient/"):
+            return ref["reference"].split("/")[1]
     return None
 
 
@@ -61,12 +73,17 @@ def applies(provision: dict, org: str, resource: dict) -> bool:
     return True
 
 
-def decide(resource: dict, consent: dict | None, org: str) -> bool:
+def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = True) -> bool:
     """True if this facility may see this resource."""
+    rtype = resource.get("resourceType")
     if source_of(resource) == org:
         return True
-    if resource.get("resourceType") in ("Patient", "Consent", "OperationOutcome", "Bundle", "Composition"):
+    if rtype in ("Patient", "OperationOutcome") or rtype in DIRECTORY:
         return True
+    if rtype == "Consent":    # a patient's consent tells others what exists: only its recorders see it
+        return org in {o.get("identifier", {}).get("value") for o in resource.get("organization", [])}
+    if rtype == "Subscription" or not has_patient:
+        return False          # someone else's, or no patient to judge it by: fail closed
     if consent is None:
         return not labels(resource) & SENSITIVE
     # The most specific provision that applies wins: the base, then nested exceptions.
@@ -83,13 +100,24 @@ def decide(resource: dict, consent: dict | None, org: str) -> bool:
     return decision
 
 
-def consent_for(ex: Exchange, euid: str, cache: dict) -> dict | None:
+def consents_for(ex: Exchange, euid: str, cache: dict) -> list[dict] | None:
+    """Every active Consent of the patient, or None if there is none. More than one can exist: a
+    patient may consent at several facilities. Fails closed: if the SHR cannot answer, raise."""
     if euid not in cache:
-        r = ex.call("Shared health record: the patient's consent", "GET", f"{SHR}/Consent",
-                    params={"patient": f"Patient/{euid}", "status": "active", "_sort": "-_lastUpdated", "_count": 1})
-        found = [e["resource"] for e in r.json().get("entry", [])] if r.ok else []
-        cache[euid] = found[0] if found else None
+        r = ex.call("Shared health record: the patient's consents", "GET", f"{SHR}/Consent",
+                    params={"patient": f"Patient/{euid}", "status": "active", "_count": 100})
+        if not r.ok:
+            raise Problem(502, "The exchange could not read the patient's consent, so it shows nothing.")
+        cache[euid] = [e["resource"] for e in r.json().get("entry", [])] or None
     return cache[euid]
+
+
+def allowed_by_all(resource: dict, consents: list[dict] | None, org: str, has_patient: bool) -> bool:
+    """With more than one active Consent, a record is shown only if every one of them allows it:
+    a facility cannot widen what it sees by recording a Consent of its own."""
+    if not consents:
+        return decide(resource, None, org, has_patient)
+    return all(decide(resource, c, org, has_patient) for c in consents)
 
 
 def audit_break_glass(ex: Exchange, euids: set[str], reason: str) -> None:
@@ -124,9 +152,13 @@ def enforce(ex: Exchange, body: dict) -> dict:
     cache: dict = {}
     allowed = []
     withheld = 0
-    for resource in resources:
+    document = body.get("resourceType") == "Bundle" and body.get("type") == "document"
+    for i, resource in enumerate(resources):
         euid = patient_of(resource)
-        ok = decide(resource, consent_for(ex, euid, cache) if euid else None, org)
+        if document and i == 0 and resource.get("resourceType") == "Composition":
+            ok = True         # a document's header stays; tidy_document fixes its sections
+        else:
+            ok = allowed_by_all(resource, consents_for(ex, euid, cache) if euid else None, org, bool(euid))
         allowed.append(ok)
         withheld += not ok
     ex.properties["consent"] = f"{withheld} withheld" if withheld else "all shown"
@@ -140,6 +172,7 @@ def enforce(ex: Exchange, body: dict) -> dict:
     for entry in body.get("entry", []):
         (kept if "resource" not in entry or next(keep) else removed).append(entry)
     body["entry"] = kept
+    body.pop("total", None)   # a count of everything matched would tell a facility what it cannot see
     if body.get("type") == "document" and removed:
         tidy_document(body, removed)
     return body

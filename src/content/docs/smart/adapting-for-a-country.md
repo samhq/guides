@@ -38,6 +38,7 @@ title: Example National Immunizations IG
 status: draft
 version: 0.1.0
 fhirVersion: 4.0.1
+license: CC-BY-NC-SA-3.0-IGO   # adapted from WHO content: see "The licence of an adaptation"
 
 # The WHO IG this adaptation builds on, at a fixed version.
 dependencies:
@@ -47,6 +48,17 @@ dependencies:
 Everything the country does not change stays WHO's, with WHO's canonical URLs: the measles value sets, the element libraries, the ActivityDefinitions, the profiles. A real national IG would use WHO's IG template and also declare SMART Base ([Part 10](../country-adaptation/#how-an-adapted-ig-is-built)); this one keeps to the minimum. The FHIR guide covers writing an IG from an empty folder ([FHIR guide, Part 12](../../fhir/writing-an-ig/)).
 
 Pin the version. `smart.who.int.immunizations: 1.0.0` means a new WHO release never changes this IG by surprise; moving to it is a decision, with its own review and test run.
+
+### The licence of an adaptation
+
+WHO's SMART Guidelines content is licensed [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/), and an adaptation of it must be licensed **under the same or an equivalent licence**. This IG's CQL copies the structure, expression names and guidance of WHO's, so it is an adaptation, and it carries WHO's licence, not the MIT licence of the rest of this site's code. In practice:
+
+- **Declare the licence.** `license: CC-BY-NC-SA-3.0-IGO` in `sushi-config.yaml`, a `copyright` statement crediting WHO, and the same in a header on each adapted CQL and FSH file.
+- **Credit WHO and say what changed.** Cite the source IG and version, and list the changes, as the header of `NATD2DTMeaslesLogic.cql` does.
+- **Do not suggest WHO endorses it.** Say that WHO did not create the adaptation and is not responsible for it, and do not use the WHO logo. If you translate WHO's text, WHO's licence asks for its translation disclaimer too.
+- **Non-commercial.** The licence does not allow commercial use. A ministry publishing a national IG is usually fine; a company selling a product built on it needs to ask WHO.
+
+What you write yourself without adapting WHO's text (your own tools, tests and code that only *calls* WHO's logic) can carry any licence you choose. This is a summary, not legal advice; read WHO's licence file in the IG repository before you publish.
 
 ## Step 2: the national logic
 

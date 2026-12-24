@@ -179,6 +179,17 @@ Mobile apps and web applications need separate permission and fees, arranged wit
 - **Without a licence**, you can still exchange and store SNOMED CT codes using the GPS, for example to receive patient summaries from member countries or to report to an international programme. But you cannot build value sets with ECL, test subsumption or drive decision support from the hierarchy, which is much of what makes SNOMED CT valuable.
 - **Licensing follows use, not the server.** Expanding a value set on a public server hosted in a member country does not make a production system in a non-member country licensed. This guide uses tx.fhir.org for learning; check your licence before you use SNOMED CT in a real system.
 
+### Following this guide's labs
+
+Many labs in this guide ask tx.fhir.org to use SNOMED CT's hierarchy: ECL queries, `$subsumes`, and value sets defined by *is a*. Be clear about what that means:
+
+- **tx.fhir.org gives you no licence** to the content it serves. Its terms cover the service, not SNOMED CT.
+- **SNOMED International publishes no exemption for learning or evaluation.** Its [fee exemptions](https://www.snomed.org/fee-exemptions) page (checked 24 December 2026) lists low-income countries, development licences, qualifying research projects, and humanitarian or charitable uses, most of them by application. This guide cannot tell you that following its labs is covered in your country.
+- **In a member country or a low-income country**, register for the free Affiliate Licence (through MLDS or your national release centre), and the labs are covered by it.
+- **Elsewhere**, explore the hierarchy in SNOMED International's own [SNOMED CT Browser](https://browser.ihtsdotools.org/), which is offered for reference use under its own terms, and read the labs' commands and the sizes of their results on these pages. If you need more, ask SNOMED International.
+
+The labs that use only codes and their names (looking a code up, validating that a code exists) stay within the Global Patient Set.
+
 Licence terms change. Read the current Affiliate Licence and fee schedule on [snomed.org](https://www.snomed.org/licensing), and talk to SNOMED International or your national release centre before you decide.
 
 ## Sources

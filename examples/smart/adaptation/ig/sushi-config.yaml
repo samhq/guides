@@ -10,7 +10,11 @@ version: 0.1.0
 fhirVersion: 4.0.1
 copyrightYear: 2026+
 releaseLabel: ci-build
-license: CC-BY-4.0
+# Adapted from WHO content, so it takes WHO's licence (share-alike), not this repository's MIT.
+license: CC-BY-NC-SA-3.0-IGO
+copyright: >-
+  Adapted from WHO, SMART Guidelines immunizations IG 1.0.0, copyright World Health Organization,
+  CC BY-NC-SA 3.0 IGO. This is an adaptation of WHO's SMART Guidelines immunizations IG 1.0.0. It was not created by the World Health Organization (WHO); WHO is not responsible for its content or accuracy and does not endorse it.
 publisher:
   name: Health Data Guides
   url: https://healthdataguides.com

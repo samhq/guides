@@ -52,6 +52,18 @@ async function fhirGet(url, authorization) {
   return response.json();
 }
 
+/**
+ * Is url on the FHIR server the client named? Same scheme, host and port, and a path under its
+ * base. A paging link is a URL found inside the data: the token must never follow one elsewhere.
+ */
+export function onServer(url, fhirServer) {
+  let target, base;
+  try { target = new URL(url); base = new URL(fhirServer); } catch { return false; }
+  const basePath = base.pathname.replace(/\/$/, "");
+  return target.origin === base.origin &&
+    (target.pathname === basePath || target.pathname.startsWith(`${basePath}/`) || target.pathname.startsWith(`${basePath}?`));
+}
+
 /** Fetch a query from the client's FHIR server, following "next" links for a few pages. */
 async function fetchQuery(fhirServer, query, authorization, maxPages = 5) {
   // Templates write token searches as system|code; some servers want the bar encoded.
@@ -63,6 +75,8 @@ async function fetchQuery(fhirServer, query, authorization, maxPages = 5) {
   for (let n = 1; n < maxPages; n++) {
     const next = page.link?.find((l) => l.relation === "next")?.url;
     if (!next) break;
+    // Refuse rather than stop: a partial result could hide the record that should raise a card.
+    if (!onServer(next, fhirServer)) throw new DataMissing(`Refusing to follow a "next" link off ${fhirServer}: ${next}`);
     page = await fhirGet(next, authorization);
     entry.push(...(page?.entry ?? []));
   }

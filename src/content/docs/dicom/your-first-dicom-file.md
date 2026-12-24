@@ -125,10 +125,10 @@ python3 -c "d=open('data/ct-2026-12/CT025.dcm','rb').read(); print(d[:4], d[128:
 ```
 
 ```text
-b'\x00\x00\x00\x00' b'DICM' 132516
+b'\x00\x00\x00\x00' b'DICM' 132526
 ```
 
-Every DICOM file starts with a **128-byte preamble** (usually zeros; some systems put something else there), then the four letters `DICM`, then the file meta information, then the dataset. Of the 132,516 bytes, 131,072 are pixels: 256 × 256 pixels at 2 bytes each. The header is small; the pixels are most of the file.
+Every DICOM file starts with a **128-byte preamble** (usually zeros; some systems put something else there), then the four letters `DICM`, then the file meta information, then the dataset. Of the 132,526 bytes, 131,072 are pixels: 256 × 256 pixels at 2 bytes each. The header is small; the pixels are most of the file.
 
 ## Try it
 

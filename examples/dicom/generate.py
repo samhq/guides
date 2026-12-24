@@ -116,6 +116,7 @@ def write_ct(folder: str, day: date, accession: str, nodule_mm: float) -> None:
         ds.PositionReferenceIndicator = ""
         ds.InstanceNumber = i + 1
         ds.ImageType = ["ORIGINAL", "PRIMARY", "AXIAL"]
+        ds.BurnedInAnnotation = "NO"     # synthetic slices: no text in the pixels
         ds.AcquisitionNumber = 1
         ds.AcquisitionDate = ds.StudyDate
         ds.AcquisitionTime = ds.StudyTime

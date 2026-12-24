@@ -3,23 +3,28 @@
     DEID_KEY=... python3 deidentify.py [--mask-burned-in] [folder ...]
     python3 deidentify.py --demo-key ...          use the published demo key (examples only)
 
-Applies the Basic Application Level Confidentiality Profile to the attributes listed in
-ACTIONS below, with two of its options:
+Applies the Basic Application Level Confidentiality Profile, from the standard's own table of
+attributes (Table E.1-1, in annex_e1.csv), at every level of nesting, with three of its options:
   - Retain Longitudinal Temporal Information with Modified Dates: every date for a patient
     moves back by the same number of days, so intervals between studies survive;
-  - Retain Patient Characteristics: sex and age stay, because the research needs them.
-UIDs are replaced with new ones derived from the old ones and a secret key, so references
-between files (a SEG pointing at its CT slices) still line up, and so the same input always
-gives the same output. Private elements are removed. Images whose pixels may show text
-(BurnedInAnnotation YES) are refused, unless --mask-burned-in blanks the known area.
+  - Retain Patient Characteristics: sex and age stay, because the research needs them;
+  - Clean Structured Content: a report's content tree is kept, with the same rules applied
+    inside it (names emptied, dates moved, UIDs replaced, free text removed).
+It fails closed where the table leaves room: every date (DA, DT) it does not know is moved, and
+every person's name (PN) it does not know is emptied, wherever it appears. UIDs are replaced
+with new ones derived from the old ones and a secret key, so references between files (a SEG
+pointing at its CT slices) still line up, and the same input always gives the same output.
+Private elements are removed. Images whose pixels may show text (BurnedInAnnotation YES, or
+absent) are refused, unless --mask-burned-in blanks the known area.
 
-Writes to out/deid/. A real project would use a maintained tool and the full Annex E table;
-this one is small enough to read, and covers every attribute the guide's files contain.
+Writes to out/deid/. This is a teaching example, tested on the guide's synthetic files. A real
+project should use a maintained tool, and check its output, as Part 13 explains.
 """
 from __future__ import annotations
 
 import argparse
 import copy
+import csv
 import hashlib
 import hmac
 import os
@@ -34,30 +39,32 @@ from common import DATA, OUT
 
 DEMO_KEY = b"healthdataguides-demo-key-do-not-use-for-real-data"
 
-# Action codes from PS3.15 Table E.1-1: D replace with a dummy value, Z replace with an empty
-# or dummy value, X remove, K keep, U replace a UID, C clean (here: keep only if safe).
-# The "with options" column is what this tool does with the two options above.
-ACTIONS = {
-    "PatientName": "D",              # replaced with the pseudonym
-    "PatientID": "D",                # replaced with the pseudonym
-    "PatientBirthDate": "Z",         # emptied; age is kept instead
-    "PatientSex": "K",               # Retain Patient Characteristics
-    "PatientAge": "K",               # Retain Patient Characteristics
-    "AccessionNumber": "Z",
-    "StudyID": "Z",
-    "ReferringPhysicianName": "Z",
-    "InstitutionName": "X",
-    "StationName": "X",
-    "OperatorsName": "X",
-    "DeviceSerialNumber": "X",
-    "StudyDate": "shift", "SeriesDate": "shift", "AcquisitionDate": "shift", "ContentDate": "shift",
-    "InstanceCreationDate": "shift",
-    "StudyTime": "K", "SeriesTime": "K", "AcquisitionTime": "K", "ContentTime": "K", "InstanceCreationTime": "K",
-    "StudyDescription": "K",         # checked: the guide's descriptions hold no identifiers
-    "SeriesDescription": "K",
+# PS3.15 Table E.1-1, read once: tag -> (Basic Profile action, and the action under each option).
+# Action codes: D replace with a dummy value, Z replace with an empty value, X remove, K keep,
+# C clean, U replace a UID; "X/Z" and the like leave the choice to the de-identifier.
+def _load_table() -> tuple[dict, list]:
+    exact, patterns = {}, []
+    with open(Path(__file__).with_name("annex_e1.csv"), newline="") as f:
+        for row in csv.DictReader(line for line in f if not line.startswith("#")):
+            entry = (row["basic"], row["retain_patient_characteristics"], row["retain_modified_dates"])
+            (patterns.append((row["tag"], entry)) if "x" in row["tag"] else exact.__setitem__(row["tag"], entry))
+    return exact, patterns
+
+
+TABLE, TABLE_PATTERNS = _load_table()
+# Clean Structured Content: free text in a report's content tree is replaced, except for text
+# items whose concept is known to hold no personal information.
+SAFE_TEXT_CONCEPTS = {("DCM", "121013"),   # Device Observer Name: the software that made the report
+                      ("DCM", "112039")}   # Tracking Identifier: a label such as "Nodule 1"
+# The few attributes this tool treats more strictly than the table, or fills itself.
+OVERRIDES = {
+    "PatientName": "pseudonym",
+    "PatientID": "pseudonym",
+    "PatientBirthDate": "Z",         # emptied: age is kept instead
 }
 # UIDs that name a standard thing (a SOP class, a transfer syntax, a coding scheme) are kept.
 STANDARD_UID_ROOT = "1.2.840.10008."
+SEGMENTATION = "1.2.840.10008.5.1.4.1.1.66.4"
 
 # Where burned-in text is, for images we know: (SOP Class UID, rows, columns) -> rows to blank.
 BURNED_IN_AREAS = {("1.2.840.10008.5.1.4.1.1.1", 512, 512): (0, 48)}
@@ -88,32 +95,79 @@ class Deidentifier:
         return f"2.25.{int.from_bytes(self._digest('uid', old)[:16], 'big')}"
 
     def shift(self, value: str, days: int) -> str:
-        if not value:
-            return value
+        """Move a DA (YYYYMMDD) or the date part of a DT (YYYYMMDDHHMMSS...) back by days."""
+        if not value or len(value) < 8:
+            return "" if value else value     # a partial date cannot be moved safely: empty it
         d = date(int(value[:4]), int(value[4:6]), int(value[6:8])) - timedelta(days=days)
-        return d.strftime("%Y%m%d")
+        return d.strftime("%Y%m%d") + value[8:]
+
+    @staticmethod
+    def action_for(tag) -> tuple[str, str, str] | None:
+        key = f"{tag.group:04x}{tag.element:04x}"
+        if key in TABLE:
+            return TABLE[key]
+        for pattern, entry in TABLE_PATTERNS:
+            if all(p == "x" or p == k for p, k in zip(pattern, key)):
+                return entry
+        return None
 
     def _apply_actions(self, ds: Dataset, pseudonym: str, days: int, seen: set[int]) -> None:
-        """Apply ACTIONS to this dataset and to every item nested in it: an institution's name
-        inside a sequence identifies just as much as one at the top."""
+        """Apply the profile to this dataset and to every item nested in it: an institution's
+        name inside a sequence identifies just as much as one at the top."""
         if id(ds) in seen:
             return
         seen.add(id(ds))
-        for keyword, action in ACTIONS.items():
-            if keyword not in ds:
-                continue
-            if action == "D":
-                setattr(ds, keyword, pseudonym)
-            elif action == "Z":
-                setattr(ds, keyword, "")
-            elif action == "X":
-                del ds[keyword]
-            elif action == "shift":
-                setattr(ds, keyword, self.shift(str(ds.data_element(keyword).value), days))
-        for element in ds:
-            if element.VR == "SQ":
+        for element in list(ds):
+            if element.tag.is_private or element.tag.group == 0x0002:
+                continue                     # private elements go later; file meta is handled apart
+            what = self._decide(element)
+            if what == "remove":
+                del ds[element.tag]
+            elif what == "empty":
+                element.value = [] if element.VR == "SQ" else ""
+            elif what == "pseudonym":
+                element.value = pseudonym
+            elif what == "dummy":
+                element.value = {"PN": "ANONYMIZED", "DA": "", "DT": "", "TM": ""}.get(element.VR, "ANONYMIZED" if
+                                 element.VR in ("LO", "SH", "ST", "LT", "UT", "UC", "CS", "AE") else element.value)
+            elif what == "shift":
+                values = element.value if element.VM > 1 else [element.value]
+                shifted = [self.shift(str(v), days) for v in values]
+                element.value = shifted if element.VM > 1 else shifted[0]
+            if element.tag in ds and element.VR == "SQ":
                 for item in element.value:
                     self._apply_actions(item, pseudonym, days, seen)
+        if ds.get("ValueType") == "TEXT" and "TextValue" in ds:
+            concept = ds.ConceptNameCodeSequence[0] if ds.get("ConceptNameCodeSequence") else None
+            if not concept or (concept.CodingSchemeDesignator, concept.CodeValue) not in SAFE_TEXT_CONCEPTS:
+                ds.TextValue = "REMOVED"     # TextValue is required in a TEXT item, so it cannot just go
+
+    def _decide(self, element) -> str:
+        if element.keyword in OVERRIDES:
+            return {"Z": "empty"}.get(OVERRIDES[element.keyword], OVERRIDES[element.keyword])
+        entry = self.action_for(element.tag)
+        if entry is None:                    # not in the table: fail closed for dates and names
+            if element.VR in ("DA", "DT"):
+                return "shift"
+            return "empty" if element.VR == "PN" else "keep"
+        basic, patient_characteristics, modified_dates = entry
+        if patient_characteristics == "K":
+            return "keep"                    # Retain Patient Characteristics
+        if modified_dates == "C" and element.VR in ("DA", "DT"):
+            return "shift"                   # Retain Longitudinal Temporal Information, Modified Dates
+        if modified_dates == "C" and element.VR == "TM":
+            return "keep"                    # times of day stay; whole days move
+        if element.keyword == "ContentSequence":
+            return "keep"                    # Clean Structured Content: the rules apply inside
+        if "U" in basic and element.VR in ("UI", "SQ"):
+            return "keep"                    # UIDs are replaced in a second pass, inside sequences too
+        if basic == "K":
+            return "keep"
+        if basic == "D":
+            return "dummy"
+        if basic in ("X", "C") or element.VR == "SQ":
+            return "remove"
+        return "empty"                       # Z, and X/Z, Z/D, X/D, X/Z/D: empty is always allowed
 
     def _replace_uids(self, ds: Dataset, seen: set[int]) -> None:
         # A nested item can appear in more than one place (the same object, shared). Replace
@@ -134,10 +188,14 @@ class Deidentifier:
         """Return a de-identified copy; the dataset passed in is left as it was."""
         ds = copy.deepcopy(original)
         patient_id = str(ds.PatientID)
-        if str(ds.get("BurnedInAnnotation", "NO")).upper() == "YES":
+        # An image says whether its pixels show text. If it does not say, assume they might.
+        # (A segmentation's pixels are a mask, not an image, and have no such attribute.)
+        if ("PixelData" in ds and ds.SOPClassUID != SEGMENTATION
+                and str(ds.get("BurnedInAnnotation", "")).upper() != "NO"):
             area = BURNED_IN_AREAS.get((ds.SOPClassUID, ds.Rows, ds.Columns))
             if not (self.mask_burned_in and area):
-                raise Refused(f"{ds.SOPInstanceUID}: pixels may contain identifying text (BurnedInAnnotation YES)")
+                raise Refused(f"{ds.SOPInstanceUID}: pixels may contain identifying text "
+                              f"(BurnedInAnnotation {ds.get('BurnedInAnnotation', 'absent')})")
             pixels = ds.pixel_array.copy()
             pixels[area[0]:area[1], :] = 0
             ds.PixelData = pixels.tobytes()
@@ -155,6 +213,7 @@ class Deidentifier:
         ds.PatientIdentityRemoved = "YES"
         ds.LongitudinalTemporalInformationModified = "MODIFIED"
         methods = [("113100", "Basic Application Confidentiality Profile"),
+                   ("113104", "Clean Structured Content Option"),
                    ("113107", "Retain Longitudinal Temporal Information Modified Dates Option"),
                    ("113108", "Retain Patient Characteristics Option")]
         if cleaned:

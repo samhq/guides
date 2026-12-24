@@ -70,6 +70,22 @@ curl -s -u $AUTH "$DHIS2/api/system/info?fields=version,revision,buildTime" | py
 Do not use the short `play.dhis2.org/demo` address in scripts that send data. It answers with a redirect, and when `curl -L` follows a redirect it turns a `POST` into a `GET`. Your data would silently go nowhere. Always resolve the real address first, as above.
 :::
 
+### A copy of the demo on your computer
+
+The public demo is shared by everyone, rebuilt now and then, and its analytics are sometimes not ready: requests to `/api/analytics` come back with no rows. The workbench can run your own copy of the same Sierra Leone 2.43.3 database instead. Use it when the demo's analytics answer with nothing, when you are offline, or when you want to try something that writes data: the public demo is for reading and dry runs only, and this guide never writes to it.
+
+It costs more than the demo: a download of about 86 MB, about 9 GB of disk once its analytics tables are built, and 6 to 8 GB of memory while it runs. In the `workbench` folder:
+
+```bash
+docker compose --profile dhis2-demo up -d
+docker compose exec tools bash
+python3 examples/dhis2/demo/prepare.py      # once: waits for DHIS2, then builds its analytics tables
+export DHIS2=http://localhost:8080
+export AUTH=admin:district
+```
+
+The first start downloads and restores the database, which takes a few minutes; `prepare.py` then builds the analytics tables, about 8 minutes on a laptop with two cores (tested December 2026), and does nothing on later runs. Everything in Parts 2 to 14 then works against `localhost:8080` and gives the answers the pages show. The `dhis2` profile (an empty DHIS2, for Part 15) uses the same port, so run one or the other: `docker compose --profile dhis2-demo down` stops this one, and `down -v` also deletes its data. CI runs the guide's read requests against this copy on every change (`examples/dhis2/demo/check_pages.py`).
+
 The `admin` account is a **superuser** on the demo. Real national instances never give integrations that much power, and some checks behave differently for superusers. The guide points this out where it matters.
 
 ## Conventions

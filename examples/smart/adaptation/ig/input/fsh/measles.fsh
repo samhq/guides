@@ -1,3 +1,8 @@
+// National measles decision, adapted from WHO's IMMZ.D2.DT.Measles.Ongoing transmission
+// (SMART Guidelines immunizations IG 1.0.0, copyright World Health Organization).
+// Licence: CC BY-NC-SA 3.0 IGO, like the content it adapts; not MIT, unlike the rest of this
+// repository. This is an adaptation of WHO's SMART Guidelines immunizations IG 1.0.0. It was not created by the World Health Organization (WHO); WHO is not responsible for its content or accuracy and does not endorse it.
+
 Alias: $who = http://smart.who.int/immunizations
 Alias: $pdtype = http://terminology.hl7.org/CodeSystem/plan-definition-type
 Alias: $libtype = http://terminology.hl7.org/CodeSystem/library-type

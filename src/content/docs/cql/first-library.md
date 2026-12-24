@@ -89,29 +89,51 @@ The count is 4, not 3, because the entered-in-error test is still an Observation
 
 ## Running CQL on a local FHIR server
 
-The HAPI FHIR server can run CQL once its clinical reasoning module is switched on:
+So far a JavaScript engine has run your CQL on files. Production systems more often run it inside a FHIR server, over the records it holds. The HAPI FHIR server can do that once its clinical reasoning module is switched on:
 
 ```bash
-docker run -d --name fhir-cr -p 127.0.0.1:8080:8080 -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:latest
+docker run -d --name fhir-cr -p 127.0.0.1:8080:8080 \
+  -e HAPI_FHIR_CR_ENABLED=true \
+  -e SPRING_APPLICATION_JSON='{"hapi":{"fhir":{"cr":{"cql":{"compiler":{"enable_date_range_optimization":false}}}}}}' \
+  hapiproject/hapi:v9.0.0-1
 ```
+
+`HAPI_FHIR_CR_ENABLED` sets the server's `hapi.fhir.cr.enabled` setting. The second setting works around a bug in this version that stops measures from running against the server's own data ([Part 15](../worked-example/#known-limits-of-hapi-900) explains); you do not need it for this part, but keep it so the same server works for Part 15.
 
 :::note[In the workbench]
-The `cql` profile runs a HAPI FHIR server with clinical reasoning at `localhost:8080/fhir` (version 9.0.0); skip this command. See [running the examples](../../run-the-examples/).
+The `cql` profile runs this server, with both settings, at `localhost:8080/fhir`; skip the `docker run` command. See [running the examples](../../run-the-examples/).
 :::
 
-The environment variable sets the server’s `hapi.fhir.cr.enabled` setting. Load some patient data ([FHIR guide, Part 19](../../fhir/your-own-server/), shows how to generate it with Synthea), then evaluate a single expression with the `$cql` operation:
+The server starts empty. Load Amina's record: `server/build.py` turns each test patient's file in `data/` into a **transaction Bundle**, a list of resources the server saves all at once ([FHIR guide, Part 9](../../fhir/bundles-and-transactions/)). From `examples/cql`:
 
+```bash
+python3 server/build.py
+curl -s -X POST http://localhost:8080/fhir -H "Content-Type: application/fhir+json" \
+  --data @server/out/amina-transaction.json -o /dev/null -w "%{http_code}\n"
 ```
-POST http://localhost:8080/fhir/$cql
-Content-Type: application/fhir+json
 
-{
+It prints `200`. Now evaluate a single expression for Amina with the **`$cql`** operation. Its input is a FHIR **Parameters** resource, a list of named values:
+
+```bash
+curl -s -X POST "http://localhost:8080/fhir/\$cql" -H "Content-Type: application/fhir+json" -d '{
   "resourceType": "Parameters",
   "parameter": [
     { "name": "subject", "valueString": "Patient/amina-01" },
     { "name": "expression", "valueString": "AgeInYears()" }
   ]
+}'
+```
+
+The answer is a Parameters resource too:
+
+```json
+{
+  "resourceType": "Parameters",
+  "parameter": [ {
+    "name": "return",
+    "valueInteger": 38
+  } ]
 }
 ```
 
-The response is a Parameters resource holding the result. [Part 14](../cql-in-the-fhir-ecosystem/) shows how to store whole libraries and measures on the server and evaluate them. The server-side commands in this guide follow the HAPI documentation but were not run as part of preparing it, so check your server version’s documentation if something differs.
+Amina was born on 12 April 1988, so the number depends on the day you run it: 38 in December 2026. If the server does not have the patient you name, the answer is not an error but an empty result marked `unknown`, so if you see that, check that the load printed `200`. `server/run.py` runs this step and the server part of [Part 15](../worked-example/) with checks, and CI runs it on every change. [Part 14](../cql-in-the-fhir-ecosystem/) shows how to store whole libraries and measures on the server and evaluate them.

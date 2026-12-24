@@ -50,7 +50,7 @@ Opening a study looks instant, but the viewer makes many requests. `viewer.py` m
 What the viewer asks for:
    1. study list (QIDO-RS /studies)                     200       5520 bytes       7 ms
    2. the study's series (QIDO-RS .../series)           200       4371 bytes       3 ms
-   3. every instance's metadata (WADO-RS .../metadata)  200     224524 bytes       6 ms
+   3. every instance's metadata (WADO-RS .../metadata)  200     227692 bytes       6 ms
    4. the pixels of the slice on screen (.../frames/1)  200     131565 bytes       4 ms
    5. then the rest, slice by slice, to scroll through  200    6315110 bytes     139 ms (48 requests)
 ```

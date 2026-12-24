@@ -13,3 +13,9 @@ recommendation allows MCV2 at 15 to 18 months.
   from WHO's IMMZ.D2.DT.Measles.Ongoing transmission.
 * [NAT.D2.DT.Measles logic](Library-NATD2DTMeaslesLogic.html): its CQL, which uses WHO's
   measles elements for everything except the MCV2 age.
+
+### Licence
+
+This IG adapts WHO's content, so it is licensed like it: [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/).
+Source: WHO, SMART Guidelines immunizations IG 1.0.0, copyright World Health Organization.
+This is an adaptation of WHO's SMART Guidelines immunizations IG 1.0.0. It was not created by the World Health Organization (WHO); WHO is not responsible for its content or accuracy and does not endorse it.

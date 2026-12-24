@@ -8,7 +8,11 @@ sidebar:
 
 This part is about the moment of truth: sending numbers into DHIS2. The main tool is one endpoint, `POST /api/dataValueSets`. You will learn its format, how to read what it answers, how to test without writing (dry runs), and what changed in DHIS2 2.43, which matters if you have read older tutorials.
 
-Everything here was run against the demo on DHIS2 2.43.3. The examples write to **December 2026 at Ngelehun CHC**, a month the demo has no data for, and delete their values afterwards. Please do the same.
+:::caution[Write to your own copy, not the public demo]
+The public demo is shared by everyone. Run the examples in this part that store data against the workbench's copy of the demo ([set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer)), with `DHIS2=http://localhost:8080`. On the public demo, add `dryRun=true` to every request that writes: DHIS2 then checks everything and stores nothing, as [below](#dry-runs).
+:::
+
+Everything here was run on DHIS2 2.43.3, on a copy of the demo. The examples write to **December 2026 at Ngelehun CHC**, a month the demo has no data for, and delete their values at the end.
 
 ## A data value set
 

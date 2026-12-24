@@ -6,6 +6,12 @@
  * MCV2 at 15-18 months.
  * What changed: the MCV2 age, in the national inputs below and in three outputs and their
  * guidance. Everything else uses WHO's elements unchanged.
+ *
+ * Licence: CC BY-NC-SA 3.0 IGO (https://creativecommons.org/licenses/by-nc-sa/3.0/igo/), because
+ * it adapts WHO's content: source copyright World Health Organization. Not MIT, unlike the rest
+ * of this repository. This is an adaptation of WHO's SMART Guidelines immunizations IG 1.0.0.
+ * It was not created by the World Health Organization (WHO); WHO is not responsible for its
+ * content or accuracy and does not endorse it.
  */
 library NATD2DTMeaslesLogic
 

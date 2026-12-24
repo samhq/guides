@@ -37,6 +37,8 @@ pip install requests
 python3 ips/run.py
 ```
 
+Resource ids (`Patient/2758`) and the date in each summary's title come from your server and the day you run it, so yours will differ from the output shown here.
+
 ## Documents
 
 Most of this guide treats FHIR data as separate resources on a server, read and changed one at a time. A **document** is different: a fixed set of resources, put together at one moment by one author, that travels and is kept as a whole, like a signed letter. In FHIR a document is a **Bundle of type `document`**:
@@ -58,12 +60,14 @@ An IPS is a document whose Composition has the type LOINC `60591-5`, *Patient su
 | Immunizations, Results, History of procedures, Medical devices | recommended |
 | Vital signs, Past illness history, Functional status, Plan of care, Social history, History of pregnancy, Advance directives, Alerts, Patient story | optional |
 
-Required means *present*, not *full*. When the author has nothing to say, the section still appears, with an entry that says so in a code from IPS's own *absent and unknown* code system. And the difference between those codes is clinical:
+Required means *present*, not *full*. When the author has nothing to say, the section still appears. IPS 2.0 says *why* it is empty in one of two ways, and the difference is clinical:
 
-| Code | Means |
+| Situation | How IPS 2.0 says it |
 |---|---|
-| `no-allergy-info` | nobody knows: there is no information about allergies |
-| `no-known-allergies` | someone asked or checked, and the patient has no known allergies |
+| Nobody knows: there is no information about allergies | The section has no entries and an **`emptyReason`**, such as `unavailable` from FHIR's list empty reasons, with text for people (rule `ips-comp-1`: a section has entries or an emptyReason) |
+| Someone asked or checked, and the patient has no known allergies | The section has an entry that says so with a SNOMED CT code: `716186003` *No known allergy*; for medicines `787481004` *No known medications*, and for problems `160245001` *No current problems or disability* |
+
+IPS 1.x did this differently, with its own *absent and unknown* code system (`no-allergy-info`, `no-known-allergies` and so on). IPS 2.0 removed that code system, but you will still meet it: older documents use it, and HAPI FHIR 9.0.0's generator still writes it, as the lab below shows. A receiving system should understand both; a sending system should use the 2.0 form.
 
 A receiving doctor treats these very differently. Never send the second when you mean the first.
 
@@ -130,7 +134,7 @@ Software reads the entries. `ips.summarize()` walks the sections and resolves ea
 
 ```text
 == Read it as the receiving hospital would
-     Patient Summary as of 12/23/2026: Farida Yasmin, born 1962-11-30
+     Patient Summary as of 12/24/2026: Farida Yasmin, born 1962-11-30
        Allergies and Intolerances: Penicillin
        Medication List: amlodipine
        Problem List: Essential hypertension
@@ -139,16 +143,31 @@ Software reads the entries. `ips.summarize()` walks the sections and resolves ea
        Vital Signs: Blood pressure: 152/96
 ```
 
-A patient the clinic knows nothing about still gets a valid summary, with the required sections saying exactly that:
+A patient the clinic knows nothing about still gets a summary, with the required sections saying exactly that. But look at how HAPI says it:
 
 ```text
 == A patient the clinic knows nothing about
-     Patient Summary as of 12/23/2026: Imran Ali, born 1985-04-02
+     Patient Summary as of 12/24/2026: Imran Ali, born 1985-04-02
        Allergies and Intolerances: [No information about allergies]
        Medication List: [No information about medications]
        Problem List: [No information about problems]
 ok   the required sections say there is no information, not that there are no allergies: Allergies and Intolerances: [No information about allergies]
-ok   that summary validates too
+ok   but HAPI says so with IPS 1.x codes, which IPS 2.0 removed: no-allergy-info, no-medication-info, no-problem-info
+```
+
+That summary still passes `$validate`, because IPS 2.0.1 only *prefers* its value sets for these elements and does not forbid other codes. Passing validation is not the same as following the guide. `to_ips2()` in `ips.py` rewrites the 1.x statements: a "no information" entry is removed and its section gets an `emptyReason`, and a "none known" entry gets its SNOMED CT code:
+
+```text
+== Say it the IPS 2.0 way
+     Allergies and Intolerances: no-allergy-info -> emptyReason unavailable
+     Medication List: no-medication-info -> emptyReason unavailable
+     Problem List: no-problem-info -> emptyReason unavailable
+     Patient Summary as of 12/24/2026: Imran Ali, born 1985-04-02
+       Allergies and Intolerances: (empty: No information available)
+       Medication List: (empty: No information available)
+       Problem List: (empty: No information available)
+ok   each required section has no entries and an emptyReason
+ok   the IPS 2.0 form validates
 ```
 
 ## Storing what you receive
@@ -170,14 +189,21 @@ IPS was designed for unplanned care across borders. The patient summary that Eur
 
 ## Things to try
 
-1. Record a `no-known-allergies` AllergyIntolerance for Imran (code `no-known-allergies` from `http://hl7.org/fhir/uv/ips/CodeSystem/absent-unknown-uv-ips`, with `clinicalStatus` active) and generate his summary again. What changes?
+1. Record that Imran has no known allergies: an AllergyIntolerance with the SNOMED CT code `716186003` *No known allergy*, `clinicalStatus` active and `verificationStatus` confirmed. Generate his summary again, and run it through `to_ips2()`. What changes, and what does not?
+
+   <details><summary>What you should see</summary>
+
+   The allergies section now has one entry, `[No known allergy]`, and `to_ips2()` leaves it alone, because it is already in the IPS 2.0 form. The medication and problem sections still say there is no information, and `to_ips2()` turns those into `emptyReason`. A receiving doctor can now prescribe knowing that someone checked for allergies, which "no information" never allows.
+
+   </details>
+
 2. Record a Condition with `clinicalStatus` *resolved*. Does it appear in the problem list? Should it, and in which section?
 3. Write a DocumentReference for the stored summary: its `type` (LOINC `60591-5`), `subject`, `date` and `content.attachment.url` pointing at the Bundle. Search for it with `DocumentReference?patient=...&type=http://loinc.org|60591-5`.
 4. Improve `to_html()` so the blood pressure reads *152/96 mmHg*. Should a receiving system rewrite the sender's narrative?
 
 ## Sources
 
-- HL7, *International Patient Summary Implementation Guide* 2.0.1 (STU 2): the document, the sections and their cardinality, the profiles, the absent-and-unknown code system, and the `$summary` operation and IPS generation guidance ([hl7.org/fhir/uv/ips](https://hl7.org/fhir/uv/ips/)).
+- HL7, *International Patient Summary Implementation Guide* 2.0.1 (STU 2): the document, the sections and their cardinality, the profiles, the rule that an empty section has an `emptyReason` (`ips-comp-1`), the SNOMED CT codes for known absence, the removal of IPS 1.x's absent-and-unknown code system ("Empty Sections and Missing Data"), and the `$summary` operation and IPS generation guidance ([hl7.org/fhir/uv/ips](https://hl7.org/fhir/uv/ips/)).
 - HL7 FHIR R4, *Documents*, *Composition* and *Bundle*: document structure and reference resolution rules ([hl7.org/fhir/R4/documents.html](https://hl7.org/fhir/R4/documents.html)).
 - ISO 27269 and EN 17269, *The International Patient Summary*.
 - HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`), IPS generation with `hapi.fhir.ips_enabled`, run in December 2026.

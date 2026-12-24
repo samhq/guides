@@ -35,6 +35,7 @@ Then follow the guide as written: every command works unchanged, including the `
 | FHIR | `fhir` | HAPI FHIR at `localhost:8080/fhir`, with IPS installed and IPS generation (`$summary`) switched on, and the SMART launcher at `localhost:9000` |
 | CQL | `cql` | HAPI FHIR with clinical reasoning at `localhost:8080/fhir`, for Parts 3 and 15 |
 | DHIS2 | `dhis2` | an empty DHIS2 2.43.3 at `localhost:8080`, for Part 15; the other parts use the public demo |
+| DHIS2, optional | `dhis2-demo` | a copy of the public demo (Sierra Leone, 2.43.3) at `localhost:8080`, for Parts 2 to 14 when the demo's analytics are down or you want to write data; about 9 GB of disk and 6 to 8 GB of memory ([DHIS2 guide](../dhis2/#a-copy-of-the-demo-on-your-computer)) |
 | WHO SMART Guidelines | `smart` | HAPI FHIR with clinical reasoning, at `localhost:8080/fhir`, for Part 13 |
 | Clinical terminologies | `terminology` | HAPI FHIR at `localhost:8080/fhir`, for Part 11, and WHO's ICD-API at `localhost:8382`, for Part 6 |
 | Analytics and privacy | none: `docker compose up -d` | the tools only |

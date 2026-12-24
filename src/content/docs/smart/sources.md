@@ -67,7 +67,7 @@ Checked in December 2026. Every artifact, count and result in the guide comes fr
 ## Code
 
 - [examples/smart](https://github.com/samhq/guides/tree/main/examples/smart) in this site's repository: `read_dak.py`, the capstone and its app loop, and the national adaptation, all run in CI. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
-- WHO's content is not copied into this repository: the capstone downloads it when it runs. This guide's text is CC BY 4.0 and its code MIT. The excerpts of WHO content shown in the guide (CQL, FSH, FML, FHIR JSON, spreadsheet rows, test cases and guidance text) stay under WHO's licence, CC BY-NC-SA 3.0 IGO, and are excluded from the guide's CC BY 4.0 licence.
+- WHO's content is not copied into this repository: the capstone downloads it when it runs. The one exception is the national adaptation in Part 14 (`examples/smart/adaptation/ig/`), which adapts WHO's measles logic and is therefore licensed CC BY-NC-SA 3.0 IGO, not MIT. Otherwise this guide's text is CC BY 4.0 and its code MIT. The excerpts of WHO content shown in the guide (CQL, FSH, FML, FHIR JSON, spreadsheet rows, test cases and guidance text) stay under WHO's licence, CC BY-NC-SA 3.0 IGO, and are excluded from the guide's CC BY 4.0 licence.
 
 ## Licences and terms of use
 

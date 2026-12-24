@@ -153,7 +153,7 @@ You get two cards with the same summary, one from each service: the same CQL, ru
 
 `$apply` reports problems in a contained `OperationOutcome` and still answers 200. And when a condition cannot be worked out, the action is **not** dropped: it stays in the result, with its condition's result marked unknown.
 
-You can see both in this version of HAPI. Ask it to run the rule against its own copy of Ben's record, instead of sending the data:
+You can see both in HAPI 9.0.0 with its default settings, because of a bug: it cannot run this library against its own database ([CQL guide, Part 15](../../cql/worked-example/#known-limits-of-hapi-900) records it, and the setting that avoids it). The workbench's server has that setting, so there, asking it to run the rule against its own copy of Ben's record gives the right answer, a RequestGroup with no action:
 
 ```bash
 curl -s -X POST "http://localhost:8080/fhir/PlanDefinition/bp-follow-up/\$apply" \
@@ -162,7 +162,7 @@ curl -s -X POST "http://localhost:8080/fhir/PlanDefinition/bp-follow-up/\$apply"
   | python3 -m json.tool
 ```
 
-The answer contains the blood pressure action, for Ben, who is on treatment. Its condition has no result:
+On a HAPI 9.0.0 server started without that setting (a plain `docker run -e HAPI_FHIR_CR_ENABLED=true hapiproject/hapi:v9.0.0-1`), the same request, tested in December 2026, gave a very different answer. It contained the blood pressure action, for Ben, who is on treatment, with no result for its condition:
 
 ```json
 "condition": [
@@ -179,7 +179,7 @@ The answer contains the blood pressure action, for Ben, who is on treatment. Its
 ]
 ```
 
-and beside it is the reason:
+and beside it the reason:
 
 ```json
 {
@@ -194,7 +194,7 @@ and beside it is the reason:
 }
 ```
 
-HAPI 9.0.0 fails to run this library against its own database, so Amina, Ben, Eli and every other patient get the action. A service that turned every action into a card would show a warning to every patient, on the strength of an error. So the bridge checks:
+With that bug, Amina, Ben, Eli and every other patient got the action. A service that turned every action into a card would have shown a warning to every patient, on the strength of an error. So the bridge checks:
 
 ```js
 const errors = contained

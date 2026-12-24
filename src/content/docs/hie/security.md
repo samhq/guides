@@ -87,7 +87,12 @@ The last lines are OpenHIM's log again: who called what, through which channel, 
 Knowing who is calling is half the job; deciding what they may do is the other half. The exchange decides in three places, each for what it can see:
 
 1. **OpenHIM's channels**, by role and method: only the steward changes the facility registry; only the notifier delivers notifications; a laboratory cannot use the steward's channel. Cheap, and applied before anything else runs.
-2. **The mediator**, by what the request means: a facility may register patients only under its own numbers; notifications go only to the facility that asked; the sender's identity comes from OpenHIM, never from the request.
+2. **The mediator**, by what the request means: a facility may register patients only under its own numbers; notifications go only to the facility that asked; the sender's identity comes from OpenHIM, never from the request. `mediator/policy.py` adds the write rules, and refuses anything they do not allow:
+   - facilities write only clinical resource types, never the facility registry, AuditEvent or Provenance, whether alone or inside a Bundle;
+   - a Bundle may only create and update (POST and PUT), so it cannot read or delete around the other checks;
+   - a facility changes or deletes only what it wrote (a Task also by the facility that owns it, which is how the laboratory completes Riverside's order);
+   - a Consent can be recorded only in the recording facility's own name, and not changed by another facility; Consents and AuditEvents cannot be deleted;
+   - no operations such as `$meta-delete`, which would remove a sensitivity label.
 3. **Consent**, by patient and record: what this facility may see of this patient's record ([Part 16](../consent/)).
 
 A fourth place, outside this guide, is the facility's own system, which decides which of its users may ask the exchange for what. The exchange sees "Riverside Clinic", not the nurse at the desk. Profiles such as IHE **IUA** (Internet User Authorization) carry the user's identity and purpose to the exchange in an OAuth 2.0 token, so that the exchange can log and check them too. The [FHIR guide's security part](../../fhir/security/) describes OAuth 2.0 and SMART on FHIR, which IUA builds on.
@@ -97,7 +102,7 @@ A fourth place, outside this guide, is the facility's own system, which decides 
 The exchange keeps two kinds of audit record:
 
 - **OpenHIM's transaction log**: every request through the front door, with the client, channel, timing and result, and the mediator's orchestrations. It answers "what crossed the exchange?"
-- **AuditEvent resources** in the shared record: FHIR's audit record. The mediator writes one when someone breaks the glass ([Part 16](../consent/)). IHE's **BALP** profile (Basic Audit Log Patterns) says how to fill AuditEvent for common operations, so that audit records from different systems can be read together.
+- **AuditEvent resources** in the shared record: FHIR's audit record. The mediator writes one when someone breaks the glass ([Part 16](../consent/)). Facilities cannot write, change or delete AuditEvents through the exchange. In production, keep audit in a store the facilities cannot reach at all: here it shares a server with the records, and only the network design keeps facilities away from that server. IHE's **BALP** profile (Basic Audit Log Patterns) says how to fill AuditEvent for common operations, so that audit records from different systems can be read together.
 
 IHE's **ATNA** profile (Audit Trail and Node Authentication) is the older foundation of both ideas: every node authenticates the others with TLS certificates, and sends audit messages to an audit record repository. OpenHIM can act as such a repository, receiving audit messages over syslog.
 

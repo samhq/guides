@@ -149,9 +149,9 @@ The common ones:
 
 ```text
 5. Transfer syntaxes
-   Explicit VR Little Endian  1.2.840.10008.1.2.1   132516 bytes  pixels identical: True
-   RLE Lossless               1.2.840.10008.1.2.5    71760 bytes  pixels identical: True
-   JPEG-LS Lossless           1.2.840.10008.1.2.4.80    52548 bytes  pixels identical: True
+   Explicit VR Little Endian  1.2.840.10008.1.2.1   132526 bytes  pixels identical: True
+   RLE Lossless               1.2.840.10008.1.2.5    71770 bytes  pixels identical: True
+   JPEG-LS Lossless           1.2.840.10008.1.2.4.80    52558 bytes  pixels identical: True
 ```
 
 JPEG-LS halves the file and more, without losing a single value. Real CT images compress less than this synthetic one, because real anatomy has more detail, but two to three times is typical for lossless compression of CT.

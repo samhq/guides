@@ -20,6 +20,7 @@ facilities and its 2,000 people are imaginary; every record is made by `data/gen
 | `orders.py` | 14 | a laboratory order and a referral, each tracked by a FHIR Task |
 | `security.py` | 15 | the exchange's own TLS certificate, and a client that signs in with a certificate |
 | `privacy.py` | 16 | consent enforced at the exchange, breaking the glass, and the mediator's settings |
+| `enforcement.py` | 16 | a facility tries to get around consent and the write rules (`mediator/policy.py`); every attempt must fail |
 | `run.py` | 17 | runs every lab and checks the results |
 
 ## Run them
