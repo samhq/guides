@@ -14,7 +14,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 CQL = HERE.parent
 OUT = HERE / "out"
 BASE = "http://example.org/fhir"
-PATIENTS = ["amina", "karim", "rina", "jamal", "nadia"]
+PATIENTS = ["amina", "karim", "rina", "jamal", "nadia", "salma"]
 
 
 def write(name, resource):
@@ -22,14 +22,15 @@ def write(name, resource):
 
 
 DISPLAYS = {"44054006": "Type 2 diabetes mellitus", "E11": "Type 2 diabetes mellitus",
-            "185349003": "Encounter for check up"}
+            "185349003": "Encounter for check up", "103735009": "Palliative care"}
 
 
 def value_sets():
     # The value sets of Part 15, Step 5: the same codes the local tests use, with an expansion
     # included, so the server does not need SNOMED CT or ICD-10 loaded to know what is in them.
-    sources = {"diabetes": "data/valuesets-diabetes.json", "office-visit": "data/valuesets.json"}
-    for vid, title in [("diabetes", "Diabetes"), ("office-visit", "Office visit")]:
+    sources = {"diabetes": "data/valuesets-diabetes.json", "office-visit": "data/valuesets.json",
+               "palliative-care": "data/valuesets.json"}
+    for vid, title in [("diabetes", "Diabetes"), ("office-visit", "Office visit"), ("palliative-care", "Palliative care")]:
         url = f"{BASE}/ValueSet/{vid}"
         codes = json.loads((CQL / sources[vid]).read_text())[url][""]
         concepts = [{"system": c["system"], "code": c["code"], "display": DISPLAYS[c["code"]]} for c in codes]
@@ -69,8 +70,11 @@ def measure():
         "group": [{"id": "main", "population": [
             population("initial-population", "initial-population", "Initial Population"),
             population("denominator", "denominator", "Denominator"),
+            population("denominator-exclusion", "denominator-exclusion", "Denominator Exclusion"),
             population("numerator", "numerator", "Numerator"),
-        ]}],
+        ], "stratifier": [{"id": "age-group",
+                           "code": {"text": "Age group at the start of the period"},
+                           "criteria": {"language": "text/cql-identifier", "expression": "Age Group"}}]}],
     })
 
 

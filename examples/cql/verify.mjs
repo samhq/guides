@@ -33,5 +33,24 @@ for (const c of cases) {
   else console.log(`ok   results ${c.library}`);
 }
 
+// 3. Every definition the guide's pages show must be in one of the libraries, so readers can run it.
+//    Part 20 shows CQL 2.0 syntax that the 1.5 tools do not accept; it is checked separately.
+const docs = new URL("../../src/content/docs/cql/", import.meta.url);
+const defineRe = /define\s+(?:private\s+|public\s+)?(?:fluent\s+)?(?:function\s+)?("[^"\n]+"|[A-Za-z_][\w]*)/g;
+const names = (text) => [...text.matchAll(defineRe)].map((m) => m[1].replace(/^"|"$/g, ""));
+const known = new Set(readdirSync(new URL("./libraries", import.meta.url)).filter((f) => f.endsWith(".cql"))
+  .flatMap((f) => names(readFileSync(new URL(`./libraries/${f}`, import.meta.url), "utf8"))));
+let shown = 0;
+for (const f of readdirSync(docs).filter((f) => f.endsWith(".md") && f !== "cql-2-0.md")) {
+  const page = readFileSync(new URL(f, docs), "utf8");
+  for (const [, block] of page.matchAll(/```cql\n([\s\S]*?)```/g)) {
+    for (const n of names(block)) {
+      shown++;
+      if (!known.has(n)) { failures++; console.error(`FAIL ${f} shows define "${n}", which no library in libraries/ holds`); }
+    }
+  }
+}
+console.log(`ok   ${shown} definitions shown on the pages are all in the libraries`);
+
 if (failures) { console.error(`\n${failures} failure(s)`); process.exit(1); }
 console.log("\nAll CQL examples compile and produce the expected results.");

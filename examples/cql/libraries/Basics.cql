@@ -107,3 +107,26 @@ define "Skip": Skip({ 1, 2, 3, 4 }, 2)
 define "Take": Take({ 1, 2, 3, 4 }, 2)
 define "Tail": Tail({ 1, 2, 3 })
 define "Index Of": IndexOf({ 'a', 'b' }, 'b')
+
+// Part 5, "Conditionals" and "Tuples"
+define "Size": if 5 > 3 then 'big' else 'small'
+
+define "HbA1c Band":
+  case
+    when 7.2 < 5.7 then 'normal'
+    when 7.2 < 6.5 then 'prediabetes range'
+    else 'diabetes range'
+  end
+
+define "Gender Letter":
+  case 'female'
+    when 'male' then 'M'
+    when 'female' then 'F'
+    else 'U'
+  end
+
+define "Summary": Tuple { name: 'Amina', age: 38 }
+define "Summary Age": "Summary".age
+
+// Part 13, "Raising an error or a warning": Message returns its first argument, and reports when the condition is true
+define "Checked Number": Message(5, true, 'NUMBER-1', 'Warning', 'checked the number')

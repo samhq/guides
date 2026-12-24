@@ -1,12 +1,14 @@
 ---
 title: "Dates, times and intervals"
-description: "Time is at the centre of clinical logic: “in the measurement period,” “within 30 days of discharge,” “before the age of two.” CQL has precise date arithmetic, a rich set of timing phrases and a full i."
+description: "Time is at the centre of clinical logic: “in the measurement period,” “within 30 days of discharge,” “before the age of two.” CQL has precise date arithmetic, a rich set of timing phrases and a full interval algebra."
 sidebar:
   order: 8
   label: "8. Dates, times and intervals"
 ---
 
 Time is at the centre of clinical logic: “in the measurement period,” “within 30 days of discharge,” “before the age of two.” CQL has precise date arithmetic, a rich set of timing phrases and a full interval type. It also handles **partial dates**, which are common in health records, through a clear rule about uncertainty.
+
+The examples in this part are in `examples/cql/libraries/Dates.cql` and `libraries/Timing.cql`; run one with `node run.mjs Dates amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## Date and time values
 
@@ -139,11 +141,28 @@ The half-open form `[start, next start)` is the standard way to write a measurem
 | `duration in days of Interval[@2026-01-01, @2026-01-31]` | `30` |
 | `Interval[1, 5] union Interval[4, 8]` | `Interval[1, 8]` |
 | `Interval[1, 5] intersect Interval[4, 8]` | `Interval[4, 5]` |
-| `Interval[1, 10] except Interval[6, 10]` | `Interval[1, 6)` |
+| `Interval[1, 10] except Interval[6, 10]` | `Interval[1, 6)`, the same integers as `Interval[1, 5]`, which other engines may print |
 | `collapse { Interval[1, 3], Interval[2, 5], Interval[8, 9] }` | `{ Interval[1, 5], Interval[8, 9] }` |
 | `expand { Interval[1, 3] }` | `{ Interval[1, 1], Interval[2, 2], Interval[3, 3] }` |
 
 `collapse` is very useful in clinical logic. It merges overlapping periods, such as medication supply periods, into continuous coverage, from which you can calculate gaps.
+
+### More operators
+
+These come up less often, but you will meet them in published libraries. Each one is a define in `Dates.cql`, and the results are from the workbench engine:
+
+| Expression | Result |
+| --- | --- |
+| `collapse { Interval[@2026-01-01, @2026-01-03], Interval[@2026-01-04, @2026-01-06] } per day` | one interval, 1 to 6 January: with `per day`, intervals one day apart count as touching |
+| `expand { Interval[@2026-01-01, @2026-01-03] } per day` | three one-day intervals, one per day |
+| `Interval[1, 10] properly includes Interval[1, 10]` | `false`: “properly” means the included interval must be strictly smaller (`includes` gives `true`) |
+| `successor of @2026-12-31` | `@2027-01-01`, the next value at the same precision |
+| `predecessor of 10` | `9` |
+| `Interval[@2026-03-01, @2026-03-10] occurs during Interval[@2026-01-01, @2026-12-31]` | `true`; `occurs` is an optional word in timing phrases and changes nothing |
+| `months between @2026-01 and @2026-03-15` | an *uncertainty*: the engine returns `{ low: 1, high: 2 }`, because “some day in January” to 15 March is either 1 or 2 whole months |
+| `point from Interval[4, 4]` | the specification says `4`; the workbench engine (cql-execution 3.3.2) does not implement `point from` and returns `null` |
+
+The uncertainty result is the same idea as the comparisons above: when precision runs out, CQL keeps both possible answers instead of guessing. Comparing an uncertainty with a number gives `true` or `false` only if every value in it agrees; otherwise `null`.
 
 ## Null boundaries
 
@@ -167,3 +186,35 @@ Interval[@2026-01-05T00:00:00.0, @2026-02-01T00:00:00.0] starts 7 days or less a
 ```
 
 Read them aloud and they say exactly what they do. That is one of CQL’s real strengths: timing rules that took paragraphs of prose fit on one readable line.
+
+## Things to try
+
+1. How old is Amina, born 12 April 1988, on 31 December 2026? Write it with `years between`.
+
+   <details><summary>What you should see</summary>
+
+   `years between @1988-04-12 and @2026-12-31` is `38`. Both are Dates, so there is no uncertainty.
+
+   </details>
+
+2. Is Amina's October HbA1c (2 October 2026, 09:00 in Dhaka) `3 months or less before` midnight on 31 December 2026, Dhaka time?
+
+   <details><summary>What you should see</summary>
+
+   `true`. Three months before 31 December is 30 September, and 2 October is after it. `P8 October Test Within 3 Months` in `Exercises.cql` checks it. Note the time zone on the comparison point: a DateTime literal with no offset takes the evaluator's.
+
+   </details>
+
+3. Predict `months between @2026-01 and @2026-03-15 > 0` and `months between @2026-01 and @2026-03-15 = 1`.
+
+   <details><summary>What you should see</summary>
+
+   `true` and `null`. The difference is the uncertainty 1 to 2 months. Every value in it is above 0, so the first is certain; it might or might not be 1, so the second is unknown.
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on date and time, intervals and timing phrases.
+- HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), on date/time and interval operators.
+- The cql-execution 3.3.2 source, for `point from`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

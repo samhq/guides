@@ -83,7 +83,9 @@ Part 15's definition:
 | Population | Definition |
 | --- | --- |
 | Initial population | Patients aged 18 to 75 at the start of the year, with active diabetes and at least one finished office visit during the year |
+| Denominator exclusion | The initial population, less patients with a completed palliative care procedure during the year |
 | Numerator | Patients whose most recent valid HbA1c in the year is above 9%, or who had no valid HbA1c in the year |
+| Stratifier | Age at the start of the year: 18-44, 45-64, 65-75 |
 
 Each phrase becomes a group of tests, with a patient on each side of every edge. For the age rule, that is the day someone turns 18 and the day they turn 76:
 
@@ -112,6 +114,8 @@ The other phrases, and where each test came from:
 | a finished office visit during the year | May; in progress; another visit type; 20:00 on 31 December; 00:10 on 1 January 2027; the previous year | the words, and Part 13's half-open periods |
 | most recent valid HbA1c above 9% | 9.4%; exactly 9.0%; results in the wrong order; entered in error; preliminary; a test with no result; a result with no value after a valid one | the words, Part 11 and Part 13's edges |
 | or no valid HbA1c | none in the year | the words |
+| palliative care during the year | completed in the year; completed over a period that overlaps the year; not done; completed the year before | the words, and Part 15's choice of `overlaps` for a Period |
+| age group | 35; 44 and 45 on 1 January; 55; 70 | the words: each band and the edge between two |
 | the year | 23:30 on 31 December, local time; 20:00 UTC on 31 December; the whole measure for 2025 | Part 8's [time zones](../dates-times-and-intervals/) and Part 12's [parameters](../functions-libraries-and-reuse/#parameters-across-libraries) |
 
 Write down every expected value before running anything. If you run first, you will be tempted to accept what the engine says.
@@ -188,7 +192,7 @@ define "HbA1c Tests":
       and (O.value as Quantity) is not null
 ```
 
-After the three fixes, all 36 tests pass. In a published library you would release the fix as a new version, such as 1.0.1 ([Part 12](../functions-libraries-and-reuse/#including-libraries)); this guide updated its copy in place.
+After the three fixes, all 36 tests of that first version pass (the exclusion, stratifier and Reuse tests added since bring the total to 47). In a published library you would release the fix as a new version, such as 1.0.1 ([Part 12](../functions-libraries-and-reuse/#including-libraries)), because anyone who has `include`d version 1.0.0 is entitled to get exactly the logic they tested. This guide is a teaching copy that nobody includes, so it kept the version at 1.0.0 and changed it in place.
 
 ## Time and parameters
 
@@ -203,10 +207,13 @@ Three tests pin down the boundaries of the year:
 `untested` reads the library's compiled ELM ([Part 17](../under-the-hood/)), lists every definition, and removes the ones some test passed to `expectResults`. The last test asserts that nothing is left:
 
 ```js
-test("every definition in both libraries is tested", () => {
-  assert.deepEqual({ [MEASURE]: untested(MEASURE), [CARE]: untested(CARE) }, { [MEASURE]: [], [CARE]: [] });
+test("every definition in the three libraries is tested", () => {
+  assert.deepEqual({ [MEASURE]: untested(MEASURE), [CARE]: untested(CARE), [REUSE]: untested(REUSE) },
+    { [MEASURE]: [], [CARE]: [], [REUSE]: [] });
 });
 ```
+
+The third library, `Reuse.cql`, holds Part 12's and Part 13's examples, so they are tested too.
 
 Run that test alone, `node --test --test-name-pattern="every definition" testing/DiabetesHbA1cPoorControl.test.mjs`, and it fails with the full list, because no other test ran:
 
@@ -226,7 +233,7 @@ When someone adds a definition without a test, this test fails. It measures *def
 
 ## Test the tests
 
-36 passing tests sound good. But would they notice a mistake? **Mutation testing** answers that: make one small, plausible mistake in the library, a **mutant**, run the tests, and see whether any fails. If one does, the mutant is *killed*. If none does, it *survives*, and there is a mistake your tests would let through.
+Passing tests sound good. But would they notice a mistake? **Mutation testing** answers that: make one small, plausible mistake in the library, a **mutant**, run the tests, and see whether any fails. If one does, the mutant is *killed*. If none does, it *survives*, and there is a mistake your tests would let through.
 
 `mutate.mjs` makes eleven such mistakes, one at a time. For each, it writes a changed copy of the library to a temporary folder and runs the tests with that folder searched first (`CQL_LIBRARY_PATH`, which `cql.mjs` reads):
 
@@ -282,22 +289,64 @@ The mutants here were chosen by hand, from the mistakes in Part 13's table. Tool
 
 ## On every push
 
-The CQL job in the site's CI runs `npm run verify` (the snapshots), `npm test` and `npm run mutate`. A change that breaks a rule fails a test; a change that removes a test someone relied on lets a mutant survive. Either stops the deploy.
+The CQL job in the site's CI runs `npm run verify` (the snapshots), `npm test` and `npm run mutate`. The mutation run takes about a minute in the workbench, because it runs the whole test suite once per mutant. A change that breaks a rule fails a test; a change that removes a test someone relied on lets a mutant survive. Either stops the deploy.
 
 ## Other ways to run CQL tests
 
 The ideas carry over to other tools:
 
 - AHRQ's **CQL Testing Framework** (`cql-testing` on npm, last released in 2023) describes each test patient and its expected results in YAML and runs them with Mocha on the same JavaScript engine. It reads compiled ELM and, per its documentation, supports only VSAC value sets, so it suits libraries that use VSAC.
-- The **VS Code CQL extension** runs a library against test patients kept in folders next to the CQL, and measure authoring tools such as MADiE have test cases built in ([Part 13](../writing-good-cql/#testing-cql)).
+- The **VS Code CQL extension** runs a library against test patients kept in folders next to the CQL (the layout is below), and measure authoring tools such as MADiE have test cases built in ([Part 13](../writing-good-cql/#testing-cql)).
 - The [CDS Hooks guide](../../cds-hooks/testing-a-service/) tests CQL rules the same way, from inside a decision support service.
 - To check that two engines agree, run the same test patients through both. The [conformance tests](../building-your-own/) check the engines themselves; tests like these check your logic.
 
+### The folder layout IGs and VS Code use
+
+Published CQL IGs, and the [VS Code CQL extension](https://marketplace.visualstudio.com/items?itemName=cqframework.cql) (Java engine, Apache 2.0), keep tests in a fixed layout beside the CQL: one folder per library, one sub-folder per test patient named with the patient’s id, holding that patient’s resources, and value sets in a vocabulary folder:
+
+```text
+input/cql/DiabetesCare.cql
+input/tests/library/DiabetesCare/amina-01/Patient-amina-01.json
+input/tests/library/DiabetesCare/amina-01/Observation-a1c-oct.json
+input/vocabulary/valueset/ValueSet-diabetes.json
+```
+
+The folder name must match the `library` name in the CQL. Older projects put the library folders straight under `input/tests/`. `vscode_layout.py` copies this guide’s libraries, the test patients from `cases.json` and the value sets into that layout:
+
+```bash
+cd examples/cql
+python3 vscode_layout.py
+```
+
+It prints `22 libraries, 4 value sets and 27 test patient folders` and writes them to `vscode/` (ignored by git). Open that folder in VS Code and use *Execute CQL* on a library to run it against its patients. CI runs the script, but has not run the extension on its output. The [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG and the [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/) IG keep their own tests this way, with a test library whose `Test...` definitions are true when each test passes, and they are good examples to read.
+
 ## Things to try
 
+These edit files in `examples/cql`; undo each one with `git checkout libraries/ testing/` afterwards, so later checks keep passing.
+
 1. Suppose the measure's threshold changes to "9% or above". Change the *test* for exactly 9.0% first, run it and watch it fail, then change the library. Writing the test first proves the test can fail.
-2. Add a mutant of your own to `mutate.mjs`, for example `Avg(` to `Sum(` in `DiabetesCare`, and find the test that kills it.
-3. Write a test for an HbA1c reported as 75 `mmol/mol`. Today the library says `"Poor Control"` is false. UCUM treats both `mmol/mol` and `%` as plain ratios, so the engine converts 75 mmol/mol to 7.5%: correct arithmetic, wrong medicine. The IFCC scale in mmol/mol and the NGSP scale in % are different measurements, and 75 mmol/mol is about 9.0% NGSP. IFCC results usually carry a LOINC code of their own, but data has mistakes. Decide what the library should do with such a result, write the test, and make it pass.
+
+   <details><summary>What you should see</summary>
+
+   Change the expected value in the `exactly 9.0% is not above 9%` test to `true` (and its name); `npm test` fails on that one test. Then change `> 9 '%'` to `>= 9 '%'` in `DiabetesCare.cql`, and all tests pass. While the change is in place, `npm run mutate` stops with `DiabetesCare.cql no longer contains: > 9 '%'`, because its first mutant looks for that text: undo both changes before running it.
+
+   </details>
+
+2. Add a mutant of your own to `testing/mutate.mjs`, for example `Avg(` to `Sum(` in `DiabetesCare`, and find the test that kills it.
+
+   <details><summary>What you should see</summary>
+
+   Add ``["DiabetesCare", `Avg(`, `Sum(`, "a sum instead of an average"]`` to the list. `npm run mutate` prints `killed    DiabetesCare: a sum instead of an average`, `by: the other DiabetesCare definitions`: that test expects `"Average HbA1c"` to be 8.5 for results of 8.0 and 9.0, and the sum is 17.
+
+   </details>
+
+3. Write a test for an HbA1c reported as 75 `mmol/mol`. Today the library says `"Poor Control"` is false. UCUM treats both `mmol/mol` and `%` as plain ratios, so the engine converts 75 mmol/mol to 7.5%: correct arithmetic, wrong medicine. The IFCC scale in mmol/mol and the NGSP scale in % are different measurements, and 75 mmol/mol is about 9.0% NGSP. IFCC results usually carry a LOINC code of their own (the [terminology guide's LOINC part](../../terminology/loinc/) explains why one test can have several codes), but data has mistakes. Decide what the library should do with such a result, write the test, and make it pass.
+
+   <details><summary>What you should see</summary>
+
+   One defensible choice: only results in % are valid HbA1c results for this measure. In `"HbA1c Tests"`, replace `and (O.value as Quantity) is not null` with `and (O.value as Quantity).unit = '%'`, which implies it. A patient whose only result is 75 mmol/mol then has no valid HbA1c: `"Poor Control"` is `null`, and the measure counts them in the numerator, as it does anyone untested. A patient with an earlier 8.0% result is judged on that, `false`. Both results were checked with the workbench engine. Another choice is converting IFCC to NGSP with the published master equation. Either way, agree it with a clinician and record it as tests. Part 13's [`Message` guard](../writing-good-cql/#raising-a-warning-or-an-error) makes such results visible instead of silent.
+
+   </details>
 
 ## Sources
 

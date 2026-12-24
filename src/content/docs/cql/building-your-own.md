@@ -6,6 +6,10 @@ sidebar:
   label: "19. Building your own tooling"
 ---
 
+:::note[Who this part is for]
+This part is for people who will build a CQL engine or translator. If you write CQL and run it with existing tools, you can skip it; nothing later depends on it. It has no hands-on lab.
+:::
+
 If you need CQL in a language or platform the existing tools do not cover, start with an **ELM engine** and reuse the reference translator to produce ELM. Writing a full translator is a much larger job, because almost all of CQL’s type checking and overload resolution lives there. Whichever you build, the official conformance tests tell you how close you are.
 
 ## Pick your scope
@@ -81,7 +85,7 @@ Compare your output with the reference translator’s ELM for the same input. Di
 
 ## Conformance testing
 
-The [cql-tests](https://github.com/cqframework/cql-tests) repository holds the official test suite: about 2,200 tests in 16 XML files, organised by operator area. Areas include arithmetic, comparison, date/time, intervals, lists, nulls, strings, types and queries. Each test is a CQL expression and its expected output:
+The [cql-tests](https://github.com/cqframework/cql-tests) repository holds the official test suite: 2,242 tests in 16 XML files (counted on 24 December 2026), organised by operator area. Areas include arithmetic, comparison, date/time, intervals, lists, nulls, strings, types and queries. Each test is a CQL expression and its expected output:
 
 ```xml
 <test name="AbsNeg1" version="1.0">
@@ -116,3 +120,27 @@ The reference translator and engine are the work of many contributors over about
 - A translator that matches the reference translator’s type resolution is a larger project again.
 
 Contributing to the existing open-source tooling, licensed Apache 2.0, is often the better path. A new engine is worth building when you have a real platform gap, such as a language with no JVM or JavaScript runtime, a mobile or embedded target, or a very large-scale analytics engine.
+
+## Things to try
+
+1. What should an engine return for `1 / 0`? Check it in the workbench.
+
+   <details><summary>What you should see</summary>
+
+   `null`. CQL defines division by zero as null, not an error. `P19 Divide By Zero` in `Exercises.cql` returns `null`. Behaviour like this is what the conformance tests pin down.
+
+   </details>
+
+2. Your new engine passes every arithmetic test but fails most date tests. What is the most likely cause?
+
+   <details><summary>What you should see</summary>
+
+   Precision and uncertainty: comparing values of different precision, `between` on partial dates, and time zone offsets. These rules are unlike most languages' date libraries, and need to be built in from the start ([Part 8](../dates-times-and-intervals/#uncertainty-comparing-dates-of-different-precision)).
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Logical specification (ELM)](https://cql.hl7.org/04-logicalspecification.html).
+- cqframework, [cql-tests](https://github.com/cqframework/cql-tests) (counted 24 December 2026) and [cql-tests-runner](https://github.com/cqframework/cql-tests-runner).
+- HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), on arithmetic.

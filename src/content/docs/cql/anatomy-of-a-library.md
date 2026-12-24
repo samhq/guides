@@ -8,6 +8,8 @@ sidebar:
 
 A library has a fixed shape: a header that names it, declarations of the models, libraries, codes and parameters it uses, then the expressions and functions that do the work. By convention the declarations appear in a set order.
 
+The examples in this part are in `examples/cql/libraries/Anatomy.cql`; run one with `node run.mjs Anatomy amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## A library with every kind of declaration
 
 ```cql
@@ -94,3 +96,33 @@ Every definition is `public` by default. Other libraries can reference it. Mark 
 ## Libraries and files
 
 By convention, a library named `DiabetesCare` with version `1.0.0` lives in a file named `DiabetesCare.cql` or `DiabetesCare-1.0.0.cql`. Tools find included libraries through a **library source provider**: a folder, a FHIR server or a package. In FHIR, libraries are stored as `Library` resources ([Part 14](../cql-in-the-fhir-ecosystem/)).
+
+## Things to try
+
+1. Write a function `"Triple"` like `"Double"`, and call it with 14.
+
+   <details><summary>What you should see</summary>
+
+   ```cql
+   define function "Triple"(x Integer) returns Integer:
+     x * 3
+
+   define "P4 Tripled": "Triple"(14)
+   ```
+
+   `P4 Tripled → 42` (in `Exercises.cql`).
+
+   </details>
+
+2. In another library, `include Anatomy version '1.0.0' called A` and refer to `A."Helper"`. What happens?
+
+   <details><summary>What you should see</summary>
+
+   Translation fails: `Identifier Helper in library A is marked private and cannot be referenced from another library.` `A."Threshold Used"`, which is `public`, works. `private` keeps a helper out of a library's interface, so you can change it without breaking anyone who includes the library.
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), sections on libraries, declarations and access modifiers.
+- `examples/cql/libraries/Anatomy.cql`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

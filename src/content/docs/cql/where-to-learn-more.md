@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "A suggested path after this guide: rebuild the Part 15(../worked-example/) measure from scratch in the Playground or VS Code, without looking. Then add a denominator exclusion and a stratifier."
+description: "A suggested path after this guide: rebuild the Part 15 measure from scratch in the Playground or VS Code, without looking. Then add a denominator exclusion and a stratifier."
 sidebar:
   order: 23
   label: "Where to learn more"

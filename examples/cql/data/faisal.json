@@ -1,0 +1,81 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "faisal-07",
+        "name": [
+          {
+            "family": "Ahmed",
+            "given": [
+              "Faisal"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1979-09-09"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Medication",
+        "id": "met-500",
+        "code": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "861007",
+              "display": "metformin hydrochloride 500 MG Oral Tablet"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "mr-f1",
+        "status": "active",
+        "intent": "order",
+        "medicationReference": {
+          "reference": "Medication/met-500"
+        },
+        "subject": {
+          "reference": "Patient/faisal-07"
+        },
+        "authoredOn": "2026-10-01"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Procedure",
+        "id": "eye-f1",
+        "status": "not-done",
+        "statusReason": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "105480006",
+              "display": "Refusal of treatment by patient"
+            }
+          ]
+        },
+        "code": {
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/StructureDefinition/cqf-notDoneValueSet",
+              "valueCanonical": "http://example.org/fhir/ValueSet/retinal-exam"
+            }
+          ],
+          "text": "Not done: retinal exam"
+        },
+        "subject": {
+          "reference": "Patient/faisal-07"
+        },
+        "performedDateTime": "2026-09-10"
+      }
+    }
+  ]
+}

@@ -8,6 +8,8 @@ sidebar:
 
 Good CQL reads like the clinical rule it encodes, is built from small named definitions, and is tested against patients designed to break it. This part collects formatting conventions, a testing approach and the mistakes that catch almost everyone.
 
+The examples in this part are in `examples/cql/libraries/DiabetesCare.cql`; run one with `node run.mjs DiabetesCare amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## Formatting conventions
 
 The CQL specification has an appendix on formatting and best practice. Its main points:
@@ -34,7 +36,7 @@ Treat CQL like code: every important definition needs tests.
 1. **Write test patients** as FHIR Bundles, one per scenario. For each definition, make a patient that should match, one that should not, and patients at the edges: exactly 18 years old, a result on the last day of the period, a missing value, an `entered-in-error` record, a period with no end.
 2. **Write down the expected result** for every definition and every patient before you run anything.
 3. **Run and compare** automatically. The VS Code CQL extension can run a library against test patients stored in a folder next to the CQL. The HAPI server can evaluate libraries and measures against loaded data. Measure authoring tools, such as CMS’s MADiE, have test case features built in.
-4. **Measure coverage.** The reference engine can report which CQL lines were evaluated during a test run, in the standard LCOV format. Lines never reached by any test patient are untested logic.
+4. **Measure coverage.** The reference Java/Kotlin engine can report which CQL lines were evaluated during a test run, in the standard LCOV format ([its documentation](https://github.com/cqframework/clinical_quality_language/blob/main/engine/cql-code-coverage.md)); the JavaScript engine this guide uses cannot. Lines never reached by any test patient are untested logic.
 
 [Part 16](../testing-your-cql/) does all of this for the measure in Part 15, with Node's built-in test runner, and adds mutation testing to check the tests themselves.
 
@@ -63,9 +65,53 @@ Amina’s test data in this guide contains a result outside the period, an enter
 | Keyword as a name: `let duration: ...` | Syntax error | Choose another name or quote it |
 | Value sets not pinned | Results change when the value set is updated | Pin versions or use an expansion manifest |
 
+## Raising a warning or an error
+
+`Message(source, condition, code, severity, message)` returns `source` unchanged, and when `condition` is true it also reports the message. Severity is `'Trace'`, `'Message'`, `'Warning'` or `'Error'`. The specification says an `'Error'` stops the evaluation; the workbench engine (cql-execution 3.3.2) reports it and carries on, returning `source` as usual, so check what your engine does. It is the CQL way to log while debugging, and to fail loudly on data your logic cannot handle:
+
+```cql
+define "Checked Number": Message(5, true, 'NUMBER-1', 'Warning', 'checked the number')
+```
+
+`node run.mjs Basics` from `examples/cql` prints `Checked Number → 5` as a result, and `Warning: [NUMBER-1] checked the number` on stderr. Where messages go is up to the engine: the workbench runner prints them; the JavaScript engine drops them unless you give it a message listener; HAPI writes them to its log. So use `Message` for diagnosis, and never as the only way a result reaches a user.
+
+A practical pattern is guarding an assumption. This define in `Reuse.cql` passes the most recent HbA1c value through unchanged, but raises a clear error if it is not in %, for example a result reported in mmol/mol, instead of letting `> 9 '%'` give a confusing answer further on:
+
+```cql
+define "Checked HbA1c Value":
+  Message(DC."Most Recent HbA1c Value", DC."Most Recent HbA1c Value".unit != '%',
+    'HBA1C-UNIT', 'Error', 'The most recent HbA1c is not in %')
+```
+
+Run against a copy of Amina’s data with the October result changed to 75 mmol/mol, the runner prints `Error: [HBA1C-UNIT] The most recent HbA1c is not in %` and then, because this engine does not stop, the rest of the results.
+
 ## Performance habits
 
 - **Filter retrieves by terminology.** It is the single biggest performance win, because good engines push the filter to the data source.
 - **Avoid large multi-source queries.** Use `with` and `without` for filtering. Keep `from A, B` for small lists.
 - **Reuse definitions.** Engines cache a definition’s result within one evaluation, so referring to `"HbA1c Tests"` five times costs about the same as once.
 - **Stay in Patient context** unless you truly need population-level logic. Patient-context logic can run in parallel, one patient at a time.
+
+## Things to try
+
+1. Translate `define "Final": [Observation] O where O.status = "final"`. What does the translator say, and what is wrong?
+
+   <details><summary>What you should see</summary>
+
+   `Could not resolve identifier final in the current library.` Double quotes make an identifier, so the translator looks for a definition called `final`. Strings take single quotes: `'final'`.
+
+   </details>
+
+2. Wrap `DC."Most Recent HbA1c Value"` in `Message` with severity `'Trace'` so that it reports the value every time, and run it on Amina.
+
+   <details><summary>What you should see</summary>
+
+   For example `Message(DC."Most Recent HbA1c Value", true, 'TRACE', 'Trace', 'latest HbA1c checked')`. The runner prints `Trace: [TRACE] latest HbA1c checked` on stderr and the value, 9.4 %, as the result. Remove traces before you publish.
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on Message and on formatting.
+- HL7, [CQL formatting and usage wiki](https://github.com/cqframework/CQL-Formatting-and-Usage-Wiki/wiki), for conventions.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

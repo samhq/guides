@@ -59,31 +59,9 @@
       ],
       "Initial Population": true,
       "Denominator": true,
+      "Denominator Exclusion": false,
       "Numerator": true,
-      "Latest HbA1c Via Fluent": {
-        "resourceType": "Observation",
-        "id": "a1c-oct",
-        "status": "final",
-        "code": {
-          "coding": [
-            {
-              "system": "http://loinc.org",
-              "code": "4548-4"
-            }
-          ]
-        },
-        "subject": {
-          "reference": "Patient/amina-01"
-        },
-        "effectiveDateTime": "2026-10-02T09:00:00+06:00",
-        "valueQuantity": {
-          "value": 9.4,
-          "unit": "%",
-          "system": "http://unitsofmeasure.org",
-          "code": "%"
-        }
-      },
-      "Above 9 Check": true
+      "Age Group": "18-44"
     },
     "karim-02": {
       "Qualifying Visits": [
@@ -116,31 +94,9 @@
       ],
       "Initial Population": true,
       "Denominator": true,
+      "Denominator Exclusion": false,
       "Numerator": false,
-      "Latest HbA1c Via Fluent": {
-        "resourceType": "Observation",
-        "id": "a1c-k1",
-        "status": "final",
-        "code": {
-          "coding": [
-            {
-              "system": "http://loinc.org",
-              "code": "4548-4"
-            }
-          ]
-        },
-        "subject": {
-          "reference": "Patient/karim-02"
-        },
-        "effectiveDateTime": "2026-05-10T09:00:00+06:00",
-        "valueQuantity": {
-          "value": 7,
-          "unit": "%",
-          "system": "http://unitsofmeasure.org",
-          "code": "%"
-        }
-      },
-      "Above 9 Check": false
+      "Age Group": "45-64"
     },
     "rina-03": {
       "Qualifying Visits": [
@@ -173,31 +129,9 @@
       ],
       "Initial Population": false,
       "Denominator": false,
+      "Denominator Exclusion": false,
       "Numerator": true,
-      "Latest HbA1c Via Fluent": {
-        "resourceType": "Observation",
-        "id": "a1c-r1",
-        "status": "final",
-        "code": {
-          "coding": [
-            {
-              "system": "http://loinc.org",
-              "code": "4548-4"
-            }
-          ]
-        },
-        "subject": {
-          "reference": "Patient/rina-03"
-        },
-        "effectiveDateTime": "2026-06-01T09:00:00+06:00",
-        "valueQuantity": {
-          "value": 10.2,
-          "unit": "%",
-          "system": "http://unitsofmeasure.org",
-          "code": "%"
-        }
-      },
-      "Above 9 Check": true
+      "Age Group": "65-75"
     },
     "jamal-04": {
       "Qualifying Visits": [
@@ -230,9 +164,9 @@
       ],
       "Initial Population": true,
       "Denominator": true,
+      "Denominator Exclusion": false,
       "Numerator": true,
-      "Latest HbA1c Via Fluent": null,
-      "Above 9 Check": null
+      "Age Group": "18-44"
     },
     "nadia-05": {
       "Qualifying Visits": [
@@ -265,9 +199,44 @@
       ],
       "Initial Population": false,
       "Denominator": false,
+      "Denominator Exclusion": false,
       "Numerator": true,
-      "Latest HbA1c Via Fluent": null,
-      "Above 9 Check": null
+      "Age Group": "18-44"
+    },
+    "salma-06": {
+      "Qualifying Visits": [
+        {
+          "resourceType": "Encounter",
+          "id": "enc-s1",
+          "status": "finished",
+          "class": {
+            "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+            "code": "AMB"
+          },
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "185349003"
+                }
+              ]
+            }
+          ],
+          "subject": {
+            "reference": "Patient/salma-06"
+          },
+          "period": {
+            "start": "2026-05-10T08:30:00+06:00",
+            "end": "2026-05-10T09:00:00+06:00"
+          }
+        }
+      ],
+      "Initial Population": true,
+      "Denominator": true,
+      "Denominator Exclusion": true,
+      "Numerator": true,
+      "Age Group": "65-75"
     }
   }
 }

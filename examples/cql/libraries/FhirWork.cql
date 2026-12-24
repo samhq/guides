@@ -4,6 +4,7 @@ include FHIRHelpers version '4.0.1' called FHIRHelpers
 codesystem "LOINC": 'http://loinc.org'
 code "Blood pressure panel": '85354-9' from "LOINC"
 code "Systolic BP": '8480-6' from "LOINC"
+valueset "Diabetes Medications": 'http://example.org/fhir/ValueSet/diabetes-meds'
 parameter "Measurement Period" Interval<DateTime>
   default Interval[@2026-01-01T00:00:00.0, @2027-01-01T00:00:00.0)
 context Patient
@@ -46,3 +47,28 @@ define "BP With Encounter":
     return E.id
 
 define "Id Is String": Patient.id is String
+
+// Pitfall 4: medication[x] is a code or a reference to a Medication.
+define "Orders By Code":
+  [MedicationRequest: "Diabetes Medications"]
+
+define "Orders By Reference":
+  from [MedicationRequest] M, [Medication: "Diabetes Medications"] Med
+    where M.medication is Reference
+      and EndsWith((M.medication as Reference).reference.value, '/' + Med.id)
+    return M
+
+define "Diabetes Orders":
+  "Orders By Code" union "Orders By Reference"
+
+// Part 11, "Things that did not happen": a not-done Procedure names a value set, not a code
+define "Retinal Exam Not Done":
+  [Procedure] P
+    where P.status = 'not-done'
+      and exists (
+        P.code.extension E
+          where E.url = 'http://hl7.org/fhir/StructureDefinition/cqf-notDoneValueSet'
+            and (E.value as FHIR.canonical).value = 'http://example.org/fhir/ValueSet/retinal-exam'
+      )
+
+define "Retinal Exam Refused": exists ("Retinal Exam Not Done" P where P.statusReason is not null)

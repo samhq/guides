@@ -1,0 +1,42 @@
+{
+  "unfiltered": {},
+  "patients": {
+    "amina-01": {
+      "P2 Final Observations": 4,
+      "P3 Encounter Count": 2,
+      "P4 Tripled": 42,
+      "P5 Null And False": false,
+      "P5 Null Or True": true,
+      "P5 Equal To Null": null,
+      "P5 Null Equivalent Null": true,
+      "P5 Coalesce": 3,
+      "P6 Metformin Orders": 1,
+      "P6 HbA1c Retrieved": 4,
+      "P7 Unsorted Attempt": [
+        8.8,
+        8.1,
+        9.4
+      ],
+      "P7 Valid HbA1c Values Descending": [
+        9.4,
+        8.8,
+        8.1
+      ],
+      "P7 Valid HbA1c In Period": 2,
+      "P8 Age At End Of 2026": 38,
+      "P8 October Test Within 3 Months": true,
+      "P9 Values": [
+        9.4,
+        8.8,
+        8.1
+      ],
+      "P9 Highest": 9.4,
+      "P9 Lowest": 8.1,
+      "P9 Average": 8.77,
+      "P10 ICD10 E11 In Diabetes": false,
+      "P11 Observations With A Period": 1,
+      "P12 Valid HbA1c Count": 3,
+      "P19 Divide By Zero": null
+    }
+  }
+}

@@ -1,12 +1,14 @@
 ---
 title: "What CQL is and why it exists"
-description: "CQL is an HL7 standard language for writing clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%,” in a form that both people and computers can read."
+description: "CQL is a standard language from HL7 (Health Level Seven International, which also publishes FHIR) for writing clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%,” in a form that both people and computers can read."
 sidebar:
   order: 1
   label: "1. What CQL is"
 ---
 
 CQL is an HL7 standard language for writing clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%,” in a form that both people and computers can read. The same logic can then be shared and run in many different systems, without each one re-coding it by hand.
+
+The examples in this part are in `examples/cql/libraries/Taste.cql`; run one with `node run.mjs Taste amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## The problem CQL solves
 
@@ -30,14 +32,14 @@ flowchart LR
   Lib --> E4["Research data<br/>platform"]
 ```
 
-*The logic is written and reviewed once. Each system runs the same library against its own data.*
+*The logic is written and reviewed once. Each system, such as a hospital’s electronic health record (EHR), runs the same library against its own data.*
 
 ## What CQL looks like
 
 Here is a taste. Do not worry about the details yet:
 
 ```cql
-library DiabetesCare version '1.0.0'
+library Taste version '1.0.0'
 
 using FHIR version '4.0.1'
 
@@ -63,7 +65,7 @@ define "Poor Control":
   ("Most Recent HbA1c".value as Quantity) > 9 '%'
 ```
 
-Even without training, you can probably guess what it does. It finds this year’s final HbA1c test results, picks the most recent one, and checks whether it is above 9%. For Amina, “Poor Control” evaluates to `true`, because her October result was 9.4%. That readability is the point: clinicians can review the logic, and computers can run it exactly.
+Even without training, you can probably guess what it does. It finds this year’s final HbA1c test results (4548-4 is the test’s code in LOINC, the standard code system for laboratory tests), picks the most recent one, and checks whether it is above 9%. For Amina, “Poor Control” evaluates to `true`, because her October result was 9.4%. That readability is the point: clinicians can review the logic, and computers can run it exactly.
 
 ## Key properties of the language
 
@@ -89,7 +91,7 @@ A **translator** (also called the compiler) turns CQL into ELM. It checks syntax
 - **Electronic clinical quality measures (eCQMs).** US federal quality reporting programmes have used CQL-based measures since 2019. Newer measures are FHIR-based digital quality measures (dQMs).
 - **Clinical decision support.** CQL drives CDS Hooks services and FHIR PlanDefinitions that suggest actions inside clinical systems ([CDS Hooks guide](../../cds-hooks/)).
 - **WHO SMART Guidelines.** WHO publishes digital adaptation kits whose decision logic and indicators are written in CQL, for antenatal care, immunisation, HIV and more ([WHO SMART Guidelines guide](../../smart/)).
-- **Payer workflows.** The Da Vinci Documentation Templates and Rules (DTR) IG uses CQL to pre-fill prior authorisation forms from the patient record.
+- **Payer workflows.** The Da Vinci Documentation Templates and Rules (DTR) implementation guide (IG) uses CQL to pre-fill prior authorisation forms from the patient record.
 - **Smart forms.** Structured Data Capture questionnaires can use CQL to pre-populate answers and calculate scores.
 - **Research and analytics.** Cohort definitions and population queries over FHIR data ([analytics guide](../../analytics/modelling/) for the same ideas in SQL).
 
@@ -98,7 +100,7 @@ A **translator** (also called the compiler) turns CQL into ELM. It checks syntax
 | Version | Status | Notes |
 | --- | --- | --- |
 | 1.0 to 1.4 | Historical | Trial-use releases from 2015 to 2019 |
-| **1.5.x** | **Normative (ANSI standard since 2020)** | The version tools support today. 1.5.3 is the current errata release, reaffirmed as an ANSI standard in 2026. |
+| **1.5.x** | **Normative (ANSI standard since 2020)** | The version tools support today. 1.5.3 is the current errata release (published 7 March 2025); HL7 announced its reaffirmation as an ANSI standard on 3 December 2025. |
 | 2.0 | Trial use, published 2026 | Adds new features without breaking changes ([Part 20](../cql-2-0/)) |
 
 The specification lives at [cql.hl7.org](https://cql.hl7.org). Its **Author’s Guide** (chapter 2) is an excellent second read after this guide.
@@ -115,3 +117,27 @@ You may know **FHIRPath**, the path language used inside FHIR ([FHIR guide, Part
 - **Not a general-purpose programming language.** There are no loops, no variables you can reassign and no file or network access.
 - **Not a way to write data.** CQL reads and computes. Systems around it decide what to do with the results.
 - **Not SQL**, though queries look similar. CQL works on lists of objects, not database tables. It handles missing data and time differently from SQL.
+
+## Things to try
+
+1. Run `node run.mjs Taste amina.json valuesets.json` from `examples/cql`. What does `"Poor Control"` return, and which Observation decides it?
+
+   <details><summary>What you should see</summary>
+
+   `true`. `"Most Recent HbA1c"` is `a1c-oct`, 9.4 % on 2 October 2026, which is above 9 %. The 5.0 % test from November is newer, but its status is `entered-in-error`, so `"HbA1c Tests"` leaves it out.
+
+   </details>
+
+2. Work on a copy: change the default `"Measurement Period"` in `Taste.cql` to 2025 and run it again. What changes, and why? Undo the change with `git checkout libraries/Taste.cql` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   `"Poor Control"` becomes `false`. Only `a1c-2025` (8.8 %, 20 November 2025) falls in 2025, so it is the most recent, and 8.8 % is not above 9 %. The same logic gives a different answer for a different period, which is why measures take the period as a parameter.
+
+   </details>
+
+## Sources
+
+- HL7, [Clinical Quality Language specification](https://cql.hl7.org/), Introduction and Author's Guide.
+- HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG.
+- `examples/cql/libraries/Taste.cql` and `data/amina.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

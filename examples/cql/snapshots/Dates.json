@@ -92,7 +92,43 @@
     "Point From": null,
     "Null High": true,
     "Starts Within": true,
-    "Duration In Days": 30
+    "Duration In Days": 30,
+    "Collapse Per Day": [
+      {
+        "low": "2026-01-01",
+        "high": "2026-01-06",
+        "lowClosed": true,
+        "highClosed": true
+      }
+    ],
+    "Expand Per Day": [
+      {
+        "low": "2026-01-01",
+        "high": "2026-01-01",
+        "lowClosed": true,
+        "highClosed": true
+      },
+      {
+        "low": "2026-01-02",
+        "high": "2026-01-02",
+        "lowClosed": true,
+        "highClosed": true
+      },
+      {
+        "low": "2026-01-03",
+        "high": "2026-01-03",
+        "lowClosed": true,
+        "highClosed": true
+      }
+    ],
+    "Properly Includes": false,
+    "Successor Of Date": "2027-01-01",
+    "Predecessor Of Integer": 9,
+    "Uncertain Months": {
+      "low": 1,
+      "high": 2
+    },
+    "Occurs During": true
   },
   "patients": {
     "p0": {}

@@ -44,3 +44,10 @@ export const hba1c = (when, value, { status = "final", unit = "%" } = {}) => (pi
     ? { dataAbsentReason: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/data-absent-reason", code: "error" }] } }
     : { valueQuantity: { value, unit, system: "http://unitsofmeasure.org", code: unit } }),
 });
+
+/** A palliative care procedure: performed at a time (performedDateTime) or over a period. */
+export const palliative = (when, { status = "completed", end } = {}) => (pid) => ({
+  resourceType: "Procedure", id: id("proc"), status, subject: ref(pid),
+  code: { coding: [{ system: "http://snomed.info/sct", code: "103735009" }] },
+  ...(end ? { performedPeriod: { start: when, end } } : { performedDateTime: when }),
+});

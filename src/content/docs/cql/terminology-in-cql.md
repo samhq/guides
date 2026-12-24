@@ -8,6 +8,8 @@ sidebar:
 
 CQL treats codes and value sets as part of the language. You declare them at the top of a library, then match data against them with `in` (membership in a value set) and `~` (equivalence with a code). An engine asks a **terminology provider** to expand value sets at run time.
 
+The examples in this part are in `examples/cql/libraries/Terms.cql`; run one with `node run.mjs Terms amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## Declaring terminology
 
 ```cql
@@ -81,3 +83,34 @@ Two consequences follow. First, **results depend on the expansion**. A value set
 - **Use direct reference codes** for things that really are one code, such as a specific LOINC test.
 - **Never match on display text** or free text when a code exists.
 - **Name value sets after their meaning**, such as `"Diabetes"` or `"Office Visit"`, not after the code system or an internal id.
+
+## Things to try
+
+1. Declare the ICD-10 code E11 and test whether it is in the guide's `"Diabetes"` value set.
+
+   <details><summary>What you should see</summary>
+
+   ```cql
+   codesystem "ICD10": 'http://hl7.org/fhir/sid/icd-10'
+   code "E11": 'E11' from "ICD10"
+
+   define "P10 ICD10 E11 In Diabetes": "E11" in "Diabetes"
+   ```
+
+   `false` with `data/valuesets.json`, which lists only SNOMED CT 44054006 for that value set. Part 15's server value set (`data/valuesets-diabetes.json`) adds E11. Membership depends on the expansion you load, not on what the codes mean.
+
+   </details>
+
+2. Why does a retrieve by value set need the engine to have that value set, while a retrieve by a single code does not?
+
+   <details><summary>What you should see</summary>
+
+   A code is in the library itself. A value set is only a URL there; the engine must look up its expansion, from a file, a FHIR server or a terminology service, before it can test membership ([How value sets get expanded](#how-value-sets-get-expanded)).
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on terminology.
+- HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on terminology and value set expansion.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

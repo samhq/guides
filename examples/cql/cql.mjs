@@ -21,7 +21,9 @@ const MODELS = join(here, "models");
 const LIB_DIRS = [...(process.env.CQL_LIBRARY_PATH ? [process.env.CQL_LIBRARY_PATH] : []), join(here, "libraries")];
 
 /** Let another example folder (such as examples/dhis2/capstone) supply its own libraries. */
-export function addLibraryDir(dir) { if (!LIB_DIRS.includes(dir)) LIB_DIRS.push(dir); }
+export function addLibraryDir(dir, first = false) {
+  if (!LIB_DIRS.includes(dir)) first ? LIB_DIRS.unshift(dir) : LIB_DIRS.push(dir);
+}
 
 function findLibrary(id, version) {
   for (const d of LIB_DIRS) {
@@ -65,8 +67,15 @@ export function translate(name) {
   const t = CqlTranslator.fromText(readFileSync(file, "utf8"), libraryManager);
   const list = (x) => Array.from(x.asJsReadonlyArrayView ? x.asJsReadonlyArrayView() : x);
   const fmt = (e) => `${name}: ${e.message}`;
+  // The ELM, even when there are errors, lists each error with its line and column.
+  let annotated = [];
+  try {
+    annotated = (JSON.parse(t.toJson()).library.annotation ?? []).filter((a) => a.type === "CqlToElmError" && a.errorSeverity === "error");
+  } catch { /* no ELM at all */ }
+  const located = annotated.length === list(t.errors).length
+    ? annotated.map((a) => `${name} ${a.startLine}:${a.startChar}: ${a.message}`) : null;
   const result = {
-    errors: list(t.errors).map(fmt),
+    errors: located ?? list(t.errors).map(fmt),
     warnings: list(t.warnings).map(fmt),
     elm: list(t.errors).length ? null : JSON.parse(t.toJson()),
   };
@@ -92,7 +101,9 @@ export async function evaluate(name, { bundles = [], valueSets = {}, parameters 
   };
   const main = collect(name);
   const library = new cql.Library(main, new cql.Repository(repoLibs));
-  const executor = new cql.Executor(library, new cql.CodeService(valueSets), parameters);
+  // Message() calls are reported on stderr, so they never mix with the results.
+  const messages = { onMessage: (_source, code, severity, message) => console.error(`${severity}: [${code}] ${message}`) };
+  const executor = new cql.Executor(library, new cql.CodeService(valueSets), parameters, messages);
   const patientSource = cqlfhir.PatientSource.FHIRv401();
   patientSource.loadBundles(bundles);
   const results = await executor.exec(patientSource, cql.DateTime.parse(now));

@@ -1,10 +1,27 @@
 ---
 title: "Sources"
-description: "Checked in December 2026:"
+description: "The versions the CQL guide was tested with, its test runs and sources, and the licences and terms of the resources it uses, checked in December 2026."
 sidebar:
   order: 24
   label: "Sources"
 ---
+
+## Versions used
+
+| Tool or standard | Version |
+|---|---|
+| CQL | 1.5.3 (normative) for every example; 2.0.0 (trial use) in [Part 20](../cql-2-0/) |
+| FHIR | R4 (4.0.1), with FHIRHelpers 4.0.1 |
+| Reference translator, npm `@cqframework/cql` | 5.9.0 |
+| `cql-execution` / `cql-exec-fhir` | 3.3.2 / 2.2.0 |
+| HAPI FHIR with clinical reasoning | 9.0.0 (`hapiproject/hapi:v9.0.0-1`) |
+| Node.js | 22 |
+
+## Test runs
+
+Every example library, test, mutant, tally and tooling script in `examples/cql`, and the server lab (`server/run.py`, twice) on HAPI FHIR 9.0.0, ran in the workbench on 24 December 2026; CI runs them on every change. The "Things to try" answers are in `libraries/Exercises.cql`, checked the same day.
+
+## Sources
 
 Checked in December 2026:
 
@@ -17,6 +34,8 @@ Checked in December 2026:
 - [cql-tests](https://github.com/cqframework/cql-tests) and [cql-tests-runner](https://github.com/cqframework/cql-tests-runner)
 - [eCQI Resource Center CQL tools page](https://ecqi.healthit.gov/cql/tools-resources)
 - [Node.js test runner](https://nodejs.org/docs/latest-v22.x/api/test.html) and the [AHRQ CQL Testing Framework](https://github.com/AHRQ-CDS/CQL-Testing-Framework) 2.6.1, for [Part 16](../testing-your-cql/)
+- [QI-Core](https://hl7.org/fhir/us/qicore/), [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/) and [Da Vinci DEQM](https://hl7.org/fhir/us/davinci-deqm/), for profile models, negation and `$care-gaps` ([Parts 11](../working-with-fhir-data/) and [15](../worked-example/))
+- [VS Code CQL extension](https://marketplace.visualstudio.com/items?itemName=cqframework.cql), for the test layout in [Part 16](../testing-your-cql/)
 - [cql-execution](https://github.com/cqframework/cql-execution) and npm packages `@cqframework/cql` 5.9.0, `cql-execution` and `cql-exec-fhir`, used to test the examples
 
 ## Licences and terms of use
@@ -30,6 +49,8 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
 | VSAC value sets (US NLM) | Access needs a free UMLS licence and account | Each value set's codes keep their code systems' terms |
 | SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing) |
+| ICD-10 (WHO) | Copyright WHO; the codes and titles may be used in records and software, while reproducing the classification needs WHO's permission | The diabetes value set in Part 15 uses E11. See the [terminologies guide](../../terminology/other-code-systems/) |
+| RxNorm (US NLM) | Free to use; most of its content is free, some sources inside it need a UMLS licence | Amina's metformin order uses RxNorm 861007 |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/loinc/#licence) |
 | tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
 

@@ -1,3 +1,4 @@
 {"http://example.org/fhir/ValueSet/office-visit":{"":[{"code":"185349003","system":"http://snomed.info/sct"}]},
  "http://example.org/fhir/ValueSet/diabetes-meds":{"":[{"code":"861007","system":"http://www.nlm.nih.gov/research/umls/rxnorm"}]},
- "http://example.org/fhir/ValueSet/diabetes":{"":[{"code":"44054006","system":"http://snomed.info/sct"}]}}
+ "http://example.org/fhir/ValueSet/diabetes":{"":[{"code":"44054006","system":"http://snomed.info/sct"}]},
+ "http://example.org/fhir/ValueSet/palliative-care":{"":[{"code":"103735009","system":"http://snomed.info/sct"}]}}

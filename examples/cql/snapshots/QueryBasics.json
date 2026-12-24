@@ -29,7 +29,8 @@
       }
     ],
     "Single Source": 8,
-    "Aggregate Product": 24
+    "Aggregate Product": 24,
+    "Product": 24
   },
   "patients": {
     "p0": {}

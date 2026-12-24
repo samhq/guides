@@ -16,3 +16,8 @@ define "Count A": Count("By Value Set")
 define "Count B": Count("By Code")
 define "Count C": Count("Explicit Path In")
 define "Count D": Count("Explicit Path Equiv")
+
+// Part 6, "Retrieving in another context": a related-context retrieve. Here the related patient is the
+// current one, so the result equals [Observation]; real uses point at another record, such as a mother's.
+define "This Patient": [Patient]
+define "Observations Via Related Context": ["This Patient" -> Observation]

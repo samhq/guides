@@ -43,3 +43,12 @@ define "Point From": point from Interval[4, 4]
 define "Null High": Interval[1, null] contains 1000
 define "Starts Within": Interval[@2026-01-05, @2026-02-01] starts 7 days or less after day of start of Interval[@2026-01-01, @2026-12-31]
 define "Duration In Days": duration in days of Interval[@2026-01-01, @2026-01-31]
+
+// Part 8, "More operators"
+define "Collapse Per Day": collapse { Interval[@2026-01-01, @2026-01-03], Interval[@2026-01-04, @2026-01-06] } per day
+define "Expand Per Day": expand { Interval[@2026-01-01, @2026-01-03] } per day
+define "Properly Includes": Interval[1, 10] properly includes Interval[1, 10]
+define "Successor Of Date": successor of @2026-12-31
+define "Predecessor Of Integer": predecessor of 10
+define "Uncertain Months": months between @2026-01 and @2026-03-15
+define "Occurs During": Interval[@2026-03-01, @2026-03-10] occurs during Interval[@2026-01-01, @2026-12-31]

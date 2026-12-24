@@ -8,6 +8,8 @@ sidebar:
 
 In FHIR, CQL travels inside a **Library** resource. Other knowledge resources point to definitions in that library by name: **Measure** for quality measures, **PlanDefinition** for decision support and workflows, and **Questionnaire** for smart forms. Standard FHIR operations then evaluate them on a server.
 
+The examples in this part are in `examples/cql/libraries/HbA1cReminder.cql`; run one with `node run.mjs HbA1cReminder amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ```mermaid
 flowchart LR
   M["Measure"] -- "library +<br/>population criteria" --> L["Library<br/>CQL + ELM"]
@@ -51,7 +53,7 @@ Key points:
 - `name` and `version` match the CQL `library` declaration. That is how a server resolves `include DiabetesCare version '1.0.0'`: it looks for a Library with that name and version.
 - `relatedArtifact` lists dependencies. `parameter` and `dataRequirement` describe inputs and the data the logic needs. Tools can generate these from the ELM.
 
-You rarely write these by hand. The HL7 IG Publisher and the CQF tooling can build Library resources from `.cql` files in an IG’s `input/cql` folder, adding the ELM, the data requirements and the dependencies. The [CRMI IG](https://hl7.org/fhir/uv/crmi/) (Canonical Resource Management Infrastructure) describes how to version, package and release such artefacts.
+You rarely write these by hand. The HL7 IG Publisher (the [FHIR guide](../../fhir/writing-an-ig/) builds an IG with it) and the CQF tooling can build Library resources from `.cql` files in an IG’s `input/cql` folder, adding the ELM, the data requirements and the dependencies. The [CRMI IG](https://hl7.org/fhir/uv/crmi/) (Canonical Resource Management Infrastructure) describes how to version, package and release such artefacts.
 
 ## Measure: quality measures
 
@@ -87,18 +89,30 @@ A **Measure** says which library to use and which definitions are the population
         "criteria": { "language": "text/cql-identifier", "expression": "Denominator" }
       },
       {
+        "id": "denominator-exclusion",
+        "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "denominator-exclusion" }] },
+        "criteria": { "language": "text/cql-identifier", "expression": "Denominator Exclusion" }
+      },
+      {
         "id": "numerator",
         "code": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/measure-population", "code": "numerator" }] },
         "criteria": { "language": "text/cql-identifier", "expression": "Numerator" }
       }
-    ]
+    ],
+    "stratifier": [{
+      "id": "age-group",
+      "code": { "text": "Age group at the start of the period" },
+      "criteria": { "language": "text/cql-identifier", "expression": "Age Group" }
+    }]
   }]
 }
 ```
 
+This is the Measure `server/build.py` writes for [Part 15](../worked-example/), where you load and evaluate it.
+
 - **Scoring** types: `proportion` (numerator over denominator, the most common), `ratio`, `continuous-variable` (such as average length of stay) and `cohort` (just a list of patients).
 - **Ids.** Give the group and every population, stratifier and supplemental data element an `id`. Engines use them to match the MeasureReport's parts to the Measure's, and HAPI's engine refuses a Measure without them ("id is required on all Elements").
-- **Populations** for proportion measures: initial population, denominator, denominator exclusion, denominator exception, numerator and numerator exclusion. Each points to a Boolean CQL definition by name. `text/cql-identifier` means “the expression is the name of a definition.”
+- **Populations** for proportion measures: initial population, denominator, denominator exclusion, denominator exception, numerator and numerator exclusion. Each points to a CQL definition by name; `text/cql-identifier` means “the expression is the name of a definition.” In a measure that counts patients, as here, each definition is a Boolean. A measure can count encounters or other things instead, and then each definition returns a list ([Part 15, population basis](../worked-example/#population-basis-counting-encounters-not-patients)).
 - **improvementNotation** says whether a higher or lower score is better. For “poor control,” lower is better, so `decrease`.
 - **Stratifiers** break results down by group, such as age band, and **supplementalData** asks for extra facts per patient. Both also point to CQL definitions. Before publishing stratified results, check that small groups cannot identify patients ([analytics guide, Part 10](../../analytics/releasing-aggregates/)).
 
@@ -115,21 +129,22 @@ The server evaluates the library for the subject. It sets `"Measurement Period"`
   "resourceType": "MeasureReport",
   "status": "complete",
   "type": "individual",
-  "measure": "http://example.org/fhir/Measure/diabetes-hba1c-poor-control",
+  "measure": "http://example.org/fhir/Measure/diabetes-hba1c-poor-control|1.0.0",
   "subject": { "reference": "Patient/amina-01" },
-  "period": { "start": "2026-01-01", "end": "2026-12-31" },
+  "period": { "start": "2026-01-01T00:00:00+00:00", "end": "2026-12-31T23:59:59+00:00" },
   "group": [{
     "population": [
-      { "code": { "coding": [{ "code": "initial-population" }] }, "count": 1 },
-      { "code": { "coding": [{ "code": "denominator" }] }, "count": 1 },
-      { "code": { "coding": [{ "code": "numerator" }] }, "count": 1 }
+      { "id": "initial-population", "count": 1 },
+      { "id": "denominator", "count": 1 },
+      { "id": "denominator-exclusion", "count": 0 },
+      { "id": "numerator", "count": 1 }
     ],
-    "measureScore": { "value": 1.0 }
+    "measureScore": { "value": 0.0 }
   }]
 }
 ```
 
-This report is an abridged illustration; real reports also list the resources that were evaluated. Leave out `subject` and set `reportType=population` to evaluate everyone on the server and get counts across the population. Use `reportType=subject-list` to also get the lists of patients in each population.
+This is HAPI FHIR 9.0.0’s report for Amina, trimmed; real reports also list the resources that were evaluated. She is in the numerator, so her proportion is 1, but HAPI 9.0.0 reports 0.0: it inverts the score when `improvementNotation` is *decrease*. That and other limits of HAPI 9.0.0, which the [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/#read-the-answer-carefully) and the [SMART Guidelines guide](../../smart/indicators/) also met, are recorded in [Part 15](../worked-example/#known-limits-of-hapi-900). Always compute a score from the counts yourself. Leave out `subject` and set `reportType=population` to evaluate everyone on the server and get counts across the population. Use `reportType=subject-list` to also get the lists of patients in each population.
 
 ## Evaluating any library
 
@@ -149,7 +164,7 @@ Content-Type: application/fhir+json
 }
 ```
 
-The response is a Parameters resource with one entry per expression. The `$cql` operation ([Part 3](../first-library/)) evaluates a single ad hoc expression. Both operations come from the Clinical Practice Guidelines and Clinical Reasoning specifications, and HAPI implements them in its clinical reasoning module.
+The response is a Parameters resource with one entry per expression. The `$cql` operation ([Part 3](../first-library/)) evaluates a single ad hoc expression. Both operations are defined in the *Using CQL with FHIR* implementation guide (2.0.0), and HAPI implements them in its clinical reasoning module.
 
 ## PlanDefinition: decision support and workflows
 
@@ -197,7 +212,7 @@ define "Needs HbA1c":
   DC."Has Diabetes" and not exists "Recent HbA1c"
 ```
 
-Run on 18 December 2026, `"Needs HbA1c"` is `false` for Amina, because her October test is recent. `PlanDefinition/$apply` evaluates the conditions for a patient and returns the proposed actions, as a CarePlan in R4. A CDS Hooks service can wrap the same logic and return the actions as cards when a clinician opens the patient’s chart. The [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/) builds such a service, and also runs CQL directly inside one.
+Run on 18 December 2026, `"Needs HbA1c"` is `false` for Amina, because her October test is recent. The library is simplified to show the shape: it measures “recent” from `Now()`, so the answer changes with the day you run it (from early April 2027, six months after her 2 October test, it is `true` for Amina), and it does not check that the test has a value. A real rule would take the evaluation date from the request, reuse `DC."HbA1c Tests"` with its checks, and say what happens with an HbA1c ordered but not yet resulted. `PlanDefinition/$apply` evaluates the conditions for a patient and returns the proposed actions, as a CarePlan in R4. A CDS Hooks service can wrap the same logic and return the actions as cards when a clinician opens the patient’s chart. The [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/) builds such a service, and also runs CQL directly inside one.
 
 ## Questionnaire: smart forms
 
@@ -210,11 +225,37 @@ Wherever FHIR has an `Expression`, the `language` says how to read it:
 | Language | Meaning |
 | --- | --- |
 | `text/cql-identifier` | The expression is the name of a definition in the referenced library |
-| `text/cql` | The expression is CQL text |
+| `text/cql-expression` | The expression is a CQL expression, written inline in the resource |
+| `text/cql` | The older R4 code for "CQL text"; ambiguous between a name and an expression, so newer IGs use the two codes above |
 | `text/fhirpath` | The expression is FHIRPath |
 
 Prefer `text/cql-identifier` pointing to named definitions. The logic then lives in one tested library rather than scattered through resources.
 
 ## WHO SMART Guidelines
 
-WHO’s digital adaptation kits turn guidelines into FHIR IGs. Decision tables become PlanDefinitions with CQL conditions, and indicators become Measures with CQL populations. If you work in global health, these IGs are excellent real-world CQL to study; the [WHO SMART Guidelines guide](../../smart/) reads one end to end, and the [DHIS2 guide](../../dhis2/dhis2-and-fhir/#who-smart-guidelines-measures-and-dhis2-indicators) follows an indicator into a national HMIS.
+WHO’s digital adaptation kits turn guidelines into FHIR IGs. Decision tables become PlanDefinitions with CQL conditions, and indicators become Measures with CQL populations. If you work in global health, these IGs are excellent real-world CQL to study; the [WHO SMART Guidelines guide](../../smart/) reads one end to end, and the [DHIS2 guide](../../dhis2/dhis2-and-fhir/#who-smart-guidelines-measures-and-dhis2-indicators) follows an indicator into a national health management information system (HMIS).
+
+## Things to try
+
+1. HAPI reports 0.333 for the measure over everyone, with counts of 4 in the denominator, 1 excluded and 2 in the numerator. What is the right score?
+
+   <details><summary>What you should see</summary>
+
+   2 / (4 - 1) = 0.667. Exclusions leave the denominator before the proportion is taken. HAPI 9.0.0 reports 1 minus that because `improvementNotation` is *decrease*.
+
+   </details>
+
+2. The measure gains a rule: “patients who refused the test are not counted against the clinic, unless they are in the numerator anyway.” Which population is that?
+
+   <details><summary>What you should see</summary>
+
+   A **denominator exception**: population code `denominator-exception`. It leaves the denominator only for patients not in the numerator, unlike an exclusion, which applies to everyone.
+
+   </details>
+
+## Sources
+
+- HL7, [FHIR R4 Measure](https://hl7.org/fhir/R4/measure.html), [MeasureReport](https://hl7.org/fhir/R4/measurereport.html), [Library](https://hl7.org/fhir/R4/library.html) and [PlanDefinition](https://hl7.org/fhir/R4/plandefinition.html).
+- HL7, [Quality Measure IG](https://hl7.org/fhir/us/cqfmeasures/), on population types.
+- HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG.
+- The Measure from `server/build.py`, evaluated on HAPI FHIR 9.0.0 on 24 December 2026.

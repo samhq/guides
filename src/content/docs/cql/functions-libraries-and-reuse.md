@@ -8,6 +8,8 @@ sidebar:
 
 Functions package logic you need with different inputs. Libraries package definitions and functions for sharing across measures and rules. Together they let a whole programme of measures and guidelines share one tested set of building blocks.
 
+The examples in this part are in `examples/cql/libraries/Reuse.cql`; run one with `node run.mjs Reuse amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## Defining functions
 
 ```cql
@@ -18,7 +20,7 @@ define function "Is Above"(value System.Quantity, threshold System.Quantity):
   value > threshold
 
 define "Doubled": "Double"(21)                                  // → 42
-define "Above 9 Check": "Is Above"("Most Recent HbA1c Value", 9 '%')   // → true
+define "Above 9 Check": "Is Above"(DC."Most Recent HbA1c Value", 9 '%')   // → true
 ```
 
 - Every parameter needs a type.
@@ -99,3 +101,34 @@ Before writing a helper, check whether your IG already provides one. Shared, tes
 - **Keep the public surface small.** Mark internal helpers `private`.
 - **Name definitions after clinical meaning,** such as `"Active Diabetes"` or `"Qualifying Visits"`. Readers, clinicians included, should understand the logic from the names.
 - **Version deliberately.** A measure that includes `DiabetesCare version '1.0.0'` should keep producing the same results until someone chooses to upgrade.
+
+## Things to try
+
+1. Write a fluent function `isValid` that is true for a final, amended or corrected Observation, and use it to count Amina's valid HbA1c results.
+
+   <details><summary>What you should see</summary>
+
+   ```cql
+   define fluent function isValid(O Observation):
+     O.status in { 'final', 'amended', 'corrected' }
+
+   define "P12 Valid HbA1c Count": Count([Observation: "HbA1c"] O where O.isValid())
+   ```
+
+   3.
+
+   </details>
+
+2. A library you include is released as 1.0.1 with a bug fix. Your library says `include DiabetesCare version '1.0.0'`. Which version does the engine use?
+
+   <details><summary>What you should see</summary>
+
+   1.0.0. An `include` names an exact version, so nothing changes under you; you move to 1.0.1 by editing the `include`, after testing.
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on functions, fluent functions and libraries.
+- HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on shared libraries (FHIRHelpers, FHIRCommon).
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

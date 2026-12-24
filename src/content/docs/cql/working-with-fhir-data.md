@@ -8,6 +8,8 @@ sidebar:
 
 Most CQL bugs with FHIR data come from one fact: FHIR’s types are not CQL’s types. FHIRHelpers bridges the two, and the translator usually inserts the conversions for you. Knowing where that automatic help stops is what separates CQL that works from CQL that quietly returns wrong answers.
 
+The examples in this part are in `examples/cql/libraries/FhirWork.cql`; run one with `node run.mjs FhirWork amina.json,faisal.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## Two type families
 
 ```mermaid
@@ -102,9 +104,11 @@ The translator’s error for the first version says it could not resolve the cal
 where (O.effective as dateTime) during "Measurement Period"
 ```
 
-That silently ignores observations recorded with an `effectivePeriod`. If your data might use several types, normalise them with a function:
+That silently ignores observations recorded with an `effectivePeriod`.
 
 What if you leave out `as` and write `O.effective during "Measurement Period"`? It compiles without a warning. The translator reads `during` as “a point in an interval.” It converts the dateTime and instant choices, and turns every other choice into `null`. In testing, this kept Amina’s three HbA1c tests (including the entered-in-error one, since nothing filtered status) and silently dropped her blood pressure reading recorded with an `effectivePeriod`. Code that compiles is not the same as code that does what you meant.
+
+If your data might use several types, normalise them with a function:
 
 ```cql
 define function "Effective Interval"(obs Observation):
@@ -135,6 +139,31 @@ define "Most Recent HbA1c":
 ```
 
 The general lesson: where the translator does not insert a conversion, compare and sort on System values. Use `.value` on FHIR primitives, or call a FHIRHelpers function explicitly. **Always test “most recent” logic with data whose order differs from the input order.**
+
+## Pitfall 4: a medicine can be a code or a reference
+
+`MedicationRequest.medication[x]` is a choice too: either `medicationCodeableConcept`, with the code in the order itself, or `medicationReference`, pointing at a separate **Medication** resource that holds the code. Many systems use the second. `[MedicationRequest: "Diabetes Medications"]` filters on the `medication` code path, and what happens to an order written the second way depends on the engine:
+
+- The reference JavaScript engine used in this guide follows the reference inside the test data and finds the order.
+- On a FHIR server, the retrieve becomes a search with the `code` parameter, and in R4 that parameter matches only the CodeableConcept form. Orders that point at a Medication are not found, with no error (the [FHIR guide's Part 3](../../fhir/anatomy-of-a-resource/#medicines-four-resources-not-one) shows it on HAPI).
+
+So write logic that works either way: find the orders that carry the code, and the orders whose Medication carries it, and combine them. The examples are in `libraries/FhirWork.cql`; `data/faisal.json` is a patient whose metformin order points at a Medication:
+
+```cql
+define "Orders By Code":
+  [MedicationRequest: "Diabetes Medications"]
+
+define "Orders By Reference":
+  from [MedicationRequest] M, [Medication: "Diabetes Medications"] Med
+    where M.medication is Reference
+      and EndsWith((M.medication as Reference).reference.value, '/' + Med.id)
+    return M
+
+define "Diabetes Orders":
+  "Orders By Code" union "Orders By Reference"
+```
+
+For Faisal, `"Orders By Reference"` and `"Diabetes Orders"` each hold his order; for Amina, whose order carries its code, `"Orders By Reference"` is empty and `"Diabetes Orders"` still has hers. The [CDS Hooks guide](../../cds-hooks/designing-safe-cards/) meets the same trap when it looks for current medicines.
 
 ## Navigating FHIR structures
 
@@ -193,6 +222,70 @@ A FHIR resource can be wrong, cancelled or refuted, and nothing about its code t
 - **MedicationRequest:** check `status` (active, completed) and `intent` (order versus plan or proposal).
 - **Encounter:** usually `finished` for completed visits.
 
+## Things that did not happen
+
+Measures often need “not done, for a reason”: an eye exam the patient refused, a vaccine not given because of a contraindication. A reason excuses the patient, so the logic must find the record and its reason, not just notice an absence. FHIR records this with a status and a reason on the same resource type that would record the act:
+
+- **Procedure:** `status` = `not-done`, with `statusReason`.
+- **MedicationRequest:** `doNotPerform` = `true`, with `reasonCode`; **MedicationAdministration:** `status` = `not-done`, with `statusReason`.
+- **Immunization:** `status` = `not-done`, with `statusReason`.
+- **Observation:** `status` = `cancelled`, often with `dataAbsentReason`.
+
+There is a twist. A clinician who did not do an eye exam did not choose one particular code, so negation records often name a **value set** instead: `code` carries no coding, only the [`cqf-notDoneValueSet`](https://hl7.org/fhir/extensions/StructureDefinition-cqf-notDoneValueSet.html) extension with the value set’s canonical URL. QI-Core’s negation profiles, such as [ProcedureNotDone](https://hl7.org/fhir/us/qicore/negation.html), use this. A retrieve such as `[Procedure: "Retinal Exam"]` will not find these records, because there is no code to match. Faisal’s record (`data/faisal.json`) has one, and `FhirWork.cql` finds it by status and extension:
+
+```cql
+define "Retinal Exam Not Done":
+  [Procedure] P
+    where P.status = 'not-done'
+      and exists (
+        P.code.extension E
+          where E.url = 'http://hl7.org/fhir/StructureDefinition/cqf-notDoneValueSet'
+            and (E.value as FHIR.canonical).value = 'http://example.org/fhir/ValueSet/retinal-exam'
+      )
+
+define "Retinal Exam Refused": exists ("Retinal Exam Not Done" P where P.statusReason is not null)
+```
+
+`node run.mjs FhirWork faisal.json valuesets.json` gives one Procedure and `true`. A real measure would also check that the reason is one it accepts, using a value set of reasons, and match records that carry a code from the value set, since both forms occur in practice.
+
 ## Base FHIR or a profile model
 
-The examples here use base FHIR with FHIRHelpers. US quality measures use the **QI-Core** model (`using QICore version '...'`). Its model info reflects QI-Core profiles, and companion libraries such as QICoreCommon provide common helpers. The HL7 [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG defines the conventions for CQL over FHIR, including FHIRHelpers and the shared FHIRCommon library. Read it before you publish CQL for others to use.
+The examples here use base FHIR with FHIRHelpers: `using FHIR version '4.0.1'` loads the *model info* for base FHIR R4, the file that tells the translator which types exist and what elements they have. It ships with the translator.
+
+A profile IG can publish its own model info, as a Library of type `model-definition`. In it each profile becomes a type, so retrieves, type checks and element lists follow the profiles you are writing for. US quality measures use the **QI-Core** model this way: the [QI-Core IG](https://hl7.org/fhir/us/qicore/) includes `QICore-ModelInfo`, used with `using QICore version '...'`, and companion libraries such as QICoreCommon. US Core includes model info from version 8.0.0, and the [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/) IG publishes model info and shared libraries for both. The QI-Core IG’s model info page describes the tooling that generates model info for any IG.
+
+Two practical consequences:
+
+- **Your translator needs the model info file.** The JavaScript translator in the workbench has base FHIR only: `using QICore version '6.0.0'` fails with “Could not load model information for model QICore”. Check how your translator is given extra model info before you start a QI-Core project.
+- **Outside the US, base FHIR is the usual choice.** Few national IGs publish model info. Base FHIR with FHIRHelpers works with data that conforms to any profile, because a profile only constrains a base resource; you lose the profile names as types, and write the constraints, such as a fixed category, into your queries.
+
+The HL7 [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG defines the conventions for CQL over FHIR, including FHIRHelpers, model info and the shared FHIRCommon library. Read it before you publish CQL for others to use.
+
+## Things to try
+
+1. How many of Amina's Observations record their time as a Period? Use `is`.
+
+   <details><summary>What you should see</summary>
+
+   ```cql
+   define "P11 Observations With A Period": Count([Observation] O where O.effective is Period)
+   ```
+
+   1, the blood pressure `bp-period`.
+
+   </details>
+
+2. Work on a copy of `data/faisal.json`: change the not-done Procedure's status to `completed`. What do `"Retinal Exam Not Done"` and `"Retinal Exam Refused"` return? Undo with `git checkout data/faisal.json`.
+
+   <details><summary>What you should see</summary>
+
+   An empty list and `false`. The definition requires `status = 'not-done'`. A completed procedure with no code, only a not-done value set extension, is a data error, so it is worth a check in its own right.
+
+   </details>
+
+## Sources
+
+- HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on FHIRHelpers, model info and choice types.
+- HL7, [QI-Core](https://hl7.org/fhir/us/qicore/) IG, negation profiles and model info; HL7, [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/).
+- HL7, [cqf-notDoneValueSet extension](https://hl7.org/fhir/extensions/StructureDefinition-cqf-notDoneValueSet.html).
+- `examples/cql/libraries/FhirWork.cql`, `data/faisal.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

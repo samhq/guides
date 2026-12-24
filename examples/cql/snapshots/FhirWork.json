@@ -148,7 +148,136 @@
       "BP With Encounter": [
         "enc-jul"
       ],
-      "Id Is String": false
+      "Id Is String": false,
+      "Orders By Code": [
+        {
+          "resourceType": "MedicationRequest",
+          "id": "metformin",
+          "status": "active",
+          "intent": "order",
+          "medicationCodeableConcept": {
+            "coding": [
+              {
+                "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                "code": "861007",
+                "display": "metformin hydrochloride 500 MG Oral Tablet"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "authoredOn": "2026-03-14"
+        }
+      ],
+      "Orders By Reference": [],
+      "Diabetes Orders": [
+        {
+          "resourceType": "MedicationRequest",
+          "id": "metformin",
+          "status": "active",
+          "intent": "order",
+          "medicationCodeableConcept": {
+            "coding": [
+              {
+                "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                "code": "861007",
+                "display": "metformin hydrochloride 500 MG Oral Tablet"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "authoredOn": "2026-03-14"
+        }
+      ],
+      "Retinal Exam Not Done": [],
+      "Retinal Exam Refused": false
+    },
+    "faisal-07": {
+      "All Observations In Period": [],
+      "Count In Period": 0,
+      "Effective Is Period": [],
+      "Systolic Values": [],
+      "Birth Place City": null,
+      "BP With Encounter": [],
+      "Id Is String": false,
+      "Orders By Code": [
+        {
+          "resourceType": "MedicationRequest",
+          "id": "mr-f1",
+          "status": "active",
+          "intent": "order",
+          "medicationReference": {
+            "reference": "Medication/met-500"
+          },
+          "subject": {
+            "reference": "Patient/faisal-07"
+          },
+          "authoredOn": "2026-10-01"
+        }
+      ],
+      "Orders By Reference": [
+        {
+          "resourceType": "MedicationRequest",
+          "id": "mr-f1",
+          "status": "active",
+          "intent": "order",
+          "medicationReference": {
+            "reference": "Medication/met-500"
+          },
+          "subject": {
+            "reference": "Patient/faisal-07"
+          },
+          "authoredOn": "2026-10-01"
+        }
+      ],
+      "Diabetes Orders": [
+        {
+          "resourceType": "MedicationRequest",
+          "id": "mr-f1",
+          "status": "active",
+          "intent": "order",
+          "medicationReference": {
+            "reference": "Medication/met-500"
+          },
+          "subject": {
+            "reference": "Patient/faisal-07"
+          },
+          "authoredOn": "2026-10-01"
+        }
+      ],
+      "Retinal Exam Not Done": [
+        {
+          "resourceType": "Procedure",
+          "id": "eye-f1",
+          "status": "not-done",
+          "statusReason": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "105480006",
+                "display": "Refusal of treatment by patient"
+              }
+            ]
+          },
+          "code": {
+            "extension": [
+              {
+                "url": "http://hl7.org/fhir/StructureDefinition/cqf-notDoneValueSet",
+                "valueCanonical": "http://example.org/fhir/ValueSet/retinal-exam"
+              }
+            ],
+            "text": "Not done: retinal exam"
+          },
+          "subject": {
+            "reference": "Patient/faisal-07"
+          },
+          "performedDateTime": "2026-09-10"
+        }
+      ],
+      "Retinal Exam Refused": true
     }
   }
 }

@@ -51,4 +51,11 @@ X is Quantity    X as Quantity    System.Quantity (in signatures)
 
 // ---- Terminology ----
 C.code in "Value Set"     C.code ~ "Code"     C.clinicalStatus ~ "Active"
+
+// ---- Not done, other records, debugging ----
+[Procedure] P where P.status = 'not-done'          // check statusReason too
+["Mother" -> Observation]                           // related-context retrieve
+Message(X, true, 'CODE-1', 'Trace', 'text')        // returns X, reports the text
 ```
+
+From `examples/cql`: `node run.mjs Library data.json valuesets.json` runs a library, `node elm.mjs Library "Name"` prints one definition's ELM, `npm run verify`, `npm test` and `npm run mutate` check everything.

@@ -2,17 +2,21 @@
 //
 //   Initial population  Patients aged 18 to 75 at the start of the year, with active diabetes
 //                       and at least one finished office visit during the year
+//   Denominator         The initial population, less patients with a completed palliative
+//   exclusion           care procedure during the year
 //   Numerator           Patients whose most recent valid HbA1c in the year is above 9%,
 //                       or who had no valid HbA1c in the year
+//   Stratifier          Age at the start of the year: 18-44, 45-64, 65-75
 //
 // and from the rules for clinical data in Part 11. Run: node --test testing/
-import { describe, test } from "node:test";
+import { describe, mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { diabetes, hba1c, patient, visit } from "./builders.mjs";
+import { diabetes, hba1c, palliative, patient, visit } from "./builders.mjs";
 import { expectResults, period, run, untested } from "./testkit.mjs";
 
 const MEASURE = "DiabetesHbA1cPoorControl";
 const CARE = "DiabetesCare";
+const REUSE = "Reuse";
 
 /** An adult with active diabetes and one office visit in 2026, plus whatever the test adds. */
 const typical = (...more) => patient("1980-06-15", diabetes(), visit("2026-05-10"), ...more);
@@ -147,15 +151,59 @@ describe("Everything else in the libraries", () => {
     expectResults(CARE, r, { "Active Diabetes": r["Active Diabetes"], "Most Recent HbA1c": r["Most Recent HbA1c"] });
     assert.equal(r["Most Recent HbA1c"].valueQuantity.value, 9.0);
   });
-  test("the measure's helper definitions", async () => {
-    const r = await run(MEASURE, typical(hba1c("2026-03-01", 9.5), hba1c("2026-09-01", 9.2)));
-    expectResults(MEASURE, r, { "Above 9 Check": true });
-    assert.equal(r["Latest HbA1c Via Fluent"].valueQuantity.value, 9.2);
+  test("the measure's qualifying visits", async () => {
+    const r = await run(MEASURE, typical());
     assert.equal(r["Qualifying Visits"].length, 1);
-    expectResults(MEASURE, r, { "Latest HbA1c Via Fluent": r["Latest HbA1c Via Fluent"], "Qualifying Visits": r["Qualifying Visits"] });
+    expectResults(MEASURE, r, { "Qualifying Visits": r["Qualifying Visits"] });
+  });
+  test("Part 12's functions, in their own library", async () => {
+    const r = await run(REUSE, typical(hba1c("2026-03-01", 9.5), hba1c("2026-09-01", 9.2)));
+    expectResults(REUSE, r, { "Above 9 Check": true });
+    assert.equal(r["Latest HbA1c Via Fluent"].valueQuantity.value, 9.2);
+    expectResults(REUSE, r, { "Latest HbA1c Via Fluent": r["Latest HbA1c Via Fluent"] });
+  });
+  test("Part 13's guard reports an HbA1c that is not in %, and passes the value through", async () => {
+    const errors = mock.method(console, "error", () => {});
+    try {
+      const ok = await run(REUSE, typical(hba1c("2026-09-01", 9.2)));
+      assert.equal(ok["Checked HbA1c Value"].value, 9.2);
+      assert.equal(errors.mock.callCount(), 0);
+      const mmol = await run(REUSE, typical(hba1c("2026-09-01", 75, { unit: "mmol/mol" })));
+      assert.equal(mmol["Checked HbA1c Value"].unit, "mmol/mol");
+      assert.equal(errors.mock.calls[0].arguments[0], "Error: [HBA1C-UNIT] The most recent HbA1c is not in %");
+      expectResults(REUSE, mmol, { "Checked HbA1c Value": mmol["Checked HbA1c Value"] });
+    } finally {
+      errors.mock.restore();
+    }
   });
 });
 
-test("every definition in both libraries is tested", () => {
-  assert.deepEqual({ [MEASURE]: untested(MEASURE), [CARE]: untested(CARE) }, { [MEASURE]: [], [CARE]: [] });
+describe("Denominator exclusion: palliative care during the year", () => {
+  for (const [what, procedure, excluded] of [
+    ["a completed procedure in the year", palliative("2026-08-20T10:00:00+06:00"), true],
+    ["a completed procedure over a period that overlaps the year", palliative("2025-12-01", { end: "2026-02-01" }), true],
+    ["a procedure that was not done", palliative("2026-08-20T10:00:00+06:00", { status: "not-done" }), false],
+    ["a completed procedure the year before", palliative("2025-06-01T10:00:00+06:00"), false],
+  ]) {
+    test(what, async () => {
+      const r = await run(MEASURE, typical(procedure));
+      expectResults(MEASURE, r, { "Denominator Exclusion": excluded });
+    });
+  }
+});
+
+describe("Stratifier: age group at the start of the year", () => {
+  for (const [birthDate, age, group] of [
+    ["1990-06-15", "35", "18-44"], ["1981-01-02", "44 on 1 January", "18-44"], ["1981-01-01", "45 on 1 January", "45-64"],
+    ["1970-06-15", "55", "45-64"], ["1955-06-15", "70", "65-75"],
+  ]) {
+    test(`born ${birthDate} (${age}): ${group}`, async () => {
+      expectResults(MEASURE, await run(MEASURE, patient(birthDate, diabetes(), visit("2026-05-10"))), { "Age Group": group });
+    });
+  }
+});
+
+test("every definition in the three libraries is tested", () => {
+  assert.deepEqual({ [MEASURE]: untested(MEASURE), [CARE]: untested(CARE), [REUSE]: untested(REUSE) },
+    { [MEASURE]: [], [CARE]: [], [REUSE]: [] });
 });

@@ -8,6 +8,8 @@ sidebar:
 
 A query takes a list, usually a retrieve, and filters, relates, reshapes and sorts it. Queries are where most clinical logic lives. If you know SQL, the shape will feel familiar, but a query works on lists of objects rather than tables.
 
+The examples in this part are in `examples/cql/libraries/QueryBasics.cql` and `libraries/Queries.cql`; run one with `node run.mjs QueryBasics amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## The shape of a query
 
 ```cql
@@ -181,3 +183,47 @@ define "On Diabetes Medication":
 ```
 
 Small, well-named definitions that build on each other are the hallmark of good CQL. They are easier to read, test and reuse than one giant query.
+
+## Things to try
+
+1. Write a query that returns Amina's valid HbA1c values, highest first.
+
+   <details><summary>What you should see</summary>
+
+   A first attempt usually looks like this, and returns `[8.8, 8.1, 9.4]`, unsorted:
+
+   ```cql
+   define "P7 Unsorted Attempt":
+     [Observation: "HbA1c"] O
+       where O.status in { 'final', 'amended', 'corrected' }
+       return (O.value as Quantity).value
+       sort desc
+   ```
+
+   `(O.value as Quantity).value` is a FHIR `decimal`, an object, and the engine does not sort objects ([Part 11, Pitfall 3](../working-with-fhir-data/#pitfall-3-sort-by-a-cql-value-not-a-fhir-object)). Return the CQL value inside it, and the sort works:
+
+   ```cql
+   define "P7 Valid HbA1c Values Descending":
+     [Observation: "HbA1c"] O
+       where O.status in { 'final', 'amended', 'corrected' }
+       return (O.value as Quantity).value.value
+       sort desc
+   ```
+
+   `[9.4, 8.8, 8.1]`.
+
+   </details>
+
+2. How many valid HbA1c results does Amina have during 2026?
+
+   <details><summary>What you should see</summary>
+
+   2 (March and October); the 2025 result is outside the period and the November one is entered in error. `P7 Valid HbA1c In Period` in `Exercises.cql` adds `(O.effective as dateTime) during "Measurement Period"` to the `where`.
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on queries.
+- HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), on sorting.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.

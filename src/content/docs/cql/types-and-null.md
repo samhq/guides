@@ -8,6 +8,8 @@ sidebar:
 
 CQL is strongly typed: every value has a type, and the compiler checks that operators fit their operands. It also treats missing data as a first-class idea, using `null` and a three-valued logic. Getting comfortable with both is the foundation for everything else.
 
+The examples in this part are in `examples/cql/libraries/Basics.cql` and `libraries/EqualityAndNull.cql`; run one with `node run.mjs Basics` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
 ## The built-in types
 
 | Type | Example literal | Notes |
@@ -157,3 +159,27 @@ define "Summary Age": "Summary".age
 ```
 
 `"Summary Age"` is `38`. Queries often return tuples ([Part 7](../queries/)).
+
+## Things to try
+
+1. Predict, then check: `null and false`, `null or true`, `1 = null`, `Coalesce(null, 3)`.
+
+   <details><summary>What you should see</summary>
+
+   `false`, `true`, `null`, `3`. `and` is false as soon as one side is false, and `or` is true as soon as one side is true, whatever the other side is; `=` with a null side is null; `Coalesce` returns its first non-null argument. The definitions are in `Exercises.cql` (`P5 ...`).
+
+   </details>
+
+2. Try `define "X": null ~ null`. Why does it fail, and how do you make it work?
+
+   <details><summary>What you should see</summary>
+
+   Translation fails: `Call to operator Equivalent(System.Any, System.Any) is ambiguous`. A bare `null` has no type, so the translator cannot choose an overload. Give it one: `(null as Integer) ~ (null as Integer)` is `true`, because equivalence treats two nulls as the same.
+
+   </details>
+
+## Sources
+
+- HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on types and missing information.
+- HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), for the logical operators, `Coalesce`, `=` and `~`.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
