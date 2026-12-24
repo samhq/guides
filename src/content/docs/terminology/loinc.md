@@ -41,7 +41,7 @@ The six parts are what make LOINC precise. Two measles IgM tests that differ in 
 | `22506-0` | Measles virus IgM Ab [Titer] in Serum | Property: titre, so a number, not positive/negative |
 | `7963-2` | Measles virus IgM Ab [Units/volume] in Serum | Property: a quantity with units |
 
-Choosing the right code means knowing what the test actually reports. A laboratory that reports *positive* or *negative* from an ELISA on serum uses `35276-5`. If it reports a titre, `35276-5` is wrong, however close the name looks.
+Choosing the right code means knowing what the test actually reports. A laboratory that reports *positive* or *negative* from an ELISA (an immunoassay that detects antibodies with an enzyme-linked colour change) on serum can use `35276-5`. The method-less `21503-8` is also correct for it: LOINC's usual advice is to use a term without a method unless the method changes how the result is read, and many laboratories do. What is never correct is a code whose other parts differ: if the laboratory reports a titre, `35276-5` and `21503-8` are both wrong, however close the names look.
 
 The **scale** part decides what kind of value goes with the code: `Qn` (quantitative) a number with units, `Ord` (ordinal) one of an ordered set of answers, `Nom` (nominal) one of an unordered set, `Nar` (narrative) free text, and `Doc` a document.
 
@@ -125,11 +125,23 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
 
 On tx.fhir.org the results mix LOINC codes with part codes (`LP…`), because its LOINC code system includes parts. Check the code format before you use a result: a part is not an observation code.
 
+### Codes that are no longer active
+
+Each LOINC term has a **status**: `ACTIVE`; `TRIAL`, for new terms that may still change; `DISCOURAGED`, for terms that should not be used for new data but remain valid; and `DEPRECATED`, for terms that should not be used at all, often because they were duplicates or wrong. Look the status up with `$lookup`, asking for the `STATUS` property:
+
+```bash
+curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup" \
+  --data-urlencode "system=http://loinc.org" --data-urlencode "code=101721-9" \
+  --data-urlencode "property=STATUS" | python3 -m json.tool
+```
+
+The answer shows the property `STATUS` with the value `DEPRECATED`, and the display itself starts with *Deprecated* (ask for `property=*` and it also shows `inactive` as true). Which code replaces a deprecated one is in LOINC's **MapTo** table, part of the LOINC download and shown on each term's page at loinc.org; tx.fhir.org did not return it in December 2026. As with SNOMED CT, keep old codes in old records, and update forms, value sets and maps.
+
 When you map a local laboratory test, take the details from the laboratory, not from the test's name in your system: what is measured, in which specimen, how it is reported, and by which method if it matters. Most mapping errors come from guessing one of the six parts.
 
 ## LOINC and SNOMED CT
 
-LOINC and SNOMED CT overlap at the edges, and are designed to be used together: LOINC for the question, SNOMED CT for many of the answers (organisms, findings, specimens, body sites). Regenstrief and SNOMED International also publish the **LOINC Ontology**, which represents LOINC terms as SNOMED CT concepts, so that SNOMED CT tools can reason over LOINC. If your country uses SNOMED CT, ask whether it expects LOINC codes, LOINC Ontology concepts, or both, for laboratory results.
+LOINC and SNOMED CT overlap at the edges, and are designed to be used together: LOINC for the question, SNOMED CT for many of the answers (organisms, findings, specimens, body sites). Regenstrief and SNOMED International also publish the **LOINC Ontology**, which represents LOINC terms as SNOMED CT concepts, so that SNOMED CT tools can reason over LOINC. It covers only part of LOINC, mostly laboratory terms, and using it needs both licences: LOINC's and an Affiliate Licence for SNOMED CT. If your country uses SNOMED CT, ask whether it expects LOINC codes, LOINC Ontology concepts, or both, for laboratory results.
 
 ## Licence
 
@@ -142,6 +154,24 @@ LOINC is free to use, in commercial and non-commercial systems, without fees or 
 - Do not use LOINC to build a competing code system for observations.
 
 Some terms carry an additional third-party copyright, noted in the term's `EXTERNAL_COPYRIGHT_NOTICE` field; their conditions apply too. Read the full licence on [loinc.org/license](https://loinc.org/license/).
+
+## Things to try
+
+1. Find the LOINC code for a measles IgM test on saliva, reported as positive or negative. Use the search request in [How to search LOINC](#how-to-search-loinc) with the filter `measles IgM saliva`.
+
+   <details><summary>What you should see</summary>
+
+   `108192-6`, *Measles virus IgM Ab [Presence] in Saliva (oral fluid) by Immunoassay*. The search also returns `LP448096-0`, a LOINC part, not an observation code: never put an `LP` code in a result.
+
+   </details>
+
+2. What kind of value goes with `8480-6`? Look up its scale: `curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup?system=http://loinc.org&code=8480-6&property=SCALE_TYP"`.
+
+   <details><summary>What you should see</summary>
+
+   `SCALE_TYP` with the description `Qn`: quantitative, a number with units, in FHIR a `valueQuantity` with a UCUM code ([Part 7](../other-code-systems/#ucum-units-of-measure)).
+
+   </details>
 
 ## Sources
 

@@ -1,15 +1,17 @@
 """Step 1: expand the four value sets on a terminology server.
 
     python3 expand.py                    # expand, save to out/, print a summary
-    python3 expand.py --update-expected  # also rewrite expected/codes.json (codes only)
+    python3 expand.py --update-expected  # also rewrite expected/codes.json
 
-Each expansion is saved to out/<id>.json. out/ is not kept in git, because the expansions
-contain SNOMED CT and LOINC descriptions; expected/codes.json keeps the codes alone.
+Each expansion is saved to out/<id>.json. out/ is not kept in git, because its SNOMED CT lists
+come from SNOMED CT's hierarchy, which is outside the free Global Patient Set (guide, Part 4).
+expected/codes.json keeps codes only, and for SNOMED CT only the codes the records and map use,
+with the size of each SNOMED CT list.
 """
 import sys
 from collections import Counter
 
-from common import EXPECTED, code_list, save, short, valuesets
+from common import EXPECTED, code_list, published, save, short, valuesets
 import tx
 
 
@@ -33,7 +35,7 @@ def main():
             print(f"  {short(system):9} version {version}")
         print()
     if "--update-expected" in sys.argv:
-        save("expected/codes.json", all_codes)
+        save("expected/codes.json", published(all_codes))
         print(f"wrote {EXPECTED / 'codes.json'}")
 
 

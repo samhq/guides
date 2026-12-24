@@ -36,7 +36,7 @@ Checked in December 2026. Every request, response and log line in the guide come
 
 - [LOINC](https://loinc.org/): 85354-9, 8480-6, 8462-4, [98979-8](https://loinc.org/98979-8) and 62238-1. LOINC is copyright Regenstrief Institute, Inc., and free to use under the [LOINC licence](https://loinc.org/license/).
 - [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/), from the US National Library of Medicine: 197361, 314076, 198014 and 198440, checked with the [RxNav API](https://lhncbc.nlm.nih.gov/RxNav/APIs/). RxNorm's own content is in the public domain.
-- [SNOMED CT](https://www.snomed.org/): 46973005 (Blood pressure taking). SNOMED CT is copyright SNOMED International; use in production needs a licence, free in member countries and for low-income countries. The [terminologies guide's licence notes](../../terminology/snomed-ct-the-model/) say more.
+- [SNOMED CT](https://www.snomed.org/): 46973005 (Blood pressure taking). SNOMED CT is copyright SNOMED International. Its identifiers and terms are free worldwide through the Global Patient Set (CC BY-ND 4.0); using its hierarchy or relationships in a system needs an Affiliate Licence, free in member countries and low-income countries and paid elsewhere. The [terminologies guide's licence notes](../../terminology/snomed-ct-the-model/) say more.
 
 ## Decision support research
 

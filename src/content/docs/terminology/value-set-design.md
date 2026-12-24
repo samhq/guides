@@ -14,7 +14,7 @@ The same clinical idea needs different value sets for different jobs:
 
 | Purpose | What the value set should be | Pre-eclampsia example |
 |---|---|---|
-| **Data capture**: a pick-list in a form | Short, clear, at the level clinicians record | *Pre-eclampsia*, *Severe pre-eclampsia*, *HELLP syndrome*, *Postpartum pre-eclampsia* |
+| **Data capture**: a pick-list in a form | Short, clear, at the level clinicians record | *Pre-eclampsia*, *Severe pre-eclampsia*, *HELLP syndrome*, *Maternal postpartum pre-eclampsia* |
 | **Validation**: what a field may contain | Everything that is correct, at any level of detail | All of `<< 398254007` |
 | **Decision support**: which patients a rule applies to | Everything that means the condition, however it was coded | `<< 398254007` in SNOMED CT, plus the matching ICD-10 and ICD-11 codes, because records arrive in all three |
 | **Indicators and analysis**: what to count | Exactly the definition in the indicator's specification | Whatever the indicator says; possibly including eclampsia, possibly not |
@@ -70,7 +70,7 @@ An **expansion** is the list of codes a value set definition produces, computed 
     { "name": "used-codesystem", "valueUri": "http://id.who.int/icd/release/11/mms|2026-01" },
     …
   ],
-  "total": 18,
+  "total": 20,
   "contains": [
     { "system": "http://snomed.info/sct", "code": "398254007", "display": "Pre-eclampsia" },
     { "system": "http://snomed.info/sct", "code": "41114007", "display": "Mild pre-eclampsia" },
@@ -129,8 +129,26 @@ These are the mistakes that turn up again and again:
 - **Grouping codes that are not meant for recording.** ICD-10's `O14` has four-character subcategories; ICD-11 blocks have no codes at all. A value set for coding should usually list the codes coders must use; one for analysis can include the groupings.
 - **Mixing code system versions by accident.** An enumerated list built from one SNOMED CT edition and expanded against another may include codes the other does not have.
 - **Copying expansions and never refreshing them.** A system that stores an expansion for offline use must also store its date and versions, and replace it on a schedule ([Part 11](../running-a-terminology-server/#offline-use-and-expansions-done-in-advance)).
-- **Ignoring licences.** Publishing a value set that lists SNOMED CT codes and their descriptions distributes SNOMED CT content. The codes alone, in a value set definition, are usually acceptable; full expansions with descriptions belong to people with a licence ([Part 4](../snomed-ct-in-practice/#licensing)).
+- **Ignoring licences.** Each code system's terms apply to the value sets you build from it. For SNOMED CT, concept identifiers, fully specified names and preferred terms are in the free Global Patient Set, so a definition that lists codes, or names a concept in a rule, uses free content. What the Global Patient Set does not cover is the hierarchy: a value set defined by *is a* or ECL needs an Affiliate Licence to run, and its expansion, a list of which concepts fall under which, is hierarchy content, not codes alone. So are synonyms, reference sets and maps ([Part 4](../snomed-ct-in-practice/#licensing)). ICD-11, LOINC and ATC have their own conditions ([Part 6](../icd-10-and-icd-11/#licence), [Part 5](../loinc/#licence), [Part 7](../other-code-systems/#atc-medicines-by-class)).
 - **The undocumented boundary decision.** Is eclampsia in or out of “pre-eclampsia”? Is HELLP syndrome? Either answer can be right; not writing it down is always wrong.
+
+## Things to try
+
+1. Open the capstone's `examples/terminology/capstone/valuesets/preeclampsia-conditions.json`. Which ICD-10 code does it list by hand, rather than by a rule, and why is it there?
+
+   <details><summary>What you should see</summary>
+
+   `O11`, *Pre-eclampsia superimposed on chronic hypertension*. SNOMED CT files that condition under pre-eclampsia, so `<< 398254007` includes it; ICD-10 files it outside `O14`. Listing it keeps the value set's meaning the same in each code system ([Part 13](../capstone/#write-the-value-sets)).
+
+   </details>
+
+2. A form asks a clinician for the type of pre-eclampsia, from a short pick-list. Which binding strength fits the list, and why not `required`?
+
+   <details><summary>What you should see</summary>
+
+   `extensible`: use a code from the list when one fits, and another code when none does. `required` would leave a clinician with a case the list lacks two bad choices, rejecting the record or picking a wrong code, which is why it is usually wrong for diagnoses ([Binding strengths](#binding-strengths)).
+
+   </details>
 
 ## Sources
 

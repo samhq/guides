@@ -118,10 +118,10 @@ Apart from *is a*, relationships use **attributes** to state what a concept mean
 curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup" \
   --data-urlencode "system=http://snomed.info/sct" --data-urlencode "code=398254007" \
   --data-urlencode "property=*" \
-  | python3 -c "import json,sys; [print(p['part'][0]['valueCode'], p['part'][1].get('valueCode', '')) for p in json.load(sys.stdin)['parameter'] if p['name'] == 'property' and len(p['part']) > 1]"
+  | python3 -c "import json,sys; [print(p['part'][0]['valueCode'], next(v for k, v in p['part'][1].items() if k.startswith('value'))) for p in json.load(sys.stdin)['parameter'] if p['name'] == 'property' and len(p['part']) > 1]"
 ```
 
-Each line is a property code and its value. In the answer you will see:
+Each line is a property code and its value, whatever its type: a code, a date, a true or false. In the answer you will see:
 
 - `parent` and `child`: the concepts directly above and below it in the hierarchy (one parent and four children, in the July 2026 International Edition);
 - a few **attributes**, named by the code of the attribute concept: `363698007` (*Finding site*), `363714003` (*Interprets*), `363713009` (*Has interpretation*), `246454002` (*Occurrence*) and `42752001` (*Due to*), each with a concept as its value;
@@ -164,9 +164,27 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem
   --data-urlencode "code=80146002 |Appendectomy| : 260870009 |Priority| = 25876001 |Emergency|"
 ```
 
-The answer says `result: true`, with `normalized-code` `80146002:{260870009=25876001}`. Change the value to `7771000 |Left|`, which is not a priority, and the answer is `result: false`: the concept model does not allow *Left* as a value of *Priority*. (The server's message just says “Unknown code”, which is less helpful than it could be.)
+The answer says `result: true`, with `normalized-code` `80146002:{260870009=25876001}`. Change the value to `7771000 |Left|`, which is not a priority, and the answer is `result: false`: the concept model does not allow *Left* as a value of *Priority*. The `message` just says “Unknown code”, but the same answer also has an `issues` parameter, an `OperationOutcome` whose text gives the exact reason: that the concept model does not allow `7771000 |Left|` as the value of `260870009 |Priority|`. Read `issues`, not just `message`; [Part 10](../terminology-server-operations/#validate-code-is-this-code-valid-here) comes back to it.
 
 Post-coordination lets a small terminology express a huge range of meanings, but every system that receives an expression must be able to parse it, check it against the concept model, and compare it with other expressions. Many systems cannot. Unless a national standard or an implementation guide you follow requires post-coordination, record pre-coordinated concepts, and request new concepts from your national release centre when they are missing.
+
+## Things to try
+
+1. Run the check-digit script above on `398245007` (the digits 5 and 4 of pre-eclampsia's identifier swapped) and on `16740331000119109`. What does each result tell you?
+
+   <details><summary>What you should see</summary>
+
+   `398245007 False`: the Verhoeff algorithm catches swapped neighbouring digits, the most common typing error, so the code never reaches a server. `16740331000119109 True concept, long format, namespace 1000119`: a valid concept identifier from an extension, here the namespace of the United States edition, not from the International Edition's core.
+
+   </details>
+
+2. Which top-level hierarchy does `836382004` belong to? Look it up asking for its `semanticTag`: `curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup?system=http://snomed.info/sct&code=836382004&property=semanticTag"`.
+
+   <details><summary>What you should see</summary>
+
+   The semantic tag is `medicinal product`, and the display *Measles morbillivirus antigen-containing vaccine product*. It is a product, not a disorder or a procedure, so it belongs in a vaccine value set, while `14189004 |Measles|` is the disease ([Concepts and their identifiers](#concepts-and-their-identifiers)).
+
+   </details>
 
 ## Sources
 

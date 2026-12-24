@@ -6,7 +6,7 @@ sidebar:
   label: "Sources"
 ---
 
-Checked in December 2026. Every code, count, request and response in the guide comes from the releases and tools below, run or read between 18 and 20 December 2026. Each page lists the sources it relies on; this page collects them.
+Checked in December 2026. Every code, count, request and response in the guide comes from the releases and tools below, run or read between 18 and 20 December 2026, with the additions after the review run on 24 and 25 December 2026. Each page lists the sources it relies on; this page collects them.
 
 ## Versions used
 
@@ -88,7 +88,9 @@ Checked in December 2026. Every code, count, request and response in the guide c
 - Requests to tx.fhir.org, 18 to 20 December 2026, as printed on each page.
 - WHO ICD-API container 2.6.0, run locally with the 2026-01 English release.
 - HAPI FHIR v9.0.0, run locally with the capstone's code system and concept map.
-- The capstone in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone), online against tx.fhir.org and offline in CI.
+- The capstone in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone). The site's CI runs it offline and online on every change: `verify.py` with and without `--online`, `decision.mjs`, `map.py` and `practice.py` against tx.fhir.org.
+- `examples/terminology/check_pages.py`, which runs the requests the pages print (ECL counts, lookups, validations, the association and status lookups, `metadata`) against tx.fhir.org, and those of [Part 11](../running-a-terminology-server/) against a local HAPI FHIR server, and checks each result; it runs in CI. Requests against WHO's ICD-API are not in CI, because they need WHO's licence to be accepted.
+- Requests made for the review fixes, 24 and 25 December 2026, on tx.fhir.org and HAPI FHIR v9.0.0.
 
 ## Licences and terms of use
 
@@ -96,7 +98,7 @@ This guide links to, quotes from and shows you how to use the resources below. T
 
 | Resource | Terms | What it means for you |
 |---|---|---|
-| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. This guide does not reproduce synonyms or defining relationships: it gives the commands that show them. See [Part 4](../snomed-ct-in-practice/#licensing) |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. This guide does not reproduce synonyms or defining relationships, and states only a few *is a* links to explain the hierarchy; it gives the commands that show the rest. Its capstone does not publish value set expansions that come from the hierarchy. The Global Patient Set is licensed NoDerivatives: the guide quotes identifiers and terms unchanged and does not redistribute the set, which is this site's reading of the licence, not a ruling from SNOMED International. See [Part 4](../snomed-ct-in-practice/#licensing) |
 | SNOMED CT Browser (SNOMED International) | Free to anyone for reference purposes, after accepting its licence agreement; its interface and APIs are not for production systems | Look things up; do not build a system on it |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See [Part 5](../loinc/#licence) |
 | ICD-11 and ICD-10 (WHO) | ICD-11: CC BY-ND 3.0 IGO and WHO's ICD-11 licence agreement; systems must show code, title and URI; mappings, crosswalks and translations need a separate written agreement with WHO. ICD-10: copyright WHO, not openly licensed; WHO licenses it for commercial products, for internal use in an organisation's systems, and for non-commercial research, and some national bodies sublicense it | ICD-11 can be used in any system with attribution, but not modified and redistributed. Building ICD-10 into a system needs a licence from WHO or a national body. See [Part 6](../icd-10-and-icd-11/#licence) |

@@ -53,15 +53,22 @@ Decision support asks questions like “does this patient have pre-eclampsia?”
 ```cql
 valueset "Pre-eclampsia": 'https://healthdataguides.com/terminology/ValueSet/preeclampsia-conditions'
 
+codesystem "ConditionVerificationStatus": 'http://terminology.hl7.org/CodeSystem/condition-ver-status'
+code "refuted": 'refuted' from "ConditionVerificationStatus"
+code "entered-in-error": 'entered-in-error' from "ConditionVerificationStatus"
+
 context Patient
 
 define "Has pre-eclampsia":
-  exists [Condition: "Pre-eclampsia"]
+  exists ([Condition: "Pre-eclampsia"] C
+    where not (C.verificationStatus ~ "refuted" or C.verificationStatus ~ "entered-in-error"))
 ```
+
+The `where` clause is not about terminology, and that is the point: the code says *what* the condition is, and another element says *whether it is true*. The next section comes back to it.
 
 The CQL engine does not read the value set's rules. It needs the list of codes: an expansion, from a terminology server or shipped with the logic ([CQL guide](../../cql/terminology-in-cql/#how-value-sets-get-expanded)). It then compares each record's system and code with that list, exactly, as text. Whatever is wrong with the expansion is wrong with the decision.
 
-The capstone's `decision.mjs` runs this library against four patients, using the CQL tools from the CQL guide. The first run gives the engine the capstone's own code list, which holds each ICD-11 code in both forms: the entity id and the short code ([Part 6](../icd-10-and-icd-11/#icd-11-in-fhir)).
+The capstone's `decision.mjs` runs this library against five patients, using the CQL tools from the CQL guide. The first run gives the engine the capstone's own code list, which holds each ICD-11 code in both forms: the entity id and the short code ([Part 6](../icd-10-and-icd-11/#icd-11-in-fhir)).
 
 ```bash
 node decision.mjs
@@ -74,6 +81,7 @@ pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOME
 pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
 pt-3  ICD-11 JA24.1        Has pre-eclampsia: true   Severe pre-eclampsia, ICD-11 short code
 pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
+pt-5  SNOMED CT 46764007   Has pre-eclampsia: false  Severe pre-eclampsia, ruled out (refuted)
 ```
 
 The second run gives the engine tx.fhir.org's expansion, as it is:
@@ -89,6 +97,7 @@ pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOME
 pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
 pt-3  ICD-11 JA24.1        Has pre-eclampsia: false  Severe pre-eclampsia, ICD-11 short code
 pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
+pt-5  SNOMED CT 46764007   Has pre-eclampsia: false  Severe pre-eclampsia, ruled out (refuted)
 
 1 patient(s) did not get the expected answer.
 ```
@@ -98,6 +107,59 @@ The script exits with an error status here on purpose, so that a test run would 
 The server's expansion lists ICD-11 codes as entity ids (`479404771` for severe pre-eclampsia), with the short code only in an extension (R4's way of carrying the R5 expansion property `classificationCode`). The patient's record says `JA24.1`. Both mean the same thing, but the engine compares text, so the patient with severe pre-eclampsia is missed, and nothing reports an error. A server's `$validate-code` would have accepted `JA24.1`, because the server knows both forms. A plain list does not.
 
 This is a general rule for decision support. Test the logic with the expansion it will really use in production, and with records coded the way real records are coded. Pin the value set and code system versions, so the logic does not change when a code system is updated ([Part 8](../value-set-design/#versioning-and-pinning)). The WHO SMART Guidelines ship expansions with their decision logic for this reason ([WHO SMART Guidelines guide, Part 7](../../smart/decision-support/)).
+
+## Codes and the record around them
+
+A code says what a record is about. It does not say whether the thing is true, whether it is current, or whom it concerns. In FHIR those facts live in other elements, and logic that reads only the code gets them wrong:
+
+| The record says | Where FHIR puts it | What goes wrong if you read only the code |
+|---|---|---|
+| Pre-eclampsia was suspected, then ruled out | `Condition.verificationStatus`: `provisional`, `differential`, `confirmed`, `refuted`, `entered-in-error` | A refuted diagnosis counts as a case, as the capstone's fifth patient would without its `where` clause |
+| Pre-eclampsia in a past pregnancy, now over | `Condition.clinicalStatus`: `active`, `recurrence`, `relapse`, `inactive`, `remission`, `resolved`; and the dates | A woman is flagged for a condition she had years ago |
+| Her mother had pre-eclampsia | A `FamilyMemberHistory` resource, not a `Condition` | A relative's diagnosis is counted as the patient's |
+| No known allergies, no history of pre-eclampsia | An absence: a specific "no history" code, or an empty list with an `emptyReason` | A "no" is stored as if it were a "yes", or lost |
+
+SNOMED CT can also put this context inside the code. Its **situation with explicit context** hierarchy (`243796009`) holds concepts such as `700190003 |Family history of pre-eclampsia|` and `161807003 |Past pregnancy history of severe pre-eclampsia|`. These are not kinds of pre-eclampsia: `$subsumes` with `398254007` and `700190003` answers `not-subsumed`. So `<< 398254007` does not pick them up, which is right, and a value set built by searching names for "pre-eclampsia" would, which is wrong.
+
+The two ways of saying the same thing can also collide. A `Condition` coded *family history of pre-eclampsia* with `verificationStatus` *refuted* is a double negative that few readers, human or machine, will get right. Three rules keep this manageable:
+
+- **Put context in the FHIR elements built for it** (`verificationStatus`, `clinicalStatus`, `FamilyMemberHistory`, `AllergyIntolerance`, dates), and use situation codes only where an implementation guide you follow asks for them.
+- **Check context in every rule and every count**, as the capstone's CQL does with `verificationStatus`. A value set selects the codes; it cannot say which records are true.
+- **Keep situation concepts out of value sets for conditions** unless you mean them, and test with records that use them.
+
+The FHIR guide covers `Condition` and its statuses ([FHIR guide, Part 3](../../fhir/anatomy-of-a-resource/)), and the International Patient Summary's rules for recording absence ([FHIR guide, Part 29](../../fhir/patient-summaries/)).
+
+## Languages and local names
+
+[Part 1](../why-terminology-matters/#free-text-is-not-enough) raised a national system that holds Bangla, French and English text for the same diagnosis. Codes solve the matching; the names shown to people still have to be in their language.
+
+**Ask the server for a language.** `$lookup`, `$expand` and `$validate-code` take a `displayLanguage` parameter. tx.fhir.org holds LOINC's translations, its *linguistic variants*, in eight languages, and answers in Mexican Spanish when asked:
+
+```bash
+curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup" \
+  --data-urlencode "system=http://loinc.org" --data-urlencode "code=8480-6" \
+  --data-urlencode "displayLanguage=es-MX" \
+  | python3 -c "import json,sys; print([p['valueString'] for p in json.load(sys.stdin)['parameter'] if p['name'] == 'display'])"
+```
+
+```text
+['Sistólica intravascular:Sistema arterial :Punto temporal:Pres:Cuantitativo:']
+```
+
+Ask for a language the server does not have, such as `fr-FR` for this code, and you get the English display, without an error. Check what came back before you show it.
+
+**Add your own names as designations.** A FHIR `CodeSystem` can give each concept extra names, `designation`, each with a `language`. For your own code systems, add them directly:
+
+```json
+{ "code": "MR", "display": "Measles-rubella vaccine",
+  "designation": [{ "language": "bn", "value": "হাম-রুবেলা টিকা" }] }
+```
+
+Loaded into the workbench's HAPI FHIR server, a `$lookup` of `MR` returns the Bangla name as a designation with `language` `bn`, but keeps `display` in English even with `displayLanguage=bn` (HAPI 9.0.0, December 2026). So an application that wants local names should read the designations and pick by language, not trust `display`.
+
+For a code system you do not own, such as SNOMED CT or ICD-11, local names go in a **CodeSystem supplement**: a separate `CodeSystem` with `content` `supplement` that adds designations to another code system's concepts without changing it. Servers differ in whether they use supplements; test yours.
+
+**Translations have licences too.** SNOMED CT translations are published as national extensions, and using them needs an Affiliate Licence like the rest of SNOMED CT beyond the Global Patient Set ([Part 4](../snomed-ct-in-practice/#licensing)). ICD-11 translations need a written agreement with WHO; WHO publishes the ones it has approved, and the ICD-API container serves them with `include` ([Part 6](../icd-10-and-icd-11/#licence)). LOINC's linguistic variants come from Regenstrief under the LOINC licence. Names you write for your own codes are yours.
 
 ## Indicators: counting the same thing every time
 
@@ -159,6 +221,12 @@ GROUPS = {
 }
 ```
 
+Run it from the `examples/terminology` folder:
+
+```bash
+python3 rollup.py
+```
+
 ```text
 46764007   Any pre-eclampsia, Severe pre-eclampsia (any kind)
 95605009   Any pre-eclampsia, Severe pre-eclampsia (any kind)
@@ -175,7 +243,7 @@ Eclampsia                        1
 
 Four things are worth noticing.
 
-- **HELLP syndrome (95605009) counts as severe pre-eclampsia.** Its name does not say so, but in SNOMED CT it is a child of Severe pre-eclampsia ([Part 2](../core-ideas/)). A group made by searching names for “severe” would miss it.
+- **HELLP syndrome (95605009) counts as severe pre-eclampsia.** Its name does not say so, but in SNOMED CT it is a child of Severe pre-eclampsia. A group made by searching names for “severe” would miss it.
 - **Eclampsia is not in “Any pre-eclampsia”.** SNOMED CT does not place it under pre-eclampsia, although clinically it usually follows it. If your report needs both, say so in the group's definition. Do not assume the hierarchy matches your report's intention.
 - **The groups nest, so the counts do not add up.** Five records with any pre-eclampsia include the three severe ones. Present nested groups as nested, or define groups that do not overlap.
 - **Some codes fall outside every group.** `38341003` is Hypertensive disorder, an ancestor of pre-eclampsia, two levels up. The record says less than the groups need, and no grouping can add detail that was never recorded. Report these as “unspecified” rather than dropping them.
@@ -186,6 +254,24 @@ Two practical points for analytics:
 
 - **Expand once, then join.** Expand each group on the server, store the codes in a table, and join your data to it in the database. Calling the server for each record is slow and unnecessary.
 - **Grouping by SNOMED CT hierarchy needs a licence.** The Global Patient Set gives codes and terms, not the hierarchy ([Part 4](../snomed-ct-in-practice/#licensing)). In a non-member country, check your licence before building analytics on SNOMED CT relationships.
+
+## Things to try
+
+1. Remove the `where` clause from `examples/terminology/capstone/cql/PreeclampsiaCheck.cql`, so the definition reads `exists [Condition: "Pre-eclampsia"]`, and run `node decision.mjs` in the capstone folder. Undo with `git checkout cql/PreeclampsiaCheck.cql`.
+
+   <details><summary>What you should see</summary>
+
+   `pt-5 ... Has pre-eclampsia: true`, and `1 patient(s) did not get the expected answer.` The refuted diagnosis now counts, because the value set selects codes and nothing checks whether the diagnosis is true ([Codes and the record around them](#codes-and-the-record-around-them)).
+
+   </details>
+
+2. In `examples/terminology/rollup.py`, add a group `"Mild pre-eclampsia": "<< 41114007 |Mild pre-eclampsia|"` and run `python3 rollup.py`. How many of the seven records fall in it? Undo with `git checkout rollup.py`.
+
+   <details><summary>What you should see</summary>
+
+   One: the record coded `41114007`. The other pre-eclampsia records are severe, HELLP or unspecified pre-eclampsia (`398254007`), and a record that says only “pre-eclampsia” cannot be counted as mild or severe.
+
+   </details>
 
 ## Sources
 

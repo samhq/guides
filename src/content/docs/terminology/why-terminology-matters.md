@@ -25,7 +25,7 @@ A person reads all six and sees the same thing. A computer sees six unrelated st
 
 Free text is how clinicians think and write, and it should stay in the record. But it fails as the only representation of data that software has to act on:
 
-- **Spelling and wording vary.** “Pre-eclampsia”, “preeclampsia”, “PE”, “PET”, “toxaemia of pregnancy” and “proteinuric hypertension of pregnancy” all appear in real records. SNOMED CT records all of these wordings as synonyms of the same concept, `398254007 |Pre-eclampsia|`; the abbreviations appear as “PE - Pre-eclampsia” and “PET - Pre-eclamptic toxaemia”.
+- **Spelling and wording vary.** “Pre-eclampsia”, “preeclampsia”, “pre eclampsia”, abbreviations such as “PE” and “PET”, and older names for the same condition all appear in real records. A clinical terminology gives the condition one code, `398254007 |Pre-eclampsia|` in SNOMED CT, and records the different wordings as names of that one concept, so software can treat them as the same thing.
 - **Abbreviations collide.** “PE” is pre-eclampsia on an antenatal ward and pulmonary embolism in an emergency department.
 - **Language changes.** A national system may hold Bangla, French and English text for the same diagnosis.
 - **Software cannot reason over text.** It cannot know that *severe pre-eclampsia* is a kind of *pre-eclampsia*, or that MMR vaccine contains measles antigen. Codes in a good terminology carry exactly that knowledge.
@@ -61,9 +61,34 @@ Done well, terminology turns records into data you can use:
 
 None of this happens by itself. Someone has to choose the code system for each data element, design the value sets, map the local codes, and check the data. That someone is often a developer who was never taught terminology. The rest of this guide is for them.
 
+## Things to try
+
+1. “PE” means pre-eclampsia on an antenatal ward. Search SNOMED CT's clinical findings for what it means in an emergency department:
+
+   ```bash
+   curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\$expand" \
+     --data-urlencode "url=http://snomed.info/sct?fhir_vs=ecl/< 404684003" \
+     --data-urlencode "filter=pulmonary embolism" --data-urlencode "count=3" \
+     | python3 -c "import json,sys; [print(c['code'], c['display']) for c in json.load(sys.stdin)['expansion']['contains']]"
+   ```
+
+   <details><summary>What you should see</summary>
+
+   The first line is `59282003 Pulmonary embolism`, a different concept with a different code from `398254007 |Pre-eclampsia|`. Two meanings that share an abbreviation in text never share a code, which is why codes, not text, carry the meaning.
+
+   </details>
+
+2. Ask the server whether `8480-6` may be shown as “Systolic BP”: `curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$validate-code?url=http://loinc.org&code=8480-6&display=Systolic%20BP"`.
+
+   <details><summary>What you should see</summary>
+
+   `result` is false, with the message `Wrong Display Name 'Systolic BP' for http://loinc.org#8480-6. Valid display is one of 10 choices`, listing *Systolic blood pressure* and the names in other languages. The code is right; the display is not one the code system uses ([Part 2](../core-ideas/#displays-and-designations)).
+
+   </details>
+
 ## Sources
 
-- SNOMED CT International Edition, July 2026: concept `398254007 |Pre-eclampsia|` and its synonyms, `2231000221105`, `836382004`, `14189004`, read through tx.fhir.org `CodeSystem/$lookup`.
+- SNOMED CT International Edition, July 2026: concept `398254007 |Pre-eclampsia|`, `2231000221105`, `836382004`, `14189004`, read through tx.fhir.org `CodeSystem/$lookup`.
 - LOINC 2.83, `8480-6`; CVX (CDC), code `04`; ATC 2026, `J07BD53`; ICD-11 MMS 2026-01, `XM21H2`; all read through tx.fhir.org.
 - tx.fhir.org `CodeSystem/$validate-code` responses for `https://loinc.org` and for a wrong display, December 2026.
 - WHO SMART Guidelines immunization IG 1.0.0, decision logic for measles, as described in this site's [WHO SMART Guidelines guide](../../smart/decision-support/).

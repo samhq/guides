@@ -47,7 +47,7 @@ No trailing slash, and `http`, not `https`. A system URI is an identifier, not a
 | LOINC | Digits, hyphen, check digit | `8480-6` Systolic blood pressure |
 | LOINC part, answer, answer list | `LP…`, `LA…`, `LL…` | `LP39008-5`, `LA15173-0`, `LL4129-4` |
 | ICD-10 | Letter, two digits, optional `.` and digit | `O14.1` |
-| ICD-11 stem code | Four characters; first is the chapter, second always a letter | `JA24.1` |
+| ICD-11 stem code | Four characters (the first is the chapter, the second always a letter), then optionally a dot and one or two more | `JA24`, `JA24.1` |
 | ICD-11 extension code | Starts with `X` | `XM8TF3` |
 | ICD-11 cluster | Codes joined by `&` (or `/`) | `NC72.2&XK8G` |
 | ICD-11 entity id | Digits | `479404771` |
@@ -67,7 +67,8 @@ No trailing slash, and `http`, not `https`. A system URI is an identifier, not a
 | `:` | Refinement by attribute | `< 404684003 : 246075003 = 52584002` |
 | `AND`, `OR`, `MINUS` | Combine sets | `<< 836382004 AND << 1254676002` |
 | `.` | Follow an attribute | `14189004 . 246075003` |
-| `{{ term = "…" }}` | Filter by description | `<< 398254007 {{ term = "toxaemia" }}` |
+| `{{ term = "…" }}` | Filter by description | `<< 398254007 {{ term = "sev" }}` |
+| `{{ +HISTORY-MIN }}` | Add associated inactive concepts | `<< 398254007 {{ +HISTORY-MIN }}` (14) |
 
 ## Terminology server operations
 

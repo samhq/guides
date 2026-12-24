@@ -288,8 +288,16 @@ jobs:
         with:
           workbench-image: ${{ needs.plan.outputs.workbench }}
           postgis-image: ${{ needs.plan.outputs.postgis }}
-      # Offline checks only: the expansions are stored in expected/, so CI needs no terminology server.
+      # Offline checks first: they need no terminology server.
       - run: .github/scripts/wb 'cd examples/terminology/capstone && python3 verify.py && node decision.mjs'
+      # Then the online ones: today's expansions on tx.fhir.org (the SNOMED CT lists are not stored),
+      # the practice checker, the map, and every request the pages print, with Part 11's on HAPI.
+      - name: Start the terminology FHIR server (HAPI only; WHO's ICD-API needs its licence accepted)
+        working-directory: workbench
+        run: docker compose -f compose.yaml -f compose.ci.yaml --profile terminology up -d --no-build terminology-fhir
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/terminology/capstone && python3 verify.py --online && python3 practice.py valueset valuesets/preeclampsia-conditions.json && python3 map.py'
+      - run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/terminology && python3 check_pages.py --hapi'
 
   verify-analytics:
     name: Verify analytics capstone

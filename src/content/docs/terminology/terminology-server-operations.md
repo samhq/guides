@@ -20,6 +20,23 @@ This part goes through the five operations you will use, with real requests to t
 
 Every operation can be called with `GET` and query parameters, as below, or with `POST` and a FHIR `Parameters` resource in the body. Use `POST` when you need to send a resource, such as a value set the server does not hold, and for anything long. The answers are FHIR `Parameters` resources, except `$expand`, which returns a `ValueSet`.
 
+## First, ask the server what it has
+
+Before you send a real request to a server you have not used, ask which code systems and versions it holds. Every FHIR server answers `metadata`; with `mode=terminology` it returns a **TerminologyCapabilities** resource instead of the usual capability statement:
+
+```bash
+curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/metadata?mode=terminology" \
+  | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['codeSystem'])); [print(c['uri'], [v.get('code') for v in c.get('version', [])]) for c in d['codeSystem'] if c['uri'] in ('http://loinc.org', 'http://unitsofmeasure.org')]"
+```
+
+```text
+1304
+http://loinc.org ['2.83', '2.77']
+http://unitsofmeasure.org ['2.2']
+```
+
+tx.fhir.org listed 1,304 code systems in December 2026, LOINC in two versions. Which SNOMED CT editions and ICD-11 releases a server holds is in the same list; it is where this guide's version table comes from ([sources](../sources/)).
+
 ## $lookup: what does this code mean?
 
 `$lookup` returns a code's display and, if you ask, its properties and designations:
@@ -99,7 +116,7 @@ The answer to read is `result`. The other parameters explain it:
 Three behaviours to know about, all seen on tx.fhir.org:
 
 - **A wrong display makes `result` false.** Sending `8480-6` with the display “Systolic BP” gives `result: false` and a message listing the valid displays, in every language the server has. The code is right; the display is not one the code system uses. Decide whether your application treats that as an error or a warning.
-- **An unknown code system is not an error in the request.** Validating `8480-6` under `https://loinc.org` returns `result: false` with “A definition for CodeSystem 'https://loinc.org' could not be found”, and a parameter `x-caused-by-unknown-system`. It means “I cannot check this”, which may be a typo or a code system the server does not hold.
+- **An unknown code system is not an error in the request.** Validating `8480-6` under `https://loinc.org` returns `result: false` with “A definition for CodeSystem 'https://loinc.org' could not be found”, and a parameter that names the unknown system: `x-caused-by-unknown-system` from `CodeSystem/$validate-code`, `x-unknown-system` from `ValueSet/$validate-code` (tx.fhir.org, December 2026; the HL7 Terminology Ecosystem IG uses the second name). It means “I cannot check this”, which may be a typo or a code system the server does not hold.
 - **A value set the server does not hold can be sent in the request.** `POST` a `Parameters` resource with the value set in a `valueSet` parameter, and the `system` and `code` to check. The capstone validates all its records this way, without loading anything on the server ([Part 13](../capstone/#step-2-validate-coded-records)).
 
 ## $expand: which codes are in this value set?
@@ -177,8 +194,29 @@ The examples' [`tx.py`](https://github.com/samhq/guides/tree/main/examples/termi
 - **Send `Accept: application/fhir+json`**, or you may get XML.
 - **Separate “the answer is no” from “the request failed”.** A `$validate-code` that finds a code invalid returns HTTP 200 with `result: false`. A request the server cannot process returns an HTTP error with an `OperationOutcome`. Handle both.
 - **Do not call the server once per record in a hot loop** if you can avoid it. Expand a value set once, cache the expansion with its versions, and check membership locally; call `$validate-code` for codes the cache does not settle and for display checks ([Part 11](../running-a-terminology-server/#offline-use-and-expansions-done-in-advance)).
+- **Validate each distinct code once.** A thousand records usually hold a few dozen distinct codes. Validate those, and apply the answers to every record. A FHIR `batch` Bundle can carry many requests in one HTTP call: HAPI FHIR accepts one, while tx.fhir.org answered `Unknown path on this server` in December 2026.
+- **Validate the whole CodeableConcept when a record has several codings.** `ValueSet/$validate-code` takes a `codeableConcept` parameter. A record that carries a local code and a LOINC code is valid if any coding is in the value set, and the answer says which codings could not be checked: tx.fhir.org reports “this coding was not checked. The CodeableConcept is still valid: another coding is in the value set”.
+- **Send your own code system with the request.** A server that does not hold your local code system cannot check its codes: it answers `A definition for CodeSystem '…' could not be found`. The `tx-resource` parameter sends a CodeSystem, or a value set it depends on, along with a `POST`, for that request only. Sending the capstone's `local/codesystem.json` as `tx-resource` with a value set of clinic codes made tx.fhir.org answer `result: true` for `MR`, with its display. It is how validators check codes from an implementation guide's own code systems without loading them.
 - **Record the version** the server reports with every answer you store.
 - **Test on the server you will use.** Servers differ in text search, in default parameters, in which implicit value sets they support, and in how they write ICD-11 codes.
+
+## Things to try
+
+1. Validate `8480-6` under the system `https://loinc.org` (with an `s`): `curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$validate-code?url=https://loinc.org&code=8480-6"`.
+
+   <details><summary>What you should see</summary>
+
+   `result` false, with the message that the code system could not be found and the parameter `x-caused-by-unknown-system`. The code is fine; the system URI is wrong, and the server cannot check what it does not know. Treat this as “not checked”, not as “invalid code”.
+
+   </details>
+
+2. Page through an expansion: expand `<< 836382004` with `count=5` and `offset=5` (add `--data-urlencode "count=5" --data-urlencode "offset=5"` to the ECL command of [Part 4](../snomed-ct-in-practice/#the-expression-constraint-language)). What do `total` and the number of entries tell you?
+
+   <details><summary>What you should see</summary>
+
+   `total` is 11 and there are 5 entries, the sixth to tenth. `total` is the size of the whole expansion; `count` and `offset` choose a page of it. Read every page before you treat an expansion as complete.
+
+   </details>
 
 ## Sources
 

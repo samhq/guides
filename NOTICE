@@ -79,7 +79,14 @@ code systems that keep their own licences:
   another, and the sizes of some query results; the analytics guide's OMOP
   parts show a few hierarchy query results from OHDSI's samples. These are
   short quotations for teaching, are not covered by the Global Patient Set
-  licence, and may not be reused from here. SNOMED CT was originally created by the
+  licence, and may not be reused from here. The terminology capstone's
+  expected/codes.json lists only the few SNOMED CT codes its records and map
+  use, with the size of each list; it does not publish value set expansions
+  derived from the hierarchy, which the scripts fetch when they run. The Global
+  Patient Set's licence forbids distributing modified versions: the guides
+  quote individual identifiers and terms unchanged and do not redistribute the
+  set or a subset of it. That is this site's reading of the licence; SNOMED
+  International has not been asked to confirm it. SNOMED CT was originally created by the
   College of American Pathologists. "SNOMED" and "SNOMED CT" are registered
   trademarks of SNOMED International. Using SNOMED CT's hierarchy,
   relationships or reference sets in a system of your own needs an Affiliate

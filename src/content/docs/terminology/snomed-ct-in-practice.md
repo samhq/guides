@@ -28,7 +28,7 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
 
 The first line is the total: pre-eclampsia itself and its seven subtypes, one code and preferred term per line. (Run it to see them. The guide does not list the results of hierarchy queries, because the hierarchy is not part of the free Global Patient Set: see [Licensing](#licensing).)
 
-`--data-urlencode` takes care of the spaces and symbols in the expression. Change the ECL after `ecl/` to try the other examples. Terms between vertical bars, such as `<< 398254007 |Pre-eclampsia|`, are allowed in ECL and make it readable, but not every server accepts them in a URL; tx.fhir.org accepts them when the value set is sent in a request body, as the capstone does.
+`--data-urlencode` takes care of the spaces and symbols in the expression. Change the ECL after `ecl/` to try the other examples. Terms between vertical bars, such as `<< 398254007 |Pre-eclampsia|`, are allowed in ECL and make it readable, but tx.fhir.org does not accept them in this URL: it answers `ValueSet not found`, which does not point to the cause. **Remove everything between bars, bars included, before you paste an example**; the examples below give the line to paste where they show terms. (tx.fhir.org does accept terms when the value set is sent in a request body, as the capstone does.)
 
 ### Hierarchy operators
 
@@ -39,10 +39,11 @@ The first line is the total: pre-eclampsia itself and its seven subtypes, one co
 | `<< 398254007` | Itself and its descendants | 8 concepts |
 | `<! 398254007` | Its children only | 4 concepts |
 | `> 398254007` | Its ancestors | Every concept above it, up to the root |
+| `>> 398254007` | Itself and its ancestors | 20 concepts |
 | `>! 398254007` | Its parents only | 1 concept |
 | `<! 138875005` | The root's children | The 19 top-level concepts of [Part 3](../snomed-ct-the-model/#relationships-and-the-hierarchy) |
 
-`<<` is the one you will use most. A value set for a condition almost always means “this concept and every kind of it”.
+`<<` is the one you will use most. A value set for a condition almost always means “this concept and every kind of it”. For that common case FHIR also defines a shorter implicit value set without ECL, `http://snomed.info/sct?fhir_vs=isa/398254007`, which gives the same 8 concepts.
 
 ### Combining sets
 
@@ -53,7 +54,7 @@ The first line is the total: pre-eclampsia itself and its seven subtypes, one co
   AND << 1254676002 |Live attenuated virus antigen-containing vaccine product|
 ```
 
-That gives four concepts.
+To paste: `<< 836382004 AND << 1254676002`. That gives four concepts.
 
 ### Queries over attributes
 
@@ -63,7 +64,7 @@ A **refinement**, after a colon, selects concepts by their attributes. All clini
 < 404684003 |Clinical finding| : 246075003 |Causative agent| = 52584002 |Measles morbillivirus|
 ```
 
-This returns 16 concepts: the disease itself and complications of it in several organs. They sit in different branches of the hierarchy, so no single `<<` could have found them all.
+To paste: `< 404684003 : 246075003 = 52584002`. This returns 16 concepts: the disease itself and complications of it in several organs. They sit in different branches of the hierarchy, so no single `<<` could have found them all.
 
 Attribute queries are powerful, and they are also where most ECL mistakes happen. Compare two ways to ask for measles-containing vaccines:
 
@@ -80,8 +81,8 @@ The second query misses the four live attenuated vaccines. Their active ingredie
 A few more parts of ECL that you will meet:
 
 - **Dotted attributes** follow an attribute from a concept: `14189004 |Measles| . 246075003 |Causative agent|` returns whatever measles is caused by, here the virus.
-- **Member of**, `^`, selects the members of a reference set: `^ 723264001 |Lateralizable body structure reference set|`.
-- **Filters**, in double braces, restrict by description, module and more: `<< 398254007 {{ term = "toxaemia" }}` returns the pre-eclampsia concepts that have a description containing the word *toxaemia*.
+- **Member of**, `^`, selects the members of a reference set: `^ 723264001 |Lateralizable body structure reference set|`. That refset is large: tx.fhir.org refuses to expand more than 10,000 codes, so add `--data-urlencode "count=10"` to the command to see the first ten.
+- **Filters**, in double braces, restrict by description, module and more: `<< 398254007 {{ term = "sev" }}` returns the pre-eclampsia concepts that have a description with a word starting *sev*: on tx.fhir.org, in December 2026, just *Severe pre-eclampsia*. By default the term filter matches the start of words, in any order, across all of a concept's descriptions in the server's language, not just the preferred term.
 - **Cardinality** and **groups** constrain how many times an attribute appears, and whether attributes share a group: `[1..1]`, `{ … }`.
 
 The full specification has many more examples. ECL is precise, so read it carefully before you use a feature you have not tested.
@@ -111,11 +112,22 @@ SNOMED CT never deletes concepts. When one turns out to be ambiguous, duplicated
 { "name": "message", "valueString": "The concept '309794002' has a status of inactive and its use should be reviewed" }
 ```
 
-So: keep inactive codes in old data, never use them for new data, and use the associations to update forms and value sets. ECL results contain only active concepts. A value set that lists codes one by one can still contain inactive ones, and servers differ in whether `$expand` returns them ([Part 8](../value-set-design/#expansions)).
+So: keep inactive codes in old data, never use them for new data, and use the associations to update forms and value sets. A server exposes each association reference set as an implicit concept map, `http://snomed.info/sct?fhir_cm=` followed by the refset's id, and `$translate` follows it. For `309794002`, ask the *ALTERNATIVE* association (`900000000000530003`):
+
+```bash
+curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ConceptMap/\$translate" \
+  --data-urlencode "url=http://snomed.info/sct?fhir_cm=900000000000530003" \
+  --data-urlencode "system=http://snomed.info/sct" --data-urlencode "code=309794002" \
+  --data-urlencode "target=http://snomed.info/sct" | python3 -m json.tool
+```
+
+The answer has one `match`, with an active concept to use instead and the equivalence `inexact`. (Run it to see which: associations are reference sets, outside the free Global Patient Set, so the guide does not print the result.) Asking the *REPLACED BY* map (`900000000000526001`) for the same concept gives `No translations found`: which kinds of association a concept has depends on why it was inactivated, so try the kinds in turn, and keep a person in the loop, because *alternative* and *possibly equivalent* are suggestions, not replacements. The association refsets are in the refset listing above.
+
+By default, ECL results contain only active concepts. ECL 2.x can bring inactive ones in on purpose, with **history supplements**: `<< 398254007 {{ +HISTORY-MIN }}` gives 14 concepts on tx.fhir.org instead of 8, adding the inactive concepts associated with the results. That is what you want when you query old data, coded before a concept was inactivated. A value set that lists codes one by one can still contain inactive ones, and servers differ in whether `$expand` returns them ([Part 8](../value-set-design/#expansions)).
 
 ## Modules, extensions, editions and versions
 
-SNOMED CT content is organised into **modules**. The International Edition's clinical content is in the *SNOMED CT core* module, `900000000000207008` (a second module, the model component module, holds the metadata that describes SNOMED CT itself). Members and other organisations add content in modules under their own namespace. That content is called an **extension**: national concepts, national drug products, translations into other languages, national refsets.
+SNOMED CT content is organised into **modules**. The International Edition's clinical content is in the *SNOMED CT core* module, `900000000000207008` (the other modules hold, mainly, the metadata that describes SNOMED CT itself, in the model component module, and content such as the ICD-10 map and the LOINC collaboration content). Members and other organisations add content in modules under their own namespace. That content is called an **extension**: national concepts, national drug products, translations into other languages, national refsets.
 
 An **edition** is a module plus everything it depends on. A national edition, such as the UK edition, is the International Edition plus the national extension. Each edition is identified by its module, and each release of it by a date. In FHIR the **version** of SNOMED CT is a URI that combines them:
 
@@ -155,6 +167,12 @@ That finds *Pre-eclampsia*, although its preferred term has a hyphen: the server
 
 ## Licensing
 
+:::note[The short version]
+- **Codes and their names are free everywhere**, through the Global Patient Set: you may store, exchange, display and validate SNOMED CT codes without a licence.
+- **Using the hierarchy needs an Affiliate Licence**: value sets by rule, subsumption, ECL, decision support or analytics by hierarchy, and synonyms, reference sets and maps.
+- **The Affiliate Licence is free** in member countries and low-income countries, and costs money elsewhere.
+:::
+
 SNOMED CT is owned by SNOMED International and is not free for everyone. The rules depend on where it is used.
 
 **In member countries**, SNOMED CT is free. SNOMED International had 55 members in December 2026, including Australia, Canada, India, Indonesia, Malaysia, the Philippines, Thailand, the United Kingdom, the United States, most of Europe, and recent members such as South Africa and Costa Rica. Users still need an **Affiliate Licence**, which is free and issued through MLDS or the national release centre. A vendor holding a licence can give its customers a sublicence.
@@ -166,9 +184,9 @@ SNOMED CT is owned by SNOMED International and is not free for everyone. The rul
 | A | High income | USD 1,954 | USD 652 |
 | B | Upper-middle income | USD 1,303 | USD 652 |
 | C | Lower-middle income | USD 652 | USD 652 |
-| Low income | Low income | Free | Free |
+| Low income | Low income | Free (licence and registration still needed) | Free (licence and registration still needed) |
 
-Mobile apps and web applications need separate permission and fees, arranged with SNOMED International. **Qualifying research** is free in any country, and SNOMED International considers applications from not-for-profit organisations working non-commercially in poorer countries.
+Mobile apps and web applications need separate permission and fees, arranged with SNOMED International. **Qualifying research** is free in any country, on application to SNOMED International, and SNOMED International considers applications from not-for-profit organisations working non-commercially in poorer countries. Every licence holder also files an annual statement of how SNOMED CT is used.
 
 **The Global Patient Set** (GPS) changes the picture for many countries. Since March 2026, the GPS includes every concept identifier in the International Edition, with its fully specified name, its international English preferred term and its active status, under a Creative Commons Attribution-NoDerivatives 4.0 licence. Anyone, anywhere, can use it without an Affiliate Licence to receive, store, exchange, display and validate SNOMED CT codes. What the GPS does **not** include, and does not permit, is the structure: the hierarchy, relationships, synonyms, refsets and maps. SNOMED International's GPS guide lists what needs a full licence: using *is a* hierarchies, subsumption, value sets built by hierarchy, logical definitions, and terminology-driven decision support or analytics.
 
@@ -178,6 +196,16 @@ Mobile apps and web applications need separate permission and fees, arranged wit
 - **Lower-middle-income countries** that are not members, such as Bangladesh, Pakistan, Kenya or Nigeria (none of them members in December 2026, all lower-middle income in the World Bank's classification), face fees per hospital and per system that add up quickly across a national programme. Many choose to become members instead; the membership fee is based on the country's gross national income, and it makes use free for everyone in the country.
 - **Without a licence**, you can still exchange and store SNOMED CT codes using the GPS, for example to receive patient summaries from member countries or to report to an international programme. But you cannot build value sets with ECL, test subsumption or drive decision support from the hierarchy, which is much of what makes SNOMED CT valuable.
 - **Licensing follows use, not the server.** Expanding a value set on a public server hosted in a member country does not make a production system in a non-member country licensed. This guide uses tx.fhir.org for learning; check your licence before you use SNOMED CT in a real system.
+
+### Working with the Global Patient Set alone
+
+For a system in a country without a licence, the GPS is the legal route, so it is worth knowing how to use it:
+
+- **Get it from SNOMED International.** The download is on [snomed.org/gps](https://www.snomed.org/gps), behind a short registration form (name, organisation, country, and the target language if you plan to translate). It holds every concept identifier in the International Edition with its fully specified name, its international English preferred term and whether it is active, and nothing else. This guide has not downloaded it, because of the registration step; the description here is from SNOMED International's pages, read on 25 December 2026.
+- **Use it as a flat list.** Load it into your system, or into a terminology server as a code system with no hierarchy, and you can check that a received code exists and is active, show its preferred term, and store it. The labs in this guide that only look a code up or validate that it exists stay within what the GPS gives you.
+- **Store the GPS release with each code.** SNOMED International's implementation guide advises storing the GPS version alongside the identifiers you keep, so that you know later which release a code was checked against.
+- **Know what it cannot do.** It cannot answer "is this a kind of pre-eclampsia?", expand `<< 398254007`, show synonyms, or drive decision support or analytics from the hierarchy. A national programme that needs those needs a licence, or membership ([What this means for low- and middle-income countries](#what-this-means-for-low--and-middle-income-countries)).
+- **Do not redistribute changed copies.** The GPS is licensed CC BY-ND 4.0: you may not distribute a modified version without SNOMED International's approval. SNOMED International also provides tools that cut the GPS into smaller lists for a purpose; check with it (gps@snomed.org) before you publish one.
 
 ### Following this guide's labs
 
@@ -191,6 +219,24 @@ Many labs in this guide ask tx.fhir.org to use SNOMED CT's hierarchy: ECL querie
 The labs that use only codes and their names (looking a code up, validating that a code exists) stay within the Global Patient Set.
 
 Licence terms change. Read the current Affiliate Licence and fee schedule on [snomed.org](https://www.snomed.org/licensing), and talk to SNOMED International or your national release centre before you decide.
+
+## Things to try
+
+1. How many concepts does `<< 46764007` (severe pre-eclampsia and every kind of it) give? Paste it after `ecl/` in the first command of this part.
+
+   <details><summary>What you should see</summary>
+
+   3 concepts. Run it to see which: severe pre-eclampsia and its subtypes. (The guide gives the size, not the list, for the licence reason in [Licensing](#licensing).)
+
+   </details>
+
+2. Find the SNOMED CT concept for the disease measles, as opposed to the vaccine or the virus. Search only diseases, with the hierarchy `<< 64572001` (*Disease*) and the text filter `measles`, as in [Searching SNOMED CT](#searching-snomed-ct).
+
+   <details><summary>What you should see</summary>
+
+   22 concepts, the first `14189004 Measles`, then complications such as measles keratitis and pneumonia due to measles. Restricting the hierarchy is what keeps vaccines and laboratory tests out of the answer.
+
+   </details>
 
 ## Sources
 

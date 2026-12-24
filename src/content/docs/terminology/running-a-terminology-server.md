@@ -25,12 +25,12 @@ The servers you are most likely to meet, as of December 2026:
 
 | Server | From | Licence | Strengths | Notes |
 |---|---|---|---|---|
-| **HAPI FHIR JPA server** | HAPI FHIR community, Smile Digital Health | Open source (Apache 2.0) | A full FHIR server with terminology operations; easy to run; loads your own code systems, value sets and maps; command-line loaders for SNOMED CT, LOINC and ICD-10 | Check its support for the SNOMED CT and LOINC features you need, such as ECL, before relying on it |
+| **HAPI FHIR JPA server** | HAPI FHIR community, Smile Digital Health | Open source (Apache 2.0) | A full FHIR server with terminology operations; easy to run; loads your own code systems, value sets and maps; command-line loaders for SNOMED CT, LOINC and ICD-10 | Handles `is-a` filters on code systems loaded into it, but its terminology documentation does not mention ECL (December 2026). This guide's SNOMED CT value sets are written in ECL, so use Snowstorm, Snowstorm Lite or Ontoserver for them |
 | **Snowstorm** | SNOMED International | Open source (Apache 2.0) | Built for SNOMED CT: full ECL, multiple editions and extensions side by side, multilingual search; also hosts LOINC and ICD-10 | Powers the SNOMED CT browser; needs Elasticsearch; community support only |
 | **Snowstorm Lite** | SNOMED International | Open source | A small, fast FHIR terminology server for SNOMED CT, aimed at search and offline use; supports a subset of ECL | Can download a release from MLDS automatically if you have access; check its repository for the software licence |
 | **Ontoserver** | CSIRO (Australia) | Commercial | Full ECL, fast search, **syndication** to keep content up to date automatically; widely used for national services | Licence needed |
 | **Open Concept Lab** (OCL) | Open Concept Lab | Open source (MPL 2.0) | Terminology *management*: authoring and publishing code systems, value sets and maps, with a FHIR interface; a digital public good; used with OpenMRS and national programmes | More a management platform than a high-performance SNOMED CT reasoner |
-| **FHIRsmith** | Health Intersections | Open source (Node.js) | The software behind tx.fhir.org (version 1.2.1 in December 2026); hosts a very wide range of code systems | Built to support the FHIR community's tooling |
+| **FHIRsmith** | Health Intersections | Open source (BSD 3-clause, Node.js) | The software behind tx.fhir.org (version 1.2.1 in December 2026); hosts a very wide range of code systems | Built to support the FHIR community's tooling |
 
 Others exist, including commercial products from health IT vendors. HL7's FHIR Terminology Ecosystem implementation guide publishes a set of test cases for terminology servers, and a list of servers that have passed them; it is a good place to start a comparison. Whichever you consider, test it with your own value sets and data: the operations are standard, but support for ECL, ICD-11, LOINC filters, text search and expansion parameters varies.
 
@@ -47,7 +47,14 @@ docker run -d --name hapi -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
 The `terminology` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
 :::
 
-Load the capstone's clinic code system and map. Both are FHIR resources, so they are loaded with an ordinary `PUT`:
+Load the capstone's clinic code system and map. Both are FHIR resources, so they are loaded with an ordinary `PUT`. The code system, `capstone/local/codesystem.json`, is short, and a few of its elements decide how a server treats it:
+
+- `url` and `version` identify it, as for every canonical resource ([Part 8](../value-set-design/#versioning-and-pinning)).
+- `caseSensitive: true` says that `mr` is not `MR`.
+- `content: complete` says the file holds every code. Other values say it does not: `fragment` (some codes, for example a few codes from a large external system), `example`, `not-present` (the resource only describes a code system whose codes live elsewhere, as HL7's own entries for SNOMED CT and LOINC do), and `supplement` (extra names or properties for another code system's codes; [Part 12](../terminology-in-practice/#languages-and-local-names)). A server can only say "this code does not exist" for a `complete` code system.
+- `count` is the number of concepts, and each `concept` has a `code` and a `display`. A concept can also have a `definition`, `designation`s (other names, in other languages) and `property` values, such as a status or a parent, declared once at the top in `property`.
+
+The FHIR guide covers the CodeSystem, ValueSet and ConceptMap resources side by side ([FHIR guide, terminology](../../fhir/terminology/#codesystem-valueset-and-conceptmap)).
 
 ```bash
 cd examples/terminology      # in a clone of github.com/samhq/guides
@@ -74,16 +81,21 @@ curl -s -H "Accept: application/fhir+json" \
 
 Check a mistyped code, `MX`:
 
+```bash
+curl -s -H "Accept: application/fhir+json" \
+  "http://localhost:8080/fhir/CodeSystem/\$validate-code?url=https://healthdataguides.com/terminology/CodeSystem/riverside-clinic&code=MX"
+```
+
 ```json
 { "name": "result", "valueBoolean": false },
 { "name": "message", "valueString": "Unable to validate code https://healthdataguides.com/terminology/CodeSystem/riverside-clinic#MX - Code is not found in CodeSystem: https://healthdataguides.com/terminology/CodeSystem/riverside-clinic|1.0.0" }
 ```
 
-And translate a code with the map, as shown in [Part 9](../mapping/#the-fhir-conceptmap): `DX-PIH` comes back as SNOMED CT `48194001 |Pregnancy-induced hypertension|`, with the equivalence `wider`.
+And translate a code with the map, as shown in [Part 9](../mapping/#the-fhir-conceptmap): `DX-PIH` comes back as SNOMED CT `48194001 |Pregnancy-induced hypertension|`, with the equivalence `narrower`.
 
 This is a useful pattern on its own: publish your local code systems and maps on a server, and every system that receives your data can look up your codes and translate them, using standard FHIR calls.
 
-When you are done: `docker rm -f hapi`.
+When you are done: `docker rm -f hapi`. (In the workbench the server belongs to the `terminology` profile; leave it running, or stop the profile with `docker compose --profile terminology down` in the `workbench` folder.)
 
 ## Loading SNOMED CT, LOINC and ICD
 
@@ -108,6 +120,36 @@ Implementation guides often ship expansions for this reason. The WHO SMART Guide
 
 Do not assume a FHIR server will use a stored expansion for you. HAPI FHIR 9.0.0, tested in December 2026 with the capstone's measles vaccine value set and its expansion stored inside it, still tried to expand the value set itself for `$validate-code`, and failed because it did not hold SNOMED CT; a value set holding only an expansion fared no better. Check how your server treats stored expansions before you rely on them, or do the membership check in your own code.
 
+## Things to try
+
+1. Give a clinic code a Bangla name. With the workbench's HAPI server running and the clinic code system loaded (above), add a designation and load it again, from `examples/terminology`:
+
+   ```bash
+   jq '(.concept[] | select(.code == "MR")) += {"designation": [{"language": "bn", "value": "হাম-রুবেলা টিকা"}]}' \
+     capstone/local/codesystem.json > /tmp/codesystem-bn.json
+   curl -s -X PUT -H "Content-Type: application/fhir+json" --data @/tmp/codesystem-bn.json \
+     http://localhost:8080/fhir/CodeSystem/riverside-clinic > /dev/null
+   curl -s -G -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$lookup" \
+     --data-urlencode "system=https://healthdataguides.com/terminology/CodeSystem/riverside-clinic" \
+     --data-urlencode "code=MR" --data-urlencode "displayLanguage=bn" | python3 -m json.tool
+   ```
+
+   Undo by loading the original again with the `PUT` from this part.
+
+   <details><summary>What you should see</summary>
+
+   The answer has a `designation` with `language` `bn` and the Bangla name, while `display` stays *Measles-rubella vaccine*, even though you asked for Bangla. HAPI 9.0.0 returns the name but does not choose it for you, so an application that wants local names reads the designations ([Part 12](../terminology-in-practice/#languages-and-local-names)).
+
+   </details>
+
+2. Ask the local server what it holds. First try `curl -s -H "Accept: application/fhir+json" "http://localhost:8080/fhir/metadata?mode=terminology"`, then search its code systems: `curl -s -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem?_elements=url,version"`. Does it hold LOINC?
+
+   <details><summary>What you should see</summary>
+
+   The first request returns an ordinary `CapabilityStatement`: HAPI 9.0.0 ignores `mode=terminology` and lists no code systems, unlike tx.fhir.org ([Part 10](../terminology-server-operations/#first-ask-the-server-what-it-has)). The search answers the question: `total` 1, the clinic's code system at version 1.0.0, and no LOINC. A fresh HAPI server knows only what was loaded into it; for LOINC, SNOMED CT or ICD you would load their releases as described below. That is why the capstone's `expand.py` fails against this server ([Part 13](../capstone/#things-to-try)).
+
+   </details>
+
 ## Sources
 
 - HAPI FHIR, documentation and Docker image `hapiproject/hapi` ([hapifhir.io](https://hapifhir.io/hapi-fhir/docs/), [hub.docker.com](https://hub.docker.com/r/hapiproject/hapi)); command line tool, `upload-terminology` ([hapifhir.io](https://hapifhir.io/hapi-fhir/docs/tools/hapi_fhir_cli.html)).
@@ -116,6 +158,6 @@ Do not assume a FHIR server will use a stored expansion for you. HAPI FHIR 9.0.0
 - Open Concept Lab ([openconceptlab.org](https://openconceptlab.org/), [github.com/OpenConceptLab](https://github.com/OpenConceptLab)); Digital Public Goods Alliance registry entry ([digitalpublicgoods.net](https://digitalpublicgoods.net/r/open-concept-lab)).
 - tx.fhir.org `metadata`, reporting FHIRsmith 1.2.1, December 2026; FHIRsmith source ([github.com/HealthIntersections/FHIRsmith](https://github.com/HealthIntersections/FHIRsmith)).
 - HL7, *FHIR Terminology Ecosystem IG*, approved servers and test cases ([build.fhir.org](https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/en/approved-servers.html)).
-- Australian Digital Health Agency, National Clinical Terminology Service, *National Terminology Server* ([healthterminologies.gov.au](https://www.healthterminologies.gov.au/implementing-in-software/terminology-as-a-service/national-terminology-server/)).
+- Australian Digital Health Agency and CSIRO, which deliver the National Clinical Terminology Service together, *National Terminology Server* ([healthterminologies.gov.au](https://www.healthterminologies.gov.au/implementing-in-software/terminology-as-a-service/national-terminology-server/)).
 - Bangladesh Core FHIR Implementation Guide, terminology infrastructure ([fhir.dghs.gov.bd](https://fhir.dghs.gov.bd/core/spec2.html)).
 - The capstone's code system and map loaded on HAPI FHIR v9.0.0, and the stored-expansion test, December 2026.

@@ -10,6 +10,28 @@ This guide takes you from “codes are just numbers” to “I can choose the ri
 
 The [FHIR guide](../fhir/terminology/) already explains, at a basic level, the FHIR resources that carry terminology: `CodeSystem`, `ValueSet`, `ConceptMap` and bindings. This guide goes deeper into the code systems themselves and into the work of using them. Where it needs a FHIR detail, it links to the FHIR guide instead of repeating it.
 
+### Before you start: the FHIR you need
+
+From [Part 1](./why-terminology-matters/) on, the guide shows codes inside FHIR records and FHIR terminology requests. If these words are new, read the FHIR guide's [first parts](../fhir/) up to its [terminology part](../fhir/terminology/) first, or keep this list at hand:
+
+- A **resource** is one FHIR record, such as a `Patient`, an `Immunization` (one vaccine dose) or an `Observation` (one measurement or test result). Its fields are **elements**: `Immunization.vaccineCode` is the element that says which vaccine.
+- A **Coding** is one code: `system` (the code system's URI), `code` and `display`. A **CodeableConcept** holds one or more Codings for the same thing, and optional text.
+- A **Parameters** resource is the envelope FHIR operations use for their inputs and answers: a list of named values.
+- An **extension** is an extra element defined outside the base specification, with a URL saying what it means.
+- A **canonical URL** identifies a definition, such as a value set, everywhere it is used; with a version, it names one exact version.
+- A **binding** links an element to a value set, saying which codes it may hold ([Part 8](./value-set-design/#binding-strengths)). An **implementation guide** is a published set of such rules for one use.
+
+### Clinical words used in this guide
+
+The running examples use a few clinical and laboratory words. The guide explains each where it matters; this is the short version:
+
+- **Antigen**: the part of a germ or vaccine the immune system recognises. **Live attenuated** vaccines contain a weakened living virus; **monovalent** ones protect against one disease, combination vaccines (MMR, MMRV) against several.
+- **Antibody**, **IgM** and **IgG**: proteins the body makes against an infection. IgM appears early and shows a recent infection, which is why it confirms measles; IgG lasts and shows immunity, from vaccination or past infection.
+- **Immunoassay** (IA) and **ELISA**: laboratory methods that detect antibodies; a **titre** is a measured amount, reported as a number, not positive or negative. **Serum** is the liquid part of blood. **NAA** (nucleic acid amplification, of which PCR is one kind) detects the virus's genetic material.
+- **Pre-eclampsia**: high blood pressure in pregnancy with signs of organ damage, often **proteinuria** (protein in the urine). **Eclampsia** is the same condition with seizures. **HELLP syndrome** is a severe form (haemolysis, elevated liver enzymes, low platelets). The **puerperium** is the weeks after birth.
+
+The [glossary](./glossary/) has these and the guide's other terms.
+
 By the end you will be able to:
 
 - Explain why the same clinical fact needs one agreed code, and what breaks in data exchange, decision support and indicators when the code is wrong.
@@ -26,7 +48,7 @@ By the end you will be able to:
 
 [Part 1](./why-terminology-matters/) shows why terminology matters, and [Part 2](./core-ideas/) gives you the core ideas every later part uses. Parts 3 to 7 cover the code systems: SNOMED CT in two parts, then LOINC, ICD, and the other systems you will meet. Parts 8 and 9 are about the two jobs you will do most often: designing **value sets** and **mapping** codes. Parts 10 and 11 cover **terminology servers**, first the operations and then running one. [Part 12](./terminology-in-practice/) puts terminology to work in forms, decision support, indicators, validation and analytics, and [Part 13](./capstone/) is the capstone.
 
-If you only have an afternoon, read Parts 1, 2, 8 and 10, then do the capstone.
+If you only have an afternoon, read Parts 1, 2, 8 and 10, and the *ICD-11 in FHIR* section of [Part 6](./icd-10-and-icd-11/#icd-11-in-fhir), then do the capstone: its hardest lesson depends on that section.
 
 ## The running examples
 
@@ -90,7 +112,7 @@ The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell
   Code systems release new versions often: SNOMED CT International every month, LOINC twice a year, ICD-11 every year. Your results may differ slightly from those printed here. That is not an error, and [Part 8](./value-set-design/) explains how to design for it.
 - **Licences.** SNOMED CT, LOINC and ICD-11 each have their own licence. This guide quotes only short examples of their content, to explain how they work, and points you to the official browsers for the rest. [Part 4](./snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, and each code system's part covers its own.
 
-  The codes and terms quoted here are not covered by this site's CC BY 4.0 licence; they remain under their owners' licences. SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under CC BY-ND 4.0; the few relationships, synonyms and hierarchy query results shown to explain SNOMED CT are quoted for teaching and are not licensed for reuse; SNOMED CT was originally created by the College of American Pathologists, and “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org); LOINC is copyright © Regenstrief Institute, Inc. and the LOINC Committee and is available at no cost under the license at https://loinc.org/license; LOINC® is a registered United States trademark of Regenstrief Institute, Inc. ICD-10 and ICD-11 content is © World Health Organization; ICD-11 is cited as International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under CC BY-ND 3.0 IGO. ATC codes are © WHO Collaborating Centre for Drug Statistics Methodology; UCUM is © Regenstrief Institute, Inc.
+  The codes and terms quoted here are not covered by this site's CC BY 4.0 licence; they remain under their owners' licences. SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under CC BY-ND 4.0; the few relationships and hierarchy query results shown to explain SNOMED CT are quoted for teaching and are not licensed for reuse; SNOMED CT was originally created by the College of American Pathologists, and “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org); LOINC is copyright © Regenstrief Institute, Inc. and the LOINC Committee and is available at no cost under the license at https://loinc.org/license; LOINC® is a registered United States trademark of Regenstrief Institute, Inc. ICD-10 and ICD-11 content is © World Health Organization; ICD-11 is cited as International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under CC BY-ND 3.0 IGO. ATC codes are © WHO Collaborating Centre for Drug Statistics Methodology; UCUM is © Regenstrief Institute, Inc.
 - **Code examples** in the text look like `398254007 |Pre-eclampsia|`: the code, then its name between vertical bars. This is how SNOMED CT writes them, and the guide uses it for other code systems too where it helps.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
 

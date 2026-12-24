@@ -2,13 +2,13 @@
   "resourceType": "ValueSet",
   "id": "measles-vaccines",
   "url": "https://healthdataguides.com/terminology/ValueSet/measles-vaccines",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "MeaslesVaccines",
   "title": "Measles-containing vaccines",
   "status": "draft",
   "experimental": true,
   "description": "Any code, in any of four code systems, for a vaccine that contains measles antigen. For checking immunization records, whichever system they were coded in.",
-  "copyright": "SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under the Creative Commons Attribution-NoDerivatives 4.0 International licence (https://www.snomed.org/gps). SNOMED CT was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. Using SNOMED CT's hierarchy or relationships, as this value set's rules do, needs an Affiliate Licence.",
+  "copyright": "SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under the Creative Commons Attribution-NoDerivatives 4.0 International licence (https://www.snomed.org/gps). SNOMED CT was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. Using SNOMED CT's hierarchy or relationships, as this value set's rules do, needs an Affiliate Licence. ICD-11 codes and titles: International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence (https://icd.who.int/en/docs/ICD11-license.pdf). ATC codes are copyright WHO Collaborating Centre for Drug Statistics Methodology, Oslo. CVX codes are published by the US Centers for Disease Control and Prevention.",
   "compose": {
     "include": [
       {

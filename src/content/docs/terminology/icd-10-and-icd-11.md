@@ -118,7 +118,9 @@ docker run -d --name icdapi -p 127.0.0.1:8382:80 \
 The `terminology` profile runs the ICD-API at `localhost:8382`, once you accept WHO's licence: start it with `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d` and skip this command. See [running the examples](../../run-the-examples/).
 :::
 
-`acceptLicense=true` accepts WHO's ICD-11 licence; `include` chooses the release and languages, such as `2026-01_en` or `2026-01_ar-en`; `saveAnalytics=false` stops the container sending anonymous search statistics to WHO. On its first start the container downloads the chosen release from WHO, so it needs internet access once; after that it runs offline. The local API needs no token, and the browser and coding tool run locally too, at `/browse` and `/ct`. This is how a national system can use ICD-11 inside a closed network.
+`acceptLicense=true` accepts WHO's ICD-11 licence on your behalf, so read it first: the [ICD-11 licence agreement](https://icd.who.int/en/docs/icd11-license.pdf), with the conditions summarised under [Licence](#licence) below. In one line: you may use ICD-11 in any system, with attribution and with code, title and URI kept together, but you may not distribute changed versions, mappings or translations without WHO's written agreement. Without the setting, the container stops at once (its log says `Accept license is not provided`) and `localhost:8382` does not answer: that is expected, not a fault. If you would rather accept nothing and register for nothing, skip the ICD-API requests and read their printed answers; the two requests to tx.fhir.org under [ICD-11 in FHIR](#icd-11-in-fhir) need neither.
+
+`acceptLicense=true` is the acceptance; `include` chooses the release and languages, such as `2026-01_en` or `2026-01_ar-en`; `saveAnalytics=false` stops the container sending anonymous search statistics to WHO. On its first start the container downloads the chosen release from WHO, so it needs internet access once; after that it runs offline. The local API needs no token, and the browser and coding tool run locally too, at `/browse` and `/ct`. This is how a national system can use ICD-11 inside a closed network.
 
 The same requests work against it, without the `Authorization` header. Look up a code:
 
@@ -211,12 +213,43 @@ SNOMED International and WHO have worked together formally since 2010:
 
 The usual design for a country that uses both: record in SNOMED CT where the system is clinical, map to ICD for reporting, and keep ICD as the code system for systems that only report statistics, such as death registration and hospital discharge summaries.
 
+## Causes of death
+
+Mortality statistics are ICD's oldest job, and they have rules of their own. A death certificate lists the chain of conditions that led to death, and the **underlying cause of death**, the one that started the chain, is chosen from it by WHO's coding rules, not by whoever fills in the form. That is the cause that national statistics and WHO's mortality database count. Countries usually code it centrally, by trained coders or with software: WHO's **DORIS** tool (Digital Open Rule Integrated cause of death Selection), free like the other ICD-11 tools, applies ICD-11's digitised mortality rules to a certificate. Where deaths happen outside health facilities, **verbal autopsy** (a structured interview with the family, interpreted by software or a physician) assigns a probable cause, which is then coded in ICD.
+
+This matters for anyone building or using a health information system. Death registration is part of **civil registration and vital statistics** (CRVS), run by a different ministry from the health system in many countries, and its counts of births and deaths are the denominators of many health indicators ([analytics guide, indicators](../../analytics/indicators/)). A cause of death coded in a hospital record is not the same as the underlying cause in the statistics, so do not mix the two in one count.
+
 ## Licence
 
-ICD-11 is distributed under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence. You may use it, in commercial and non-commercial systems, with attribution; you may not distribute modified versions of it. WHO's licence agreement, linked from the ICD-11 site, sets out the details, including how to request permission for translations and national modifications. ICD-10 is not under an open licence: it is copyright WHO, and using it in a product or distributing it needs WHO's permission, or a licence from a national body that holds one (the NHS, for example, sublicenses ICD-10 for use in the United Kingdom). National modifications such as ICD-10-CM have their own terms.
+ICD-11 is distributed under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence. You may use it, in commercial and non-commercial systems, with attribution; you may not distribute modified versions of it. WHO's [ICD-11 licence agreement](https://icd.who.int/en/docs/icd11-license.pdf) sets out the details. Three of its conditions matter most for software:
+
+- **Keep code, title and URI together.** A system that shows ICD-11 codes shows each with its WHO title, and keeps the entity's URI, so that a code cannot drift away from its meaning.
+- **Mappings, crosswalks and translations need a written agreement with WHO.** A table from your local codes, from ICD-10 or from another code system to ICD-11 that you publish or distribute counts as one, and so does a translation of the titles into another language ([Part 9](../mapping/)).
+- **The API is software with its own licence**, separate from the classification. Accepting it is what `acceptLicense=true` does in the local container ([Running the ICD-API yourself](#running-the-icd-api-yourself)).
+
+How to request permission for translations and national modifications is in the same agreement. ICD-10 is not under an open licence: it is copyright WHO, and using it in a product or distributing it needs WHO's permission, or a licence from a national body that holds one (the NHS, for example, sublicenses ICD-10 for use in the United Kingdom). National modifications such as ICD-10-CM have their own terms.
+
+## Things to try
+
+1. A hospital system sends the ICD-10 code `O141`. Check it: `curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$validate-code?url=http://hl7.org/fhir/sid/icd-10&code=O141"`.
+
+   <details><summary>What you should see</summary>
+
+   `result` false: `Unknown code 'O141' in the CodeSystem 'http://hl7.org/fhir/sid/icd-10'`. In FHIR, ICD-10 codes are written with the dot, `O14.1` ([ICD-10](#icd-10)). Many systems store them without it, so an integration has to add it back before sending.
+
+   </details>
+
+2. Look up `O14.9`. What does the fourth character `.9` usually mean in ICD-10?
+
+   <details><summary>What you should see</summary>
+
+   *Pre-eclampsia, unspecified*. `.9` is the usual “unspecified” subdivision: the record says pre-eclampsia, and no more. In statistics it is a real category; in a clinical record it often means detail was lost.
+
+   </details>
 
 ## Sources
 
+- WHO, *DORIS* documentation ([icd.who.int/docs/doris](https://icd.who.int/docs/doris/en/)) and the DORIS 1.1 release note of 4 June 2025 ([who.int](https://www.who.int/news/item/04-06-2025-announcing-the-2025-release-of-the-doris-tool-to-strengthen-cause-of-death-coding-and-reporting-using-icd-11)); WHO, *Verbal autopsy standards* and the 2022 instrument ([who.int](https://www.who.int/standards/classifications/other-classifications/verbal-autopsy-standards-ascertaining-and-attributing-causes-of-death-tool)); read 25 December 2026.
 - WHO, *Copyright, licensing and permissions*, including permission for commercial use and the licensing of WHO classifications ([who.int](https://www.who.int/copyright)); NHS England TRUD, *ICD-10 licence*, a WHO sublicence for the United Kingdom ([isd.hscic.gov.uk](https://isd.hscic.gov.uk/trud/users/guest/filters/0/licence/22)).
 - WHO, *International Classification of Diseases* ([who.int](https://www.who.int/standards/classifications/classification-of-diseases)) and *ICD-11 Fact Sheet 2026* ([icd.who.int](https://icd.who.int/en/docs/ICD11_Fact_Sheet_2026.pdf)).
 - WHO, *ICD-11 Reference Guide*: code structure, block codes, stem codes, extension codes and post-coordination, foundation component and tabular lists, chapter structure ([icdcdn.who.int](https://icdcdn.who.int/icd11referenceguide/en/html/index.html); PDF, December 2026).

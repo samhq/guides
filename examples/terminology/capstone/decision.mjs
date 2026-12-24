@@ -22,22 +22,25 @@ if (fromExpansion) {
   codes = Object.entries(lists).flatMap(([system, cs]) => cs.map((code) => ({ system, code })));
 }
 
-const patient = (id, system, code, note) => ({
+const VER = "http://terminology.hl7.org/CodeSystem/condition-ver-status";
+const patient = (id, system, code, note, expected, verification) => ({
   note,
   bundle: { resourceType: "Bundle", type: "collection", entry: [
     { resource: { resourceType: "Patient", id } },
     { resource: { resourceType: "Condition", id: `${id}-condition`, subject: { reference: `Patient/${id}` },
-                  code: { coding: [{ system, code }] } } },
+                  code: { coding: [{ system, code }] },
+                  ...(verification ? { verificationStatus: { coding: [{ system: VER, code: verification }] } } : {}) } },
   ] },
-  expected: !code.startsWith("15938005"),
+  expected,
   code: `${{ sct: "SNOMED CT", "icd-10": "ICD-10", mms: "ICD-11" }[system.split("/").pop()]} ${code}`,
 });
 
 const patients = {
-  "pt-1": patient("pt-1", "http://snomed.info/sct", "46764007", "Severe pre-eclampsia, SNOMED CT"),
-  "pt-2": patient("pt-2", "http://hl7.org/fhir/sid/icd-10", "O14.1", "Severe pre-eclampsia, ICD-10"),
-  "pt-3": patient("pt-3", "http://id.who.int/icd/release/11/mms", "JA24.1", "Severe pre-eclampsia, ICD-11 short code"),
-  "pt-4": patient("pt-4", "http://snomed.info/sct", "15938005", "Eclampsia"),
+  "pt-1": patient("pt-1", "http://snomed.info/sct", "46764007", "Severe pre-eclampsia, SNOMED CT", true),
+  "pt-2": patient("pt-2", "http://hl7.org/fhir/sid/icd-10", "O14.1", "Severe pre-eclampsia, ICD-10", true),
+  "pt-3": patient("pt-3", "http://id.who.int/icd/release/11/mms", "JA24.1", "Severe pre-eclampsia, ICD-11 short code", true),
+  "pt-4": patient("pt-4", "http://snomed.info/sct", "15938005", "Eclampsia", false),
+  "pt-5": patient("pt-5", "http://snomed.info/sct", "46764007", "Severe pre-eclampsia, ruled out (refuted)", false, "refuted"),
 };
 
 addLibraryDir(join(here, "cql"));

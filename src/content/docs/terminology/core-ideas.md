@@ -22,7 +22,7 @@ The URIs of the common code systems are fixed by their owners and by HL7, and yo
 
 ## Displays and designations
 
-The **display** is the human-readable name of a code. It helps people, but it carries no authority: the code is the data. Many concepts have several names. SNOMED CT calls each name a **description**; FHIR calls the extra names **designations**. Pre-eclampsia, for example, has a fully specified name, *Pre-eclampsia (disorder)*, a preferred term, *Pre-eclampsia*, and a dozen synonyms, including *Toxaemia of pregnancy* and *Preeclampsia*.
+The **display** is the human-readable name of a code. It helps people, but it carries no authority: the code is the data. Many concepts have several names. SNOMED CT calls each name a **description**; FHIR calls the extra names **designations**. Pre-eclampsia, for example, has a fully specified name, *Pre-eclampsia (disorder)*, a preferred term, *Pre-eclampsia*, and a dozen synonyms: spelling variants, abbreviations and older names. The synonyms are not in SNOMED CT's free Global Patient Set, so this guide does not list them ([Part 4](../snomed-ct-in-practice/#licensing)).
 
 Two rules follow:
 
@@ -38,13 +38,10 @@ flowchart BT
   PE["398254007<br/>Pre-eclampsia"] -- "is a" --> PIH["48194001<br/>Pregnancy-induced hypertension"]
   MILD["41114007<br/>Mild pre-eclampsia"] -- "is a" --> PE
   SEV["46764007<br/>Severe pre-eclampsia"] -- "is a" --> PE
-  HELLP["95605009<br/>HELLP syndrome"] -- "is a" --> SEV
-  HELLP -- "is a" --> THR["74576004<br/>Acquired thrombocytopenia"]
-  ECL["15938005<br/>Eclampsia"] -- "is a" --> COMP["198609003<br/>Complication of pregnancy,<br/>childbirth and/or puerperium"]
-  ECL -- "is a" --> SEIZ["128613002<br/>Seizure disorder"]
+  ECL["15938005<br/>Eclampsia"]
 ```
 
-*HELLP syndrome* has two parents: it is a kind of severe pre-eclampsia and a kind of acquired thrombocytopenia. *Eclampsia*, too, has two.
+A concept with more than one parent is common: a condition can be both a kind of pregnancy complication and a kind of blood disorder, for example, and sits in both branches. The diagram shows only a few links, on purpose: SNOMED CT's relationships are not in the free Global Patient Set, so this guide states a handful of them to explain the idea and gives you the commands to see the rest ([Part 3](../snomed-ct-the-model/#the-concept-model-defining-meaning)).
 
 **Subsumption** is the question “is B a kind of A?” If it is, A *subsumes* B. Everything below *Pre-eclampsia* is subsumed by it, so a rule or a count written for *Pre-eclampsia* can include all of them automatically. *Eclampsia* sits in a different branch: in SNOMED CT it is not a kind of pre-eclampsia, even though clinically it often follows it. Whether a pre-eclampsia value set should include it is a design decision, which [Part 8](../value-set-design/) comes back to.
 
@@ -127,6 +124,24 @@ The code systems in this guide fall into two families, and mixing them up causes
 - A **classification** sorts cases into a fixed set of **mutually exclusive** categories, so that each case is counted exactly once. ICD-10 and ICD-11 MMS are classifications, built for mortality and morbidity statistics. Residual categories such as *other* and *unspecified* make sure every case has somewhere to go.
 
 Record care in a terminology; report statistics in a classification; map from the first to the second. [Part 6](../icd-10-and-icd-11/#classification-versus-terminology) explains this in detail.
+
+## Things to try
+
+1. Is eclampsia a kind of pre-eclampsia in SNOMED CT? Ask with `$subsumes`, as above, with `codeA=398254007` and `codeB=15938005`.
+
+   <details><summary>What you should see</summary>
+
+   `outcome` is `not-subsumed`. Clinically eclampsia often follows pre-eclampsia, but in the hierarchy it sits in another branch, so a rule written as “pre-eclampsia and every kind of it” does not include it. Whether it should is a design decision ([Part 8](../value-set-design/#document-the-value-set)).
+
+   </details>
+
+2. Look up `8480-6` (`curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup?system=http://loinc.org&code=8480-6"`). Which version of LOINC answered, and why would you store it?
+
+   <details><summary>What you should see</summary>
+
+   The `version` parameter is `2.83`. Store it with any answer you keep, because a later release can change what a code means, its display, or whether it is active ([Versions](#versions)).
+
+   </details>
 
 ## Sources
 

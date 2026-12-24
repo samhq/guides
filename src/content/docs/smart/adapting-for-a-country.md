@@ -286,7 +286,7 @@ Running WHO's logic beside the national one is cheap, and catches a mistake that
 
 `run.mjs` uses the capstone's small engine. `hapi.mjs` loads the same content into the HAPI FHIR server from [Part 13](../capstone/#step-8-the-same-on-a-real-engine): WHO's libraries, value sets, code systems and ActivityDefinitions from the package, then the national Library (with its CQL attached, so HAPI translates it) and the national PlanDefinition, and all nine patients. It calls `$apply` on the national plan for each patient and compares HAPI's requests with `apply.mjs`'s, including each request's `status`.
 
-In the workbench the `smart` profile runs the server; elsewhere, start it as Part 13 shows. From `examples/smart/adaptation`, after Step 3's SUSHI run:
+In the workbench the `smart` profile runs the server; elsewhere, start it as [Part 13](../capstone/#step-8-the-same-on-a-real-engine) shows. From `examples/smart/adaptation`, after Step 3's SUSHI run:
 
 ```bash
 node hapi.mjs

@@ -57,6 +57,36 @@ def code_list(expansion):
     return {system: sorted(found) for system, found in sorted(codes.items())}
 
 
+SNOMED = "http://snomed.info/sct"
+ABOUT = ("Codes only. For SNOMED CT, only the codes this capstone's records and map use are listed, "
+         "with the size of each SNOMED CT part in _snomed_counts: the full lists come from SNOMED CT's "
+         "hierarchy, which is outside the free Global Patient Set, so expand.py fetches them at run time "
+         "instead of keeping them here.")
+
+
+def used_snomed_codes():
+    """The SNOMED CT codes the capstone's records and clinic map use."""
+    used = {r["code"] for r in load("records.json") if r["system"] == SNOMED}
+    for group in load("local/conceptmap.json")["group"]:
+        if group["target"] == SNOMED:
+            used |= {t["code"] for e in group["element"] for t in e.get("target", []) if t.get("code")}
+    return used
+
+
+def published(all_codes):
+    """What expected/codes.json keeps: every code, except that SNOMED CT keeps only the used codes."""
+    used = used_snomed_codes()
+    kept = {"_about": ABOUT, "_snomed_counts": {}}
+    for vs_id, codes in all_codes.items():
+        kept[vs_id] = {}
+        for system, found in codes.items():
+            if system == SNOMED:
+                kept["_snomed_counts"][vs_id] = len(found)
+                found = [c for c in found if c in used]
+            kept[vs_id][system] = found
+    return kept
+
+
 def short(system):
     return {
         "http://snomed.info/sct": "SNOMED CT",

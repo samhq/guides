@@ -2,13 +2,13 @@
   "resourceType": "ValueSet",
   "id": "preeclampsia-conditions",
   "url": "https://healthdataguides.com/terminology/ValueSet/preeclampsia-conditions",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "PreeclampsiaConditions",
   "title": "Pre-eclampsia",
   "status": "draft",
   "experimental": true,
-  "description": "Pre-eclampsia and its subtypes, in SNOMED CT, ICD-10 and ICD-11. Eclampsia is deliberately not included.",
-  "copyright": "SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under the Creative Commons Attribution-NoDerivatives 4.0 International licence (https://www.snomed.org/gps). SNOMED CT was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. Using SNOMED CT's hierarchy or relationships, as this value set's rules do, needs an Affiliate Licence.",
+  "description": "Pre-eclampsia and its subtypes, in SNOMED CT, ICD-10 and ICD-11, with the same clinical scope in each: pre-eclampsia superimposed on chronic hypertension is included, which SNOMED CT files under pre-eclampsia and ICD-10 and ICD-11 file in a block of their own (O11, JA21). Eclampsia is deliberately not included.",
+  "copyright": "SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under the Creative Commons Attribution-NoDerivatives 4.0 International licence (https://www.snomed.org/gps). SNOMED CT was originally created by the College of American Pathologists. “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. Using SNOMED CT's hierarchy or relationships, as this value set's rules do, needs an Affiliate Licence. ICD-10 codes are copyright World Health Organization; ICD-10 is not openly licensed, and using it in a system needs a licence from WHO or a national body. ICD-11 codes and titles: International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence (https://icd.who.int/en/docs/ICD11-license.pdf).",
   "compose": {
     "include": [
       {
@@ -32,12 +32,31 @@
         ]
       },
       {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "concept": [
+          {
+            "code": "O11",
+            "display": "Pre-eclampsia superimposed on chronic hypertension"
+          }
+        ]
+      },
+      {
         "system": "http://id.who.int/icd/release/11/mms",
         "filter": [
           {
             "property": "concept",
             "op": "is-a",
             "value": "JA24"
+          }
+        ]
+      },
+      {
+        "system": "http://id.who.int/icd/release/11/mms",
+        "filter": [
+          {
+            "property": "concept",
+            "op": "is-a",
+            "value": "JA21"
           }
         ]
       }

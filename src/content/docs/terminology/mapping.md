@@ -42,7 +42,7 @@ A map that only says “A goes to B” loses information that someone will need.
 | `subsumes`, `specializes` | Like `wider` and `narrower`, but stated by the code systems' hierarchies |
 | `inexact` | Overlapping meanings, neither containing the other; say how in a comment |
 | `relatedto` | Related, without a precise relationship |
-| `unmatched` | No match for the source in the target code system |
+| `unmatched` | No match for the source in the target code system. R5 drops this relationship: a source with no match is recorded with the element `noMap` instead |
 | `disjoint` | An explicit statement that this source and target do not match |
 
 FHIR R5 simplifies these to five relationships: `related-to`, `equivalent`, `source-is-narrower-than-target`, `source-is-broader-than-target` and `not-related-to`. Either way, two cautions:
@@ -58,15 +58,15 @@ A `ConceptMap` holds a map. It has groups, one per pair of source and target cod
 {
   "resourceType": "ConceptMap",
   "url": "https://healthdataguides.com/terminology/ConceptMap/riverside-clinic-to-standard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "draft",
   "group": [{
     "source": "https://healthdataguides.com/terminology/CodeSystem/riverside-clinic",
     "target": "http://snomed.info/sct",
     "element": [
       { "code": "DX-PIH", "display": "Toxaemia of pregnancy",
-        "target": [{ "code": "48194001", "display": "Pregnancy-induced hypertension", "equivalence": "wider",
-                     "comment": "Old term. SNOMED CT lists it as a synonym of pre-eclampsia, but clinicians at this clinic used it for any raised blood pressure in pregnancy, so the map goes to the broader concept and the record needs review." }] },
+        "target": [{ "code": "48194001", "display": "Pregnancy-induced hypertension", "equivalence": "narrower",
+                     "comment": "Old name for pre-eclampsia, but clinicians at this clinic used it for any raised blood pressure in pregnancy. Pregnancy-induced hypertension leaves out hypertension that began before the pregnancy, so the target says more than some of these records did: review them before clinical use." }] },
       { "code": "PENTA", "display": "Pentavalent vaccine (DTP-HepB-Hib)",
         "target": [{ "equivalence": "unmatched",
                      "comment": "Out of scope for this map, which covers measles and pre-eclampsia only." }] }
@@ -77,9 +77,9 @@ A `ConceptMap` holds a map. It has groups, one per pair of source and target cod
 
 (Messages from hospital systems often arrive as HL7 version 2, with local codes in them; the FHIR guide's [HL7 v2 part](../../fhir/hl7-v2/) turns them into FHIR.)
 
-Two decisions are worth noticing. `DX-PIH` does not map to *Pre-eclampsia*, even though “toxaemia of pregnancy” is an old name for pre-eclampsia, because the clinic did not use the term that way; the map follows what the source meant, not what its words resemble. And `PENTA` is listed as `unmatched` with a reason, instead of being left out, so a reader can tell “decided not to map” from “forgot”.
+Two decisions are worth noticing. `DX-PIH` does not map to *Pre-eclampsia*, even though “toxaemia of pregnancy” is an old name for pre-eclampsia, because the clinic did not use the term that way; the map follows what the source meant, not what its words resemble. As the clinic used it, the code covered any raised blood pressure in pregnancy, including hypertension that began before the pregnancy, which *Pregnancy-induced hypertension* leaves out. So the target is narrower than the source, the map says `narrower`, and the comment tells whoever uses it that these records need a clinician's review. No SNOMED CT concept matches the clinic's loose usage exactly, which is common with old local codes. And `PENTA` is listed as `unmatched` with a reason, instead of being left out, so a reader can tell “decided not to map” from “forgot”.
 
-A terminology server that holds a ConceptMap answers the `$translate` operation. On a local HAPI FHIR server loaded with the capstone's map ([Part 11](../running-a-terminology-server/)):
+A terminology server that holds a ConceptMap answers the `$translate` operation. On a local HAPI FHIR server loaded with the capstone's map, the request and answer look like this. Read them here: the map is loaded into the server in [Part 11](../running-a-terminology-server/#running-hapi-fhir-with-your-own-code-systems), where you run this request yourself.
 
 ```bash
 curl -s -H "Accept: application/fhir+json" "http://localhost:8080/fhir/ConceptMap/\$translate?\
@@ -94,7 +94,7 @@ system=https://healthdataguides.com/terminology/CodeSystem/riverside-clinic&code
     { "name": "result", "valueBoolean": true },
     { "name": "message", "valueString": "Matches found" },
     { "name": "match", "part": [
-      { "name": "equivalence", "valueCode": "wider" },
+      { "name": "equivalence", "valueCode": "narrower" },
       { "name": "concept", "valueCoding": { "system": "http://snomed.info/sct", "code": "48194001", "display": "Pregnancy-induced hypertension" } },
       { "name": "source", "valueUri": "https://healthdataguides.com/terminology/ConceptMap/riverside-clinic-to-standard" }
     ] }
@@ -102,7 +102,7 @@ system=https://healthdataguides.com/terminology/CodeSystem/riverside-clinic&code
 }
 ```
 
-Notice that the answer carries the equivalence. Software that uses a map should look at it: a `wider` or `inexact` match may be fine for statistics and wrong for a clinical record.
+Notice that the answer carries the equivalence. Software that uses a map should look at it: a `narrower`, `wider` or `inexact` match may be fine for statistics and wrong for a clinical record.
 
 ## Maps that are not one-to-one
 
@@ -128,6 +128,8 @@ So mapping a SNOMED CT record to ICD-10 is not a lookup but a small program: it 
 
 The SNOMED CT browser shows each concept's ICD-10 map. To use it in software you need the release files or a terminology server that exposes the map; tx.fhir.org lists the map reference set but did not translate through it when tested. Using the map in a system needs both a SNOMED CT licence and the right to use ICD-10, which WHO or a national body licenses ([Part 6](../icd-10-and-icd-11/#licence)).
 
+Maps you make yourself carry licence conditions too. ICD-11's licence requires a written agreement with WHO before you publish or distribute a mapping or crosswalk to or from ICD-11, and SNOMED International's maps and reference sets are outside the free Global Patient Set ([Part 4](../snomed-ct-in-practice/#licensing)). A map from your own local codes to LOINC is fine under LOINC's licence, as long as your local codes are not presented as LOINC ([Part 5](../loinc/#licence)).
+
 ## Keeping maps maintained
 
 A map is only correct for the versions it was made against. Over time:
@@ -138,11 +140,29 @@ A map is only correct for the versions it was made against. Over time:
 
 So treat a map like code:
 
-- **Version it**, and record the versions of the code systems it targets.
+- **Version it**, and record the versions of the code systems it targets. The capstone's map is at version 1.1.0 because a review changed one entry: `DX-PIH` was first mapped as `wider`, which read the old term's literal meaning rather than how the clinic used it, and became `narrower`. Anyone who stored translations made with 1.0.0 can see that something changed and look again.
 - **Check every target** against the current release: does it exist, is it active, does its display still match? The capstone's `map.py` does this with `$lookup` for each target.
 - **Check coverage** in the data: report local codes that appear in records but not in the map, and map entries never used.
 - **Check the destination**: if the mapped codes must land in a value set, as the clinic's measles vaccine codes must land in the measles vaccine value set, test that they do.
 - **Review on a schedule**, and whenever a new code system release arrives.
+
+## Things to try
+
+1. In R4, a local code “MMR vaccine” is mapped to SNOMED CT's general measles-containing vaccine concept. Which equivalence is right?
+
+   <details><summary>What you should see</summary>
+
+   `wider`: the target is wider than the source, because the general concept covers every measles-containing vaccine, not only MMR. Mapping it the other way round, the general local code to a specific product, would be `narrower` and would invent detail ([Saying how source and target relate](#saying-how-source-and-target-relate)).
+
+   </details>
+
+2. How many of the capstone clinic's codes are `unmatched`, and which? From the repository root: `jq -r '.group[].element[] | select(.target[0].equivalence == "unmatched") | .code' examples/terminology/capstone/local/conceptmap.json`.
+
+   <details><summary>What you should see</summary>
+
+   One, `PENTA`, the pentavalent vaccine, with a comment saying it is out of scope. Listing it as unmatched records a decision; leaving it out would look like a gap.
+
+   </details>
 
 ## Sources
 

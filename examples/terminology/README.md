@@ -4,6 +4,7 @@ Code from the [clinical terminologies guide](https://healthdataguides.com/termin
 
 - `tx.py` – a small FHIR terminology client using only the Python standard library: `lookup`, `validate_code`, `expand` (guide, Part 10)
 - `rollup.py` – group coded diagnoses by SNOMED CT hierarchy for analytics (guide, Part 12)
+- `check_pages.py` – runs the requests the guide's pages print and checks the results; `--hapi` adds Part 11's, on a local HAPI FHIR server (run in CI)
 - `capstone/` – value sets, validation, mapping and decision support for measles and pre-eclampsia (guide, Part 13)
 
 Requires Python 3.11+. The server is `https://tx.fhir.org/r4` unless the `TX` environment variable names another FHIR terminology server. tx.fhir.org is a shared community service: use it for learning and testing, not in production.
@@ -24,8 +25,9 @@ python3 rollup.py
 | `validate.py` | checks the records with `$validate-code`; `--offline` uses `expected/codes.json` |
 | `map.py` | translates the local codes with the ConceptMap and checks each target; `--offline` needs no network |
 | `decision.mjs` | runs `cql/PreeclampsiaCheck.cql` with the value set, using the CQL tools in `../cql`; `--expansion` uses the server's expansion from `out/` |
-| `verify.py` | all offline checks, run in CI; `--online` also compares today's expansions with `expected/codes.json` |
-| `expected/` | the codes in each value set (codes only) and the expected validation results |
+| `verify.py` | all offline checks; `--online` also compares today's expansions with `expected/codes.json`; both run in CI |
+| `practice.py`, `practice/` | checks the reader's own value set and map for the practice tasks in Step 1 and Step 3 |
+| `expected/` | the codes in each value set (codes only; for SNOMED CT, the codes the records and map use and the size of each list) and the expected validation results |
 
 ```bash
 cd capstone
@@ -38,7 +40,7 @@ python3 verify.py
 node decision.mjs
 ```
 
-`out/` is not committed: it holds the full SNOMED CT and LOINC descriptions for every code in each value set. The committed files hold only codes and the few terms the guide quotes; `expected/codes.json` holds codes only.
+`out/` is not committed: its SNOMED CT lists are worked out from SNOMED CT's hierarchy, which is outside the free Global Patient Set. `expected/codes.json` holds codes only, and for SNOMED CT only the codes the records and the clinic map use, with the size of each SNOMED CT list; `verify.py --online` checks both against a fresh expansion.
 
 ## Licence
 

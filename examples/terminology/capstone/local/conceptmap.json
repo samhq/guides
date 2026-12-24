@@ -2,7 +2,7 @@
   "resourceType": "ConceptMap",
   "id": "riverside-clinic-to-standard",
   "url": "https://healthdataguides.com/terminology/ConceptMap/riverside-clinic-to-standard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "RiversideClinicToStandard",
   "title": "Riverside clinic codes to SNOMED CT and LOINC",
   "status": "draft",
@@ -109,8 +109,8 @@
             {
               "code": "48194001",
               "display": "Pregnancy-induced hypertension",
-              "equivalence": "wider",
-              "comment": "Old term. SNOMED CT lists it as a synonym of pre-eclampsia, but clinicians at this clinic used it for any raised blood pressure in pregnancy, so the map goes to the broader concept and the record needs review."
+              "equivalence": "narrower",
+              "comment": "Old name for pre-eclampsia, but clinicians at this clinic used it for any raised blood pressure in pregnancy. Pregnancy-induced hypertension leaves out hypertension that began before the pregnancy, so the target says more than some of these records did: review them before clinical use."
             }
           ]
         }

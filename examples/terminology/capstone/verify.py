@@ -6,14 +6,15 @@
 1. Every value set is well formed and has a canonical URL and version.
 2. Offline validation of records.json gives the results in expected/validation.json.
 3. The clinic map covers every local code once, and its targets land in the right value sets.
-4. (--online) Expanding the value sets today gives the codes in expected/codes.json.
+4. (--online) Expanding the value sets today gives the codes in expected/codes.json: every code
+   for the other code systems; for SNOMED CT, the same number of codes, including the ones listed.
 """
 import contextlib
 import io
 import subprocess
 import sys
 
-from common import HERE, clinic_codes, code_list, load, valuesets
+from common import HERE, SNOMED, clinic_codes, code_list, load, valuesets
 
 failures = 0
 
@@ -52,7 +53,15 @@ def main():
         codes = load("expected/codes.json")
         for vs_id, vs in sets.items():
             now = code_list(tx.expand(vs, excludeNested=True))
-            check(now == codes[vs_id], f"expanding {vs_id} today gives the same codes as expected/codes.json")
+            want = codes[vs_id]
+            others = {s: c for s, c in now.items() if s != SNOMED}
+            check(others == {s: c for s, c in want.items() if s != SNOMED},
+                  f"expanding {vs_id} today gives the same non-SNOMED CT codes as expected/codes.json")
+            if SNOMED in want or SNOMED in now:
+                got = now.get(SNOMED, [])
+                count = codes["_snomed_counts"][vs_id]
+                check(len(got) == count and set(want[SNOMED]) <= set(got),
+                      f"expanding {vs_id} today gives {count} SNOMED CT codes, including the {len(want[SNOMED])} listed")
 
     print()
     if failures:

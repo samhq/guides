@@ -1,4 +1,9 @@
 {
+  "_about": "Codes only. For SNOMED CT, only the codes this capstone's records and map use are listed, with the size of each SNOMED CT part in _snomed_counts: the full lists come from SNOMED CT's hierarchy, which is outside the free Global Patient Set, so expand.py fetches them at run time instead of keeping them here.",
+  "_snomed_counts": {
+    "measles-vaccines": 11,
+    "preeclampsia-conditions": 8
+  },
   "measles-confirmation-tests": {
     "http://loinc.org": [
       "104429-6",
@@ -53,17 +58,10 @@
       "XM9439"
     ],
     "http://snomed.info/sct": [
-      "1252703004",
       "2231000221105",
       "2241000221103",
-      "2251000221101",
       "836382004",
-      "871765008",
-      "871766009",
-      "871817003",
-      "871831003",
-      "871908002",
-      "871928003"
+      "871766009"
     ],
     "http://www.whocc.no/atc": [
       "J07BD",
@@ -76,6 +74,7 @@
   },
   "preeclampsia-conditions": {
     "http://hl7.org/fhir/sid/icd-10": [
+      "O11",
       "O14",
       "O14.0",
       "O14.1",
@@ -84,10 +83,12 @@
     ],
     "http://id.who.int/icd/release/11/mms": [
       "1748922908",
+      "1872761464",
       "2044260215",
       "229121159",
       "229121159/unspecified",
       "479404771",
+      "JA21",
       "JA24",
       "JA24.0",
       "JA24.1",
@@ -95,14 +96,8 @@
       "JA24.Z"
     ],
     "http://snomed.info/sct": [
-      "16740331000119109",
-      "16740451000119109",
       "398254007",
-      "41114007",
-      "46764007",
-      "67359005",
-      "765182005",
-      "95605009"
+      "46764007"
     ]
   },
   "preeclampsia-observations": {
