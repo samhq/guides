@@ -9,6 +9,7 @@ Exits non-zero if a check fails. It removes what an earlier run left first.
 import pathlib
 import sys
 import time
+from decimal import Decimal
 
 import requests
 
@@ -16,7 +17,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mllp  # noqa: E402
 from hl7v2 import parse, v2_datetime  # noqa: E402
-from to_fhir import CLINIC_NUMBER, MappingError, to_fhir  # noqa: E402
+from to_fhir import CLINIC_NUMBER, to_fhir  # noqa: E402
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080/fhir").rstrip("/")
 PORT = 2575
@@ -38,7 +39,7 @@ def check(name, ok, detail=""):
 def search(path):
     r = requests.get(f"{BASE}/{path}", headers=FRESH, timeout=60)
     r.raise_for_status()
-    return [e["resource"] for e in r.json().get("entry", [])]
+    return [e["resource"] for e in r.json(parse_float=Decimal).get("entry", [])]
 
 
 def message(name):
@@ -103,8 +104,13 @@ def main():
     check("ORU^R01 becomes a DiagnosticReport and three Observations", len(obs) == 3 and
           o["entry"][-1]["resource"]["resourceType"] == "DiagnosticReport")
     check("potassium: value, UCUM unit, range and the H flag (table 0078)",
-          k["valueQuantity"] == {"value": 5.6, "unit": "mmol/L", "system": "http://unitsofmeasure.org", "code": "mmol/L"}
-          and k["referenceRange"][0]["high"]["value"] == 5.1 and k["interpretation"][0]["coding"][0]["code"] == "H")
+          k["valueQuantity"] == {"value": Decimal("5.6"), "unit": "mmol/L", "system": "http://unitsofmeasure.org", "code": "mmol/L"}
+          and k["referenceRange"][0]["high"]["value"] == Decimal("5.1") and k["interpretation"][0]["coding"][0]["code"] == "H")
+    c = next(x for x in obs if x["code"]["coding"][0]["code"] == "2160-0")
+    check("creatinine keeps the precision the lab sent: 1.10, not 1.1",
+          str(c["valueQuantity"]["value"]) == "1.10", repr(c["valueQuantity"]["value"]))
+    check("results and the report are conditional updates on the lab's identifiers",
+          [e["request"]["method"] for e in o["entry"][1:]] == ["PUT"] * 4, o["entry"][1]["request"]["url"])
     check("the NTE after potassium becomes its note", k.get("note", [{}])[0].get("text", "").startswith("Potassium repeated"))
 
     step("Send: the hospital sends both messages over MLLP")
@@ -124,14 +130,32 @@ def main():
         check("the report and its three results", len(report["result"]) == 3 and len(reports) == 4,
               f"DiagnosticReport/{report['id']}, {report['code']['coding'][0]['display']}")
         high = search(f"Observation?subject=Patient/{pid}&code=http://loinc.org|2823-3")
-        check("the high potassium can be found by code", len(high) == 1 and high[0]["valueQuantity"]["value"] == 5.6)
+        check("the high potassium can be found by code", len(high) == 1 and high[0]["valueQuantity"]["value"] == Decimal("5.6"))
+        stored = search(f"Observation?subject=Patient/{pid}&code=http://loinc.org|2160-0")
+        check("the server returns creatinine as 1.10", str(stored[0]["valueQuantity"]["value"]) == "1.10")
         check("the encounter", len(search(f"Encounter?subject=Patient/{pid}")) == 1)
 
         step("Send the lab message again (a resend after a lost ACK)")
         reply = parse(mllp.send(message("oru_r01.hl7"), port=PORT))
         check("accepted again", reply["MSA"].get(1) == "AA")
-        check("still one report and three results (conditional creates)",
+        again = search(f"Observation?subject=Patient/{pid}&code=http://loinc.org|2823-3")
+        check("still one report and three results, potassium unchanged at version 1",
               len(search(f"DiagnosticReport?subject=Patient/{pid}")) == 1 and
+              len(search(f"Observation?subject=Patient/{pid}")) == 3 and again[0]["meta"]["versionId"] == "1")
+
+        step("The lab corrects the potassium (OBX-11 C)")
+        corrected = (message("oru_r01.hl7").replace("DHL20261222-0117", "DHL20261222-0131")
+                     .replace("||5.6|mmol/L^mmol/L^UCUM|3.5-5.1|H|||F|", "||5.2|mmol/L^mmol/L^UCUM|3.5-5.1|H|||C|")
+                     .replace("20261222142500+0600|||F", "20261222163000+0600|||C"))
+        reply = parse(mllp.send(corrected, port=PORT))
+        check("accepted", reply["MSA"].get(1) == "AA")
+        k2 = search(f"Observation?subject=Patient/{pid}&code=http://loinc.org|2823-3")[0]
+        check("the same Observation now says 5.2, corrected, version 2",
+              (k2["id"], k2["valueQuantity"]["value"], k2["status"], k2["meta"]["versionId"]) ==
+              (high[0]["id"], Decimal("5.2"), "corrected", "2"),
+              f"Observation/{k2['id']}: {k2['valueQuantity']['value']} {k2['status']}, version {k2['meta']['versionId']}")
+        check("the report says corrected too, and there are still three results",
+              search(f"DiagnosticReport?subject=Patient/{pid}")[0]["status"] == "corrected" and
               len(search(f"Observation?subject=Patient/{pid}")) == 3)
 
         step("Messages the clinic cannot process")
@@ -143,17 +167,21 @@ def main():
         stranger = message("adt_a04.hl7").replace("NORTHBROOK DH^MR~", "SOUTHFIELD^MR~").replace("-0042", "-0043")
         reply = parse(mllp.send(stranger, port=PORT))
         check("an identifier from an unknown hospital: AE", reply["MSA"].get(1) == "AE", reply["ERR"].get(7))
+        unverified = message("oru_r01.hl7").replace("-0117", "-0132").replace("|3.5-5.1|H|||F|", "|3.5-5.1|H|||R|")
+        reply = parse(mllp.send(unverified, port=PORT))
+        check("a result status the mappings leave unmapped (R, not verified): AE",
+              reply["MSA"].get(1) == "AE", reply["ERR"].get(7))
+        update = message("adt_a04.hl7").replace("ADT^A04^ADT_A01", "ADT^A08^ADT_A01").replace("-0042", "-0044")
+        reply = parse(mllp.send(update, port=PORT))
+        check("a message type the clinic does not take (ADT^A08): AR, error 200",
+              reply["MSA"].get(1) == "AR" and reply["ERR"].get(3, 1, 1) == "200", reply["ERR"].get(7))
+        k3 = search(f"Observation?subject=Patient/{pid}&code=http://loinc.org|2823-3")[0]
         check("nothing from the failed messages was stored",
-              len(search(f"Observation?subject=Patient/{pid}")) == 3 and len(search(f"Encounter?subject=Patient/{pid}")) == 1)
+              len(search(f"Observation?subject=Patient/{pid}")) == 3 and len(search(f"Encounter?subject=Patient/{pid}")) == 1
+              and k3["meta"]["versionId"] == "2")
     finally:
         server.shutdown()
         server.server_close()
-
-    try:
-        to_fhir(parse(message("adt_a04.hl7").replace("ADT^A04^ADT_A01", "ADT^A08^ADT_A01")))
-        check("an unhandled message type is refused", False)
-    except MappingError as e:
-        check("an unhandled message type is refused", True, str(e))
 
     print(f"\n{'All checks passed' if not failures else f'{failures} check(s) failed'}")
     sys.exit(1 if failures else 0)

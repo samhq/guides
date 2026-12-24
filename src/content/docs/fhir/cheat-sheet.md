@@ -2,7 +2,7 @@
 title: "Cheat sheet"
 description: "Cheat sheet for the FHIR guide."
 sidebar:
-  order: 25
+  order: 31
   label: "Cheat sheet"
 ---
 
@@ -30,10 +30,10 @@ BULK EXPORT    GET    [base]/Patient/$export   Prefer: respond-async
 
 Headers:  Accept: application/fhir+json   Content-Type: application/fhir+json
 Prefixes: eq ne gt lt ge le sa eb ap
-Modifiers: :exact :contains :missing :not :text :in :not-in :above :below :identifier
+Modifiers: :exact :contains :missing :not :text :in :not-in :above :below :of-type :identifier
 ```
 
-## SMART App Launch ([Part 21](../smart-app-launch/))
+## SMART App Launch ([Part 22](../smart-app-launch/))
 
 ```text
 DISCOVER   GET  [iss]/.well-known/smart-configuration      → authorization_endpoint, token_endpoint, capabilities
@@ -47,7 +47,7 @@ BACKEND    POST token_endpoint  grant_type=client_credentials&scope=system/...
 USE        Authorization: Bearer <access_token>
 ```
 
-## Forms, v2, summaries, consent (Parts 24–27)
+## Forms, v2, summaries, consent ([Part 27](../forms/) to [Part 30](../consent-and-provenance/))
 
 ```text
 FORM        Questionnaire.item: linkId, type, code, required, enableWhen, answerOption | answerValueSet
@@ -62,13 +62,33 @@ CONSENT     provision: type permit|deny, actor, action, purpose, period, class, 
 PROVENANCE  target, recorded, activity, agent (who, onBehalfOf), entity; find it: ?_revinclude=Provenance:target
 ```
 
+## Matching, subscriptions, bulk data, server care ([Part 15](../beyond-basic-rest/), [Part 19](../your-own-server/), [Part 20](../subscriptions-and-bulk-data/))
+
+```text
+MATCH       POST [base]/Patient/$match  (Parameters: resource, onlyCertainMatches, count) → search.score + match-grade
+SUBSCRIBE   POST [base]/Subscription  criteria=<search>, channel.type=rest-hook, endpoint, payload, header; status requested → active
+EXPORT      GET  [base]/$export?_type=...&_since=...  Prefer: respond-async → 202 + Content-Location
+            poll Content-Location: 202 (Retry-After) … 200 manifest → output[].url → NDJSON
+REINDEX     POST [base]/$reindex  (HAPI; after a new SearchParameter)
+EXPUNGE     POST [base]/Patient/[id]/$expunge  (HAPI; removes deleted resources and history for good)
+```
+
+## Securing a server ([Part 23](../securing-a-server/))
+
+```text
+EVERY REQUEST   token present → active (introspection or signature) → not expired, right audience
+                → scopes cover the interaction (r s c u d) → resources in the token's patient compartment
+REFUSE          _include, _revinclude, _has, chains, batches, operations unless checked; someone else's id → 404
+AUDIT           who, what, answer; reviewed by a person
+```
+
 ## Writing an IG ([Part 12](../writing-an-ig/))
 
 ```text
 NEW PROJECT    sushi init MyIG                      (sushi-config.yaml, ig.ini, input/fsh, input/pagecontent)
 COMPILE        sushi .                              (writes fsh-generated/resources/)
-VALIDATE       java -jar validator_cli.jar ex.json -version 4.0.1 -ig fsh-generated/resources
-FULL BUILD     java -jar input-cache/publisher.jar -ig .    (needs Jekyll; writes output/)
+VALIDATE       validator ex.json -version 4.0.1 -ig fsh-generated/resources   (workbench; else java -jar validator_cli.jar)
+FULL BUILD     publisher -ig .    (workbench; else java -jar input-cache/publisher.jar; needs Jekyll; writes output/)
 ```
 
 ```text

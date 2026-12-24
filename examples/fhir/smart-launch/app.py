@@ -9,8 +9,9 @@ readings, and lets a clinician record a new one.
 
 Settings, from the environment:
   APP_PORT      default 8000
-  TRUSTED_ISS   FHIR servers the app will launch against, comma-separated URL
-                prefixes; default http://localhost:9000/
+  TRUSTED_ISS   FHIR servers the app will launch against, comma-separated base
+                URLs; an iss must have the same scheme, host and port as one of
+                them, and a path at or below its path. Default http://localhost:9000/
 
 Requires: pip install requests cryptography
 """
@@ -21,7 +22,7 @@ import time
 from datetime import datetime
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 import smart
 
@@ -44,13 +45,36 @@ PENDING = {}    # state -> what the app must remember between the redirect and t
 SESSIONS = {}   # session id (a cookie) -> the token and context after a launch
 
 
+def _origin(url):
+    default = {"https": 443, "http": 80}.get(url.scheme)
+    return url.scheme, url.hostname, url.port or default
+
+
+def trusted(iss):
+    """Whether iss names a FHIR server on the allow-list. Compares the parsed scheme, host and
+    port exactly, then the path segment by segment: a string-prefix test would let
+    https://ehr.example.org.attacker.net/ through an entry written as https://ehr.example.org."""
+    try:
+        u = urlsplit(iss)
+        u.port                                           # raises ValueError on a bad port
+    except ValueError:
+        return False
+    if u.scheme not in ("https", "http") or not u.hostname or u.username or u.password or u.query or u.fragment:
+        return False
+    for entry in TRUSTED_ISS:
+        t = urlsplit(entry)
+        if _origin(u) == _origin(t) and (u.path.rstrip("/") + "/").startswith(t.path.rstrip("/") + "/"):
+            return True
+    return False
+
+
 class SmartApp(BaseHTTPRequestHandler):
 
     # --- Launch: discovery, then send the browser to the authorize endpoint ---
 
     def launch(self, query, scope):
         iss = query.get("iss", [""])[0]
-        if not any(iss.startswith(prefix) for prefix in TRUSTED_ISS):
+        if not trusted(iss):
             # Never follow an iss you do not know: the app would send its code,
             # and any secret it has, to whatever server the link names.
             return self.page(400, "Unknown FHIR server", f"<p>Not launching against {html.escape(iss)}.</p>")

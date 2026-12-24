@@ -165,7 +165,7 @@ Conditional interactions use search criteria instead of an id. They are essentia
   If-None-Exist: identifier=http://example.org/national-id|1988123456789
   ```
 
-  No match: the resource is created. One match: nothing is created and you get 200 OK. Some servers, HAPI included, also return the existing resource; others return no body, so you may need a search to get its id. Several matches: 412 error.
+  No match: the resource is created (201). One match: nothing is created and you get 200 OK. HAPI then sends no body, only the existing resource's address in the `Location` header; some other servers return the resource itself. Code that handles both reads the id from `Location`. Several matches: 412 error.
 - **Conditional update.** Update whichever resource matches, or create it if none does:
 
   ```
@@ -212,3 +212,78 @@ Always log OperationOutcomes in full. The `diagnostics` and `expression` fields 
 
 - **Operations** start with `$`: `[base]/Patient/1234/$everything`, `[base]/$export`. [Part 15](../beyond-basic-rest/) covers them.
 - **Compartment searches**: `[base]/Patient/1234/Observation` is equivalent to searching Observations for that patient, where the server supports it.
+
+## Try it
+
+Start the local server first ([running the examples](../../run-the-examples/): the workbench's `fhir` profile, or the `docker run` line in [Part 19](../your-own-server/)). Then, in a terminal (in the workbench, `docker compose exec tools bash`), from `examples/fhir`:
+
+```bash
+B=http://localhost:8080/fhir
+H='Content-Type: application/fhir+json'
+```
+
+`try/rest.sh` holds every command in these "Try it" sections, and CI runs it.
+
+Create a patient and read it back. The server answers `201 Created` and puts the new resource's address in the `Location` header; `-D -` prints the headers, and `sed` takes the id out:
+
+```bash
+ID=$(curl -s -o /dev/null -D - -X POST "$B/Patient" -H "$H" \
+  -d '{"resourceType":"Patient","name":[{"family":"Rahman","given":["Amina"]}],"birthDate":"1988-04-12"}' \
+  | sed -n 's|^[Ll]ocation: .*/Patient/\([^/]*\)/.*|\1|p')
+echo "created Patient/$ID"
+curl -s "$B/Patient/$ID"
+```
+
+Update it, saying which version you read (`If-Match`), then send the same update again, still claiming version 1:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -X PUT "$B/Patient/$ID" -H "$H" -H 'If-Match: W/"1"' \
+  -d "{\"resourceType\":\"Patient\",\"id\":\"$ID\",\"name\":[{\"family\":\"Rahman\",\"given\":[\"Amina\",\"Begum\"]}],\"birthDate\":\"1988-04-12\"}"
+```
+
+```text
+created Patient/2815
+read it back: version 1 ['Amina']
+update with If-Match W/"1": 200
+update with If-Match W/"1" again: 409
+```
+
+The second update is refused: the patient is at version 2 now. The specification's answer is 412; HAPI answers 409, as the version table above warns. Your id will differ.
+
+Then a conditional create, twice, with an identifier no other patient has:
+
+```bash
+N=try-$(date +%s)
+curl -s -i -X POST "$B/Patient" -H "$H" -H "If-None-Exist: identifier=http://example.org/national-id|$N" \
+  -d "{\"resourceType\":\"Patient\",\"identifier\":[{\"system\":\"http://example.org/national-id\",\"value\":\"$N\"}]}"
+```
+
+```text
+first: HTTP/1.1 201
+second: HTTP/1.1 200  Content-Length: 0
+```
+
+The second answer is `200` with an empty body: the patient already existed, and nothing was created.
+
+## Things to try
+
+1. Delete the patient you created (`curl -s -X DELETE "$B/Patient/$ID"`), then read it again and read its `_history`.
+
+   <details><summary>What you should see</summary>
+
+   The delete answers `200`, the read `410 Gone`, and `_history` has a total of 2: the version you created and the delete. The data is not gone from the server, which matters for erasure requests ([Part 19](../your-own-server/) shows how to remove it for good). A resource that other resources point at cannot be deleted at all on HAPI: it answers 409, naming the first reference it found.
+
+   </details>
+
+2. Create a Patient with a misspelled element, `"birthdate"` instead of `"birthDate"`. What does the server do?
+
+   <details><summary>What you should see</summary>
+
+   HAPI answers `201` and stores a Patient with **no** birth date: it drops the element it does not know, without an error. Some servers refuse the resource instead. Never assume the server checked your JSON: read back what you stored, or validate before sending ([Part 11](../validation-and-fhirpath/)).
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *RESTful API*: interactions, conditional create, update and delete, versioning with `If-Match`, status codes ([hl7.org/fhir/R4/http.html](https://hl7.org/fhir/R4/http.html)), and *OperationOutcome*.
+- Behaviour of HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`), run with `try/rest.sh` and `try/exercises.sh`, December 2026.

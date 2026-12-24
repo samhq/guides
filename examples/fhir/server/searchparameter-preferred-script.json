@@ -1,0 +1,12 @@
+{
+  "resourceType": "SearchParameter",
+  "id": "preferred-script",
+  "url": "https://healthdataguides.com/ig/clinic/SearchParameter/preferred-script",
+  "name": "PreferredScript",
+  "status": "active",
+  "description": "Patients by the script they prefer for written material (the preferred script extension)",
+  "code": "preferred-script",
+  "base": ["Patient"],
+  "type": "token",
+  "expression": "Patient.extension('https://healthdataguides.com/ig/clinic/StructureDefinition/preferred-script').value"
+}

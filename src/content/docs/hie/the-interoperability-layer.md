@@ -130,7 +130,7 @@ log = admin().get(f"{HIM_API}/transactions", params={
 
 Not used in this guide, but worth knowing:
 
-- **Other channel types.** Besides HTTP, OpenHIM can listen on raw TCP or TLS ports, for systems that send HL7 version 2 messages over MLLP (FHIR [Part 25](../../fhir/hl7-v2/) explains MLLP), and can poll a service on a schedule.
+- **Other channel types.** Besides HTTP, OpenHIM can listen on raw TCP or TLS ports, for systems that send HL7 version 2 messages over MLLP (FHIR [Part 28](../../fhir/hl7-v2/) explains MLLP), and can poll a service on a schedule.
 - **Alerts.** It can email or text a group of users when a channel's transactions fail or return particular status codes.
 - **Reports and metrics.** Daily and weekly summaries, and per-channel counts and response times in the console.
 

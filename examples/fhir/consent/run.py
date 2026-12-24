@@ -126,8 +126,8 @@ def record(pid):
 
 
 def consent_resource(pid, clinic, hospital):
-    """Opt-in: deny by default; permit the district hospital to access the record for treatment,
-    for one year; but never the psychiatric information."""
+    """Opt-in (nothing is shared unless she agreed): permit the district hospital to access the
+    record for treatment, for one year; but never the psychiatric information."""
     return {
         "resourceType": "Consent",
         "status": "active",
@@ -139,16 +139,13 @@ def consent_resource(pid, clinic, hospital):
         "organization": [{"reference": f"Organization/{clinic['id']}"}],
         "policyRule": {"coding": [{"system": V3_ACTCODE, "code": "OPTIN"}]},
         "provision": {
-            "type": "deny",
-            "provision": [{
-                "type": "permit",
-                "period": {"start": TODAY.isoformat(), "end": (TODAY + datetime.timedelta(days=365)).isoformat()},
-                "actor": [{"role": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType", "code": "IRCP"}]},
-                           "reference": {"reference": f"Organization/{hospital['id']}"}}],
-                "action": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/consentaction", "code": "access"}]}],
-                "purpose": [{"system": V3_REASON, "code": "TREAT"}],
-                "provision": [{"type": "deny", "securityLabel": [{"system": V3_ACTCODE, "code": "PSY"}]}],
-            }],
+            "type": "permit",
+            "period": {"start": TODAY.isoformat(), "end": (TODAY + datetime.timedelta(days=365)).isoformat()},
+            "actor": [{"role": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType", "code": "IRCP"}]},
+                       "reference": {"reference": f"Organization/{hospital['id']}"}}],
+            "action": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/consentaction", "code": "access"}]}],
+            "purpose": [{"system": V3_REASON, "code": "TREAT"}],
+            "provision": [{"type": "deny", "securityLabel": [{"system": V3_ACTCODE, "code": "PSY"}]}],
         },
     }
 
@@ -198,9 +195,35 @@ def main():
         verdict, reason = decide(consents, {**req, "resource": resources[0]})
         check(f"{label}: deny", verdict == "deny", reason)
 
+    step("Decide: what enforcement code must not get wrong")
+    refusal = {"id": "refusal", "status": "active", "policyRule": {"coding": [{"system": V3_ACTCODE, "code": "OPTIN"}]},
+               "provision": {"type": "deny", "actor": [{"reference": {"reference": uni}}]}}
+    verdict, reason = decide([refusal], {**request, "resource": resources[0]})
+    check("a consent that only refuses the university does not open the record to others", verdict == "deny", reason)
+    research = {"id": "research", "status": "active", "dateTime": NOW,
+                "policyRule": {"coding": [{"system": V3_ACTCODE, "code": "OPTIN"}]},
+                "provision": {"type": "permit", "actor": [{"reference": {"reference": uni}}],
+                              "purpose": [{"system": V3_REASON, "code": "HRESCH"}]}}
+    both = consents + [research]
+    hospital_says = decide(both, {**request, "resource": resources[0]})
+    uni_says = decide(both, {**request, "actor": uni, "purpose": "HRESCH", "resource": resources[0]})
+    check("a newer consent for research adds to the older one; it does not replace it",
+          (hospital_says[0], uni_says[0]) == ("permit", "permit"), f"hospital: {hospital_says[1]}; university: {uni_says[1]}")
+    opt_out = dict(refusal, policyRule={"coding": [{"system": V3_ACTCODE, "code": "OPTOUT"}]})
+    verdict, reason = decide([opt_out], {**request, "resource": resources[0]})
+    check("the same refusal under an opt-out policy shares with the hospital", verdict == "permit", reason)
+    unknown = dict(refusal, policyRule={"coding": [{"system": "https://example.org/policy", "code": "local"}]})
+    verdict, reason = decide([unknown], {**request, "resource": resources[0]})
+    check("under a policy the code does not know, it denies", verdict == "deny", reason)
+
     step("Break the glass: an emergency, at a hospital the consent does not name")
-    verdict, reason = decide(consents, {**request, "actor": other, "purpose": "ETREAT", "resource": resources[0]})
-    check("emergency treatment is permitted", verdict == "permit", reason)
+    emergency = {**request, "actor": other, "purpose": "ETREAT", "role": "emergency-clinician"}
+    verdict, reason = decide(consents, {**emergency, "resource": resources[0]})
+    check("emergency treatment by an emergency clinician is permitted", verdict == "permit", reason)
+    verdict, reason = decide(consents, {**emergency, "role": "receptionist", "resource": resources[0]})
+    check("anyone else claiming an emergency is refused", verdict == "deny", reason)
+    verdict, reason = decide(consents, {**emergency, "resource": resources[1]})
+    check("an emergency does not open the psychiatric diagnosis", verdict == "deny", reason)
     audit = post({
         "resourceType": "AuditEvent",
         "type": {"system": "http://dicom.nema.org/resources/ontology/DCM", "code": "110110", "display": "Patient Record"},

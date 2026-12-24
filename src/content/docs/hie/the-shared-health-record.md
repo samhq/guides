@@ -56,7 +56,7 @@ meta["tag"] = [t for t in meta.get("tag", []) if t.get("system") != SOURCE_TAG]
 meta["tag"].append({"system": "https://healthdataguides.com/hie/sid/source-facility", "code": org})
 ```
 
-`org` comes from OpenHIM's client ID, never from the resource: any tag the sender put there under that system is removed first. The tag answers "where did this come from?" for anyone reading the record, and consent rules use it: a facility always sees what it wrote itself ([Part 16](../consent/)). A fuller record of origin is a Provenance resource for each write, which FHIR [Part 27](../../fhir/consent-and-provenance/) builds.
+`org` comes from OpenHIM's client ID, never from the resource: any tag the sender put there under that system is removed first. The tag answers "where did this come from?" for anyone reading the record, and consent rules use it: a facility always sees what it wrote itself ([Part 16](../consent/)). A fuller record of origin is a Provenance resource for each write, which FHIR [Part 30](../../fhir/consent-and-provenance/) builds.
 
 ## Searches by any name
 
@@ -101,7 +101,7 @@ Line by line:
 
 ## The patient summary
 
-The **International Patient Summary** (IPS) is an HL7 standard for a short, standard summary of a patient: problems, medicines, allergies, recent results, vital signs, immunisations. HAPI generates one on request with the `$summary` operation on a Patient, as a FHIR document: a Bundle of type `document` whose first entry, a Composition, lists the sections. FHIR [Part 26](../../fhir/patient-summaries/) explains it in detail, including a problem with the references in HAPI 9.0.0's generated documents and how to fix it.
+The **International Patient Summary** (IPS) is an HL7 standard for a short, standard summary of a patient: problems, medicines, allergies, recent results, vital signs, immunisations. HAPI generates one on request with the `$summary` operation on a Patient, as a FHIR document: a Bundle of type `document` whose first entry, a Composition, lists the sections. FHIR [Part 29](../../fhir/patient-summaries/) explains it in detail, including a problem with the references in HAPI 9.0.0's generated documents and how to fix it.
 
 For an exchange, the IPS is the answer to the doctor at 11 pm: one request, and the patient's essentials from every facility, in a format their software can display. It is also what the patient can carry when they cross a border: the European Union's patient summary is aligned with it.
 

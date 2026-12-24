@@ -2,7 +2,7 @@
 title: "Sources"
 description: "Version and release facts in this guide were checked in December 2026 against:"
 sidebar:
-  order: 27
+  order: 34
   label: "Sources"
 ---
 
@@ -14,15 +14,15 @@ Version and release facts in this guide were checked in December 2026 against:
 - [fhir.resources on PyPI](https://pypi.org/project/fhir.resources/) (R5 default, R4B sub-package), tested with version 8.4.0
 - [Smile CDR / HAPI FHIR 8.12.0 release webinar, August 2026](https://www.smiledigitalhealth.com/events/smile-cdr-2026-08-r01-evolution-webinar)
 - [HAPI FHIR 9.0.0 on Maven Central](https://central.sonatype.com/artifact/ca.uhn.hapi.fhir/hapi-fhir-client/9.0.0), used in Lab C and inside the `hapiproject/hapi:v9.0.0-1` server image
-- [SQL on FHIR specification (continuous build)](https://build.fhir.org/ig/FHIR/sql-on-fhir-v2)
+- [SQL on FHIR 2.0.0](https://sql-on-fhir.org/ig/2.0.0/), and its continuous build towards version 3 ([build.fhir.org/ig/HL7/sql-on-fhir](https://build.fhir.org/ig/HL7/sql-on-fhir/))
 - The tools in [Part 12](../writing-an-ig/), with the versions used: [SUSHI](https://www.npmjs.com/package/fsh-sushi) 3.21.1 (FSH 3.0.0), the [FHIR validator](https://github.com/hapifhir/org.hl7.fhir.core) 7.0.10, the [IG Publisher](https://github.com/HL7/fhir-ig-publisher) 3.0.11, and the base template `fhir2.base.template` 1.1.1 from the FHIR package registry; in [Part 13](../designing-an-ig/), also IPS 2.0.1 (`hl7.fhir.uv.ips`), the public terminology server `tx.fhir.org`, and the HAPI FHIR server image `hapiproject/hapi:v9.0.0-1`
 
-- [SMART App Launch 2.2.0](https://hl7.org/fhir/smart-app-launch/), and in [Part 21](../smart-app-launch/) the [SMART launcher](https://github.com/smart-on-fhir/smart-launcher-v2) 2.0.1 (image `smartonfhir/smart-launcher-2`, pinned by digest), with Python's `requests` 2.34.2 and `cryptography` 51.0.1
+- [SMART App Launch 2.2.0](https://hl7.org/fhir/smart-app-launch/), and in [Part 22](../smart-app-launch/) the [SMART launcher](https://github.com/smart-on-fhir/smart-launcher-v2) 2.0.1 (image `smartonfhir/smart-launcher-2`, pinned by digest), with Python's `requests` 2.34.2 and `cryptography` 51.0.1
 
-- [Structured Data Capture 4.0.0](https://hl7.org/fhir/uv/sdc/), [LHC-Forms](https://lhncbc.github.io/lforms/) 42.2.0 and [fhirpathpy](https://github.com/beda-software/fhirpath-py) 3.0.3, in [Part 24](../forms/)
-- [HL7 Version 2 to FHIR 1.0.0](https://hl7.org/fhir/uv/v2mappings/), in [Part 25](../hl7-v2/)
-- [International Patient Summary 2.0.1](https://hl7.org/fhir/uv/ips/), with HAPI FHIR's IPS generation (`hapi.fhir.ips_enabled`), in [Part 26](../patient-summaries/)
-- FHIR R4 [Consent](https://hl7.org/fhir/R4/consent.html), [Provenance](https://hl7.org/fhir/R4/provenance.html) and [AuditEvent](https://hl7.org/fhir/R4/auditevent.html), and IHE PCF and BALP, in [Part 27](../consent-and-provenance/)
+- [Structured Data Capture 4.0.0](https://hl7.org/fhir/uv/sdc/), [LHC-Forms](https://lhncbc.github.io/lforms/) 45.0.0 and [fhirpathpy](https://github.com/beda-software/fhirpath-py) 3.0.3, in [Part 27](../forms/)
+- [HL7 Version 2 to FHIR 1.0.0](https://hl7.org/fhir/uv/v2mappings/), in [Part 28](../hl7-v2/)
+- [International Patient Summary 2.0.1](https://hl7.org/fhir/uv/ips/), with HAPI FHIR's IPS generation (`hapi.fhir.ips_enabled`), in [Part 29](../patient-summaries/)
+- FHIR R4 [Consent](https://hl7.org/fhir/R4/consent.html), [Provenance](https://hl7.org/fhir/R4/provenance.html) and [AuditEvent](https://hl7.org/fhir/R4/auditevent.html), and IHE PCF and BALP, in [Part 30](../consent-and-provenance/)
 
 ## Licences and terms of use
 
@@ -40,7 +40,7 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
 | Ontoserver (CSIRO) | Commercial licence; evaluation licences available; free in Australia through the Australian Digital Health Agency | Budget for a licence outside Australia |
 | SUSHI, the FHIR validator and the IG Publisher | Apache 2.0; the base IG template `fhir2.base.template` is CC0 | Free to use, including in CI; the IGs you build with them are yours to license (the example IG in Part 12 is CC BY 4.0) |
-| SMART launcher (SMART Health IT) | Apache 2.0 | Free to run locally for testing, as in Part 21; it is a test tool, never a production authorization server |
+| SMART launcher (SMART Health IT) | Apache 2.0 | Free to run locally for testing, as in [Part 22](../smart-app-launch/); it is a test tool, never a production authorization server |
 | Synthea | Software under Apache 2.0; generated data described by the project as public domain; the records contain SNOMED CT, LOINC and RxNorm codes, which keep their own terms | Use the synthetic records freely for learning and examples; the codes inside them follow the rows above |
 
 Where these terms come from:

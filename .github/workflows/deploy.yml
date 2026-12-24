@@ -331,20 +331,37 @@ jobs:
           .github/scripts/wb 'cd examples/fhir/labs/java && mvn -o -q -B compile \
             && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir \
             && mvn -o -q -B exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8080/fhir'
-      # The capstone: the clinic app's day (Part 20).
+      # The capstone: the clinic app's day (Part 21).
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 capstone/run.py http://localhost:8080/fhir'
-      # Parts 24-27: forms, HL7 v2, patient summaries, consent and provenance.
+      # Parts 27-30: forms, HL7 v2, patient summaries, consent and provenance.
       - run: .github/scripts/wb 'cd examples/fhir && python3 forms/run.py && python3 v2/run.py && python3 ips/run.py && python3 ips/exercises.py && python3 consent/run.py'
       # The examples on the site page "FHIR for the other guides".
       - run: .github/scripts/wb 'cd examples/fhir && python3 primer/check.py && python3 primer/check.py >/dev/null'
-      # Part 21: every SMART launch, through the launcher, with checks.
+      # Part 22: every SMART launch, through the launcher, with checks.
       - run: .github/scripts/wb 'cd examples/fhir/smart-launch && python3 run.py http://localhost:9000 http://localhost:8090/fhir'
+      # Parts 7-9: the "Try it" steps and the answers to "Things to try"; Part 3's medicines.
+      - run: .github/scripts/wb 'cd examples/fhir && sh try/rest.sh && sh try/exercises.sh && python3 try/medications.py'
+      # Part 6 (codes on tx.fhir.org) and Part 11 (the validator on the guide's own patient).
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && sh try/codes.sh && sh validate/run.sh'
+      # Part 12: the IG rebuilt from the page, the slicing exercise and the build-your-own answer.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && python3 ig_from_page.py && python3 check_slicing.py && python3 check_own_ig.py own-ig'
+      # Part 15: patient matching, on the HIE guide's client registry (started alone).
+      - run: |
+          cd workbench && docker compose -f compose.yaml -f compose.ci.yaml --profile hie up -d --no-deps client-registry
+          cd .. && .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8084/fhir/metadata >/dev/null && break; sleep 5; done; cd examples/fhir && sh try/match.sh'
+      # Parts 19 and 20: running HAPI for real; Subscriptions and Bulk Data.
+      - run: .github/scripts/wb 'cd examples/fhir && sh server/admin.sh && python3 subscriptions/run.py'
+      # Parts 23 and 24: the gateway, and Lab D in JavaScript.
+      - run: .github/scripts/wb 'cd examples/fhir && python3 gateway/run.py && cd lab-js && npm ci --no-audit --no-fund && node run.mjs'
+      # Parts 26 and 27: R4 and R5 side by side, and the StructureMap.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && sh versions/check.sh && sh forms/map/run.sh'
       # Labs and capstone once more: everything must also work on a server that has been used.
       - run: |
           .github/scripts/wb 'cd examples/fhir && bash labs/lab_a.sh >/dev/null && python3 labs/lab_b1.py \
             && python3 labs/lab_b2.py && python3 labs/lab_b3.py && python3 capstone/run.py >/dev/null \
             && python3 forms/run.py >/dev/null && python3 v2/run.py >/dev/null && python3 ips/run.py >/dev/null \
-            && python3 consent/run.py >/dev/null && echo "second run ok"'
+            && python3 consent/run.py >/dev/null && sh try/rest.sh >/dev/null && sh try/exercises.sh >/dev/null \
+            && python3 try/medications.py >/dev/null && python3 gateway/run.py >/dev/null && echo "second run ok"'
 
   build:
     name: Build site

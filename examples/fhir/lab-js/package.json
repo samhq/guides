@@ -1,0 +1,8 @@
+{
+  "name": "fhir-guide-lab-d",
+  "private": true,
+  "description": "Lab D of the FHIR guide: a SMART app with the fhirclient library, in Node.js",
+  "type": "module",
+  "scripts": { "start": "node app.mjs", "test": "node run.mjs" },
+  "dependencies": { "fhirclient": "3.0.2" }
+}

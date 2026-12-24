@@ -1,0 +1,12 @@
+# One answer to "Build your own IG" in the FHIR guide's Part 12: a body weight profile.
+id: healthdataguides.example.weight
+canonical: https://healthdataguides.com/ig/weight
+name: ClinicWeightIG
+title: Clinic body weight
+status: draft
+version: 0.1.0
+fhirVersion: 4.0.1
+FSHOnly: true
+publisher:
+  name: Health Data Guides
+  url: https://healthdataguides.com

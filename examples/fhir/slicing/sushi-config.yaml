@@ -1,0 +1,12 @@
+# A tiny IG for the slicing exercise in the FHIR guide's Part 12.
+id: healthdataguides.example.slicing
+canonical: https://healthdataguides.com/ig/slicing
+name: SlicingExercise
+title: Slicing exercise
+status: draft
+version: 0.1.0
+fhirVersion: 4.0.1
+FSHOnly: true
+publisher:
+  name: Health Data Guides
+  url: https://healthdataguides.com

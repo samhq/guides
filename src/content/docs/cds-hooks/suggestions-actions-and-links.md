@@ -161,7 +161,7 @@ The blood pressure card has one of each:
 
 An `absolute` link is an ordinary web page: the guideline the rule follows, or a patient leaflet.
 
-A `smart` link is the launch URL of a SMART app. The client does not just open the URL: it performs a **SMART EHR launch**, giving the app a launch id, its FHIR server and, after authorisation, an access token for this patient. [FHIR Part 21](../../fhir/smart-app-launch/) builds exactly such an app, and its launch URL is the one in this link. `appContext` is passed through to the app untouched, in the token response; here it tells the app to open its blood pressure view. The app must treat it as a hint, not a command, since anything in a card could be wrong.
+A `smart` link is the launch URL of a SMART app. The client does not just open the URL: it performs a **SMART EHR launch**, giving the app a launch id, its FHIR server and, after authorisation, an access token for this patient. [FHIR Part 22](../../fhir/smart-app-launch/) builds exactly such an app, and its launch URL is the one in this link. `appContext` is passed through to the app untouched, in the token response; here it tells the app to open its blood pressure view. The app must treat it as a hint, not a command, since anything in a card could be wrong.
 
 Links are the way to offer something that does not fit in a card: a chart of readings, a dose calculator, a shared decision-making tool.
 

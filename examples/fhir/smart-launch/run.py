@@ -87,7 +87,7 @@ seed = json.loads(Path(__file__).with_name("seed.json").read_text())
 response = requests.post(FHIR_DIRECT, json=seed, headers={"Content-Type": "application/fhir+json"}, timeout=120)
 check("transaction accepted", response.status_code == 200, f"HTTP {response.status_code}")
 # Remove readings an earlier run recorded, so the counts below hold on every run.
-old = requests.get(f"{FHIR_DIRECT}/Observation", params={"patient": "smart-amina", "_count": "100"}, headers=FRESH, timeout=60).json()
+old = requests.get(f"{FHIR_DIRECT}/Observation", params={"patient": "smart-grace", "_count": "100"}, headers=FRESH, timeout=60).json()
 for entry in old.get("entry", []):
     if not entry["resource"]["id"].startswith("smart-"):
         requests.delete(f"{FHIR_DIRECT}/Observation/{entry['resource']['id']}", timeout=60)
@@ -106,10 +106,10 @@ check("it supports EHR and standalone launch, public clients and v2 scopes",
 
 # --- EHR launch ---------------------------------------------------------------
 
-section("EHR launch: Dr Osei opens the app for Amina Okafor, during her visit")
+section("EHR launch: Dr Osei opens the app for Grace Okafor, during her visit")
 browser = requests.Session()
-launch = launch_options("provider-ehr", patient="smart-amina", provider="smart-osei",
-                        encounter="smart-amina-visit", sim_ehr=True)
+launch = launch_options("provider-ehr", patient="smart-grace", provider="smart-osei",
+                        encounter="smart-grace-visit", sim_ehr=True)
 start = f"{APP}/launch?" + urlencode({"iss": ISS, "launch": launch})
 page, seen = follow(browser, start)
 authorize = next(u for u in seen if u.startswith(config["authorization_endpoint"]))
@@ -127,18 +127,18 @@ token = session["token"]
 print("     token response: " + json.dumps({k: (v if len(str(v)) < 40 else str(v)[:20] + "...")
                                            for k, v in token.items() if k != "expires_at"}))
 check("token has the patient and encounter in context",
-      token.get("patient") == "smart-amina" and token.get("encounter") == "smart-amina-visit")
+      token.get("patient") == "smart-grace" and token.get("encounter") == "smart-grace-visit")
 check("ID token signature, issuer, audience and nonce verified; fhirUser is the practitioner",
       session["user"] == "Practitioner/smart-osei", session["user"])
 check("need_patient_banner is false: the EHR already shows the patient", token.get("need_patient_banner") is False)
-check("app shows Amina's three readings, with no banner of its own",
+check("app shows Grace's three readings, with no banner of its own",
       page.status_code == 200 and readings_in(page.text) == 3 and "class=banner" not in page.text)
 
 response = browser.post(f"{APP}/readings", data={"systolic": "138", "diastolic": "86"}, allow_redirects=False)
-saved = requests.get(f"{FHIR_DIRECT}/Observation", params={"patient": "smart-amina", "_sort": "-_lastUpdated",
+saved = requests.get(f"{FHIR_DIRECT}/Observation", params={"patient": "smart-grace", "_sort": "-_lastUpdated",
                                                           "_count": "1"}, headers=FRESH, timeout=60).json()["entry"][0]["resource"]
 check("a new reading is saved with the patient, the encounter and the practitioner",
-      response.status_code == 302 and saved["encounter"]["reference"] == "Encounter/smart-amina-visit"
+      response.status_code == 302 and saved["encounter"]["reference"] == "Encounter/smart-grace-visit"
       and saved["performer"][0]["reference"] == "Practitioner/smart-osei")
 
 # --- What the app checks ------------------------------------------------------
@@ -149,6 +149,13 @@ check("a callback with a state the app did not issue is refused", response.statu
 response = browser.get(f"{APP}/launch?" + urlencode({"iss": "https://fhir.evil.example/r4", "launch": launch}),
                        allow_redirects=False)
 check("a launch naming an unknown iss is refused before any request", response.status_code == 400)
+saved, app.TRUSTED_ISS = app.TRUSTED_ISS, ["https://ehr.example.org"]
+look_alikes = ["https://ehr.example.org.attacker.net/fhir", "https://ehr.example.org@attacker.net/fhir",
+               "https://ehr.example.org:8443/fhir", "http://ehr.example.org/fhir", "https://ehr.example.orgx/fhir"]
+check("look-alike servers are refused even if the list entry has no trailing slash",
+      not any(app.trusted(u) for u in look_alikes) and app.trusted("https://ehr.example.org/fhir"),
+      ", ".join(look_alikes[:2]))
+app.TRUSTED_ISS = saved
 
 # --- What the server checks ---------------------------------------------------
 
@@ -164,12 +171,12 @@ for name, kwargs in (("the wrong PKCE verifier", {"code_verifier": smart.pkce_pa
         check(f"a code exchange with {name} is refused", False, "accepted")
     except smart.SmartError as error:
         check(f"a code exchange with {name} is refused", True, str(error)[:90])
-response = smart.Fhir(ISS, token["access_token"][:-4] + "AAAA").get("Patient/smart-amina")
+response = smart.Fhir(ISS, token["access_token"][:-4] + "AAAA").get("Patient/smart-grace")
 check("a FHIR request with a tampered token gets 401", response.status_code == 401)
 
 section("Refresh")
 new = smart.refresh(config, refresh_token=token["refresh_token"], client_id="htn-review")
-response = smart.Fhir(ISS, new["access_token"]).get("Patient/smart-amina")
+response = smart.Fhir(ISS, new["access_token"]).get("Patient/smart-grace")
 check("offline_access gave a refresh token, and the new access token works",
       new["access_token"] != token["access_token"] and response.status_code == 200)
 
@@ -216,10 +223,10 @@ for name, kwargs in (("a key that was not registered", {"private_key": backend_s
 # --- What this launcher does not check ----------------------------------------
 
 section("What this test launcher does not check (a real server must)")
-response = requests.get(f"{ISS}/Patient/smart-amina", headers={"Accept": "application/fhir+json"}, timeout=60)
+response = requests.get(f"{ISS}/Patient/smart-grace", headers={"Accept": "application/fhir+json"}, timeout=60)
 check("a request with no token at all is still answered", response.status_code == 200, f"HTTP {response.status_code}")
-response = smart.Fhir(ISS, tomas_token).get("Observation", patient="smart-amina")
-check("Tomás's patient-scoped token can read Amina's readings", response.status_code == 200
+response = smart.Fhir(ISS, tomas_token).get("Observation", patient="smart-grace")
+check("Tomás's patient-scoped token can read Grace's readings", response.status_code == 200
       and response.json().get("total", 0) >= 3, f"HTTP {response.status_code}")
 # What the launcher's Deny button sends. OAuth says to redirect back with error=access_denied.
 denied = requests.get(url + "&auth_success=0", allow_redirects=False, timeout=60)

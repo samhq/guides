@@ -60,7 +60,7 @@ ORTHANC__AUTHENTICATION_ENABLED: "true"
 ORTHANC__REGISTERED_USERS: '{"radiologist": "a-long-password"}'
 ```
 
-Basic authentication over HTTPS is fine for a script talking to one archive. For apps and viewers used by many people, the standard answer is **OAuth 2.0 tokens**: the user signs in once, the viewer gets a short-lived bearer token, and the archive checks it on every request, with scopes saying what the token may read. The SMART-on-FHIR model ([FHIR Part 21](../../fhir/smart-app-launch/)) extends naturally to imaging, and IHE and HL7 work on profiles for it. Orthanc's **authorization plugin** asks an external service to approve each request, so access can follow a hospital's own rules (this clinician may see this study). Cloud archives use their provider's identity and access management.
+Basic authentication over HTTPS is fine for a script talking to one archive. For apps and viewers used by many people, the standard answer is **OAuth 2.0 tokens**: the user signs in once, the viewer gets a short-lived bearer token, and the archive checks it on every request, with scopes saying what the token may read. The SMART-on-FHIR model ([FHIR Part 22](../../fhir/smart-app-launch/)) extends naturally to imaging, and IHE and HL7 work on profiles for it. Orthanc's **authorization plugin** asks an external service to approve each request, so access can follow a hospital's own rules (this clinician may see this study). Cloud archives use their provider's identity and access management.
 
 Two extra concerns for web access:
 

@@ -194,4 +194,27 @@ bundle.entry
 println(ctx.newJsonParser().setPrettyPrint(true).encodeResourceToString(patient))
 ```
 
-If you target Android, iOS or other Kotlin Multiplatform platforms, HAPI is not an option outside the JVM. Look at multiplatform FHIR model libraries instead, such as Google’s open-source `kotlin-fhir` family. Check their maturity before committing, because that space is younger than HAPI.
+On Android, the **Android FHIR SDK** ([Part 27](../forms/) uses its forms library) builds on HAPI's R4 model classes, so much of this lab carries over. iOS and other Kotlin Multiplatform targets have no JVM, so HAPI is not an option there: look at multiplatform FHIR model libraries instead, such as Google’s open-source `kotlin-fhir` family, and check their maturity before committing, because that space is younger than HAPI.
+
+## Things to try
+
+1. In Lab C, read an Observation and print its value with `getValueQuantity().getValue()`. What Java type is it, and why does that matter?
+
+   <details><summary>What you should see</summary>
+
+   `java.math.BigDecimal`: HAPI keeps FHIR decimals exact, so `7.20` stays `7.20` ([Part 4](../data-types/)). Converting it to `double` for arithmetic is fine; storing or sending the `double` is not.
+
+   </details>
+
+2. Lab C's client is generic (`IGenericClient`). What does HAPI give you if you want a type-checked interface for one server's operations instead?
+
+   <details><summary>What you should see</summary>
+
+   An annotation client: a Java interface with methods annotated `@Read`, `@Search` and `@Operation`, which HAPI implements for you. The generic client is easier to start with; annotation clients suit code that calls a fixed set of operations.
+
+   </details>
+
+## Sources
+
+- HAPI FHIR 9.0.0, the structures, client and validation modules ([hapifhir.io](https://hapifhir.io/), [github.com/hapifhir/hapi-fhir](https://github.com/hapifhir/hapi-fhir)); the Android FHIR SDK ([github.com/google/android-fhir](https://github.com/google/android-fhir)).
+- Run against HAPI FHIR 9.0.0 with the Maven project in `labs/java`, December 2026.

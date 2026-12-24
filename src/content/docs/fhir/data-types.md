@@ -22,7 +22,7 @@ Resources are built from a fixed set of **data types**. Primitive types hold sin
 | `id` | `"amina-01"` | Letters, digits, `-`, `.`; up to 64 characters |
 | `uri` | `"http://loinc.org"` | Any URI, used as an identifier; it may not resolve |
 | `url` | `"https://example.org/report.pdf"` | A URI that is meant to be fetched |
-| `canonical` | `"http://hl7.org/fhir/StructureDefinition/vitalsigns\|4.0.1"` | A URI that names a conformance resource, optionally with `\|version` |
+| `canonical` | `"http://hl7.org/fhir/StructureDefinition/vitalsigns\|4.0.1"` | A URI that names a conformance resource (a resource that describes rules, such as a profile or a value set; [Part 10](../profiles-and-igs/)), optionally with `\|version` |
 | `uuid` / `oid` | `"urn:uuid:53fefa32-..."` / `"urn:oid:1.2.3"` |  |
 | `base64Binary` | `"SGVsbG8="` | Binary content, encoded |
 | `date` | `"1988"`, `"1988-04"`, `"1988-04-12"` | Year, year-month or full date. No time zone. |
@@ -143,3 +143,25 @@ A primitive can even have an extension and *no value*. For example, `_birthDate`
 ## Missing data
 
 FHIR has no `null`. If you do not know something, leave the element out. When you must say *why* it is missing, which some profiles require, use the [data-absent-reason](https://hl7.org/fhir/R4/extension-data-absent-reason.html) extension with codes such as `unknown`, `asked-unknown` or `not-performed`. Some resources also have their own element for this, such as `Observation.dataAbsentReason`.
+
+## Things to try
+
+1. A lab sends a creatinine of `1.10` mg/dL. Your code stores it, then sends it on. What should the receiver see, and what goes wrong if your code reads it into a float?
+
+   <details><summary>What you should see</summary>
+
+   `1.10`: two decimal places, saying it was measured to a hundredth. A float stores `1.1` and the precision is gone, silently. [Part 28](../hl7-v2/) keeps it with Python's `Decimal`, and checks that the server returns `1.10`.
+
+   </details>
+
+2. Which of these are valid FHIR `dateTime` values: `2026`, `2026-11`, `2026-11-03`, `2026-11-03T09:30`, `2026-11-03T09:30:00+06:00`?
+
+   <details><summary>What you should see</summary>
+
+   All but `2026-11-03T09:30`. A `dateTime` may be a year, a year and month, or a date, but if it has a time it must have seconds and a time zone. Partial dates are how FHIR records "sometime in 2026" honestly, instead of inventing a day.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Data Types*, including primitive types, decimals and precision, dates with partial precision, and the complex types ([hl7.org/fhir/R4/datatypes.html](https://hl7.org/fhir/R4/datatypes.html)).

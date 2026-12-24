@@ -21,7 +21,7 @@ check() {  # check NAME EXPECTED ACTUAL
 FRESH='Cache-Control: no-cache'
 for search in "family=rahman&given=amina" "identifier=http://example.org/national-id|1988123456789"; do
   for id in $(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/Patient?$search&_count=100&_elements=id" | jq -r '.entry[]?.resource.id'); do
-    for type in Observation Condition Encounter; do
+    for type in Observation Condition Encounter MedicationStatement MedicationDispense MedicationRequest; do
       for rid in $(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/$type?subject=Patient/$id&_count=200&_elements=id" | jq -r '.entry[]?.resource.id'); do
         curl -s -o /dev/null -X DELETE "$BASE/$type/$rid"
       done
@@ -105,5 +105,11 @@ check "A10 \$everything: the patient and the observation" "Observation,Patient" 
 curl -s -o /dev/null -X DELETE "$BASE/Observation?subject=Patient/$PID"
 curl -s -o /dev/null -X DELETE "$BASE/Patient/$PID"
 check "A11 deleted patient is gone" 410 "$(curl -s -o /dev/null -w '%{http_code}' -H "$ACCEPT" "$BASE/Patient/$PID")"
+TX='http://example.org/national-id|1988123456789'
+for id in $(curl -s -H "$ACCEPT" -H "Cache-Control: no-cache" "$BASE/Observation?subject:Patient.identifier=$TX&_elements=id" | jq -r '.entry[]?.resource.id'); do
+  curl -s -o /dev/null -X DELETE "$BASE/Observation/$id"
+done
+curl -s -o /dev/null -X DELETE "$BASE/Patient?identifier=$TX"
+check "A11 the transaction's patient is gone too" 0 "$(curl -s -H "$ACCEPT" -H "$FRESH" "$BASE/Patient?identifier=http://example.org/national-id|1988123456789&_summary=count" | jq '.total')"
 
 exit $fail

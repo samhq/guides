@@ -25,17 +25,39 @@ Business rules, such as “no appointments on public holidays,” are outside FH
 
 ## The official HL7 validator
 
-HL7 maintains a free validator, written in Java. It is the reference implementation, and the IG Publisher uses it. Download `validator_cli.jar` from the [releases of hapifhir/org.hl7.fhir.core](https://github.com/hapifhir/org.hl7.fhir.core/releases) and run it:
+HL7 maintains a free validator, written in Java. It is the reference implementation, and the IG Publisher uses it. In the workbench it is installed as `validator`. Elsewhere, download `validator_cli.jar` (the guide uses 7.0.10) from the [releases of hapifhir/org.hl7.fhir.core](https://github.com/hapifhir/org.hl7.fhir.core/releases) and type `java -jar validator_cli.jar` wherever this page types `validator`.
+
+`examples/fhir/validate/amina.json` is the Patient from [Part 3](../anatomy-of-a-resource/), without its made-up profile. From `examples/fhir/validate`:
 
 ```bash
-# Validate against base R4
-java -jar validator_cli.jar amina.json -version 4.0.1
+validator amina.json -version 4.0.1
+```
+
+```text
+*FAILURE*: 1 errors, 0 warnings, 0 notes
+  Error @ Patient.identifier[0].system (line 23, col49): Example URLs are not allowed in this context (http://example.org/national-id), validating against Base FHIR Standard
+```
+
+The guide's early parts use `http://example.org/...` for identifier systems, so the examples are obviously not real. The validator refuses example URLs in places where a real system belongs. A real record uses a URI its owner controls, as the clinic's IG does from [Part 12](../writing-an-ig/) on; for learning, tell the validator to allow them:
+
+```bash
+validator amina.json -version 4.0.1 -allow-example-urls true
 
 # Validate against a profile from an IG package
-java -jar validator_cli.jar amina.json -version 4.0.1 \
-  -ig hl7.fhir.uv.ips#1.1.0 \
+validator amina.json -version 4.0.1 -allow-example-urls true \
+  -ig hl7.fhir.uv.ips#2.0.1 \
   -profile http://hl7.org/fhir/uv/ips/StructureDefinition/Patient-uv-ips
 ```
+
+```text
+Success: 0 errors, 0 warnings, 1 notes
+  Information: All OK
+...
+Success: 0 errors, 0 warnings, 1 notes
+  Information @ Patient.extension[0] (line 13, col6): This element does not match any known slice defined in the profile http://hl7.org/fhir/uv/ips/StructureDefinition/Patient-uv-ips|2.0.1 (this may not be a problem, but you should check that it's not intended to match a slice), validating against International Patient Summary Implementation Guide v2.0.1
+```
+
+The note is about the birthplace extension, which the IPS profile does not name; an open profile allows it. The first run loads packages and takes 15 seconds or more. `validate/run.sh` runs these three commands and checks the results; CI runs it.
 
 It downloads packages automatically and checks codes against the public terminology server `tx.fhir.org`. Add `-tx n/a` to work offline, at the cost of skipping most code checks. There is also a web version at [validator.fhir.org](https://validator.fhir.org). Both are for development: tx.fhir.org is not meant for production systems, so a validator in a live pipeline needs a terminology server of your own ([terminologies guide, Part 11](../../terminology/running-a-terminology-server/)).
 
@@ -56,7 +78,7 @@ The response is an OperationOutcome. Some servers can also validate every incomi
 
 ## Validating in code
 
-The main libraries have validators built in. HAPI FHIR in Java and Firely SDK in .NET are the most complete. [Part 16](../labs-curl/) shows HAPI. In Python, model libraries such as `fhir.resources` check structure and types, not profiles or terminology. Python projects often call the HL7 validator or a server’s `$validate` for full checks.
+The main libraries have validators built in. HAPI FHIR in Java and Firely SDK in .NET are the most complete. [Part 18](../labs-java-kotlin/) shows HAPI's, in step C5. In Python, model libraries such as `fhir.resources` check structure and types, not profiles or terminology. Python projects often call the HL7 validator or a server’s `$validate` for full checks.
 
 ## FHIRPath in 15 minutes
 
@@ -67,7 +89,7 @@ Given Amina’s Patient:
 | Expression | Result |
 | --- | --- |
 | `Patient.name.family` | `'Rahman'` |
-| `Patient.name.given` | `'Amina'``  (a collection of one item `) |
+| `Patient.name.given` | `'Amina'` (a collection of one item) |
 | `Patient.name.where(use = 'official').given.first()` | `'Amina'` |
 | `Patient.telecom.where(system = 'phone').exists()` | `true` |
 | `Patient.birthDate < @2000-01-01` | `true` |
@@ -99,6 +121,29 @@ A few ideas make FHIRPath predictable:
 - **FHIRPath Patch** for partial updates.
 - **SDC forms**, for calculated fields and enable-when logic.
 - **SQL on FHIR** view definitions, for analytics ([Part 15](../beyond-basic-rest/), and the [analytics guide](../../analytics/sql-on-fhir/)).
-- **CQL**, which shares much of its path syntax with FHIRPath.
+- **CQL** (Clinical Quality Language), the language for clinical rules and quality measures, which shares much of its path syntax with FHIRPath. The [CQL guide](../../cql/) teaches it.
 
 Good libraries exist for most stacks: [fhirpath.js](https://github.com/HL7/fhirpath.js) for JavaScript, HAPI’s FHIRPath engine for Java and Kotlin, and `fhirpathpy` for Python. The spec is at [hl7.org/fhirpath](https://hl7.org/fhirpath/).
+
+## Things to try
+
+1. Write a FHIRPath expression that is true when a Patient has an official name with a family name, and test it with `fhirpathpy` on `validate/amina.json`.
+
+   <details><summary>What you should see</summary>
+
+   `name.where(use = 'official').family.exists()`, which gives `[True]` for Amina. In Python: `from fhirpathpy import evaluate; evaluate(json.load(open("validate/amina.json")), "name.where(use = 'official').family.exists()")`.
+
+   </details>
+
+2. Add `"gender": "f"` to a copy of `validate/amina.json` and validate it. Which kind of check catches it?
+
+   <details><summary>What you should see</summary>
+
+   A terminology check: `gender` is bound to a required value set (`male`, `female`, `other`, `unknown`), and `f` is not in it. The validator reports that the value is not in the value set. Structure and types are fine; this is item 5 in the list at the top of this part.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Validation* and the `$validate` operation ([hl7.org/fhir/R4/validation.html](https://hl7.org/fhir/R4/validation.html)); FHIRPath normative release ([hl7.org/fhirpath](https://hl7.org/fhirpath/)).
+- The HL7 FHIR validator 7.0.10 ([github.com/hapifhir/org.hl7.fhir.core](https://github.com/hapifhir/org.hl7.fhir.core/releases)), run with `validate/run.sh` in December 2026.

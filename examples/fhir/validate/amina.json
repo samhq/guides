@@ -1,0 +1,55 @@
+{
+  "resourceType": "Patient",
+  "id": "amina-01",
+  "meta": {
+    "versionId": "3",
+    "lastUpdated": "2026-11-03T10:15:00+06:00"
+  },
+  "text": {
+    "status": "generated",
+    "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Amina Rahman, female, born 12 April 1988</div>"
+  },
+  "extension": [
+    {
+      "url": "http://hl7.org/fhir/StructureDefinition/patient-birthPlace",
+      "valueAddress": {
+        "city": "Sylhet",
+        "country": "BD"
+      }
+    }
+  ],
+  "identifier": [
+    {
+      "system": "http://example.org/national-id",
+      "value": "1988123456789"
+    }
+  ],
+  "active": true,
+  "name": [
+    {
+      "use": "official",
+      "family": "Rahman",
+      "given": [
+        "Amina"
+      ]
+    }
+  ],
+  "telecom": [
+    {
+      "system": "phone",
+      "value": "+8801700000000",
+      "use": "mobile"
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1988-04-12",
+  "address": [
+    {
+      "city": "Dhaka",
+      "country": "BD"
+    }
+  ],
+  "managingOrganization": {
+    "reference": "Organization/clinic-7"
+  }
+}

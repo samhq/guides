@@ -2,8 +2,8 @@
 title: "Versions in practice: R4, R4B, R5 and R6"
 description: "For new work in late 2026, R4 remains the safe default: it is what most servers, IGs, regulations and libraries support. R5 is the latest published release and is used where its new features matter."
 sidebar:
-  order: 23
-  label: "23. Versions in practice"
+  order: 26
+  label: "26. Versions in practice"
 ---
 
 For new work in late 2026, **R4 remains the safe default**: it is what most servers, IGs, regulations and libraries support. R5 is the latest published release and is used where its new features matter. R6, which will make most common resources normative, is still in balloting.
@@ -19,7 +19,7 @@ For new work in late 2026, **R4 remains the safe default**: it is what most serv
 <circle class="g-node" cx="190" cy="70" r="9"/>
 <text class="g-ink g-strong" x="190" y="104" text-anchor="middle">STU3</text>
 <text class="g-quiet" x="190" y="122" text-anchor="middle">3.0.2</text>
-<text class="g-quiet" x="310" y="40" text-anchor="middle">2019</text>
+<text class="g-quiet" x="310" y="40" text-anchor="middle">2018</text>
 <circle class="g-hub" cx="310" cy="70" r="9"/>
 <text class="g-ink g-strong" x="310" y="104" text-anchor="middle">R4</text>
 <text class="g-quiet" x="310" y="122" text-anchor="middle">4.0.1</text>
@@ -81,3 +81,78 @@ You will sometimes need to exchange data between systems on different versions:
 - **Cross-version extensions.** HL7 publishes extensions that let an R4 resource carry an R5 element that has no R4 equivalent, and the reverse.
 - **Keep version-specific code in one place.** Hide version details behind your own interfaces, so a future upgrade touches one layer, not your whole codebase.
 - **Mind the IGs.** An IG is published for one FHIR version. Moving versions means moving to that IG’s version for the new release, if it exists yet.
+
+## Try it: one resource, two versions
+
+`examples/fhir/versions/medicationstatement-r4.json` is the stopped amlodipine from [Part 3](../anatomy-of-a-resource/#things-to-try), in R4:
+
+```json
+{
+  "resourceType": "MedicationStatement",
+  "id": "amlodipine-stopped",
+  "status": "stopped",
+  "statusReason": [{ "text": "Ankle swelling" }],
+  "medicationCodeableConcept": {
+    "coding": [{ "system": "http://www.whocc.no/atc", "code": "C08CA01", "display": "amlodipine" }]
+  },
+  "subject": { "reference": "Patient/amina-01" },
+  "effectivePeriod": { "start": "2026-11-03", "end": "2026-11-17" },
+  "informationSource": { "reference": "Patient/amina-01" }
+}
+```
+
+Validate it as R4, then as R5. From `examples/fhir/versions`:
+
+```bash
+validator medicationstatement-r4.json -version 4.0.1
+validator medicationstatement-r4.json -version 5.0
+```
+
+```text
+Success: 0 errors, 1 warnings, 0 notes
+...
+*FAILURE*: 6 errors, 1 warnings, 0 notes
+  Error @ MedicationStatement.informationSource (line 11, col59): The property informationSource must be a JSON Array, not an Object (at MedicationStatement)
+  Error @ MedicationStatement (line 5, col49): Unrecognized property 'statusReason'
+  Error @ MedicationStatement (line 6, col4): Unrecognized property 'medicationCodeableConcept'
+  Error @ MedicationStatement (line 1, col2): MedicationStatement.medication: minimum required = 1, but only found 0 (from http://hl7.org/fhir/StructureDefinition/MedicationStatement|5.0.0), validating against Base FHIR Standard
+  Error @ MedicationStatement.status (line 4, col22): The System URI could not be determined for the code 'stopped' in the ValueSet 'http://hl7.org/fhir/ValueSet/medication-statement-status|5.0.0', validating against Base FHIR Standard
+  ...
+```
+
+The warning in both is a best-practice note: the resource has no narrative. The six errors are the version differences, in one small resource: a choice element became a **CodeableReference**, an element became a list, an element moved, and a status code went away.
+
+Now write the R5 version yourself, in a new file, until `validator <your file> -version 5.0` reports no errors. The R5 MedicationStatement page ([hl7.org/fhir/R5/medicationstatement.html](https://hl7.org/fhir/R5/medicationstatement.html)) has what you need.
+
+<details><summary>One answer</summary>
+
+```json
+{
+  "resourceType": "MedicationStatement",
+  "id": "amlodipine-stopped",
+  "status": "recorded",
+  "medication": {
+    "concept": {
+      "coding": [{ "system": "http://www.whocc.no/atc", "code": "C08CA01", "display": "amlodipine" }]
+    }
+  },
+  "subject": { "reference": "Patient/amina-01" },
+  "effectivePeriod": { "start": "2026-11-03", "end": "2026-11-17" },
+  "informationSource": [{ "reference": "Patient/amina-01" }],
+  "adherence": {
+    "code": { "coding": [{ "system": "http://hl7.org/fhir/CodeSystem/medication-statement-adherence", "code": "not-taking" }] },
+    "reason": { "text": "Ankle swelling" }
+  }
+}
+```
+
+`medication` is a CodeableReference, which holds a `concept` (a code) or a `reference` (to a Medication); `informationSource` is a list. R5's `status` says only whether the *record* is valid (`recorded`, `draft`, `entered-in-error`); whether she is taking the medicine moved to `adherence.code`, here `not-taking`, and the reason to `adherence.reason`. `versions/check.sh` validates both files as both versions; CI runs it.
+
+</details>
+
+Conversions like this are what the HL7 cross-version converters automate, inside the Java library `org.hl7.fhir.convertors` that HAPI and the validator use. The validator 7.0.10 also has a `-to-version` option; on this resource it reported "Version conversion completed successfully" but wrote no file, after an `IndexOutOfBoundsException`. Check the output of any automatic conversion, and expect to map some things by hand.
+
+## Sources
+
+- HL7 FHIR R5, *Differences from R4*, and the R4 to R5 and R5 to R4 conversion maps ([hl7.org/fhir/R5/diff.html](https://hl7.org/fhir/R5/diff.html)); the R6 ballot ([build.fhir.org/ballot-intro.html](https://build.fhir.org/ballot-intro.html)), read 24 December 2026.
+- HL7 FHIR R4, *Version management* and the cross-version extensions ([hl7.org/fhir/R4/versioning.html](https://hl7.org/fhir/R4/versioning.html)).

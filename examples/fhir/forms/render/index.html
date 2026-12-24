@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <title>Hypertension follow-up form (FHIR guide, Part 24)</title>
   <!-- LHC-Forms from the U.S. National Library of Medicine, loaded from the npm package on jsDelivr.
-       Pinned to one version; see https://lhncbc.github.io/lforms/ for its licence and documentation. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/webcomponent/styles.css">
+       Pinned to one version, and each file checked against its hash (integrity), so a changed file
+       is refused. A production page should serve its own copy. See https://lhncbc.github.io/lforms/
+       for its licence and documentation. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lforms@45.0.0/dist/lforms/webcomponent/styles.css"
+        integrity="sha384-5Sr6Po7Bd3KnvvLHJPsfvWu50+WPnbmMO1Hcj9gcPvKw62wKHEEsTn8uBHErzbjj" crossorigin="anonymous">
   <style>
     body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
     button { font: inherit; padding: .4rem .9rem; margin: 1rem 0; }
@@ -20,9 +23,12 @@
   <button id="show">Show the QuestionnaireResponse</button>
   <pre id="out"></pre>
   <!-- The LHC-Forms scripts need the page body to exist, so they come last. -->
-  <script src="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/webcomponent/assets/lib/zone.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/webcomponent/lhc-forms.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lforms@42.2.0/dist/lforms/fhir/R4/lformsFHIR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lforms@45.0.0/dist/lforms/webcomponent/assets/lib/zone.min.js"
+          integrity="sha384-x1L9NEPdgtL5/HWo4R3WXWx0j/taTHe/Xb6ZBFqp4V++ziQE3ioTFEMYv417Lbuw" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lforms@45.0.0/dist/lforms/webcomponent/lhc-forms.js"
+          integrity="sha384-6p3BUw9/zaWSd0tDMXraDENbhxTDEBu2FZqAiofGPd3rFAE/DcSB0a9GSxkKAk92" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lforms@45.0.0/dist/lforms/fhir/R4/lformsFHIR.min.js"
+          integrity="sha384-2vZYKklfdRav3boGblE36liqfBigsSQQOjzrBSjb8hXnO9KLwBQkLLqxFz4560IJ" crossorigin="anonymous"></script>
   <script>
     // LHC-Forms sets up its LForms object a moment after its scripts load: wait for it.
     function whenReady(callback) {

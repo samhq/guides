@@ -22,7 +22,7 @@ The [SMART App Launch](https://hl7.org/fhir/smart-app-launch/) IG defines how an
 - **Discovery.** The server describes its authorisation endpoints at `[base]/.well-known/smart-configuration`.
 - **Scopes.** Strings that say what the app may do, such as `patient/Observation.rs`.
 - **Launch context.** Which patient, encounter or user the app is working with.
-- **Two launch styles.** **EHR launch**, where the app opens from inside an EHR that already knows the patient. **Standalone launch**, where the user opens the app directly and picks a patient or logs in as one.
+- **Two launch styles.** **EHR launch**, where the app opens from inside an EHR (an electronic health record system: the software a hospital or clinic keeps its records in) that already knows the patient. **Standalone launch**, where the user opens the app directly and picks a patient or logs in as one.
 
 ## SMART scopes
 
@@ -75,7 +75,7 @@ sequenceDiagram
 
 In an EHR launch, the EHR opens the app with `iss` (the FHIR base) and an opaque `launch` parameter. The app passes `launch` back in step 2, so the server knows which patient and user are in context.
 
-You rarely write this flow by hand. Use a SMART client library: `fhirclient` (JavaScript or Python), or a standard OAuth library for your platform. To see every step once, [Part 21](../smart-app-launch/) writes the flow out by hand and runs it against a local authorization server.
+You rarely write this flow by hand. Use a SMART client library: `fhirclient` (JavaScript or Python), or a standard OAuth library for your platform. To see every step once, [Part 22](../smart-app-launch/) writes the flow out by hand and runs it against a local authorization server.
 
 ## Backend services
 
@@ -99,6 +99,10 @@ sequenceDiagram
 
 No shared secrets travel over the wire. This is the standard way to authorise Bulk Data exports.
 
+## The server's side
+
+Everything above is what an app does. The FHIR server must do its part on every request: check the token, check that its scopes cover the request, and keep a `patient/` token inside its patient's record. The HAPI server in this guide's labs does none of this; it has no security at all, which is why the workbench only listens on your own computer. [Part 23](../securing-a-server/) puts a token-checking gateway in front of it and tests it with requests that must be refused.
+
 ## Public and confidential clients
 
 - A **confidential client** can keep a secret, such as a server-side web app. It authenticates to the token endpoint.
@@ -113,4 +117,29 @@ FHIR also has resources that support security and trust:
 - **Consent** records a patient’s choices about data sharing or treatment.
 - **Security labels** in `meta.security`, such as confidentiality codes, mark sensitive data so servers can filter it.
 
+[Part 30](../consent-and-provenance/) works with Consent, AuditEvent and Provenance hands-on. Services that the EHR calls, rather than apps that call the EHR, authenticate differently: the [CDS Hooks guide](../../cds-hooks/security/) has the EHR sign each call with a JWT and publish its keys.
+
 FHIR provides the *data structures*. Your server and policies decide how they are enforced. Ask your FHIR server vendor exactly which parts of access control they implement, because this varies more than any other area. For the principles behind them (purpose, consent, minimisation and governance) and for de-identifying data before it is shared, see the [analytics and privacy guide](../../analytics/privacy-principles/).
+
+## Things to try
+
+1. An app asks for `patient/*.read`. What does that allow, and what is the SMART v2 way to write it?
+
+   <details><summary>What you should see</summary>
+
+   Reading and searching every resource type, for the patient in context. In SMART v2 it is `patient/*.rs`. Ask for the narrowest scopes the app needs (`patient/Observation.rs patient/Patient.r`, say); users and reviewers trust a short list.
+
+   </details>
+
+2. A single-page app keeps its client secret in its JavaScript. What is wrong?
+
+   <details><summary>What you should see</summary>
+
+   Anyone can read the page's JavaScript, so the secret is not secret. A browser app is a **public client**: it has no secret and relies on PKCE and its registered redirect URI ([Part 24](../labs-javascript/) builds one with fhirclient).
+
+   </details>
+
+## Sources
+
+- HL7, *SMART App Launch* 2.2.0: launch, scopes (v1 and v2), backend services and the SMART configuration ([hl7.org/fhir/smart-app-launch](https://hl7.org/fhir/smart-app-launch/)).
+- HL7 FHIR R4, *Security*, *AuditEvent*, *Provenance*, *Consent* and *Security Labels* ([hl7.org/fhir/R4/security.html](https://hl7.org/fhir/R4/security.html)); IETF RFC 6749 (OAuth 2.0) and RFC 7636 (PKCE).

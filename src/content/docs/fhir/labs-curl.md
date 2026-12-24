@@ -129,13 +129,13 @@ Run the same command again without changing `If-Match`. The server should refuse
 curl -s -H "$ACCEPT" "$BASE/Patient/$PID/_history"
 ```
 
-**A9. Post a transaction.** Save the transaction Bundle from [Part 9](../bundles-and-transactions/) as `tx.json`, change the identifier system to yours, then:
+**A9. Post a transaction.** The transaction Bundle from [Part 9](../bundles-and-transactions/) is `transaction-bundle.json` in `examples/fhir`. From that folder:
 
 ```bash
-curl -s -X POST "$BASE" -H "$JSON" -H "$ACCEPT" --data @tx.json
+curl -s -X POST "$BASE" -H "$JSON" -H "$ACCEPT" --data @transaction-bundle.json
 ```
 
-Post it a second time. The `ifNoneExist` on the Patient entry stops a duplicate patient. The Observation, which has no condition, is created again. Think about how you would make that idempotent too.
+Post it a second time. The `ifNoneExist` on the Patient entry stops a duplicate patient. The Observation, which has no condition, is created again; Part 9's "Things to try" shows how to make it safe to resend.
 
 **A10. Get everything for the patient.**
 
@@ -145,12 +145,40 @@ curl -s -H "$ACCEPT" "$BASE/Patient/$PID/\$everything"
 
 The `$` is escaped so the shell does not treat it as a variable.
 
-**A11. Clean up.** Delete the observations first, then the patient:
+**A11. Clean up.** Delete the observations first, then the patient, and the same for the patient from A9's transaction:
 
 ```bash
 curl -s -X DELETE "$BASE/Observation?subject=Patient/$PID"
 curl -s -X DELETE "$BASE/Patient/$PID"
 curl -s -i -H "$ACCEPT" "$BASE/Patient/$PID"   # expect 410 Gone
+TX='http://example.org/national-id|1988123456789'
+for id in $(curl -s -H "$ACCEPT" -H "Cache-Control: no-cache" "$BASE/Observation?subject:Patient.identifier=$TX&_elements=id" | jq -r '.entry[]?.resource.id'); do
+  curl -s -X DELETE "$BASE/Observation/$id"
+done
+curl -s -X DELETE "$BASE/Patient?identifier=$TX"
 ```
 
-The first line is a conditional delete. Some servers only allow it to delete one match at a time; if it refuses, delete each Observation by id.
+The first line is a **conditional delete**: delete whatever matches. HAPI deletes only one match this way; when a search matches several, as the transaction's two Observations do after A9, it refuses (`HAPI-0962: Failed to DELETE ... because this search matched 2 resources`), so the loop deletes them one id at a time. Its search sends `Cache-Control: no-cache`, because HAPI reuses the results of an identical search for a minute and would list resources already deleted. The patient goes last: HAPI refuses to delete a resource that others still point at.
+
+## Things to try
+
+1. Repeat A2 (create the patient) without `Prefer: return=representation`. What is in the response body?
+
+   <details><summary>What you should see</summary>
+
+   HAPI still returns the created resource; the default for HAPI is `representation`. Other servers default to `minimal` and return no body, so code that needs the new resource should either send the header or read it back from `Location`.
+
+   </details>
+
+2. Search for the patient with `?family=rahman` and with `?family:exact=rahman`. Why do the counts differ?
+
+   <details><summary>What you should see</summary>
+
+   Plain string search is case-insensitive and matches the start of the name, so `rahman` finds `Rahman`. `:exact` matches case and whole value, so it finds none ([Part 8](../search/#string-search-in-detail)).
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *RESTful API* ([hl7.org/fhir/R4/http.html](https://hl7.org/fhir/R4/http.html)); curl and jq manuals.
+- Run against HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`) with `labs/lab_a.sh`, December 2026.

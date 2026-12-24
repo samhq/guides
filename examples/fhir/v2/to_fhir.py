@@ -3,10 +3,12 @@
     bundle = to_fhir(parse(text))
 
 Handles ADT^A04 (register an outpatient) and ORU^R01 (lab results), following the HL7
-Version 2 to FHIR implementation guide (1.0.0) for the fields they use. The transactions use
-conditional creates on identifiers, so sending the same message twice does not duplicate data.
+Version 2 to FHIR implementation guide (1.0.0) for the fields they use. Patients,
+practitioners and encounters are conditional creates on identifiers; the lab's own results and
+reports are conditional updates, so a resend changes nothing and a correction replaces the value.
 """
 import uuid
+from decimal import Decimal, InvalidOperation
 
 from hl7v2 import v2_datetime
 
@@ -27,18 +29,41 @@ AUTHORITIES = {
 # Code system abbreviations used in v2 coded fields (CWE-3), and their FHIR URIs.
 CODE_SYSTEMS = {"LN": "http://loinc.org", "UCUM": "http://unitsofmeasure.org", "SCT": "http://snomed.info/sct"}
 
-# Vocabulary maps from the v2-to-FHIR guide's ConceptMaps (the codes these messages use).
+# Vocabulary maps from the v2-to-FHIR guide's ConceptMaps (1.0.0). A code the ConceptMap leaves
+# unmapped (0085 R, I, B, ... have no FHIR target) is refused, not guessed.
 SEX = {"F": "female", "M": "male", "O": "other", "U": "unknown"}                     # table 0001
 PATIENT_CLASS = {"O": "AMB", "I": "IMP", "E": "EMER"}                                  # table 0004
-RESULT_STATUS = {"F": "final", "P": "preliminary", "C": "corrected", "R": "registered",
-                 "I": "registered", "D": "entered-in-error", "W": "entered-in-error"}  # table 0085
-REPORT_STATUS = {"F": "final", "P": "preliminary", "C": "corrected", "R": "partial", "I": "registered"}  # table 0123
+RESULT_STATUS = {"F": "final", "P": "preliminary", "C": "corrected", "A": "amended", "X": "cancelled",
+                 "D": "entered-in-error", "W": "entered-in-error"}                     # table 0085
+REPORT_STATUS = {"F": "final", "P": "preliminary", "C": "corrected", "R": "partial", "X": "cancelled",
+                 "O": "registered", "I": "registered", "S": "registered"}              # table 0123
 INTERPRETATION = {"N": "N", "H": "H", "L": "L", "HH": "HH", "LL": "LL", "A": "A"}       # table 0078
 V3_INTERPRETATION = "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"
 
 
 class MappingError(Exception):
     """A message that cannot be turned into FHIR. The listener answers it with an AE."""
+
+
+class UnsupportedMessage(MappingError):
+    """A message type this interface does not take at all. The listener answers it with an AR."""
+
+
+def decimal(text, field):
+    """A v2 number as an exact Decimal, so 5.60 stays 5.60 (never a binary float)."""
+    try:
+        number = Decimal(text)
+    except InvalidOperation:
+        raise MappingError(f"{field} {text!r} is not a number") from None
+    if not number.is_finite():
+        raise MappingError(f"{field} {text!r} is not a number")
+    return number
+
+
+def mapped(table, code, field):
+    if code not in table:
+        raise MappingError(f"{field} {code!r} is not mapped")
+    return table[code]
 
 
 def system_for(authority, kind):
@@ -57,11 +82,20 @@ def coding(cwe):
 
 
 def entry(resource, if_none_exist=None):
+    """Create, or with if_none_exist create only if nothing matches (a conditional create)."""
     e = {"fullUrl": f"urn:uuid:{uuid.uuid4()}", "resource": resource,
          "request": {"method": "POST", "url": resource["resourceType"]}}
     if if_none_exist:
         e["request"]["ifNoneExist"] = if_none_exist
     return e
+
+
+def upsert(resource, identifier):
+    """Create, or replace the one resource with this identifier (a conditional update).
+    For records the sender owns: a resend stores the same thing again, a correction replaces it."""
+    query = f"identifier={identifier['system']}|{identifier['value']}"
+    return {"fullUrl": f"urn:uuid:{uuid.uuid4()}", "resource": resource,
+            "request": {"method": "PUT", "url": f"{resource['resourceType']}?{query}"}}
 
 
 def patient_entry(msg):
@@ -94,8 +128,10 @@ def patient_entry(msg):
 def practitioner_entry(xcn, authority="NORTHBROOK DH"):
     """An XCN (id^family^given^^^prefix) as a Practitioner, created if new."""
     system = system_for(authority, "STAFF")
-    prac = {"resourceType": "Practitioner", "identifier": [{"system": system, "value": xcn[0]}],
-            "name": [{"family": xcn[1], "given": [xcn[2]], "prefix": [xcn[5]] if len(xcn) > 5 and xcn[5] else []}]}
+    name = {"family": xcn[1], "given": [xcn[2]]}
+    if len(xcn) > 5 and xcn[5]:
+        name["prefix"] = [xcn[5]]                 # no empty arrays in FHIR: leave the key out
+    prac = {"resourceType": "Practitioner", "identifier": [{"system": system, "value": xcn[0]}], "name": [name]}
     return entry(prac, f"identifier={system}|{xcn[0]}")
 
 
@@ -130,17 +166,14 @@ def observation(obx, notes, patient_ref, report_id):
     obs = {
         "resourceType": "Observation",
         "identifier": [{"system": report_id["system"], "value": f"{report_id['value']}-{set_id}"}],
-        "status": RESULT_STATUS[obx.get(11)],
+        "status": mapped(RESULT_STATUS, obx.get(11), "OBX-11 result status"),
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory"}]}],
         "code": {"coding": [coding(obx.repeats(3)[0])]},
         "subject": {"reference": patient_ref},
         "effectiveDateTime": v2_datetime(obx.get(14)),
     }
     if value_type == "NM":
-        try:
-            number = float(obx.get(5))
-        except ValueError:
-            raise MappingError(f"OBX-5 {obx.get(5)!r} is not a number") from None
+        number = decimal(obx.get(5), "OBX-5")
         unit = obx.repeats(6)[0] if obx.repeats(6) else [""]
         obs["valueQuantity"] = {"value": number, "unit": unit[0]}
         if len(unit) > 2 and unit[2] == "UCUM":
@@ -156,10 +189,10 @@ def observation(obx, notes, patient_ref, report_id):
         low, _, high = obx.get(7).partition("-")
         unit = obs.get("valueQuantity", {})
         try:
-            rr["low"] = {**{k: v for k, v in unit.items() if k != "value"}, "value": float(low)}
-            rr["high"] = {**{k: v for k, v in unit.items() if k != "value"}, "value": float(high)}
-        except ValueError:
-            pass                                      # keep the text only
+            rr["low"] = {**{k: v for k, v in unit.items() if k != "value"}, "value": decimal(low, "OBX-7")}
+            rr["high"] = {**{k: v for k, v in unit.items() if k != "value"}, "value": decimal(high, "OBX-7")}
+        except MappingError:
+            rr.pop("low", None)                       # not a low-high range: keep the text only
         obs["referenceRange"] = [rr]
     if obx.get(8):
         if obx.get(8) not in INTERPRETATION:
@@ -188,13 +221,12 @@ def oru_r01(msg):
                 break
             notes.append(nxt.get(3))
         obs = observation(seg, notes, patient["fullUrl"], report_id)
-        e = entry(obs, f"identifier={report_id['system']}|{obs['identifier'][0]['value']}")
-        results.append(e)
+        results.append(upsert(obs, obs["identifier"][0]))
     placer = obr.repeats(2)[0] if obr.repeats(2) else None
     report = {
         "resourceType": "DiagnosticReport",
         "identifier": [report_id],
-        "status": REPORT_STATUS[obr.get(25)],
+        "status": mapped(REPORT_STATUS, obr.get(25), "OBR-25 result status"),
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v2-0074", "code": "LAB"}]}],
         "code": {"coding": [coding(obr.repeats(4)[0])]},
         "subject": {"reference": patient["fullUrl"]},
@@ -205,7 +237,7 @@ def oru_r01(msg):
     if placer:
         report["basedOn"] = [{"identifier": {"system": system_for(placer[1], "ORDER"), "value": placer[0]}}]
     entries += results
-    entries.append(entry(report, f"identifier={report_id['system']}|{report_id['value']}"))
+    entries.append(upsert(report, report_id))
     return entries
 
 
@@ -214,5 +246,5 @@ HANDLERS = {"ADT^A04": adt_a04, "ORU^R01": oru_r01}
 
 def to_fhir(msg):
     if msg.type not in HANDLERS:
-        raise MappingError(f"message type {msg.type} is not handled")
+        raise UnsupportedMessage(f"message type {msg.type} is not handled")
     return {"resourceType": "Bundle", "type": "transaction", "entry": HANDLERS[msg.type](msg)}

@@ -2,8 +2,8 @@
 title: "Building FHIR applications and libraries"
 description: "Good FHIR software agrees on version and profiles first, treats incoming data generously and outgoing data strictly, and never loses data it does not understand."
 sidebar:
-  order: 22
-  label: "22. Building apps and libraries"
+  order: 25
+  label: "25. Building apps and libraries"
 ---
 
 Good FHIR software agrees on version and profiles first, treats incoming data generously and outgoing data strictly, and never loses data it does not understand. This part collects the design choices and pitfalls that experienced implementers wish they had known at the start. The second half explains what goes into a FHIR library, for readers who want to build one.
@@ -82,6 +82,8 @@ sequenceDiagram
 - **Sync down with `_lastUpdated`** or history since the last successful sync, filtered to the worker’s area or patient list.
 - **Detect conflicts with versions.** When `If-Match` fails, show the user both versions or apply a clear merge rule. Never silently overwrite.
 
+Two other guides look at offline work from other sides: the SMART Guidelines guide on running decision logic on the device ([its Part 12](../../smart/implementing-l3-in-software/#offline-or-on-a-server), with the Android FHIR SDK), and the HIE guide on facilities that lose their connection to a national exchange ([In production](../../hie/in-production/#facilities-that-go-offline)).
+
 ## What a FHIR library is made of
 
 A complete FHIR library, like HAPI FHIR or the Firely SDK, contains several parts. You may only need some of them.
@@ -150,3 +152,26 @@ A parser must get these right, and home-made ones usually miss at least one:
 ## Before you build, look around
 
 Mature libraries exist for most languages: HAPI FHIR (Java, Kotlin), Firely SDK (.NET), `fhir.resources` and `fhirpy` (Python), `fhir-kit-client` and `@medplum/fhirtypes` (JavaScript and TypeScript), and others for Go, Rust, Swift and more. Building a new one makes sense for a new language or platform, for special performance needs, or when existing licences or maturity do not fit. If you do build one, focus on correct parsing, profile support and test coverage first. Those are what users judge a FHIR library by.
+
+## Things to try
+
+1. An offline app records a visit with a new patient, then syncs twice because the first upload's answer was lost. What keeps the server from having two patients?
+
+   <details><summary>What you should see</summary>
+
+   An identifier on the patient created on the device, and a conditional create (`ifNoneExist`) on it in the upload's transaction. The second upload finds the patient and creates nothing ([Part 9](../bundles-and-transactions/#things-to-try) shows it).
+
+   </details>
+
+2. Your library parses `{"birthDate": "1988-04", "_birthDate": {"extension": [...]}}`. What must it keep, and why?
+
+   <details><summary>What you should see</summary>
+
+   Both: the partial date as written (not 1 April 1988) and the extension on the primitive, under `_birthDate`. Libraries that drop either change the record when they write it back.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *JSON representation* (decimals, `_element` arrays, round-trip rules) and *RESTful API* (conditional interactions and versioning) ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/)).
+- The FHIR specification's machine-readable definitions, from which the libraries named here generate their models ([hl7.org/fhir/R4/downloads.html](https://hl7.org/fhir/R4/downloads.html)).

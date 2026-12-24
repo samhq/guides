@@ -89,7 +89,7 @@ CDS Hooks is one piece among several standards for decision support. It helps to
 | Standard | What it does | Its guide |
 |---|---|---|
 | **FHIR** | The data: patients, observations, orders, as JSON resources over a REST API. Every CDS Hooks call carries FHIR resources. | [FHIR](../../fhir/) |
-| **SMART App Launch** | Opens a separate app inside the EHR, with the patient in context and an access token. A card's link can launch one. | [FHIR Part 21](../../fhir/smart-app-launch/) |
+| **SMART App Launch** | Opens a separate app inside the EHR, with the patient in context and an access token. A card's link can launch one. | [FHIR Part 22](../../fhir/smart-app-launch/) |
 | **CDS Hooks** | Calls a service at a moment in the workflow and shows its answer as cards. | this guide |
 | **CQL** | A language for clinical logic: "the last two readings in the past year". A service can be written in it, as this guide's is. | [CQL](../../cql/) |
 | **PlanDefinition and `$apply`** | FHIR resources that hold a rule as shareable content, and an operation that runs it. A service can run them. | [Part 15](../plandefinition-and-apply/), and [WHO SMART Guidelines](../../smart/decision-support/) |

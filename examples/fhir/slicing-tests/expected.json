@@ -1,0 +1,20 @@
+{
+  "bp-ok.json": [],
+  "bp-with-heart-rate.json": [],
+  "bp-no-diastolic.json": [
+    "diastolic"
+  ],
+  "bp-two-systolic.json": [
+    "systolic"
+  ],
+  "bp-wrong-unit.json": [
+    "diastolic"
+  ],
+  "patient-ok.json": [],
+  "patient-two-national-ids.json": [
+    "nationalId"
+  ],
+  "patient-national-id-only.json": [
+    "clinicNumber"
+  ]
+}

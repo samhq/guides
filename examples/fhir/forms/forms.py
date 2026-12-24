@@ -62,16 +62,11 @@ def set_answer(response, q_item, value):
         item["answer"] = [{VALUE[q_item["type"]]: value}]
 
 
-def plain(value):
-    """FHIRPath returns Decimals; JSON wants numbers."""
-    if isinstance(value, Decimal):
-        return float(value)
-    return value
-
-
 def fhirpath(resource, expression, variables):
+    """The first result, or None. Numbers stay Decimals, so 72.50 stays 72.50: send them with a
+    Decimal-aware encoder such as simplejson.dumps(..., use_decimal=True), never as floats."""
     result = evaluate(resource, expression, variables, model=R4)
-    return plain(result[0]) if result else None
+    return result[0] if result else None
 
 
 def skeleton(items):
@@ -253,8 +248,8 @@ if __name__ == "__main__":
     import sys
 
     here = pathlib.Path(__file__).resolve().parent
-    q = json.loads((here / "questionnaire.json").read_text())
-    r = json.loads(pathlib.Path(sys.argv[1]).read_text())
+    q = json.loads((here / "questionnaire.json").read_text(), parse_float=Decimal)
+    r = json.loads(pathlib.Path(sys.argv[1]).read_text(), parse_float=Decimal)
     found = check(q, r)
     print("\n".join(found) if found else "no problems")
     sys.exit(1 if found else 0)

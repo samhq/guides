@@ -2,8 +2,8 @@
 title: "Patient summaries: IPS"
 description: "The International Patient Summary: a document of the essentials about a patient, for care anywhere. Documents, Compositions and sections, the required and optional content, generating one with $summary, validating it (and fixing what a server gets wrong), reading one you receive, and storing it."
 sidebar:
-  order: 26
-  label: "26. Patient summaries: IPS"
+  order: 29
+  label: "29. Patient summaries: IPS"
 ---
 
 When a patient walks into a hospital that has never seen her, the doctor needs a few things fast: what she is allergic to, what she takes, what she has. The **International Patient Summary** (IPS) is a standard answer to that need: a short document with the essentials about one patient, readable by a person and by software, usable across systems and across borders. Its content comes from the ISO 27269 and EN 17269 standards; its FHIR form is HL7's IPS implementation guide, currently 2.0.1 (STU 2), for FHIR R4.
@@ -12,7 +12,7 @@ This part follows a referral. Farida Yasmin, a hypertension patient at the River
 
 ## Run it
 
-The server must be able to generate summaries. HAPI FHIR does it when started with `hapi.fhir.ips_enabled=true`, alongside the IPS package from the capstone ([Part 20](../capstone/#run-it)):
+The server must be able to generate summaries. HAPI FHIR does it when started with `hapi.fhir.ips_enabled=true`, alongside the IPS package from the capstone ([Part 21](../capstone/#run-it)):
 
 ```bash
 docker run -d --name fhir -p 127.0.0.1:8080:8080 \
@@ -75,9 +75,10 @@ IPS profiles the resources it uses (Patient, AllergyIntolerance, Condition, Medi
 
 ## Generating one
 
-IPS defines an operation for this, **`$summary`** on Patient. It returns an IPS document Bundle in response to a POST request, much as `$everything` works on the Patient resource. HAPI FHIR also answers a GET:
+IPS defines an operation for this, **`$summary`** on Patient. It returns an IPS document Bundle, much as `$everything` works on the Patient resource. The operation changes nothing on the server, so it answers both GET and POST. `run.py` prints the patient's id; or find it by her identifier first:
 
 ```bash
+curl -s "http://localhost:8080/fhir/Patient?family=Yasmin&_elements=id" -H "Accept: application/fhir+json"
 curl -s "http://localhost:8080/fhir/Patient/2758/\$summary" -H "Accept: application/fhir+json"
 ```
 
@@ -175,7 +176,7 @@ ok   the IPS 2.0 form validates
 The hospital receives the document. What should it do with it?
 
 - **Keep the document as it came.** It is a record of what the clinic said, at that moment. A FHIR server stores a document Bundle as one resource (`POST /Bundle`), and gives it back whole. Index it with a **DocumentReference**, which describes the document (patient, type, date, author) and is what other systems search for (IHE's MHD profile for document sharing builds on this).
-- **Do not pour it into your record automatically.** The clinic's *Essential hypertension* and the hospital's own problem list may say the same thing in different words, or contradict each other. Bringing items into your own record is **reconciliation**: a clinician reviews them and accepts, merges or rejects each one. Software can propose matches; a person decides.
+- **Do not pour it into your record automatically** (the [HIE guide's shared record](../../hie/the-shared-health-record/#what-a-shared-record-has-to-decide) faces the same choice at national scale). The clinic's *Essential hypertension* and the hospital's own problem list may say the same thing in different words, or contradict each other. Bringing items into your own record is **reconciliation**: a clinician reviews them and accepts, merges or rejects each one. Software can propose matches; a person decides.
 
 ```text
 == Store the document as it was received
@@ -185,7 +186,15 @@ ok   and gives it back with every entry: 9 entries
 
 ## Where IPS is used
 
-IPS was designed for unplanned care across borders. The patient summary that European countries exchange is aligned with it, several national programmes build on it, and it is the summary most often shared with **SMART Health Links**, which let a patient share data from a phone with a QR code. Inside a country it is a common choice for referrals, discharge and the summary held by a shared health record, as in the [HIE guide's shared record](../../hie/the-shared-health-record/#the-patient-summary). Where a national IG exists, it usually builds on IPS, as the clinic IG in [Part 13](../designing-an-ig/) does.
+IPS was designed for unplanned care across borders. The patient summary that European countries exchange is aligned with it, several national programmes build on it, and it is the summary most often shared with **SMART Health Links**, which let a patient share data from a phone with a QR code. WHO's **Global Digital Health Certification Network** (GDHCN), which grew out of the COVID-19 certificates, uses the same idea for verifiable documents that cross borders; one of its trust domains is a verifiable IPS for pilgrims travelling to Saudi Arabia. Inside a country it is a common choice for referrals, discharge and the summary held by a shared health record, as in the [HIE guide's shared record](../../hie/the-shared-health-record/#the-patient-summary). Where a national IG exists, it usually builds on IPS, as the clinic IG in [Part 13](../designing-an-ig/) does.
+
+### Summaries before FHIR: CDA
+
+Many countries and networks already exchange patient summaries, but as **CDA** documents: HL7's Clinical Document Architecture, an XML format from the 2000s ([Part 1](../why-fhir-exists/) has the history). Most document-sharing networks built on IHE's XDS profiles carry CDA, and the US C-CDA and the European eHDSI patient summary began as CDA. A FHIR system that joins such a network either converts (HL7 publishes mappings between C-CDA and FHIR) or stores the CDA as-is, in a DocumentReference with the XML as an attachment, as the [HIE guide's documents part](../../hie/documents/) does with PDFs. IPS itself was designed to work in both forms: its first release had a CDA version too.
+
+### IPA: the API next to the document
+
+IPS 2.0.1 depends on another HL7 guide, **International Patient Access** (IPA, version 1.1.0). Where IPS is one document, IPA is an API: the minimum a server should support so that a patient's app can read their data with SMART on FHIR ([Part 22](../smart-app-launch/)), reading and searching Patient, AllergyIntolerance, Condition, Immunization, MedicationRequest, MedicationStatement, Observation and DocumentReference, among others. It is the international counterpart of US Core for patient-facing access, and national guides can build on it the way they build on IPS.
 
 ## Things to try
 
@@ -208,3 +217,4 @@ IPS was designed for unplanned care across borders. The patient summary that Eur
 - ISO 27269 and EN 17269, *The International Patient Summary*.
 - HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`), IPS generation with `hapi.fhir.ips_enabled`, run in December 2026.
 - SNOMED CT codes and terms from the Global Patient Set; LOINC 2.83; ATC 2026, through tx.fhir.org.
+- HL7, *International Patient Access* 1.1.0, its server CapabilityStatement ([hl7.org/fhir/uv/ipa](https://hl7.org/fhir/uv/ipa/)); and WHO, *SMART Trust* and the GDHCN trust domains ([smart.who.int/trust](https://smart.who.int/trust/)), checked 24 December 2026.

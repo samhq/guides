@@ -8,7 +8,7 @@ sidebar:
 
 [Part 10](../profiles-and-igs/) explained what profiles and implementation guides are, and showed a few lines of FHIR Shorthand. [Part 11](../validation-and-fhirpath/) showed how the validator checks a resource against a profile. This part puts both together: it builds a small IG from an empty folder, tests it, and turns it into a website and a package.
 
-The IG is for an imaginary network of clinics. It defines a patient with a clinic number and a blood pressure reading that records who took it and in what position. It is deliberately small, but it uses most of the parts real IGs use: a profile with slicing, extensions, a code system and value set with a binding, a profile built on another profile, an invariant, examples and pages.
+The IG is for an imaginary network of clinics, the Riverside clinic and its sister clinics (the guide's [running example](../#the-running-example)). It defines a patient with a clinic number and a blood pressure reading that records who took it and in what position. It is deliberately small, but it uses most of the parts real IGs use: a profile with slicing, extensions, a code system and value set with a binding, a profile built on another profile, an invariant, examples and pages.
 
 The finished source is in `examples/fhir/ig/` in this guide's repository. Every push compiles it and validates its examples; a weekly job runs the full IG Publisher build.
 
@@ -20,15 +20,21 @@ The finished source is in `examples/fhir/ig/` in this guide's repository. Every 
 
 You can write and test FSH with SUSHI and the validator alone. Most of the time, that is all you run.
 
+In the workbench all of this is installed: `sushi`, and the validator and the IG Publisher as the commands `validator` and `publisher`. Outside it, type `java -jar validator_cli.jar` and `java -jar publisher.jar` where this page types `validator` and `publisher`.
+
 ## Start the project
 
-SUSHI creates an empty project for you:
+SUSHI creates an empty project for you. Work in a folder of your own: from `examples/fhir`, folders named `my-…` are ignored by git.
 
 ```bash
-sushi init ExampleClinic
+sushi init ExampleClinic --default --auto-initialize \
+  --config id:healthdataguides.example.clinic --config canonical:https://healthdataguides.com/ig/clinic
+mv ExampleClinic my-ig && cd my-ig
 ```
 
-It asks for a few values (or takes them as `--config` options) and writes a working skeleton: `sushi-config.yaml`, `ig.ini`, one example FSH file, a home page, and `_build.sh` and `_build.bat`, scripts that download and run the IG Publisher. The finished IG has this shape:
+Without `--default` and `--auto-initialize`, `sushi init` asks for each value in turn and then for confirmation, which needs an interactive terminal. With them it takes defaults for what you did not give and writes a working skeleton: `sushi-config.yaml`, `ig.ini`, an example profile in `input/fsh/patient.fsh`, a home page in `input/pagecontent/index.md`, an empty `input/ignoreWarnings.txt` and a `.gitignore`. Run `sushi .` in it and it compiles.
+
+Now replace the skeleton with the clinic's IG. **Every file of the IG is on this page**: each code block that belongs to it starts with a comment naming its file, such as `// file: input/fsh/aliases.fsh`. Where one file is shown in several blocks, put them one after the other. CI rebuilds the IG from this page's blocks (`ig_from_page.py`) and checks that they match `examples/fhir/ig/`, the finished copy in the repository. The finished IG has this shape:
 
 ```text
 ig/
@@ -54,6 +60,9 @@ SUSHI writes its output to `fsh-generated/`, and the IG Publisher writes to `out
 `sushi-config.yaml` is the IG's identity:
 
 ```yaml
+# file: sushi-config.yaml
+# The IG's identity and settings. SUSHI reads this file and writes the
+# ImplementationGuide resource; the IG Publisher reads that resource.
 id: healthdataguides.example.clinic
 canonical: https://healthdataguides.com/ig/clinic
 name: ExampleClinicIG
@@ -69,6 +78,11 @@ jurisdiction: http://unstats.un.org/unsd/methods/m49/m49.htm#001 "World"
 publisher:
   name: Health Data Guides
   url: https://healthdataguides.com
+
+# Packages this IG builds on. None beyond the FHIR core spec here; a real IG
+# would usually depend on a national base IG, or on IPS.
+# dependencies:
+#   hl7.fhir.uv.ips: 2.0.1
 
 pages:
   index.md:
@@ -86,17 +100,32 @@ Three of these settings are hard to change later, so choose them first:
 
 - **`id`** is the package name, which others will use to depend on your IG, like `hl7.fhir.uv.ips`. Use a prefix you own. Prefixes such as `hl7.` and `ihe.` belong to those organisations, and the package registry only accepts them from their own publishers.
 - **`canonical`** is the base of the URL of every profile, extension, code system and value set the IG defines. `ClinicPatient` becomes `https://healthdataguides.com/ig/clinic/StructureDefinition/clinic-patient`, and that URL is what resources put in `meta.profile` and what other IGs reference. It should be a URL you control, where you will publish the IG. Avoid `example.org`: it reads as a placeholder, and the validator rejects example URLs in some places. Testing this IG with an `example.org` identifier system gave *Example URLs are not allowed in this context*.
-- **`fhirVersion`** fixes the FHIR version, R4 (4.0.1) here, which is still what most systems run ([Part 23](../versions-in-practice/)).
+- **`fhirVersion`** fixes the FHIR version, R4 (4.0.1) here, which is still what most systems run ([Part 26](../versions-in-practice/)).
 
 The rest can change freely. `status` and `version` describe this release. `releaseLabel` is shown on every page: `ci-build` says it is work in progress. `pages` and `menu` decide the site's pages and navigation.
 
-`dependencies` (not used here) lists other IGs this one builds on, by package and version, for example `hl7.fhir.uv.ips: 2.0.1`. A national IG usually depends on its country's base IG, so its profiles can build on those profiles. SUSHI and the IG Publisher download dependencies from the FHIR package registry.
+`dependencies` (commented out here) lists other IGs this one builds on, by package and version, for example `hl7.fhir.uv.ips: 2.0.1`. A national IG usually depends on its country's base IG, so its profiles can build on those profiles. SUSHI and the IG Publisher download dependencies from the FHIR package registry.
+
+### Aliases
+
+An **alias** is a short name for a long URL, used anywhere in the FSH files. This IG keeps them in one file:
+
+```fsh
+// file: input/fsh/aliases.fsh
+Alias: $loinc = http://loinc.org
+Alias: $ucum = http://unitsofmeasure.org
+Alias: $obs-category = http://terminology.hl7.org/CodeSystem/observation-category
+Alias: $bp = http://hl7.org/fhir/StructureDefinition/bp
+```
+
+Delete the skeleton's `input/fsh/patient.fsh`; the next section writes a new one.
 
 ## A profile with a slice
 
 `input/fsh/patient.fsh` starts with the profile from Part 10, now with a required clinic number:
 
 ```fsh
+// file: input/fsh/patient.fsh
 Profile: ClinicPatient
 Parent: Patient
 Id: clinic-patient
@@ -127,6 +156,7 @@ The header names the profile and its parent. `Id` becomes the last part of its U
 The identifier system, `.../sid/clinic-number`, is a URL that names the clinic network's numbering scheme. Like the canonical, it should be one you control. The IG also describes it, as a **NamingSystem**, so that readers and tools can look the system up. In FSH, any FHIR resource that is not a profile, extension or terminology is written as an `Instance`:
 
 ```fsh
+// file: input/fsh/patient.fsh
 Instance: clinic-number
 InstanceOf: NamingSystem
 Title: "Clinic number"
@@ -145,9 +175,10 @@ Usage: #definition
 
 ## Extensions
 
-The preferred script extension is the one from Part 10. The second extension records the patient's position during a measurement:
+The preferred script extension is the one from Part 10; it ends `patient.fsh`:
 
 ```fsh
+// file: input/fsh/patient.fsh
 Extension: PreferredScript
 Id: preferred-script
 Title: "Preferred script"
@@ -155,7 +186,12 @@ Description: "The script the patient prefers for written material, as an ISO 159
 Context: Patient
 * value[x] only code
 * value[x] 1..1
+```
 
+The second extension records the patient's position during a measurement. It starts `input/fsh/blood-pressure.fsh`:
+
+```fsh
+// file: input/fsh/blood-pressure.fsh
 Extension: MeasurementPosition
 Id: measurement-position
 Title: "Measurement position"
@@ -175,6 +211,7 @@ Before you write an extension, check whether one exists. The FHIR core specifica
 `input/fsh/terminology.fsh`:
 
 ```fsh
+// file: input/fsh/terminology.fsh
 CodeSystem: MeasurementPositionCS
 Id: measurement-position
 Title: "Measurement position codes"
@@ -199,11 +236,10 @@ Define your own codes only for things no standard covers, such as a local catego
 
 ## A profile built on another profile
 
-The blood pressure profile does not start from `Observation`. FHIR R4 already defines a **vital signs** profile for blood pressure, with the LOINC codes for the panel and its systolic and diastolic components, and units in mmHg. Starting from it inherits all of that:
+The blood pressure profile does not start from `Observation`. FHIR R4 already defines a **vital signs** profile for blood pressure, with the LOINC codes for the panel and its systolic and diastolic components, and units in mmHg. Starting from it inherits all of that. The rest of `blood-pressure.fsh`:
 
 ```fsh
-Alias: $bp = http://hl7.org/fhir/StructureDefinition/bp
-
+// file: input/fsh/blood-pressure.fsh
 Profile: ClinicBloodPressure
 Parent: $bp
 Id: clinic-blood-pressure
@@ -227,7 +263,7 @@ Expression: "component.where(code.coding.exists(code = '8480-6')).value.ofType(Q
 Severity: #error
 ```
 
-An **alias** (`$bp`) is a short name for a long URL; this IG keeps them in `aliases.fsh`. `only Reference(ClinicPatient)` says the subject must be a clinic patient, not just any patient. A profile can only narrow its parent: it could not make `performer` optional again if the parent required it.
+`$bp` is one of the aliases. `only Reference(ClinicPatient)` says the subject must be a clinic patient, not just any patient. A profile can only narrow its parent: it could not make `performer` optional again if the parent required it.
 
 `obeys` attaches an **invariant**: a rule written in FHIRPath ([Part 11](../validation-and-fhirpath/)) that every instance must satisfy. This one catches the commonest blood pressure data entry error, systolic and diastolic values typed into each other's fields. Invariants express rules that cardinality and bindings cannot: comparisons between elements, "this or that" requirements, conditions on dates. Write them defensively: `code.coding.exists(code = '8480-6')` is true when *any* coding has that code, where `code.coding.code = '8480-6'` compares a whole list and can fail when a component has more than one coding. The IG Publisher warns about the second form.
 
@@ -235,9 +271,30 @@ The three `coding 1..*` lines are explained in [What the first full build found]
 
 ## Examples
 
-Every profile needs at least one example. Examples show readers what conforming data looks like, and the IG Publisher validates each one, so they test the profiles too. In FSH an example is an `Instance`:
+Every profile needs at least one example. Examples show readers what conforming data looks like, and the IG Publisher validates each one, so they test the profiles too. In FSH an example is an `Instance`. `input/fsh/examples.fsh` holds a clinic patient, the nurse, and Rina's reading:
 
 ```fsh
+// file: input/fsh/examples.fsh
+Instance: patient-rina
+InstanceOf: ClinicPatient
+Title: "Rina, a clinic patient"
+Description: "An example patient with a clinic number and a preferred script."
+Usage: #example
+* identifier[clinicNumber].value = "CN-000123"
+* name.given = "Rina"
+* name.family = "Akter"
+* gender = #female
+* birthDate = "1990-04-12"
+* extension[preferredScript].valueCode = #Beng
+
+Instance: practitioner-nurse
+InstanceOf: Practitioner
+Title: "A clinic nurse"
+Description: "The nurse who took the reading."
+Usage: #example
+* name.given = "Selim"
+* name.family = "Hossain"
+
 Instance: bp-rina
 InstanceOf: ClinicBloodPressure
 Title: "Rina's blood pressure"
@@ -256,11 +313,11 @@ Usage: #example
 * component[DiastolicBP].valueQuantity = 82 'mm[Hg]' "mmHg"
 ```
 
-Slices are addressed by name, `category[VSCat]` and `component[SystolicBP]`, the names the parent profile gave them. `'mm[Hg]'` is the UCUM unit code, with the text shown to people after it. `examples.fsh` also defines `patient-rina`, a clinic patient with a clinic number and `Beng` as her preferred script, and `practitioner-nurse`.
+Slices are addressed by name: `identifier[clinicNumber]` is the slice this IG defined, and `category[VSCat]` and `component[SystolicBP]` are the names the parent profile gave its slices. SUSHI fills in what a slice fixes, such as the clinic number's `system`. `'mm[Hg]'` is the UCUM unit code, with the text shown to people after it. `Reference(patient-rina)` points at another instance by its id.
 
 ## Pages
 
-The pages in `input/pagecontent/` are Markdown, and become the narrative of the site. This IG has two: a home page saying what the IG is for, and a Guidance page with the rules that do not fit in a profile:
+The pages in `input/pagecontent/` are Markdown, and become the narrative of the site. This IG has two: a home page saying what the IG is for, and a Guidance page with the rules that do not fit in a profile. Copy both from `examples/fhir/ig/input/pagecontent/`, or write your own: SUSHI needs a file for each page that `sushi-config.yaml` lists. The heart of the Guidance page:
 
 ```markdown
 Systems that record blood pressure for clinic patients:
@@ -304,10 +361,10 @@ SUSHI turns each FSH item into a FHIR resource in `fsh-generated/resources/`: fo
 
 ## Test with the validator
 
-SUSHI checks that the FSH makes sense; it does not check the examples against every rule. The FHIR validator does ([Part 11](../validation-and-fhirpath/#the-official-hl7-validator)). Load the compiled IG with `-ig` and validate the examples:
+SUSHI checks that the FSH makes sense; it does not check the examples against every rule. The FHIR validator does ([Part 11](../validation-and-fhirpath/#the-official-hl7-validator)). Load the compiled IG with `-ig` and validate the examples. From `examples/fhir` (or use `my-ig` for `ig`):
 
 ```bash
-java -jar validator_cli.jar ig/fsh-generated/resources/Observation-bp-rina.json \
+validator ig/fsh-generated/resources/Observation-bp-rina.json \
   -version 4.0.1 -ig ig/fsh-generated/resources -tx n/a
 ```
 
@@ -327,6 +384,100 @@ A test that only passes proves little. The repository also keeps a broken resour
 
 `examples/fhir/check_ig.py` runs all of this: SUSHI (with 0 errors and 0 warnings required), the validator on every example (0 errors required), and the validator on each broken resource (exactly the expected errors required). It is the check every push runs, and the kind of check worth having for any IG you maintain: when you change a profile, it tells you whether the examples still pass and whether the rules still catch what they should.
 
+## Slicing, hands-on
+
+Slicing is the part of profiling that people find hardest, so practise it on its own. **Slicing** divides a repeating element into named groups, called slices, each with its own rules. Three settings make it work:
+
+| Setting | Says | Values |
+| --- | --- | --- |
+| **discriminator** | how a validator tells which slice an item belongs to: a `path` inside the item, and a `type` saying how to look at it | `value` or `pattern` (the item's value at the path equals, or contains, the slice's), `type` (its data type), `profile` (it conforms to a profile), `exists` (the path is present or not) |
+| **rules** | whether items that match no slice are allowed | `open` (allowed), `closed` (refused), `openAtEnd` (allowed, after the slices) |
+| **cardinality** of each slice | how many items of that kind | `1..1` required and single, `0..1` optional, `0..*` any |
+
+`ClinicPatient` above slices `identifier` by the `value` of `system`. The core blood pressure profile slices `component` by the `pattern` of `code`, which is how `component[SystolicBP]` finds the right item.
+
+**Your turn.** From `examples/fhir`, copy the exercise's folder and remove the answer:
+
+```bash
+cp -r slicing my-slicing && rm my-slicing/input/fsh/slicing.fsh
+```
+
+In `my-slicing/input/fsh/`, write two profiles:
+
+1. `Id: bp-from-scratch`, a blood pressure built on plain `Observation`, not on the core profile: code LOINC 85354-9, and `component` sliced by code into `systolic` (8480-6) and `diastolic` (8462-4), each required exactly once, each a Quantity in `mm[Hg]`. Other components (a heart rate, say) stay allowed.
+2. `Id: patient-with-national-id`, a Patient whose identifiers are sliced by system into a required `clinicNumber` (system `https://healthdataguides.com/ig/clinic/sid/clinic-number`) and an optional `nationalId` (system `https://healthdataguides.com/ig/clinic/sid/national-id`), at most one of each.
+
+Then check them against resources that must pass and resources that must fail:
+
+```bash
+python3 check_slicing.py my-slicing
+```
+
+```text
+ok   SUSHI compiled the IG with 0 errors
+ok   bp-ok.json: must pass: 0 errors
+ok   bp-with-heart-rate.json: must pass: 0 errors
+ok   bp-no-diastolic.json: must fail on diastolic: Error @ Observation (line 1, col2): Slice 'Observation.component:diastolic': a matching slice is required, but not found (from https://healthdataguides.co
+ok   bp-two-systolic.json: must fail on systolic: Error @ Observation (line 1, col2): Observation.component:systolic: max allowed = 1, but found 2 (from https://healthdataguides.com/ig/slicing/StructureDefiniti
+ok   bp-wrong-unit.json: must fail on diastolic: Error @ Observation.component[1].value.ofType(Quantity).code (line 60, col22): Value is 'kPa' but is fixed to 'mm[Hg]' in the profile https://healthdataguides.c
+ok   patient-ok.json: must pass: 0 errors
+ok   patient-two-national-ids.json: must fail on nationalId: Error @ Patient (line 1, col2): Patient.identifier:nationalId: max allowed = 1, but found 2 (from https://healthdataguides.com/ig/slicing/StructureDefinition/pa
+ok   patient-national-id-only.json: must fail on clinicNumber: Error @ Patient (line 1, col2): Slice 'Patient.identifier:clinicNumber': a matching slice is required, but not found (from https://healthdataguides.com/ig/slici
+
+All checks passed
+```
+
+The checker compiles your folder, validates the nine resources in `slicing-tests/` in one run of the validator, and looks for errors from *your* profiles; it takes a minute. `python3 check_slicing.py` with no folder checks the answer, and CI runs that on every push.
+
+<details><summary>One answer</summary>
+
+```fsh
+Alias: $loinc = http://loinc.org
+
+// 1. A blood pressure profile written from Observation, without the core bp profile:
+//    the components are sliced by their code.
+Profile: BloodPressureFromScratch
+Parent: Observation
+Id: bp-from-scratch
+Title: "Blood pressure, sliced by hand"
+Description: "A blood pressure Observation with exactly one systolic and one diastolic component."
+* code = $loinc#85354-9
+* component ^slicing.discriminator.type = #pattern
+* component ^slicing.discriminator.path = "code"
+* component ^slicing.rules = #open
+* component ^slicing.description = "One component for each pressure, told apart by its LOINC code"
+* component contains systolic 1..1 and diastolic 1..1
+* component[systolic].code = $loinc#8480-6
+* component[systolic].value[x] only Quantity
+* component[systolic].valueQuantity = http://unitsofmeasure.org#mm[Hg]
+* component[diastolic].code = $loinc#8462-4
+* component[diastolic].value[x] only Quantity
+* component[diastolic].valueQuantity = http://unitsofmeasure.org#mm[Hg]
+
+// 2. A patient with an optional national ID next to the required clinic number:
+//    the identifiers are sliced by their system.
+Profile: PatientWithNationalId
+Parent: Patient
+Id: patient-with-national-id
+Title: "Patient with a national ID"
+Description: "A clinic patient who may also have a national ID, but never more than one."
+* identifier ^slicing.discriminator.type = #value
+* identifier ^slicing.discriminator.path = "system"
+* identifier ^slicing.rules = #open
+* identifier contains clinicNumber 1..1 and nationalId 0..1
+* identifier[clinicNumber].system = "https://healthdataguides.com/ig/clinic/sid/clinic-number"
+* identifier[clinicNumber].value 1..1
+* identifier[nationalId].system = "https://healthdataguides.com/ig/clinic/sid/national-id"
+* identifier[nationalId].value 1..1
+```
+
+</details>
+
+Two things surprise most people:
+
+- **FHIR applies its own vital signs profiles too.** The validator reports errors "from `http://hl7.org/fhir/StructureDefinition/bp`" as well as from your profile, because FHIR R4 says every Observation with a vital sign's LOINC code must also conform to the core profile for it. A blood pressure without `category` *vital-signs* fails, whatever your profile says; that is why the test resources have it.
+- **Open slicing lets other items through.** `bp-with-heart-rate.json` passes with a third component, because the slicing is `open`. Change `#open` to `#closed` and it fails. Closed slicing is safer for data you control and unfriendly to data from elsewhere; most IGs choose open.
+
 ## Build the IG
 
 The **IG Publisher** turns the IG into a website and a package. `ig.ini` tells it where the ImplementationGuide resource is and which template to use:
@@ -337,7 +488,13 @@ ig = fsh-generated/resources/ImplementationGuide-healthdataguides.example.clinic
 template = fhir2.base.template#1.1.1
 ```
 
-`sushi init` writes `fhir2.base.template#current`, the newest version of the base template that anyone may use; HL7 and some other organisations have templates of their own. This IG pins a version, so builds do not change when the template does. The `_build.sh` script that `sushi init` creates downloads the newest publisher and runs it; to run a fixed version yourself:
+`sushi init` writes `fhir2.base.template#current`, the newest version of the base template that anyone may use; HL7 and some other organisations have templates of their own. This IG pins a version, so builds do not change when the template does. From the IG's folder, in the workbench:
+
+```bash
+publisher -ig .
+```
+
+Outside the workbench, download the release this guide used and run it:
 
 ```bash
 mkdir -p input-cache
@@ -345,6 +502,8 @@ curl -L -o input-cache/publisher.jar \
   https://github.com/HL7/fhir-ig-publisher/releases/download/3.0.11/publisher.jar
 java -jar input-cache/publisher.jar -ig .
 ```
+
+HL7's `ig-publisher-scripts` repository also has small scripts (`_genonce.sh`, `_updatePublisher.sh` and their Windows twins) that fetch the newest publisher and run it, if you prefer always to build with the latest.
 
 The publisher runs SUSHI first, then loads the IG and its dependencies, validates every resource and example, generates narratives and the pages for each artifact (the formal views of each profile, tables, examples in JSON, XML and Turtle, spreadsheets), and finally runs Jekyll to render the site. For this IG, the whole build took about a minute; a large IG takes many minutes and several gigabytes of memory ([SMART Guidelines guide, Part 11](../../smart/the-tooling/#step-2-build-the-ig)).
 
@@ -379,11 +538,94 @@ A built IG is a folder of files. Publishing it means putting the website at its 
 
 **Versioning** follows the same rules as software. Never change a released package: release a new version instead. Use semantic versions (a new major version when a change will break existing implementations), keep `status` honest (`draft` until it is ready), and say on the home page which version is current. Implementers will build against a specific version and expect it to stay the same.
 
+## Build your own IG
+
+Now build a small IG of your own, from `sushi init`, as this part did. The clinic wants to record **body weight**. In a folder named `my-weight` (in `examples/fhir`), write an IG with:
+
+- a profile of `Observation` with the code LOINC **29463-7** *Body weight* and the category *vital-signs*;
+- a required patient (`subject`) and a required time (`effectiveDateTime`);
+- a required value, a Quantity in **kilograms** (UCUM `kg`) and nothing else;
+- an invariant that refuses weights of 0 or less and of 500 kg or more, the commonest typing error;
+- an example that conforms.
+
+Then run the checker on it:
+
+```bash
+python3 check_own_ig.py my-weight
+```
+
+It compiles your IG, finds your profile by its code, validates your example, and validates five resources from `own-ig-tests/` against your profile: a correct weight that must pass, and four that must fail (a weight in pounds, no value, no patient, and 5840 kg).
+
+<details><summary>What you should see, and one answer</summary>
+
+When everything is right:
+
+```text
+ok   SUSHI compiles the IG with 0 errors: 0 Errors
+ok   a profile of Observation fixes the code to LOINC 29463-7: https://healthdataguides.com/ig/weight/StructureDefinition/clinic-body-weight
+ok   the IG has at least one example of it: Observation-weight-rina.json
+ok   weight-ok.json passes: 0 errors
+ok   weight-in-pounds.json fails on your profile: Error @ Observation.value.ofType(Quantity).code (line 36, col22): Value is '[lb_av]' but is fixed to 'kg' in the profile https://healthdataguides.com/ig/weight/StructureD
+ok   weight-no-value.json fails on your profile: Error @ Observation (line 1, col2): Observation.value[x]: minimum required = 1, but only found 0 (from https://healthdataguides.com/ig/weight/StructureDefinition/clinic-b
+ok   weight-no-patient.json fails on your profile: Error @ Observation (line 1, col2): Observation.subject: minimum required = 1, but only found 0 (from https://healthdataguides.com/ig/weight/StructureDefinition/clinic-bo
+ok   weight-typo.json fails on your profile: Error @ Observation (line 1, col2): Constraint failed: weight-1: 'A weight must be more than 0 and less than 500 kg.' (defined in https://healthdataguides.com/ig/weight/S
+ok   example-Observation-weight-rina.json passes: 0 errors
+
+All checks passed: the IG does what was asked
+```
+
+A `FAIL` line names what is missing. A profile that only fixes the code passes the correct weight and fails to catch the other four, because FHIR's own body weight profile allows pounds, allows a missing value with a reason, and has no upper limit. The answer in `examples/fhir/own-ig/`, which CI checks:
+
+```fsh
+Alias: $loinc = http://loinc.org
+Alias: $ucum = http://unitsofmeasure.org
+Alias: $obs-category = http://terminology.hl7.org/CodeSystem/observation-category
+
+Profile: ClinicBodyWeight
+Parent: Observation
+Id: clinic-body-weight
+Title: "Clinic body weight"
+Description: "A body weight measured at a clinic, in kilograms."
+* status MS
+* category 1..* MS
+* category = $obs-category#vital-signs
+* code = $loinc#29463-7
+* subject 1..1 MS
+* subject only Reference(Patient)
+* effective[x] 1..1 MS
+* effective[x] only dateTime
+* value[x] 1..1 MS
+* value[x] only Quantity
+* valueQuantity = $ucum#kg
+* valueQuantity.value 1..1
+* obeys weight-1
+
+Invariant: weight-1
+Description: "A weight must be more than 0 and less than 500 kg."
+Expression: "value.ofType(Quantity).value > 0 and value.ofType(Quantity).value < 500"
+Severity: #error
+
+Instance: weight-rina
+InstanceOf: ClinicBodyWeight
+Title: "Rina's weight"
+Description: "Rina Akter weighed 58.4 kg at the clinic."
+Usage: #example
+* status = #final
+* category = $obs-category#vital-signs
+* code = $loinc#29463-7
+* subject.display = "Rina Akter"
+* effectiveDateTime = "2026-12-01T09:30:00+06:00"
+* valueQuantity = 58.4 'kg' "kg"
+```
+
+</details>
+
 ## What to take from this part
 
-- `sushi init` gives you a working project. Choose the package id, the canonical and the FHIR version first; they are hard to change later.
+- `sushi init --default --auto-initialize` gives you a working project without questions. Choose the package id, the canonical and the FHIR version first; they are hard to change later.
 - Write profiles, extensions, terminology, invariants and examples in FSH. Build on existing profiles and extensions where you can.
 - Run SUSHI after every change, and test with the validator: examples that must pass, and broken resources that must fail for the right reason.
+- Slicing needs a discriminator, rules and a cardinality for each slice; FHIR's own vital signs profiles apply on top of yours.
 - The IG Publisher builds the website, the package and the QA report. Pin its version and the template's, and read the QA report before every release.
 - Publish the site at its canonical, publish the package through a feed, and never change a released version.
 
@@ -392,7 +634,7 @@ A built IG is a folder of files. Publishing it means putting the website at its 
 ## Sources
 
 - HL7, *FHIR Shorthand*, version 3.0.0 ([hl7.org/fhir/uv/shorthand](https://hl7.org/fhir/uv/shorthand/)); FSH School, *SUSHI documentation*, including project configuration ([fshschool.org/docs/sushi](https://fshschool.org/docs/sushi/)).
-- HL7, *IG Publisher*, release 3.0.11 ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)), its documentation ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation)), and the build scripts `_build.sh` and `_build.bat` ([github.com/HL7/ig-publisher-scripts](https://github.com/HL7/ig-publisher-scripts)).
+- HL7, *IG Publisher*, release 3.0.11 ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)), its documentation ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation)), and its helper scripts ([github.com/HL7/ig-publisher-scripts](https://github.com/HL7/ig-publisher-scripts)).
 - HL7, *FHIR validator*, release 7.0.10 ([github.com/hapifhir/org.hl7.fhir.core](https://github.com/hapifhir/org.hl7.fhir.core)).
 - HL7, *FHIR R4*: the vital signs and blood pressure profiles ([hl7.org/fhir/R4/observation-vitalsigns.html](https://hl7.org/fhir/R4/observation-vitalsigns.html)); conformance language ([hl7.org/fhir/R4/conformance-rules.html](https://hl7.org/fhir/R4/conformance-rules.html)).
 - FHIR Foundation, *Creating and publishing FHIR packages* ([registry.fhir.org/submit](https://registry.fhir.org/submit)); the FHIR IG registry ([github.com/FHIR/ig-registry](https://github.com/FHIR/ig-registry)).

@@ -90,8 +90,8 @@ flowchart TD
 
 The server:
 
-1. Creates the Patient, or finds the existing one through `ifNoneExist`, so a retry never makes a duplicate.
-2. Creates the Observation.
+1. Creates the Patient, or finds the existing one through `ifNoneExist`, so a retry never makes a duplicate patient.
+2. Creates the Observation. It has no condition, so a retry creates it again ("Things to try" below shows the fix).
 3. **Rewrites** every reference to `urn:uuid:4f8e...` into the real id, such as `Patient/1234`.
 4. Commits everything, or nothing if any entry fails.
 
@@ -131,3 +131,43 @@ Use a batch when the entries are unrelated, for example to read 30 resources in 
 | Moving millions of resources | Neither; use Bulk Data ([Part 15](../beyond-basic-rest/)) |
 
 Keep transactions to a reasonable size, typically a few hundred entries. Very large transactions hold database locks for a long time, and many servers impose limits.
+
+## Try it
+
+The Bundle above is `examples/fhir/transaction-bundle.json`. With the server and the variables from [Part 7](../the-rest-api/#try-it), from `examples/fhir`, post it twice:
+
+```bash
+curl -s -X POST "$B" -H "$H" --data @transaction-bundle.json
+```
+
+The response is a `transaction-response` Bundle; the status of each entry, in order:
+
+```text
+first: ['201 Created', '201 Created']
+second: ['200 OK', '201 Created']
+```
+
+The second time, the Patient already exists (`200 OK`), but the Observation is created again. If you have run it before, the first line starts with `200 OK` too.
+
+## Things to try
+
+1. Make the Observation safe to resend: give it an identifier (`{"system": "http://example.org/clinic/observation", "value": "bp-2026-11-03-0930"}`) and an `ifNoneExist` on that identifier, in a copy of the file. Post the copy three times.
+
+   <details><summary>What you should see</summary>
+
+   From the second post on, both entries answer `200 OK`. Identifiers on everything you create, and conditional creates or updates, make a transaction safe to retry. [Part 28](../hl7-v2/) uses conditional updates instead, because there a resend may carry a corrected value.
+
+   </details>
+
+2. Break the transaction: in a copy, give the patient a new national id and set the Observation's `status` to `done`, which is not a valid code. Post it, then search for the new patient.
+
+   <details><summary>What you should see</summary>
+
+   `400`, with an OperationOutcome naming `Unknown ObservationStatus code 'done'`, and a search count of 0: the valid Patient was not stored either. All or nothing is the point of a transaction. A `batch` with the same entries would store the Patient and report the Observation's error alone.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Bundle* and the transaction and batch rules in *RESTful API* ([hl7.org/fhir/R4/bundle.html](https://hl7.org/fhir/R4/bundle.html), [http.html#transaction](https://hl7.org/fhir/R4/http.html#transaction)).
+- Behaviour of HAPI FHIR 9.0.0, run with `try/rest.sh` and `try/exercises.sh`, December 2026.

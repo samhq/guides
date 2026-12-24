@@ -1,0 +1,10 @@
+{
+  "resourceType": "QuestionnaireResponse",
+  "status": "completed",
+  "subject": { "reference": "Patient/laila" },
+  "authored": "2026-12-24T10:30:00+06:00",
+  "item": [{
+    "linkId": "body",
+    "item": [{ "linkId": "body.weight", "answer": [{ "valueDecimal": 68.0 }] }]
+  }]
+}

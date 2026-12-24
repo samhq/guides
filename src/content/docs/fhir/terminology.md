@@ -29,7 +29,7 @@ Every code system has a **system URI** that you put in `Coding.system`. Use exac
 | HL7 code systems | Small lists defined by HL7, such as observation categories | `http://terminology.hl7.org/CodeSystem/...` |
 | FHIR code systems | Lists built into the spec, such as gender | `http://hl7.org/fhir/...` (e.g. `http://hl7.org/fhir/administrative-gender`) |
 
-Two cautions. **Licensing:** SNOMED CT is free in member countries and needs a licence elsewhere; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
+Two cautions. **Licensing:** SNOMED CT's identifiers and terms are free worldwide through its Global Patient Set (CC BY-ND 4.0), but the full terminology, with its hierarchy and relationships, is free only in member countries and needs a licence elsewhere; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
 
 ## CodeSystem, ValueSet and ConceptMap
 
@@ -80,7 +80,7 @@ In the spec, coded elements have a **binding** to a value set, with one of four 
 | --- | --- | --- |
 | **required** | You must use a code from the value set. Nothing else is valid. | `Patient.gender`: male, female, other, unknown |
 | **extensible** | Use a code from the set if one fits. If none fits, you may use another code. | Many profile bindings, such as US Core condition codes |
-| **preferred** | Encouraged but not enforced | `Patient.communication.language (common languages`) |
+| **preferred** | Encouraged but not enforced | `Patient.communication.language` (common languages) |
 | **example** | Just an illustration of the kind of code expected | `Observation.code` (LOINC is shown as an example) |
 
 The data type follows the binding. A `code` element always has a required binding to a small fixed list. `Coding` and `CodeableConcept` elements can carry codes from anywhere the binding allows.
@@ -109,3 +109,83 @@ A **terminology server** is a FHIR server that understands code systems. It answ
 Useful servers to know: HL7’s public **tx.fhir.org** (used by the official validator), CSIRO’s **Ontoserver**, and SNOMED International’s open-source **Snowstorm**. Many national programmes run their own. Their terms differ: tx.fhir.org is for learning and testing, not production; Ontoserver needs a commercial licence outside Australia; Snowstorm is open source, but the SNOMED CT content you load into it needs a licence. The terminologies guide shows how to [run one yourself](../../terminology/running-a-terminology-server/).
 
 The `$expand` operation with `filter` is the standard way to build a type-ahead search box for diagnoses or tests. You will use it in almost every data-entry app.
+
+## Finding the right code
+
+Knowing that LOINC and SNOMED CT exist is not the same as knowing which code to put in a record. Here is the routine, for three things the clinic records: an HbA1c result, a diagnosis of type 2 diabetes, and a body weight. The commands ask tx.fhir.org, which is fine for looking things up while you learn (read-only, and never in production). From `examples/fhir`, in the workbench or anywhere with `curl` and `jq`:
+
+```bash
+TX=https://tx.fhir.org/r4
+A='Accept: application/fhir+json'
+curl -s "$TX/ValueSet/\$expand?url=http://loinc.org/vs&filter=hemoglobin%20a1c&count=6" -H "$A" \
+  | jq -r '.expansion.contains[] | "\(.code)  \(.display)"'
+```
+
+`http://loinc.org/vs` stands for "all of LOINC", and `filter` searches the names:
+
+```text
+LP16413-4  Hemoglobin A1c
+LP286151-8  Hemoglobin A1c/Hemoglobin.total
+LP264997-0  Hemoglobin A1C/Hemoglobin.total goal
+4548-4  Hemoglobin A1c/Hemoglobin.total in Blood
+96595-4  Hemoglobin A1c/Hemoglobin.total in DBS
+41995-2  Hemoglobin A1c [Mass/volume] in Blood
+```
+
+Three lessons in six lines:
+
+- **Codes starting `LP` are LOINC parts**, the building blocks LOINC uses to describe its terms. They are not codes you record a result with. A test code has digits, a dash and a check digit.
+- **Several real tests have similar names.** 4548-4 is HbA1c as a percentage of all haemoglobin, in blood, the result most labs report. 41995-2 is the same substance as a mass concentration; 96595-4 is measured in a dried blood spot. Pick the one that matches what the lab actually measures, and ask the lab if you are not sure.
+- **Look at the one you pick before you use it:**
+
+```bash
+curl -s "$TX/CodeSystem/\$lookup?system=http://loinc.org&code=4548-4" -H "$A" | jq '.parameter[] | select(.name=="display")'
+```
+
+The full answer lists its parts and properties; among them, `EXAMPLE_UCUM_UNITS` is `%` and `STATUS` is `ACTIVE`. The unit belongs in `valueQuantity.code`, with system `http://unitsofmeasure.org`.
+
+For the diagnosis, search SNOMED CT by name in the same way (`url=http://snomed.info/sct?fhir_vs`, all of SNOMED CT):
+
+```bash
+curl -s "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs&filter=type%202%20diabetes&count=6" -H "$A" \
+  | jq -r '.expansion.contains[] | "\(.code)  \(.display)"'
+```
+
+```text
+44054006  Type 2 diabetes mellitus
+81531005  Type 2 diabetes mellitus in obese
+359642000  Type 2 diabetes mellitus in nonobese
+443694000  Uncontrolled type 2 diabetes mellitus
+703138006  Type 2 diabetes mellitus in remission
+190389009  Type 2 diabetes mellitus with ulcer
+```
+
+Choose the concept that says what the clinician means, at the detail they mean it: 44054006 for a plain diagnosis of type 2 diabetes. The more specific ones are real choices when the record should say more; a rule that looks for "any type 2 diabetes" then needs the hierarchy to find them all ([CQL](../../cql/) and the terminology guide show how). Searching by name and looking codes up use only SNOMED CT's identifiers and terms, which the Global Patient Set makes free worldwide; using its hierarchy is covered by the [terminology guide's licence note](../../terminology/snomed-ct-in-practice/#following-this-guides-labs).
+
+The body weight is LOINC again: search `body weight`, skip the `LP` parts, and take **29463-7** *Body weight*, with the unit `kg`. `try/codes.sh` runs all of these and checks the codes; CI runs it.
+
+The routine, in short: search by name in the right code system; skip parts and near-misses; look the code up; check that its unit, specimen and status fit; and when a value set is bound to the element ([bindings](#bindings-tying-an-element-to-a-value-set)), choose from that instead of the whole code system. The [clinical terminologies guide](../../terminology/) teaches each system in depth, including how to read a LOINC name.
+
+## Things to try
+
+1. Find the LOINC code for a blood glucose measured after fasting, in serum or plasma, in mg/dL.
+
+   <details><summary>What you should see</summary>
+
+   Search `filter=fasting%20glucose`. Among the results is **1558-6** *Fasting glucose [Mass/volume] in Serum or Plasma*; its lookup gives `EXAMPLE_UCUM_UNITS` `mg/dL`. Near-misses to skip: the `LP` parts, the same test in moles per volume (for mmol/L), and glucose tests in other specimens or at other times.
+
+   </details>
+
+2. A clinician writes "high blood pressure". Find a SNOMED CT concept for it, and say why `display` in your Coding should be SNOMED's term, not the clinician's words.
+
+   <details><summary>What you should see</summary>
+
+   A plain search for `hypertension` returns a mix (hypertensive retinopathy, hypertension screening…), because the server matches words, not meaning. Search for `hypertensive disorder` and the first result is **38341003** *Hypertensive disorder*, the general concept; `essential hypertension` gives **59621000** *Essential hypertension*, the more specific diagnosis used in [Part 30](../consent-and-provenance/). Choose by what the clinician means, as with diabetes. `display` is the code system's own term for the code, so a reader, or a validator, can check that the code says what the record means. Keep the clinician's words in `CodeableConcept.text`.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Terminology module*: Coding, CodeableConcept, CodeSystem, ValueSet, ConceptMap, binding strengths and the terminology operations ([hl7.org/fhir/R4/terminology-module.html](https://hl7.org/fhir/R4/terminology-module.html)).
+- SNOMED International, the Global Patient Set and its expansion of 11 March 2026 ([snomed.org/gps](https://www.snomed.org/gps)); Regenstrief, LOINC 2.83 and its licence ([loinc.org](https://loinc.org/)); UCUM ([ucum.org](https://ucum.org/)).
+- tx.fhir.org, HL7's public terminology server, used for the lookups in this part, December 2026.

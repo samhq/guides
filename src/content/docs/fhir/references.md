@@ -65,7 +65,7 @@ This design keeps each resource small and avoids a giant Patient resource that c
 
 A **compartment** is the set of resources that “belong” to someone through their references. The **Patient compartment** for Amina includes every Observation, Condition, Encounter and so on that references her in specific elements. The spec defines exactly which elements count.
 
-Compartments matter for two things. Access control (“this app may only see Amina’s compartment”). And operations like `Patient/amina-01/$everything`, which returns her whole compartment.
+Compartments matter for two things. Access control (“this app may only see Amina’s compartment”). And operations like `Patient/amina-01/$everything`, which returns everything related to her: her compartment, plus resources they reference, such as her doctors and the clinic, in pages like any search.
 
 ## Canonical references: a different kind of link
 
@@ -85,3 +85,25 @@ A canonical URL is a stable, global name for a definition, with an optional `|ve
 - **Resolve references lazily and cache.** An app that fetches every referenced Practitioner one by one gets slow fast. Use `_include` or batch reads.
 
 *R5/R6 note:* R5 adds a **CodeableReference** type. It holds either a code or a reference, or both, in one element. For example, a reason for a prescription can be a SNOMED code *or* a link to a Condition. In R4 these were two separate elements, such as `reasonCode` and `reasonReference`.
+
+## Things to try
+
+1. A Bundle holds an Observation whose `subject` is `{"reference": "urn:uuid:4f8e..."}`. When does that reference get a real id, and who gives it?
+
+   <details><summary>What you should see</summary>
+
+   When the Bundle is posted as a transaction: the server creates the Patient, then rewrites every `urn:uuid:` reference to it into `Patient/<new id>` before storing the Observation. [Part 9](../bundles-and-transactions/) shows it.
+
+   </details>
+
+2. Why do the labs search with `Observation?subject:Patient.identifier=…` instead of storing patient ids in their own code?
+
+   <details><summary>What you should see</summary>
+
+   Because ids belong to one server: the same patient has a different id on every server, and an id can change if data is reloaded. The identifier (the national id, the clinic number) is what the patient keeps everywhere ([Part 3](../anatomy-of-a-resource/#logical-ids-versus-identifiers)).
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *References*, *Compartments* and the Patient `$everything` operation ([hl7.org/fhir/R4/references.html](https://hl7.org/fhir/R4/references.html), [compartmentdefinition.html](https://hl7.org/fhir/R4/compartmentdefinition.html), [patient-operation-everything.html](https://hl7.org/fhir/R4/patient-operation-everything.html)).

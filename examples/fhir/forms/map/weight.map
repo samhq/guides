@@ -1,0 +1,20 @@
+map "https://healthdataguides.com/ig/clinic/StructureMap/weight-from-form" = "WeightFromForm"
+
+uses "http://hl7.org/fhir/StructureDefinition/QuestionnaireResponse" alias QR as source
+uses "http://hl7.org/fhir/StructureDefinition/Observation" alias Observation as target
+
+group WeightFromForm(source qr : QR, target obs : Observation) {
+  qr -> obs.status = 'final' "status";
+  qr -> obs.code = cc('http://loinc.org', '29463-7', 'Body weight') "code";
+  qr.subject as subject -> obs.subject = subject "subject";
+  qr.authored as authored -> obs.effective = authored "when";
+  qr.item as group where linkId = 'body' then {
+    group.item as item where linkId = 'body.weight' then {
+      item.answer as answer then {
+        answer.value as weight -> obs.value = create('Quantity') as q then {
+          weight -> q.value = weight, q.unit = 'kg', q.system = 'http://unitsofmeasure.org', q.code = 'kg' "unit";
+        } "value";
+      } "answer";
+    } "weight";
+  } "body";
+}

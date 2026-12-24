@@ -6,19 +6,37 @@ for each request, whether to share. This is a small version of that decision:
     decide(consents, request)  ->  ("permit" | "deny", reason)
     filter_resources(consents, request, resources)  ->  the resources that may be shared
 
-A request says who is asking (actor), why (purpose), what for (action), when, and about what
-resource. The rules follow the R4 Consent model: a consent's base provision has a type
-(permit or deny); nested provisions are exceptions to their parent; the most specific provision
-that matches the request decides.
+A request says who is asking (actor), in what role, why (purpose), what for (action), when,
+and about what resource. The rules follow the R4 Consent model:
+
+- A consent's base provision applies only when all its conditions match the request. Nested
+  provisions are exceptions to their parent, and the most specific matching one decides.
+- When no provision of a consent matches, its policyRule decides: OPTIN (nothing is shared
+  unless the patient agreed) means deny; OPTOUT (shared unless the patient refused) means
+  permit. Any other policy, or no consent at all, means deny: the code fails closed.
+- With several active consents, an explicit deny in any of them wins, then an explicit permit
+  in any of them, then the policies' default. A newer, narrower consent therefore adds to an
+  older one instead of silently replacing it.
+
+Break the glass is the organisation's policy, not the patient's consent: here it needs an
+emergency role, never opens resources labelled with a code in SEALED, and must be audited.
 """
 import datetime
 
 PURPOSE = "http://terminology.hl7.org/CodeSystem/v3-ActReason"
-BREAK_GLASS = "ETREAT"     # emergency treatment: allowed even without consent, but always audited
+ACTCODE = "http://terminology.hl7.org/CodeSystem/v3-ActCode"
+BREAK_GLASS = "ETREAT"                  # emergency treatment
+EMERGENCY_ROLES = {"emergency-clinician"}   # who may break the glass: from your staff directory
+SEALED = {(ACTCODE, "PSY")}             # labels an emergency does not open, by this policy
+DEFAULT = {"OPTIN": "deny", "OPTOUT": "permit"}
 
 
 def _codes(concepts):
     return {(c.get("system"), c.get("code")) for cc in concepts for c in (cc.get("coding", []) if "coding" in cc else [cc])}
+
+
+def _labels(resource):
+    return {(s.get("system"), s.get("code")) for s in (resource or {}).get("meta", {}).get("security", [])}
 
 
 def _in_period(period, when):
@@ -49,8 +67,7 @@ def matches(provision, request):
             if resource["resourceType"] not in {c["code"] for c in provision["class"]}:
                 return False
         if provision.get("securityLabel"):
-            labels = {(s.get("system"), s.get("code")) for s in resource.get("meta", {}).get("security", [])}
-            if not labels & _codes(provision["securityLabel"]):
+            if not _labels(resource) & _codes(provision["securityLabel"]):
                 return False
     return True
 
@@ -68,21 +85,41 @@ def _evaluate(provision, request, depth=0):
     return best
 
 
+def _policy(consent):
+    codes = {c.get("code") for c in consent.get("policyRule", {}).get("coding", [])}
+    return next((c for c in codes if c in DEFAULT), None)
+
+
+def break_the_glass(request):
+    if request.get("role") not in EMERGENCY_ROLES:
+        return "deny", f"break the glass needs an emergency role, not {request.get('role')!r}"
+    if _labels(request.get("resource")) & SEALED:
+        return "deny", "emergency access does not open sealed information (PSY)"
+    return "permit", "emergency treatment (break the glass): permitted, and must be audited"
+
+
 def decide(consents, request):
-    """Decides one request. With no active consent the answer is deny (an opt-in policy)."""
+    """Decides one request. With no active consent the answer is deny."""
     if request["purpose"] == BREAK_GLASS:
-        return "permit", "emergency treatment (break the glass): permitted, and must be audited"
+        return break_the_glass(request)
     active = [c for c in consents if c["status"] == "active"]
     if not active:
         return "deny", "no active consent"
-    for consent in sorted(active, key=lambda c: c.get("dateTime", ""), reverse=True):   # the newest first
-        base = consent["provision"]
-        if not base.get("period") or _in_period(base["period"], request["when"]):
-            found = _evaluate(base, request)
-            if found:
-                return found[0], f"Consent/{consent.get('id', '?')}, provision at depth {found[1]}"
-            return ("deny" if base["type"] == "permit" else "permit"), f"Consent/{consent.get('id', '?')}: outside its terms"
-    return "deny", "the consent has expired"
+    permits, denies, defaults = [], [], set()
+    for consent in active:
+        name = f"Consent/{consent.get('id', '?')}"
+        found = _evaluate(consent["provision"], request)
+        if found:
+            (permits if found[0] == "permit" else denies).append(f"{name}, provision at depth {found[1]}")
+        else:
+            defaults.add(DEFAULT.get(_policy(consent), "deny"))     # an unknown policy fails closed
+    if denies:
+        return "deny", denies[0]
+    if permits:
+        return "permit", permits[0]
+    if defaults == {"permit"}:
+        return "permit", "outside every consent's terms; the policy is opt-out"
+    return "deny", "outside the terms of every active consent"
 
 
 def filter_resources(consents, request, resources):

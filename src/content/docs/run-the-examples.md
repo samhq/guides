@@ -84,7 +84,7 @@ The servers' ports are forwarded for you: open them from the **Ports** tab, next
 
 Two parts work differently in Codespaces:
 
-- **FHIR guide, Part 21.** Launching the app in a browser relies on `localhost` addresses. Codespaces in a web browser gives forwarded ports addresses of their own, so for that step open the codespace in Visual Studio Code on your desktop, which forwards real `localhost` ports, or run the workbench on your computer. The automatic checks (`python3 run.py`) work everywhere.
+- **FHIR guide, [Part 22](../fhir/smart-app-launch/).** Launching the app in a browser relies on `localhost` addresses. Codespaces in a web browser gives forwarded ports addresses of their own, so for that step open the codespace in Visual Studio Code on your desktop, which forwards real `localhost` ports, or run the workbench on your computer. The automatic checks (`python3 run.py`) work everywhere.
 - **Terminologies guide, Part 6.** WHO's ICD-API is not started in Codespaces, because it needs you to accept WHO's licence first. Use WHO's hosted API, as the part describes, or the workbench on your computer.
 
 ## What is in the workbench

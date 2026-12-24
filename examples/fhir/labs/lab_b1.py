@@ -13,6 +13,7 @@ HEADERS = {
     "Accept": "application/fhir+json",
     "Content-Type": "application/fhir+json",
     "Prefer": "return=representation",
+    "Cache-Control": "no-cache",   # HAPI reuses an identical search for a minute; ask for fresh results
 }
 ID_SYSTEM = "http://example.org/yourname/id"
 

@@ -43,9 +43,46 @@ Useful built-in operations:
 
 Each operation is defined by an **OperationDefinition** resource. Servers and IGs can define their own, for example `$evaluate-measure` for quality measures. The CapabilityStatement lists which operations a server supports.
 
+## Patient matching: `$match`
+
+Searching finds patients whose data *equals* what you ask for. Real registrations are messier: a clerk types *Halimah Khatoon* for the woman registered as *Halima Khatun*. FHIR defines an operation for "who is this?": **`Patient/$match`**. You send a Patient resource with whatever you know, and the server answers with a Bundle of candidates, each with a `search.score` between 0 and 1 and a **match grade** extension: `certain`, `probable`, `possible` or `certainly-not`. Two inputs shape the answer: `onlyCertainMatches` and `count`.
+
+```
+POST [base]/Patient/$match
+Content-Type: application/fhir+json
+
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "resource", "resource": { "resourceType": "Patient",
+        "name": [{ "family": "Khatoon", "given": ["Halimah"] }], "gender": "female", "birthDate": "1932-01-15" } },
+    { "name": "onlyCertainMatches", "valueBoolean": false }
+  ]
+}
+```
+
+The specification leaves the *how* to the server: which fields count, how spelling differences are handled and what makes a match certain are the server's matching rules, and they need tuning on real data. Master patient indexes and client registries are the servers that offer `$match`; ordinary FHIR servers usually do not.
+
+The lab's HAPI server does not offer it. HAPI's matching module, MDM, offers its own operation with the same idea and the same answer shape, `$mdm-match`, and the [HIE guide's client registry](../../hie/the-client-registry/) runs it. To try it, start that one server from the workbench folder, then, from `examples/fhir`, run the call:
+
+```bash
+docker compose --profile hie up -d --no-deps client-registry     # in workbench/; ready in about a minute
+sh try/match.sh                                                   # in examples/fhir
+```
+
+The script registers two patients, Halima and Habib Khatun, born the same day, then asks who *Halimah Khatoon* is:
+
+```text
+Halima Khatun  score 0.57  certain  source record
+Halima Khatun  score 0.57  certain  golden record
+ok   Halima, and not Habib, is a certain match
+```
+
+Habib is not offered: his gender differs, and the registry's rules need given name, family name, birth date and gender to agree (with names compared by how they sound) before they call a match certain. The score is the share of the rules' seven fields that agreed. The answer includes both the registered record and the **golden record** the registry made from it, its single best record of that person; the [HIE guide](../../hie/patient-identity/) explains golden records, and how linkage is tuned and checked. Stop the registry with `docker compose --profile hie stop client-registry` when you are done.
+
 ## Bulk Data: exporting populations
 
-Paging through millions of resources with search is slow and fragile. The [Bulk Data Access](https://hl7.org/fhir/uv/bulkdata/) IG, also called Flat FHIR, defines an asynchronous `$export`:
+Paging through millions of resources with search is slow and fragile. The [Bulk Data Access](https://hl7.org/fhir/uv/bulkdata/) IG, also called Flat FHIR, defines an asynchronous `$export`. This section follows its long-stable kick-off, poll and download flow; the latest release, 4.0.0, adds features on top, such as organising output by patient:
 
 ```mermaid
 sequenceDiagram
@@ -84,9 +121,9 @@ Instead of polling, a client can ask the server to **notify** it when data chang
 
 - **R4 Subscriptions** use a search string as the criterion, for example `Observation?code=http://loinc.org|4548-4`. They also give a channel, usually `rest-hook`, which POSTs to your URL.
 - **R5 Subscriptions** were redesigned around **SubscriptionTopic**: the server publishes named topics such as “new lab result,” and clients subscribe to them with filters. Notifications are Bundles with clear status information.
-- The **Subscriptions R5 Backport IG** brings the topic-based model to R4 servers. New R4 work should prefer it.
+- The **Subscriptions R5 Backport IG** (version 1.1.0 at the time of writing) brings the topic-based model to R4 servers. New R4 work should prefer it where the server supports it.
 
-Support varies widely between servers, so confirm what yours offers. Always design for missed notifications: periodically reconcile with a `_lastUpdated` search.
+Support varies widely between servers, so confirm what yours offers. HAPI FHIR 9.0.0 supports R4 criteria subscriptions out of the box; [Part 20](../subscriptions-and-bulk-data/) runs one, and the [HIE guide](../../hie/notifications/) builds its notifications on one. Always design for missed notifications: periodically reconcile with a `_lastUpdated` search.
 
 ## Documents
 
@@ -102,15 +139,15 @@ FHIR **messaging** sends a Bundle of type `message`, with a **MessageHeader** fi
 
 [CDS Hooks](https://cds-hooks.hl7.org/) is a companion HL7 standard. An EHR calls a decision support service at defined moments, called **hooks**, such as `patient-view` or `order-sign`. The service answers with **cards**: short advice, suggested actions or links to a SMART app. The EHR can send FHIR data with the request through **prefetch**, or the service can query the FHIR API.
 
-CDS Hooks is how guidelines turn into timely prompts for clinicians. The logic behind the cards is often written in CQL, which has its own guide. The [CDS Hooks guide](../../cds-hooks/) covers the whole protocol, and builds a service and a client.
+CDS Hooks is how guidelines turn into timely prompts for clinicians. The logic behind the cards is often written in CQL, which has [its own guide](../../cql/). The [CDS Hooks guide](../../cds-hooks/) covers the whole protocol, and builds a service and a client.
 
 ## SQL on FHIR: analytics on FHIR data
 
-FHIR’s nested JSON is awkward for spreadsheets, dashboards and SQL. The [SQL on FHIR](https://sql-on-fhir.org) specification defines a **ViewDefinition** resource. It uses FHIRPath to flatten one resource type into a table:
+FHIR’s nested JSON is awkward for spreadsheets, dashboards and SQL. The [SQL on FHIR](https://sql-on-fhir.org) specification (release 2.0.0) defines a **ViewDefinition**. It uses FHIRPath to flatten one resource type into a table:
 
 ```json
 {
-  "resourceType": "ViewDefinition",
+  "resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition",
   "name": "patient_demographics",
   "status": "active",
   "resource": "Patient",
@@ -130,4 +167,28 @@ FHIR’s nested JSON is awkward for spreadsheets, dashboards and SQL. The [SQL o
 }
 ```
 
-A runner applies the view to FHIR data, often NDJSON from a Bulk export. It produces rows you can query with ordinary SQL in DuckDB, Spark, BigQuery or a relational database. Views are portable: one definition works on any compliant runner. This is quickly becoming the standard bridge between FHIR and analytics. The [analytics guide](../../analytics/sql-on-fhir/) builds and tests views step by step, then models indicators from them.
+A runner applies the view to FHIR data, often NDJSON from a Bulk export. It produces rows you can query with ordinary SQL in DuckDB, Spark, BigQuery or a relational database. Views are portable: one definition works on any compliant runner. In 2.0.0 a view's `resourceType` is the canonical URL of its logical model, as above; version 3, in ballot in late 2026, changes it to plain `ViewDefinition` (the analytics guide lists the [other changes](../../analytics/sql-on-fhir/#whats-changing-in-version-3)). This is quickly becoming the standard bridge between FHIR and analytics. The [analytics guide](../../analytics/sql-on-fhir/) builds and tests views step by step, then models indicators from them.
+
+## Things to try
+
+1. Your analytics team wants every patient's HbA1c results each night. Search with paging, or Bulk Data? Why?
+
+   <details><summary>What you should see</summary>
+
+   Bulk Data (`$export` with `_type=Observation&_typeFilter=Observation?code=http://loinc.org|4548-4` and `_since` the last run): it runs as a background job, produces files, and does not hold a search open for hours. [Part 20](../subscriptions-and-bulk-data/) runs an export.
+
+   </details>
+
+2. `try/match.sh` found Halima as a `certain` match. Change the request's gender to `male` and run it again. What changes?
+
+   <details><summary>What you should see</summary>
+
+   No certain match: the registry's rules need gender to agree, so Halima is not offered (the script's check prints `FAIL`, as it should). Matching rules are a policy choice; a registry tuned to tolerate a wrong gender would find her, and would also link more people who are not the same.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Operations*, *Subscription*, *Documents* and *Messaging* ([hl7.org/fhir/R4/operations.html](https://hl7.org/fhir/R4/operations.html)); and the Patient `$match` operation ([patient-operation-match.html](https://hl7.org/fhir/R4/patient-operation-match.html)).
+- HL7, *Bulk Data Access* 4.0.0 and *Subscriptions R5 Backport* 1.1.0, the latest releases in the package registry on 24 December 2026 ([hl7.org/fhir/uv/bulkdata](https://hl7.org/fhir/uv/bulkdata/), [hl7.org/fhir/uv/subscriptions-backport](https://hl7.org/fhir/uv/subscriptions-backport/)).
+- HL7, *CDS Hooks* 2.0 ([cds-hooks.hl7.org](https://cds-hooks.hl7.org/)); *SQL on FHIR* 2.0.0 ([sql-on-fhir.org](https://sql-on-fhir.org/)).

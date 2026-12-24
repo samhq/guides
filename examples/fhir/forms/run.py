@@ -14,8 +14,10 @@ import pathlib
 import sys
 import time
 import uuid
+from decimal import Decimal
 
 import requests
+import simplejson
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -33,6 +35,11 @@ NOW = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
 failures = 0
 
 
+def dumps(resource):
+    """JSON with Decimals written exactly (68.50 stays 68.50); the json module cannot write them."""
+    return simplejson.dumps(resource, use_decimal=True)
+
+
 def step(title):
     print(f"\n== {title}")
 
@@ -46,7 +53,7 @@ def check(name, ok, detail=""):
 def get(path):
     r = requests.get(f"{BASE}/{path}", headers=FRESH, timeout=60)
     r.raise_for_status()
-    return r.json()
+    return r.json(parse_float=Decimal)          # decimals stay exact
 
 
 def search(path):
@@ -79,11 +86,11 @@ def remove_earlier_run():
 
 def ensure(resource, identifier):
     """Create a resource unless one with this identifier exists (a conditional create)."""
-    r = requests.post(f"{BASE}/{resource['resourceType']}", json=resource,
+    r = requests.post(f"{BASE}/{resource['resourceType']}", data=dumps(resource),
                       headers={**JSON, "If-None-Exist": f"identifier={identifier}"}, timeout=60)
     r.raise_for_status()
     if r.content:
-        return r.json()
+        return r.json(parse_float=Decimal)
     # When one already exists, HAPI answers 200 with its location and no body.
     return get("/".join(r.headers["Location"].split("/_history")[0].split("/")[-2:]))
 
@@ -96,7 +103,7 @@ def measurement(patient_id, code, display, value, unit, days_ago):
            "code": {"coding": [{"system": LOINC, "code": code, "display": display}]},
            "subject": {"reference": f"Patient/{patient_id}"}, "effectiveDateTime": when,
            "valueQuantity": {"value": value, "unit": unit, "system": "http://unitsofmeasure.org", "code": unit}}
-    r = requests.post(f"{BASE}/Observation", json=obs, headers=JSON, timeout=60)
+    r = requests.post(f"{BASE}/Observation", data=dumps(obs), headers=JSON, timeout=60)
     r.raise_for_status()
     return r.json()["id"]
 
@@ -111,18 +118,18 @@ def find_latest_for(patient_id):
 
 
 def server_validate(response):
-    r = requests.post(f"{BASE}/QuestionnaireResponse/$validate", json=response, headers=JSON, timeout=120)
+    r = requests.post(f"{BASE}/QuestionnaireResponse/$validate", data=dumps(response), headers=JSON, timeout=120)
     issues = r.json().get("issue", [])
     return [i.get("diagnostics", "") for i in issues if i["severity"] in ("error", "fatal")]
 
 
 def main():
     wait_for_server()
-    questionnaire = json.loads((HERE / "questionnaire.json").read_text())
+    questionnaire = json.loads((HERE / "questionnaire.json").read_text(), parse_float=Decimal)
 
     step("Setup: remove what an earlier run left, and store the form")
     print(f"     {remove_earlier_run()} resources removed")
-    r = requests.put(f"{BASE}/Questionnaire/{questionnaire['id']}", json=questionnaire, headers=JSON, timeout=60)
+    r = requests.put(f"{BASE}/Questionnaire/{questionnaire['id']}", data=dumps(questionnaire), headers=JSON, timeout=60)
     check("the Questionnaire is stored", r.status_code in (200, 201), f"Questionnaire/{questionnaire['id']}")
     found = search(f"Questionnaire?url={questionnaire['url']}&version={questionnaire['version']}")
     check("it can be found by its canonical URL and version", len(found) == 1)
@@ -135,8 +142,8 @@ def main():
     nurse = ensure({"resourceType": "Practitioner", "identifier": [{"system": STAFF, "value": "S-017"}],
                     "name": [{"given": ["Moni"], "family": "Das"}]}, f"{STAFF}|S-017")
     pid = patient["id"]
-    measurement(pid, "29463-7", "Body weight", 70.0, "kg", 150)
-    measurement(pid, "29463-7", "Body weight", 68.5, "kg", 40)
+    measurement(pid, "29463-7", "Body weight", Decimal("70.0"), "kg", 150)
+    measurement(pid, "29463-7", "Body weight", Decimal("68.5"), "kg", 40)
     height_id = measurement(pid, "8302-2", "Body height", 158, "cm", 240)
     print(f"     Patient/{pid} Laila Rahman; weights 150 and 40 days ago, height 240 days ago")
 
@@ -145,10 +152,10 @@ def main():
     check("name from the patient record (initialExpression)", forms.answer(response, "patient.name") == "Laila Rahman")
     check("date of birth from the patient record", forms.answer(response, "patient.birthDate") == "1971-08-03")
     check("weight: the newest one within 90 days (observationLinkPeriod)",
-          forms.answer(response, "body.weight") == 68.5, f"{forms.answer(response, 'body.weight')} kg")
+          forms.answer(response, "body.weight") == Decimal("68.5"), f"{forms.answer(response, 'body.weight')} kg")
     check("height: within a year, so it is used", forms.answer(response, "body.height") == 158,
           f"{forms.answer(response, 'body.height')} cm, from {prefilled.get('body.height', {}).get('observation')}")
-    check("BMI calculated from them (calculatedExpression)", forms.answer(response, "body.bmi") == 27.4,
+    check("BMI calculated from them (calculatedExpression)", forms.answer(response, "body.bmi") == Decimal("27.4"),
           f"{forms.answer(response, 'body.bmi')}")
     check("position starts as sitting (initialSelected)", forms.answer(response, "bp.position")["code"] == "sitting")
     problems = forms.check(questionnaire, response)
@@ -160,9 +167,9 @@ def main():
     q = {i["linkId"]: i for i in forms.walk(questionnaire["item"])}
     forms.set_answer(response, q["bp.systolic"], 148)
     forms.set_answer(response, q["bp.diastolic"], 92)
-    forms.set_answer(response, q["body.weight"], 68.0)          # she weighs the patient again
+    forms.set_answer(response, q["body.weight"], Decimal("68.0"))          # she weighs the patient again
     forms.recalculate(questionnaire, response)
-    check("BMI follows the new weight", forms.answer(response, "body.bmi") == 27.2, f"{forms.answer(response, 'body.bmi')}")
+    check("BMI follows the new weight", forms.answer(response, "body.bmi") == Decimal("27.2"), f"{forms.answer(response, 'body.bmi')}")
     forms.set_answer(response, q["headache"], True)
     check("the details question appears once headache is yes (enableWhen)",
           forms.enabled(q["headache.details"], response))
@@ -179,7 +186,7 @@ def main():
     check("an answer to a hidden question", forms.check(questionnaire, broken) ==
           ["headache.details: answered, but the question is not shown"], "; ".join(forms.check(questionnaire, broken)))
     broken = copy.deepcopy(response)
-    forms.set_answer(broken, q["body.bmi"], 31.0)
+    forms.set_answer(broken, q["body.bmi"], Decimal("31.0"))
     check("a calculated answer that was changed by hand", forms.check(questionnaire, broken) ==
           ["body.bmi: 31.0 does not match the calculation (27.2)"], "; ".join(forms.check(questionnaire, broken)))
     broken = copy.deepcopy(response)
@@ -209,7 +216,7 @@ def main():
                 "request": {"method": "POST", "url": "QuestionnaireResponse"}}]
     entries += [{"fullUrl": f"urn:uuid:{uuid.uuid4()}", "resource": o, "request": {"method": "POST", "url": "Observation"}}
                 for o in observations + [bp]]
-    r = requests.post(BASE, json={"resourceType": "Bundle", "type": "transaction", "entry": entries}, headers=JSON, timeout=120)
+    r = requests.post(BASE, data=dumps({"resourceType": "Bundle", "type": "transaction", "entry": entries}), headers=JSON, timeout=120)
     check("the transaction succeeds", r.status_code == 200, f"HTTP {r.status_code}")
     locations = [e["response"]["location"] for e in r.json()["entry"]]
     qr_id = locations[0].split("/")[1]
@@ -222,7 +229,7 @@ def main():
     stored = get(f"QuestionnaireResponse/{qr_id}")
     check("the stored response keeps the details text", forms.answer(stored, "headache.details").startswith("Mornings"))
     latest = find_latest_for(pid)("29463-7", NOW - datetime.timedelta(days=1))
-    check("the new weight is now the latest", latest and latest["valueQuantity"]["value"] == 68.0)
+    check("the new weight is now the latest", latest and str(latest["valueQuantity"]["value"]) == "68.0")
     heights = search(f"Observation?subject=Patient/{pid}&code={LOINC}|8302-2")
     check("there is still one height measurement", len(heights) == 1 and heights[0]["id"] == height_id)
 

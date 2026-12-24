@@ -208,9 +208,9 @@ Each of these is a change of a few dozen lines, and each teaches something the g
 2. **Tune the matching rules.** Add `"given,family,phone,village,gender": "MATCH"` to `registry/mdm-rules.json`, restart the client registry with an empty database, reload, and measure. Recall rises; which false matches appear, and who are they? (Part 6's hard cases will tell you.)
 3. **Notifications without data.** Change `records.subscription` to drop the payload, and make `receiver.py` fetch the resource through the exchange when notified. Then repeat Part 16 with a subscription from Southfield, and check that consent now applies.
 4. **Validate at the door.** Before `records.write` stores anything, call the shared record's `$validate` and refuse resources with errors, with the OperationOutcome as the answer. Try a blood pressure with no unit.
-5. **Provenance for every write.** Have `records.write` add a Provenance to each transaction, naming the facility from OpenHIM's client ID and the OpenHIM transaction ID ([FHIR Part 27](../../fhir/consent-and-provenance/)).
+5. **Provenance for every write.** Have `records.write` add a Provenance to each transaction, naming the facility from OpenHIM's client ID and the OpenHIM transaction ID ([FHIR Part 30](../../fhir/consent-and-provenance/)).
 6. **Tell facilities about merges.** When `steward.py` merges two golden records, every facility with a record linked to the losing one should hear about it. Send each a notification through its notification channel, as PMIR's subscriptions would.
-7. **Version 2 at the edge.** Write a channel and mediator route that accept an HL7 version 2 ORU result over HTTP, turn it into FHIR with [FHIR Part 25](../../fhir/hl7-v2/)'s code, and store it like any other result.
+7. **Version 2 at the edge.** Write a channel and mediator route that accept an HL7 version 2 ORU result over HTTP, turn it into FHIR with [FHIR Part 28](../../fhir/hl7-v2/)'s code, and store it like any other result.
 8. **Splink as the steward's model.** Replace the Fellegi-Sunter model in `steward.py` with the trained Splink model from Part 8 (`out/linkage/splink_model.json`), scoring the registry's records with `linker.inference.score_pairs`. Compare the decisions.
 
 [Part 18](../in-production/) covers what changes when the district is a country.

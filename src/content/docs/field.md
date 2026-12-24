@@ -37,12 +37,12 @@ flowchart TB
 
 | Topic | Where it appears |
 |---|---|
-| Mobile and offline-first apps | [FHIR Part 22](../fhir/building-apps-and-libraries/#offline-first-and-mobile-apps), [SMART Guidelines Part 12](../smart/implementing-l3-in-software/#offline-or-on-a-server), [HIE: in production](../hie/in-production/#facilities-that-go-offline) |
+| Mobile and offline-first apps | [FHIR Part 25](../fhir/building-apps-and-libraries/#offline-first-and-mobile-apps), [SMART Guidelines Part 12](../smart/implementing-l3-in-software/#offline-or-on-a-server), [HIE: in production](../hie/in-production/#facilities-that-go-offline) |
 | AI and machine learning | Imaging only: [DICOM: in production](../dicom/in-production/#ai-in-the-workflow) |
 | Medicines | ATC and a little RxNorm in [terminologies Part 7](../terminology/other-code-systems/); medication orders in the CQL and CDS Hooks rules. FHIR's [medications module](https://hl7.org/fhir/R4/medications-module.html) is the place to start |
 | Data governance | [Analytics Part 8](../analytics/privacy-principles/), [HIE: in production](../hie/in-production/), [CDS Hooks: designing safe cards](../cds-hooks/designing-safe-cards/) |
 | Disease surveillance and case-based reporting | [DHIS2 Part 9](../dhis2/tracker-basics/) introduces tracker, which countries use for it |
-| Verifiable health documents | A mention of SMART Health Links in [FHIR Part 26](../fhir/patient-summaries/). HL7's [SMART Health Cards and Links](https://hl7.org/fhir/uv/smart-health-cards-and-links/) is the place to start |
+| Verifiable health documents | A mention of SMART Health Links in [FHIR Part 29](../fhir/patient-summaries/). HL7's [SMART Health Cards and Links](https://hl7.org/fhir/uv/smart-health-cards-and-links/) is the place to start |
 
 ## Not covered
 

@@ -1,0 +1,31 @@
+{
+  "resourceType": "Patient",
+  "id": "patient-two-national-ids",
+  "meta": {
+    "profile": [
+      "https://healthdataguides.com/ig/slicing/StructureDefinition/patient-with-national-id"
+    ]
+  },
+  "identifier": [
+    {
+      "system": "https://healthdataguides.com/ig/clinic/sid/clinic-number",
+      "value": "CN-000123"
+    },
+    {
+      "system": "https://healthdataguides.com/ig/clinic/sid/national-id",
+      "value": "1990123456789"
+    },
+    {
+      "system": "https://healthdataguides.com/ig/clinic/sid/national-id",
+      "value": "1990999999999"
+    }
+  ],
+  "name": [
+    {
+      "family": "Akter",
+      "given": [
+        "Rina"
+      ]
+    }
+  ]
+}

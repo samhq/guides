@@ -2,8 +2,8 @@
 title: "Capstone: a clinic app"
 description: "Build the client side of the Part 13 IG and run it against a real FHIR server: check the server, register patients without duplicates, validate before sending, check codes against a value set, record visits in transactions, correct readings safely, page through results and handle errors."
 sidebar:
-  order: 20
-  label: "20. Capstone: a clinic app"
+  order: 21
+  label: "21. Capstone: a clinic app"
 ---
 
 [Part 13](../designing-an-ig/) designed an IG for hypertension follow-up, and tested its use cases with a few requests. This capstone builds the other half: the **clinic app**, a small FHIR client that does what a real one must. It uses most of the guide: resources and references (Parts 3–5), terminology (Part 6), the REST API and search (Parts 7–8), transactions (Part 9), profiles and validation (Parts 10–11), and the IG from Parts 12 and 13.
@@ -270,8 +270,8 @@ The error names the element. An app that showed only "HTTP 400" would leave its 
 
 The capstone is a client you can read in one sitting. A clinic app in production also needs:
 
-- **Security.** Sign-in and authorisation with SMART on FHIR, and TLS everywhere ([Part 14](../security/)); [Part 21](../smart-app-launch/) builds an app that launches with SMART.
-- **Offline work.** Clinics lose connectivity. Queue visits on the device and send them when the network returns; conditional creates and conditional references make retries safe ([Part 22](../building-apps-and-libraries/#offline-first-and-mobile-apps)).
+- **Security.** Sign-in and authorisation with SMART on FHIR, and TLS everywhere ([Part 14](../security/)); [Part 22](../smart-app-launch/) builds an app that launches with SMART.
+- **Offline work.** Clinics lose connectivity. Queue visits on the device and send them when the network returns; conditional creates and conditional references make retries safe ([Part 25](../building-apps-and-libraries/#offline-first-and-mobile-apps)).
 - **Retries with care.** Retry reads and conditional creates freely. Never retry a plain create blindly: a timeout does not mean it failed.
 - **A user interface** that shows validation messages in words health workers understand.
 - **Monitoring.** Log every refused request with its OperationOutcome; patterns in them find bugs and training needs.

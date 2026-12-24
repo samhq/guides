@@ -4,7 +4,8 @@
 
 MLLP (the Minimal Lower Layer Protocol) frames each message on a TCP connection:
 a 0x0B byte, the message, then 0x1C 0x0D. The listener answers every message with an ACK:
-AA when the data is stored, AE when it could not be processed (with the reason in ERR).
+AA when the data is stored, AE when this message could not be processed, AR when it is a kind
+of message the clinic does not take (with the reason in ERR).
 send() is the other side: what a hospital system does.
 """
 import socket
@@ -13,9 +14,10 @@ import sys
 import threading
 
 import requests
+import simplejson
 
-from hl7v2 import ack, parse
-from to_fhir import MappingError, to_fhir
+from hl7v2 import ack, escape, parse
+from to_fhir import MappingError, UnsupportedMessage, to_fhir
 
 START, END = b"\x0b", b"\x1c\x0d"
 
@@ -42,16 +44,20 @@ def handle(text, fhir_base):
         msg = parse(text)
     except ValueError as e:
         # Without a readable MSH there is not even a control id to acknowledge.
-        return f"MSH|^~\\&|CLINIC|RIVERSIDE|||||ACK|ERR|P|2.5.1\rMSA|AR|\rERR|||207^Application internal error^HL70357|E||||{e}\r"
+        reason = escape(str(e), ("|", "^", "~", "\\", "&"))
+        return f"MSH|^~\\&|CLINIC|RIVERSIDE|||||ACK|ERR|P|2.5.1\rMSA|AR|\rERR|||207^Application internal error^HL70357|E||||{reason}\r"
     try:
         bundle = to_fhir(msg)
-        r = requests.post(fhir_base, json=bundle, timeout=120,
+        # simplejson writes Decimals exactly (5.60 stays 5.60); the json module cannot.
+        r = requests.post(fhir_base, data=simplejson.dumps(bundle, use_decimal=True), timeout=120,
                           headers={"Content-Type": "application/fhir+json", "Accept": "application/fhir+json"})
         if r.status_code != 200:
             issues = r.json().get("issue", []) if r.content else []
             reason = "; ".join(i.get("diagnostics", "") for i in issues) or f"HTTP {r.status_code}"
             return ack(msg, "AE", f"FHIR server refused the data: {reason[:200]}")
         return ack(msg, "AA")
+    except UnsupportedMessage as e:
+        return ack(msg, "AR", str(e), error=("200", "Unsupported message type"))
     except (MappingError, ValueError, KeyError) as e:
         return ack(msg, "AE", str(e))
 

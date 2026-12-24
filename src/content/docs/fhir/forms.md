@@ -2,17 +2,17 @@
 title: "Forms: Questionnaire and SDC"
 description: "Build a clinical form in FHIR: Questionnaire and QuestionnaireResponse, item types, conditional questions, answer options, then Structured Data Capture: pre-filling from the record, calculated answers, checking a response, and extracting Observations from it. With a small form engine in Python and a browser renderer."
 sidebar:
-  order: 24
-  label: "24. Forms: Questionnaire and SDC"
+  order: 27
+  label: "27. Forms: Questionnaire and SDC"
 ---
 
-Much clinical data starts as a form: an intake sheet, a follow-up checklist, a screening questionnaire. FHIR has two resources for forms. A **Questionnaire** is the form itself: its questions, their types and the rules between them. A **QuestionnaireResponse** is one filled-in copy. The **Structured Data Capture** (SDC) implementation guide adds what makes forms useful in a clinic: filling in what the record already knows, calculating answers, and turning answers into ordinary resources such as Observations. SDC's current release is 4.0.0 (STU 4), published in 2026, for FHIR R4.
+Much clinical data starts as a form: an intake sheet, a follow-up checklist, a screening questionnaire. FHIR has two resources for forms. A **Questionnaire** is the form itself: its questions, their types and the rules between them. A **QuestionnaireResponse** is one filled-in copy. The **Structured Data Capture** (SDC) implementation guide adds what makes forms useful in a clinic: filling in what the record already knows, calculating answers, and turning answers into ordinary resources such as Observations. SDC's current release is 4.0.0 (STU 4), published in March 2026, for FHIR R4.
 
 This part builds the Riverside clinic's hypertension follow-up form. A small form engine in Python, about 250 lines, fills it in, checks it and extracts Observations, so you can see what each SDC feature really does. Then a ready-made renderer draws the same form in a browser.
 
 ## Run it
 
-Start a FHIR server, as for the capstone ([Part 20](../capstone/#run-it)), or use the workbench:
+Start a FHIR server, as for the capstone ([Part 21](../capstone/#run-it)), or use the workbench:
 
 :::note[In the workbench]
 The `fhir` profile already runs the server. See [running the examples](../../run-the-examples/).
@@ -21,7 +21,7 @@ The `fhir` profile already runs the server. See [running the examples](../../run
 From `examples/fhir`:
 
 ```bash
-pip install requests fhirpathpy
+pip install requests fhirpathpy simplejson
 python3 forms/run.py
 ```
 
@@ -120,6 +120,8 @@ for item in walk(questionnaire["item"]):
             set_answer(response, item, obs["valueQuantity"]["value"])
 ```
 
+Numbers stay exact. The weight comes back from the server as `68.5` and FHIRPath works in decimals, so `forms.py` keeps every number as a Python `Decimal`, and `run.py` reads JSON with `parse_float=Decimal` and sends it with `simplejson.dumps(..., use_decimal=True)`, because the standard `json` module cannot write a `Decimal`. A weight entered as `68.50` stays `68.50` ([Part 4](../data-types/) says why that matters).
+
 `find_latest` is a search: `Observation?subject=Patient/2776&code=http://loinc.org|29463-7&date=ge2026-09-24&_sort=-date&_count=1`. The engine also remembers which answers came from which Observation, which matters for extraction below.
 
 SDC defines this as the **`$populate`** operation, which a server or a form-filling app can offer. It also defines population through FHIR queries (`x-fhir-query`) and through StructureMaps, for forms that need more than one resource's worth of data.
@@ -184,7 +186,9 @@ A QuestionnaireResponse is a record of what was asked and answered. But the rest
 | **Template-based** | resources embedded in the form, with expressions for the values (new in SDC 4, and still marked draft) | several resources with a fixed shape |
 | **StructureMap-based** | a FHIR Mapping Language map | anything; the most powerful and the hardest |
 
-This form uses the first. Weight, height and BMI are marked `observationExtract`, so each answer becomes an Observation with the item's code, the patient, the time the form was completed, the value and unit, and a `derivedFrom` reference back to the response:
+SDC names the operation **`QuestionnaireResponse/$extract`**: a server or form app that offers it takes a completed response and returns the resources, usually as a transaction Bundle for you to check and send. `forms.extract()` is a small version of it.
+
+This form uses the first method. Weight, height and BMI are marked `observationExtract`, so each answer becomes an Observation with the item's code, the patient, the time the form was completed, the value and unit, and a `derivedFrom` reference back to the response:
 
 ```text
 == Extract: Observations from the answers, sent with the response in one transaction
@@ -196,7 +200,7 @@ ok   the transaction succeeds: HTTP 200
      Observation/2783
 ```
 
-Notice what is not extracted: the **height**. It came from an Observation eight months old and nobody changed it. Extracting it would record a new height measurement today that was never taken, and the next form would fill in that copy as if it were fresh. `forms.extract()` skips answers that are unchanged copies of an existing Observation. Real engines must do the same, and not all of them do; it is worth testing yours.
+Notice what is not extracted: the **height**. It came from an Observation eight months old and nobody changed it. Extracting it would record a new height measurement today that was never taken, and the next form would fill in that copy as if it were fresh. `forms.extract()` skips answers that are unchanged copies of an existing Observation. This is SDC's own rule, not only good sense: its extraction page says not to create a new Observation for an answer that was populated from one and not changed. Not every engine follows it; it is worth testing yours.
 
 The blood pressure is extracted differently. The clinic's IG profiles it as one Observation with two components and a position extension ([Part 13](../designing-an-ig/)), which observation-based extraction cannot produce. So `run.py` builds it with the capstone's `ClinicClient.blood_pressure()`, the same code the clinic app uses. In a real system, a template or a map would do this; the lesson is that extraction must produce what your profiles require, and checking that the extracted resources validate belongs in your tests.
 
@@ -212,6 +216,43 @@ ok   there is still one height measurement
 
 The details text and the medicine answer stay only in the response: not every answer needs to become a resource. Keep the response anyway; it is the record of what the nurse was asked and said.
 
+### Extraction with a StructureMap
+
+The fourth method in the table, a **StructureMap**, is written in the **FHIR Mapping Language** (FML). WHO SMART Guidelines use it for their forms, so it is worth reading one. `forms/map/weight.map` turns the weight answer into an Observation:
+
+```text
+map "https://healthdataguides.com/ig/clinic/StructureMap/weight-from-form" = "WeightFromForm"
+
+uses "http://hl7.org/fhir/StructureDefinition/QuestionnaireResponse" alias QR as source
+uses "http://hl7.org/fhir/StructureDefinition/Observation" alias Observation as target
+
+group WeightFromForm(source qr : QR, target obs : Observation) {
+  qr -> obs.status = 'final' "status";
+  qr -> obs.code = cc('http://loinc.org', '29463-7', 'Body weight') "code";
+  qr.subject as subject -> obs.subject = subject "subject";
+  qr.authored as authored -> obs.effective = authored "when";
+  qr.item as group where linkId = 'body' then {
+    group.item as item where linkId = 'body.weight' then {
+      item.answer as answer then {
+        answer.value as weight -> obs.value = create('Quantity') as q then {
+          weight -> q.value = weight, q.unit = 'kg', q.system = 'http://unitsofmeasure.org', q.code = 'kg' "unit";
+        } "value";
+      } "answer";
+    } "weight";
+  } "body";
+}
+```
+
+A map declares its source and target structures, then rules: `source -> target` with an optional name in quotes. `qr.item as group where linkId = 'body' then { ... }` walks into the answers the way a FHIRPath expression does, and `create('Quantity')` builds the value. The HL7 validator runs maps; from `examples/fhir`:
+
+```bash
+cd forms/map
+validator transform https://healthdataguides.com/ig/clinic/StructureMap/weight-from-form response.json \
+  -version 4.0.1 -ig weight.map -output weight-observation.json
+```
+
+`response.json` is a small QuestionnaireResponse with a weight of `68.0`; the result is an Observation with the LOINC code, the patient, the time the form was authored, and `"valueQuantity": {"value": 68.0, "unit": "kg", "system": "http://unitsofmeasure.org", "code": "kg"}`. `forms/map/run.sh` runs it and checks the result; CI runs it. Maps are powerful and hard to debug: start small, keep a test response for every path through the map, and check what comes out, as here.
+
 ## Drawing the form
 
 Real forms are drawn by a **renderer**, a component that reads a Questionnaire and handles the SDC behaviour. `forms/render/index.html` uses **LHC-Forms**, the U.S. National Library of Medicine's open-source renderer, which supports every SDC feature this form uses. Serve the folder and open the page:
@@ -220,7 +261,7 @@ Real forms are drawn by a **renderer**, a component that reads a Questionnaire a
 cd forms && python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/render/>. The page loads LHC-Forms 42.2.0 from the jsDelivr copy of its npm package, so it needs internet access.
+Then open <http://localhost:8000/render/>. The page loads LHC-Forms 45.0.0 from the jsDelivr copy of its npm package, so it needs internet access. Each script tag carries an `integrity` hash (Subresource Integrity), so the browser refuses a file that differs from the one tested. That is fine for a lab; a production page should serve its own copy of the renderer rather than depend on a public CDN.
 
 ![The hypertension follow-up form drawn by LHC-Forms, with the BMI calculated as 27.2 and the headache details question shown after answering yes](../../../assets/fhir/forms-lhc.png)
 
@@ -230,7 +271,7 @@ Type a weight and a height and the BMI appears; answer *Yes* to headaches and th
 python3 forms/forms.py response.json
 ```
 
-The name and date of birth stay empty here, because the page is not connected to a patient. LHC-Forms can populate from a FHIR server through a SMART launch ([Part 21](../smart-app-launch/)); its documentation shows how.
+The name and date of birth stay empty here, because the page is not connected to a patient. LHC-Forms can populate from a FHIR server through a SMART launch ([Part 22](../smart-app-launch/)); its documentation shows how.
 
 Other renderers: the **Android FHIR SDK**'s Structured Data Capture library for Android apps, the **Smart Forms** renderer (React) from Australia's CSIRO, and form builders such as the NLM's **Form Builder**. They differ in which SDC features they support. Test your form in the renderer your users will have.
 
@@ -240,16 +281,45 @@ WHO's SMART Guidelines publish their data dictionaries as Questionnaires, with e
 
 ## Things to try
 
-1. Add a *Smoking status* question with `answerValueSet` pointing at a value set, and give it a code. What does the form engine need to show the options?
+These change `forms/questionnaire.json`. Undo each change afterwards with `git checkout forms/questionnaire.json`, so the next run and later parts see the original form.
+
+1. Add a *Smoking status* question (`type` `choice`, LOINC 72166-2) with `answerValueSet` pointing at a value set instead of `answerOption`. Answer it in a response and run `forms.check()`. What does the form engine need to show the options and check the answer?
+
+   <details><summary>What you should see</summary>
+
+   `check()` stops with `KeyError: 'answerOption'`: the engine only knows options listed in the form. With `answerValueSet`, the renderer must **expand** the value set (`ValueSet/$expand` on a terminology server, [Part 6](../terminology/)) to show the options, and the checker must ask whether the answer is in it (`ValueSet/$validate-code`). LHC-Forms can do the expansion itself when the form names a terminology server (the SDC `preferredTerminologyServer` extension).
+
+   </details>
+
 2. Change the weight's `observationLinkPeriod` to 30 days and run `forms/run.py` again. What does the nurse see?
-3. Add a `display` item at the top with instructions for the nurse. Does `check()` need to change?
+
+   <details><summary>What you should see</summary>
+
+   Three `FAIL` lines, which is the right outcome here: the weight is empty (the newest one is 40 days old), so the BMI is empty too, and the weight joins the list of required questions not yet answered. The rest of the run passes, because the nurse weighs the patient in the next step. An empty weight is what the period is for: the nurse measures it again instead of copying an old value.
+
+   </details>
+
+3. Add a `display` item at the top with instructions for the nurse (`{"linkId": "intro", "type": "display", "text": "…"}`) and run `forms/run.py`. Does `check()` need to change?
+
+   <details><summary>What you should see</summary>
+
+   `check()` needs no change: a display item has no answer and is never required. But the server's check fails, with `LinkId 'intro' not found in questionnaire`. The response points at the form as `…|1.0.0`, and the server still validates against the copy of version 1.0.0 it read before. Change `version` to `1.0.1` and everything passes. That is the rule anyway: a changed form is a new version, because every response records exactly which form it answered.
+
+   </details>
+
 4. Extract the headache answer as an Observation with a code of your choice. Should it be extracted when the answer is *No*?
+
+   <details><summary>What you should see</summary>
+
+   Usually yes. "No headache" is a finding a clinician may want to see in the record, and leaving it out makes "asked, and the answer was no" look the same as "never asked". Extract it as an Observation with `valueBoolean: false`, or with a code for absence. The code is a real choice: a local code works only inside the clinic, so prefer a SNOMED CT or LOINC concept ([Part 6](../terminology/)).
+
+   </details>
 
 ## Sources
 
-- HL7, *Structured Data Capture* 4.0.0 (STU 4): population, calculated expressions, behaviour, extraction ([hl7.org/fhir/uv/sdc](https://hl7.org/fhir/uv/sdc/)).
+- HL7, *Structured Data Capture* 4.0.0 (STU 4), dated 24 March 2026 in its package: population, calculated expressions, behaviour, extraction and `$extract`, including the rule on unchanged populated answers ([hl7.org/fhir/uv/sdc](https://hl7.org/fhir/uv/sdc/)).
 - HL7 FHIR R4, *Questionnaire* and *QuestionnaireResponse* ([hl7.org/fhir/R4/questionnaire.html](https://hl7.org/fhir/R4/questionnaire.html)).
 - HL7 FHIR R4, the `variable`, `minValue`, `maxValue` and `questionnaire-unit` extensions.
-- LHC-Forms 42.2.0, U.S. National Library of Medicine, and its list of supported SDC features ([lhncbc.github.io/lforms](https://lhncbc.github.io/lforms/)); used under its own terms of use.
+- LHC-Forms 45.0.0 (17 December 2026), U.S. National Library of Medicine, and its list of supported SDC features ([lhncbc.github.io/lforms](https://lhncbc.github.io/lforms/)); used under its own terms of use.
 - fhirpathpy 3.0.3, a FHIRPath engine for Python ([github.com/beda-software/fhirpath-py](https://github.com/beda-software/fhirpath-py)).
 - Run against HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`), December 2026.

@@ -1,0 +1,7 @@
+{
+  "weight-ok.json": "pass",
+  "weight-in-pounds.json": "fail",
+  "weight-no-value.json": "fail",
+  "weight-no-patient.json": "fail",
+  "weight-typo.json": "fail"
+}

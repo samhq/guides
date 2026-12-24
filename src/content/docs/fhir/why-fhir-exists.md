@@ -93,9 +93,13 @@ FHIR is a **specification for exchanging health data**. It defines data structur
 FHIR is **not**:
 
 - **A product or a database.** You cannot “install FHIR”. You install software that *implements* FHIR, such as a FHIR server.
-- **A complete electronic health record.** FHIR describes how data moves and looks. It does not tell you how to run a clinic.
+- **A complete electronic health record.** An electronic health record system (EHR, a term you will meet throughout) is the software a hospital or clinic keeps its records in. FHIR describes how data moves and looks. It does not tell you how to run a clinic.
 - **Automatic interoperability.** Two systems that both “support FHIR” can still disagree. They may use different versions, different profiles or different codes. [Part 10](../profiles-and-igs/) explains how profiles close this gap.
 - **Only for hospitals or rich countries.** FHIR runs in national programmes, mobile apps for community health workers, research platforms and insurance systems around the world.
+
+### FHIR and openEHR
+
+You will hear of **openEHR**, especially in Europe, and may wonder whether it competes with FHIR. Mostly it does a different job. openEHR is an open specification for *storing* a lifelong record: a reference model, clinical models called **archetypes** that clinicians design and review together, and a query language, AQL. Several national and regional records run on openEHR platforms (Slovenia and Catalonia are examples). FHIR is mostly about *exchanging* data between systems. The two are often used together: openEHR keeps the record, and FHIR profiles, sometimes derived from archetypes, carry it between systems. Mappings between the two are an active area of work. The [openEHR Foundation](https://openehr.org/) publishes the specifications.
 
 ## Who uses FHIR
 
@@ -107,3 +111,8 @@ FHIR is now the default choice for new health data exchange. Some examples:
 - **Research.** Researchers use FHIR to pull data from clinical systems for studies and analytics ([analytics and privacy guide](../../analytics/)).
 
 The practical upshot: FHIR knowledge transfers. Learn it once and you can read health APIs in many countries and products.
+
+## Sources
+
+- HL7 FHIR R4, *Introduction*, *Overview* and *Summary* ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/)), and HL7 International's history of HL7 v2, v3 and CDA ([hl7.org](https://www.hl7.org/)).
+- openEHR International, the openEHR specifications and the community's list of national deployments ([openehr.org](https://openehr.org/), [discourse.openehr.org](https://discourse.openehr.org/t/openehr-and-clinical-modelling-in-different-countries/7004)), checked 24 December 2026.

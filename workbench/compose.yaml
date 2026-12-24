@@ -52,6 +52,9 @@ services:
     environment:
       # Generate International Patient Summaries with Patient/$summary (Part 26).
       hapi.fhir.ips_enabled: "true"
+      # Bulk Data $export and rest-hook Subscriptions, for the Subscriptions and Bulk Data part.
+      hapi.fhir.bulk_export_enabled: "true"
+      hapi.fhir.subscription.resthook_enabled: "true"
       # IPS and the extensions it uses, for the IG in Part 13 and the capstone in Part 20,
       # installed from the files in fhir-packages/ (no package registry needed).
       hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips

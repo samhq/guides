@@ -70,7 +70,7 @@ Token modifiers:
 - `:text`: matches the text or display, for example `code:text=hemoglobin`.
 - `:in` / `:not-in`: code is (not) in a value set, for example `code:in=http://example.org/fhir/ValueSet/hba1c-tests`.
 - `:above` / `:below`: hierarchy search in code systems that support it, such as SNOMED CT.
-- `:of-type`: matches identifiers by type, for example a medical record number.
+- `:of-type`: matches identifiers by type, for example a medical record number: `identifier:of-type=http://terminology.hl7.org/CodeSystem/v2-0203|MR|12345`.
 
 ## String search in detail
 
@@ -135,6 +135,8 @@ GET [base]/Observation?subject:Patient.identifier=http://example.org/national-id
 ```
 
 This reads “Observations whose subject is a Patient with this identifier.” One request instead of two.
+
+A related modifier, `:identifier`, searches a reference by the identifier written *inside* the reference, not by the target's own identifier: `Observation?subject:identifier=http://example.org/national-id|1988123456789` finds Observations whose `subject` is written as `{"identifier": {...}}`. Few servers support it, and most references hold a `reference`, so the chained form above is the one to use.
 
 ```mermaid
 flowchart LR
@@ -221,3 +223,52 @@ Prefer: handling=strict
 ```
 
 Also check `self` in the response: it shows the parameters the server actually used.
+
+HAPI FHIR, which the labs use, is strict by default: it refuses an unknown parameter with `400` and `HAPI-0524: Unknown search parameter`, even if you ask for `handling=lenient`. So you will not see the danger on the lab server; you will on others.
+
+## Try it
+
+Start the local server first ([running the examples](../../run-the-examples/): the workbench's `fhir` profile, or the `docker run` line in [Part 19](../your-own-server/)). Then, in a terminal (in the workbench, `docker compose exec tools bash`), from `examples/fhir`:
+
+```bash
+B=http://localhost:8080/fhir
+H='Content-Type: application/fhir+json'
+```
+
+`try/rest.sh` holds every command in the "Try it" sections of Parts 7 to 9, and CI runs it.
+
+Search by identifier, counting only, with the identifier `$N` from [Part 7](../the-rest-api/#try-it); then misspell a parameter:
+
+```bash
+curl -s "$B/Patient?identifier=http://example.org/national-id|$N&_summary=count"
+curl -s "$B/Patient?familly=Rahman"
+```
+
+```text
+patients with that identifier: 1
+a misspelled parameter (familly): 400
+HAPI-0524: Unknown search parameter "familly" for resource type "Patient". Valid
+```
+
+## Things to try
+
+1. Search for patients named Rahman born on 12 April 1988 (`Patient?family=Rahman&birthdate=1988-04-12&_summary=count`), after running the "Try it" steps twice. Why is there more than one?
+
+   <details><summary>What you should see</summary>
+
+   A count of two or more. The Try it creates a new Amina each time, with no identifier, so the server has no way to know she is the same person. Name and birth date do not identify anyone. This is why the guide gives patients identifiers and creates them conditionally, and why [Part 28](../hl7-v2/) matches on an identifier.
+
+   </details>
+
+2. Ask for a patient's Observations and the patient in one request: `Observation?subject:Patient.identifier=http://example.org/national-id|1988123456789&_include=Observation:subject` (run [Part 9](../bundles-and-transactions/#try-it)'s Try it first).
+
+   <details><summary>What you should see</summary>
+
+   The Bundle holds Observations with `"search": {"mode": "match"}` and one Patient with `"mode": "include"`. Included resources are not results: they are there so you need no second request. Counts (`total`) count only the matches.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Search*: parameter types, modifiers (including `:of-type` and `:identifier`), chaining, `_include`, `_summary` and handling of unknown parameters ([hl7.org/fhir/R4/search.html](https://hl7.org/fhir/R4/search.html)).
+- Behaviour of HAPI FHIR 9.0.0, run with `try/rest.sh` and `try/exercises.sh`, December 2026.

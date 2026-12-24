@@ -192,11 +192,11 @@ About twenty resources cover most real projects. Get to know these:
 | Procedure | Something done to the patient: surgery, counselling, a test procedure |
 | AllergyIntolerance | Allergies and intolerances |
 | MedicationRequest | A prescription or medication order |
-| MedicationStatement | A record of medicine the patient is taking or took |
+| MedicationStatement | A record of medicine the patient is taking or took (with MedicationDispense and MedicationAdministration, see [Medicines](#medicines-four-resources-not-one) below) |
 | Immunization | A vaccine given (or not given) |
 | ServiceRequest | An order for a lab test, imaging, referral or other service |
 | DiagnosticReport | The report that groups lab or imaging results |
-| ImagingStudy | A DICOM imaging study: its series, instances and where to fetch the images. The [DICOM guide](../../dicom/dicom-and-fhir/) builds them |
+| ImagingStudy | A DICOM imaging study (DICOM is the standard for medical images and the machines that make them): its series, instances and where to fetch the images. The [DICOM guide](../../dicom/dicom-and-fhir/) builds them |
 | CarePlan | Planned care for a patient |
 | Questionnaire / QuestionnaireResponse | A form definition, and one filled-in copy of it |
 | DocumentReference | A pointer to a document, such as a PDF or a scanned referral letter |
@@ -205,3 +205,49 @@ About twenty resources cover most real projects. Get to know these:
 | Provenance / AuditEvent | Who created or changed data, and who accessed it |
 
 For each new resource, read its **Scope and Usage** and **Boundaries and Relationships** sections in the spec. They explain when to use it and, just as useful, when to use something else.
+
+## Medicines: four resources, not one
+
+Observation covers most measurements with one resource. Medicines need several, because each records a different fact, made by a different person at a different time. Mixing them up is one of the commonest modelling errors in FHIR.
+
+| Resource | Records | Who usually creates it | Example |
+| --- | --- | --- | --- |
+| **MedicationRequest** | An order or prescription: what should be given, how much, how often | The prescriber's system | "Amlodipine 5 mg once a day" |
+| **MedicationDispense** | That a pharmacy handed out a supply, against a request | The pharmacy system | "30 tablets handed over on 3 November" |
+| **MedicationAdministration** | That a dose was actually given or taken, at a time | A nurse, in a ward or clinic | "5 mg given at 08:00" |
+| **MedicationStatement** | What someone says the patient is taking or took, from any source | Whoever takes the history: the patient, a relative, a record | "She says she stopped after two weeks" |
+
+A fifth resource, **Medication**, describes the product itself (its code, form, strength and ingredients). The four above name the medicine in a choice element, `medication[x]`: either `medicationCodeableConcept` with a code, or `medicationReference` pointing at a Medication. Both are valid, and systems use both. That matters as soon as you search or write rules: in R4, the `code` search parameter on MedicationRequest matches only the CodeableConcept form, so a prescription that names its medicine through a reference is invisible to `MedicationRequest?code=…`. To find both, also search through the reference, with `MedicationRequest?medication.code=…`, and combine the results. The [CQL](../../cql/) and [CDS Hooks](../../cds-hooks/) guides meet the same trap when they look for a patient's medicines.
+
+The difference between a request and a statement is the one that bites: a list of MedicationRequests is what was *ordered*, not what the patient takes. A summary of current medicines, such as the IPS medication section in [Part 29](../patient-summaries/), is usually built from MedicationStatements, or from requests and dispenses that someone has reconciled. R5 replaces `medication[x]` with a single `medication` element of the new type CodeableReference, which holds either form, but keeps the four resources.
+
+## Things to try
+
+1. Model this in FHIR: Dr Osei prescribes amlodipine 5 mg once a day for Amina on 3 November; the pharmacy hands her 30 tablets the same day; at her next visit she says she stopped after two weeks because her ankles swelled. Which resources, and which status on each? `try/medications.py` in `examples/fhir` is one answer; run it against the local server (from `examples/fhir`: `python3 try/medications.py`).
+
+   <details><summary>What you should see</summary>
+
+   Three resources: a MedicationRequest (`status: active`, `intent: order`, with a `dosageInstruction`), a MedicationDispense (`status: completed`, `quantity` 30, `authorizingPrescription` pointing at the request) and a MedicationStatement (`status: stopped`, `effectivePeriod` 3 to 17 November, `informationSource` the patient, a `statusReason`). No MedicationAdministration: nobody watched her take a dose. The script prints `ok` for each check. The request stays `active` until someone acts on what she said; whether it should then become `stopped` is a clinical decision, recorded by a person.
+
+   </details>
+
+2. The script also stores a second prescription whose medicine is a reference to a Medication resource. How many prescriptions does `MedicationRequest?subject=Patient/<id>&code=http://www.whocc.no/atc|C08CA01` find, and how many does `medication.code=` find?
+
+   <details><summary>What you should see</summary>
+
+   One each, out of two prescriptions for the same medicine: `code=` finds the one written with a code, `medication.code=` the one that points at a Medication. Code that searches only one way misses the other without any error.
+
+   </details>
+
+3. Look at the `status` element of Observation in the spec. Why is it a modifier element (`?!`), and what should an app do with an Observation whose status is `entered-in-error`?
+
+   <details><summary>What you should see</summary>
+
+   Because it changes the meaning of everything else in the resource: an `entered-in-error` Observation is a mistake and must be treated as if it never existed. An app that lists results must check `status` and leave such Observations out, or show them clearly struck through. The section on modifier elements above says why ignoring a modifier is a patient-safety problem.
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Resource*, *DomainResource*, *Narrative*, *Extensibility* (including modifier extensions), *JSON representation* and the *Patient* and *Observation* resources ([hl7.org/fhir/R4/resource.html](https://hl7.org/fhir/R4/resource.html), [json.html](https://hl7.org/fhir/R4/json.html)).
+- HL7 FHIR R4, the medication resources and their *Medications module* overview ([hl7.org/fhir/R4/medications-module.html](https://hl7.org/fhir/R4/medications-module.html)).

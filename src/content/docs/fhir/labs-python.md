@@ -26,6 +26,7 @@ HEADERS = {
     "Accept": "application/fhir+json",
     "Content-Type": "application/fhir+json",
     "Prefer": "return=representation",
+    "Cache-Control": "no-cache",   # HAPI reuses an identical search for a minute; ask for fresh results
 }
 ID_SYSTEM = "http://example.org/yourname/id"
 
@@ -88,7 +89,7 @@ for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "_sort"
     print(o["id"], o.get("effectiveDateTime"), q.get("value"), q.get("unit"))
 ```
 
-Things to notice: `parse_float=Decimal` keeps `7.20` as `Decimal('7.20')`, not a float. Paging follows `next` links. Errors print the server’s OperationOutcome text.
+Things to notice: `parse_float=Decimal` keeps `7.20` as `Decimal('7.20')`, not a float. Paging follows `next` links. Errors print the server’s OperationOutcome text. `Cache-Control: no-cache` matters when you run the script twice within a minute: without it, HAPI answers the second search from its cache, and the list misses the Observation you just added (B3 says more).
 
 One catch with `Decimal`: the standard `json` module cannot serialise it, so `session.put(..., json=resource)` fails with a `TypeError` on a resource you parsed this way. When you send such a resource back, serialise it yourself with a Decimal-aware encoder, such as `simplejson.dumps(resource, use_decimal=True)`, and pass the result as `data=`.
 
@@ -152,3 +153,26 @@ for p in results:
 ```
 
 `fhirpy` also has an async client (`AsyncFHIRClient`) that suits web services. For SMART authorisation in Python, look at the `fhirclient` package from the SMART team.
+
+## Things to try
+
+1. Change B1 to parse the response without `parse_float=Decimal` and print the HbA1c value. What is its type?
+
+   <details><summary>What you should see</summary>
+
+   `float`, printed as `7.2`. With `Decimal` it is `Decimal('7.2')`, and a value sent as `7.20` would stay `7.20`. Floats look fine until you send the value on.
+
+   </details>
+
+2. In B2, create an Observation with `fhir.resources` but leave out `status`. What happens, and when?
+
+   <details><summary>What you should see</summary>
+
+   The model refuses it when you build it, before anything is sent: `status` is required (1..1) in Observation, and `fhir.resources` checks cardinality and types. It does not check profiles or terminology; [Part 11](../validation-and-fhirpath/) does.
+
+   </details>
+
+## Sources
+
+- requests 2.34.2, fhir.resources 8.4.0, fhirpy 2.3.3 and simplejson 4.3.0, from PyPI ([pypi.org](https://pypi.org/)), checked 24 December 2026.
+- Run against HAPI FHIR 9.0.0 with `labs/lab_b1.py`, `lab_b2.py` and `lab_b3.py`, December 2026.

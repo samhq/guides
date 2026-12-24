@@ -67,6 +67,13 @@ class Segment:
         return value
 
 
+def escape(text, sep):
+    """The reverse of unescape: free text that contains a separator, made safe to put in a field."""
+    f, c, r, e, s = sep
+    table = {e: "E", f: "F", c: "S", s: "T", r: "R"}             # the escape character first
+    return "".join(f"{e}{table[ch]}{e}" if ch in table else ch for ch in text)
+
+
 def unescape(text, sep):
     """Replaces v2 escape sequences: \\F\\ field, \\S\\ component, \\T\\ subcomponent,
     \\R\\ repetition, \\E\\ escape. (Formatting escapes such as \\.br\\ are left alone.)"""
@@ -126,8 +133,10 @@ def v2_datetime(value):
     return f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}T{digits[8:10]}:{digits[10:12]}:{seconds}{tz}"
 
 
-def ack(msg, code, text="", sending=("CLINIC", "RIVERSIDE")):
-    """An ACK for msg: AA accepted, AE error (the receiver could not process it), AR rejected."""
+def ack(msg, code, text="", sending=("CLINIC", "RIVERSIDE"), error=("207", "Application internal error")):
+    """An ACK for msg: AA accepted; AE error, the receiver could not process this message;
+    AR rejected, the receiver does not take this kind of message (type, event, version or
+    processing id) or cannot take any now. error is the ERR-3 code from table 0357."""
     f = msg.sep[0]
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S+0000")
     msh = msg["MSH"]
@@ -137,7 +146,7 @@ def ack(msg, code, text="", sending=("CLINIC", "RIVERSIDE")):
         f"MSA{f}{code}{f}{msg.control_id}",
     ]
     if code != "AA" and text:
-        # ERR-3: the error code (table 0357; 207 is "application internal error"),
-        # ERR-4: severity E (error), ERR-7: the details.
-        lines.append(f"ERR{f}{f}{f}207^Application internal error^HL70357{f}E{f}{f}{f}{text}")
+        # ERR-3: the error code (table 0357: 207 "application internal error", 200
+        # "unsupported message type"), ERR-4: severity E (error), ERR-7: the details.
+        lines.append(f"ERR{f}{f}{f}{error[0]}^{error[1]}^HL70357{f}E{f}{f}{f}{escape(text, msg.sep)}")
     return SEGMENT_END.join(lines) + SEGMENT_END

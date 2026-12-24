@@ -1,3 +1,12 @@
+Extension: MeasurementPosition
+Id: measurement-position
+Title: "Measurement position"
+Description: "The patient's position when the measurement was taken."
+Context: Observation
+* value[x] only CodeableConcept
+* value[x] 1..1
+* value[x] from MeasurementPositionVS (required)
+
 Profile: ClinicBloodPressure
 Parent: $bp
 Id: clinic-blood-pressure
@@ -19,12 +28,3 @@ Invariant: clinic-bp-1
 Description: "Systolic pressure must be higher than diastolic pressure."
 Expression: "component.where(code.coding.exists(code = '8480-6')).value.ofType(Quantity).value > component.where(code.coding.exists(code = '8462-4')).value.ofType(Quantity).value"
 Severity: #error
-
-Extension: MeasurementPosition
-Id: measurement-position
-Title: "Measurement position"
-Description: "The patient's position when the measurement was taken."
-Context: Observation
-* value[x] only CodeableConcept
-* value[x] 1..1
-* value[x] from MeasurementPositionVS (required)

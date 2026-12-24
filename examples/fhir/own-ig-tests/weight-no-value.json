@@ -1,0 +1,40 @@
+{
+  "resourceType": "Observation",
+  "id": "weight-no-value",
+  "meta": {
+    "profile": [
+      "PROFILE"
+    ]
+  },
+  "status": "final",
+  "category": [
+    {
+      "coding": [
+        {
+          "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+          "code": "vital-signs"
+        }
+      ]
+    }
+  ],
+  "code": {
+    "coding": [
+      {
+        "system": "http://loinc.org",
+        "code": "29463-7"
+      }
+    ]
+  },
+  "subject": {
+    "display": "Rina Akter"
+  },
+  "effectiveDateTime": "2026-12-01T09:30:00+06:00",
+  "dataAbsentReason": {
+    "coding": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+        "code": "not-performed"
+      }
+    ]
+  }
+}

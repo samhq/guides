@@ -130,7 +130,7 @@ Each of these builds on a part of the guide. Write the tests first.
 3. **Use `order-select` as well.** Add a service for `order-select` that runs the NSAID rule only on the newly selected orders (`context.selections`), and change `ehr.py` to fire it when a medicine is drafted. Does the clinician now see the card twice? How would you prevent that? ([Part 5](../hooks-and-context/#order-sign).)
 4. **Report on feedback.** Write a script that reads `feedback.jsonl` and prints, for each service, how many cards were accepted and overridden, and the most common override reason. ([Part 9](../feedback-and-override-reasons/#what-to-measure).)
 5. **Protect the FHIR server.** Put a proxy in front of HAPI that requires a bearer token, give the client a token to pass in `fhirAuthorization`, and check that the service still fetches what prefetch leaves out. `run.py`'s `fhir_proxy` is a starting point. ([Part 10](../security/#the-fhir-access-token).)
-6. **Open the SMART app.** Start the app from [FHIR Part 21](../../fhir/smart-app-launch/) and make `ehr.py` print the launch URL a real EHR would open for the card's `smart` link, with a launch id and `iss`. What else would the EHR need to do?
+6. **Open the SMART app.** Start the app from [FHIR Part 22](../../fhir/smart-app-launch/) and make `ehr.py` print the launch URL a real EHR would open for the card's `smart` link, with a launch id and `iss`. What else would the EHR need to do?
 
 ## Optional: the CDS Hooks sandbox
 

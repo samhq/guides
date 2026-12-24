@@ -54,7 +54,7 @@ sidebar:
 | RS384 | RSA signatures with SHA-384; the other algorithm CDS Hooks recommends |
 | sandbox | The CDS Hooks project's web app that plays an EHR, for trying services ([Part 16](../capstone/#optional-the-cds-hooks-sandbox)) |
 | `selectionBehavior` | How many of a card's suggestions may be accepted: `at-most-one` or `any` |
-| SMART App Launch | The standard for launching an app from an EHR with the patient in context and an access token ([FHIR Part 21](../../fhir/smart-app-launch/)) |
+| SMART App Launch | The standard for launching an app from an EHR with the patient in context and an access token ([FHIR Part 22](../../fhir/smart-app-launch/)) |
 | source | Who a card comes from: a `label`, and optionally `url`, `icon` and `topic` |
 | suggestion | A labelled set of actions the clinician can accept in one click |
 | summary | A card's one-sentence message, under 140 characters |

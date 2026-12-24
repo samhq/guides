@@ -103,14 +103,16 @@ A **profile** is a set of constraints and extensions on a base resource. Profile
 
 FHIR has gone through several releases. Each release is a separate, published specification:
 
-| Release | Version number | Published | Status today |
+| Release | Current version | First published | Status today |
 | --- | --- | --- | --- |
 | DSTU2 | 1.0.2 | 2015 | Legacy, still found in older systems |
 | STU3 | 3.0.2 | 2017 | Legacy, still found in some systems |
-| **R4** | **4.0.1** | **2019** | **The most widely deployed version** |
+| **R4** | **4.0.1** | **2018** | **The most widely deployed version** |
 | R4B | 4.3.0 | 2022 | Small update of R4, mostly for medicines regulation |
 | R5 | 5.0.0 | 2023 | Latest published release |
-| R6 | 6.0.0 | In ballot | Not yet released; HL7 planning in 2026 pointed to 2027 or later |
+| R6 | 6.0.0 | In ballot | Not yet released; HL7 planning in 2026 pointed to 2027 or later. A *ballot* is HL7's formal vote on a draft: members comment, the authors resolve every comment, and only then is it published |
+
+The current version of a release can be a later technical correction: STU3 was first published as 3.0.0 in 2017 and corrected to 3.0.2 in 2019; R4 was published as 4.0.0 in December 2018 and corrected to 4.0.1 in October 2019. Corrections fix errors without changing what the release means, so "R4" and "4.0.1" name the same thing in practice.
 
 Versions are **not wire-compatible**. An R4 client cannot assume an R5 server’s resources look the same. That is why the version is always the first thing to agree on.
 
@@ -139,9 +141,32 @@ The element table uses a compact notation. Here is how to read one row:
 | Column | Example | Meaning |
 | --- | --- | --- |
 | Name | `birthDate` | The element’s name |
-| Flags | `Σ` | Σ = part of the summary, ?! = modifier element, I = has rules, N = normative |
+| Flags | `Σ` | Σ = part of the summary, ?! = modifier element (one that changes the meaning of the rest; [Part 3](../anatomy-of-a-resource/) explains), I = has rules, N = normative |
 | Card. | `0..1` | Cardinality: minimum..maximum occurrences |
 | Type | `date` | The data type |
 | Description | “The date of birth for the individual” | Short definition and any binding to a code list |
 
 Cardinality is worth a moment. `0..1` means optional, at most one. `1..1` means required, exactly one. `0..*` means optional and repeating, so it is always a JSON array. `1..*` means at least one.
+
+## Things to try
+
+1. Open the specification's page for Observation ([hl7.org/fhir/R4/observation.html](https://hl7.org/fhir/R4/observation.html)). What is its maturity level, and what does that tell you?
+
+   <details><summary>What you should see</summary>
+
+   Observation is **Normative** in R4: its content is stable, and later versions will not change it in ways that break existing systems. Patient is normative too. Many resources are still at FMM levels 1 to 5 and can change between versions, which matters when you choose what to build on ([Part 26](../versions-in-practice/)).
+
+   </details>
+
+2. A supplier says "our system supports FHIR". What two questions do you ask first?
+
+   <details><summary>What you should see</summary>
+
+   Which version (R4, R4B, R5), and which implementation guides and profiles (IPS? your national base IG? US Core?). The answers decide whether the two systems can talk at all. A third good question: may I see your CapabilityStatement (`[base]/metadata`)?
+
+   </details>
+
+## Sources
+
+- HL7 FHIR R4, *Overview*, *Resource list*, *Maturity model* and *Version history* ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/)); the version directory with publication dates ([hl7.org/fhir/directory.html](https://hl7.org/fhir/directory.html)), read 24 December 2026.
+- HL7 FHIR R6 ballot, *Version history* ([hl7.org/fhir/6.0.0-ballot5/versions.html](https://hl7.org/fhir/6.0.0-ballot5/versions.html)), read 24 December 2026.

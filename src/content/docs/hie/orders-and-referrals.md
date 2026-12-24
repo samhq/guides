@@ -86,7 +86,7 @@ Each run places a new order and a new referral, with new identifiers: orders are
 
 ## Other ways to do it
 
-- **Messaging.** HL7 version 2 has carried laboratory orders and results for decades (ORM and ORU messages, OML and ORL in newer versions), and many laboratory systems still speak only that. FHIR [Part 25](../../fhir/hl7-v2/) translates them. An exchange often accepts version 2 at its edge and stores FHIR inside.
+- **Messaging.** HL7 version 2 has carried laboratory orders and results for decades (ORM and ORU messages, OML and ORL in newer versions), and many laboratory systems still speak only that. FHIR [Part 28](../../fhir/hl7-v2/) translates them. An exchange often accepts version 2 at its edge and stores FHIR inside.
 - **FHIR messaging.** A Bundle of type `message`, with a MessageHeader, sent to a `$process-message` endpoint. Closer to version 2's style: an event, sent to a destination.
 - **IHE profiles.** IHE's laboratory profiles describe orders and results in detail, and its **360X** profile describes closed-loop referrals: the referral, its acceptance, the appointment, and the report back.
 - **Specialised implementation guides.** Countries and programmes publish their own guides for laboratory orders, for example for HIV viral load testing between clinics and central laboratories, with the exact codes and statuses everyone uses.

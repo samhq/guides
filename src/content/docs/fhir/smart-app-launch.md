@@ -2,15 +2,15 @@
 title: "Launching an app with SMART"
 description: "Build a small app that gets its access token with SMART App Launch, step by step and without a library: discovery, the EHR and standalone launches, PKCE, state, the ID token, refresh and Backend Services, against a local test authorization server."
 sidebar:
-  order: 21
-  label: "21. Launching an app with SMART"
+  order: 22
+  label: "22. Launching an app with SMART"
 ---
 
-[Part 14](../security/#smart-app-launch) described SMART App Launch: how an app gets an access token for a FHIR server. The capstone in [Part 20](../capstone/) used a server that needed no token at all. This part closes that gap. You build a small app that launches with SMART, run it against an authorization server on your own computer, and test every step, including the ones that should fail.
+[Part 14](../security/#smart-app-launch) described SMART App Launch: how an app gets an access token for a FHIR server. The capstone in [Part 21](../capstone/) used a server that needed no token at all. This part closes that gap. You build a small app that launches with SMART, run it against an authorization server on your own computer, and test every step, including the ones that should fail.
 
 The app is written **without a SMART library**, so each step is a short function you can read. In production, use a maintained library (Part 14 names some); having written the steps once, you will know what it does for you and what to check when a launch fails.
 
-The scenario: Dr Kwame Osei is seeing Amina Okafor, who has hypertension. From inside the EHR he opens **Hypertension review**, a small app that shows her blood pressure readings and lets him record a new one. Later, another patient, Tomás Rivera, opens the same app himself, from home. And every night a service with no user counts the readings for a report.
+The scenario: Dr Kwame Osei is seeing Grace Okafor, who has hypertension. From inside the EHR he opens **Hypertension review**, a small app that shows her blood pressure readings and lets him record a new one. Later, another patient, Tomás Rivera, opens the same app himself, from home. And every night a service with no user counts the readings for a report.
 
 The code is in `examples/fhir/smart-launch/`. Every push runs it against a fresh server.
 
@@ -43,7 +43,7 @@ The launcher has only a `latest` image tag, so the compose file pins the image b
 curl -X POST -H "Content-Type: application/fhir+json" --data @seed.json http://localhost:8090/fhir
 ```
 
-`seed.json` holds two patients, `smart-amina` and `smart-tomas`, the practitioner `smart-osei`, Amina's current visit `smart-amina-visit`, and five blood pressure readings.
+`seed.json` holds two patients, `smart-grace` and `smart-tomas`, the practitioner `smart-osei`, Grace's current visit `smart-grace-visit`, and five blood pressure readings.
 
 ## The pieces
 
@@ -117,16 +117,30 @@ In an EHR launch, the EHR opens the app's launch URL with two parameters: `iss`,
 Before anything else, the app checks the `iss`:
 
 ```python
-TRUSTED_ISS = [p.strip() for p in os.environ.get("TRUSTED_ISS", "http://localhost:9000/").split(",") if p.strip()]
+def trusted(iss):
+    try:
+        u = urlsplit(iss)
+        u.port                                           # raises ValueError on a bad port
+    except ValueError:
+        return False
+    if u.scheme not in ("https", "http") or not u.hostname or u.username or u.password or u.query or u.fragment:
+        return False
+    for entry in TRUSTED_ISS:
+        t = urlsplit(entry)
+        if _origin(u) == _origin(t) and (u.path.rstrip("/") + "/").startswith(t.path.rstrip("/") + "/"):
+            return True
+    return False
 ...
 iss = query.get("iss", [""])[0]
-if not any(iss.startswith(prefix) for prefix in TRUSTED_ISS):
+if not trusted(iss):
     # Never follow an iss you do not know: the app would send its code,
     # and any secret it has, to whatever server the link names.
     return self.page(400, "Unknown FHIR server", ...)
 ```
 
 The launch URL is a public address. Anyone can send a user a link to it with an `iss` of their own choosing, and an app that followed any `iss` would send the user's login to that server's authorize page, and its code and any client secret to that server's token endpoint. List the servers you have agreements with.
+
+Compare the parts of the URL, not the text. `_origin()` gives the scheme, host and port (with the default port filled in), and the path must sit at or below the listed path, segment by segment. A plain `iss.startswith("https://ehr.example.org")` would accept `https://ehr.example.org.attacker.net/fhir`, and a URL with a user name in it (`https://ehr.example.org@attacker.net/`) names the host after the `@`. The lab's launcher puts launch details in the path (`/v/r4/sim/…/fhir`), which is why the check allows paths below the listed one; against a real EHR, list its exact FHIR base URL.
 
 ## 3. The authorize request
 
@@ -221,8 +235,8 @@ The app is a **public client**: it has no secret, and the PKCE verifier proves i
   "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
   "need_patient_banner": false,
   "smart_style_url": "http://localhost:9000/smart-style.json",
-  "patient": "smart-amina",
-  "encounter": "smart-amina-visit"
+  "patient": "smart-grace",
+  "encounter": "smart-grace-visit"
 }
 ```
 
@@ -272,7 +286,7 @@ class Fhir:
                                      "Accept": "application/fhir+json"})
 ```
 
-The app reads `Patient/smart-amina` and her blood pressure panels, and records a new reading with the patient, the encounter and the practitioner from the launch:
+The app reads `Patient/smart-grace` and her blood pressure panels, and records a new reading with the patient, the encounter and the practitioner from the launch:
 
 ```python
 observation = {
@@ -315,15 +329,15 @@ Open `http://localhost:9000` and fill in the launcher's form:
 | Field | Value |
 |---|---|
 | Launch Type | Provider EHR Launch |
-| Patient(s) | `smart-amina` |
+| Patient(s) | `smart-grace` |
 | Provider(s) | `smart-osei` |
 | Encounter | Manually select an encounter if available |
 | App's Launch URL | `http://localhost:8000/launch` |
 
-Press **Launch**. The launcher asks you to pick Amina's visit, then the app opens on her readings. Record one, and check it arrived on the server with its encounter:
+Press **Launch**. The launcher asks you to pick Grace's visit, then the app opens on her readings. Record one, and check it arrived on the server with its encounter:
 
 ```bash
-curl -s "http://localhost:8090/fhir/Observation?patient=smart-amina&_sort=-_lastUpdated&_count=1"
+curl -s "http://localhost:8090/fhir/Observation?patient=smart-grace&_sort=-_lastUpdated&_count=1"
 ```
 
 Choose **Manually select** for the encounter: with this launcher version, the other choice, *Select the most recent encounter*, fails with *Failed to auto-select the first encounter* against any FHIR server whose address has a path, as HAPI's `/fhir` does. The launcher builds the search address with a leading slash, which drops the `/fhir`.
@@ -412,7 +426,7 @@ The first two are the app's job, and no server can do them for it.
 The launcher is a tool for testing apps, not a model of a secure server. `run.py` records each of these as a check, so a change in the launcher shows up in CI:
 
 - **A request with no token at all is answered.** The launcher checks a token only if there is one. A real server answers 401.
-- **A token is not limited to its scopes.** Tomás's token, for `patient/Observation.rs` with Tomás in context, can read Amina's readings. A real server must refuse, or return only Tomás's data. Enforcing scopes is the resource server's job, and it is where real servers differ most: ask your vendor exactly how they do it.
+- **A token is not limited to its scopes.** Tomás's token, for `patient/Observation.rs` with Tomás in context, can read Grace's readings. A real server must refuse, or return only Tomás's data. Enforcing scopes is the resource server's job, and it is where real servers differ most: ask your vendor exactly how they do it. [Part 23](../securing-a-server/) builds a gateway that enforces them, and tests exactly these two holes.
 - **A denied launch ends at the launcher.** When the user presses *Deny*, the launcher shows an error itself. OAuth says the server should redirect back to the app with `error=access_denied`, so the app can say what happened; `app.py` handles that, but this launcher never sends it.
 - **Any client and any password.** There is no client registration: any `client_id` and any redirect URI are accepted. A real server accepts only registered clients, and sends codes only to their registered redirect URIs.
 
@@ -433,7 +447,7 @@ It loads the test data, starts the app, then plays the EHR and the browser for e
 ok   SMART configuration has the endpoints and S256 PKCE
 ok   it supports EHR and standalone launch, public clients and v2 scopes
 
-== EHR launch: Dr Osei opens the app for Amina Okafor, during her visit
+== EHR launch: Dr Osei opens the app for Grace Okafor, during her visit
      1. EHR opens     http://localhost:8000/launch?iss=http%3A%2F%2Flocalhost%3A9000%2Fv%2Fr4%2Ffhir&launch=WzAs...
      2. app redirects http://localhost:9000/v/r4/auth/authorize?response_type=code&client_id=htn-review&redirect...
      3. server sends  http://localhost:8000/callback?code=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjb250ZXh0Ijp7I...
@@ -442,12 +456,13 @@ ok   authorize request: PKCE challenge with S256, and a state
 ok   token has the patient and encounter in context
 ok   ID token signature, issuer, audience and nonce verified; fhirUser is the practitioner: Practitioner/smart-osei
 ok   need_patient_banner is false: the EHR already shows the patient
-ok   app shows Amina's three readings, with no banner of its own
+ok   app shows Grace's three readings, with no banner of its own
 ok   a new reading is saved with the patient, the encounter and the practitioner
 
 == What the app checks
 ok   a callback with a state the app did not issue is refused
 ok   a launch naming an unknown iss is refused before any request
+ok   look-alike servers are refused even if the list entry has no trailing slash: https://ehr.example.org.attacker.net/fhir, https://ehr.example.org@attacker.net/fhir
 
 == What the token endpoint checks
 ok   a code exchange with the wrong PKCE verifier is refused: token endpoint refused: HTTP 401 {"error":"invalid_grant",...
@@ -470,7 +485,7 @@ ok   a token request with a patient/ scope is refused: token endpoint refused: H
 
 == What this test launcher does not check (a real server must)
 ok   a request with no token at all is still answered: HTTP 200
-ok   Tomás's patient-scoped token can read Amina's readings: HTTP 200
+ok   Tomás's patient-scoped token can read Grace's readings: HTTP 200
 ok   a denied launch ends at the launcher, not back at the app with error=access_denied: HTTP 401
 
 All checks passed

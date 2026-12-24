@@ -1,0 +1,17 @@
+{
+  "resourceType": "MedicationStatement",
+  "id": "amlodipine-stopped",
+  "status": "recorded",
+  "medication": {
+    "concept": {
+      "coding": [{ "system": "http://www.whocc.no/atc", "code": "C08CA01", "display": "amlodipine" }]
+    }
+  },
+  "subject": { "reference": "Patient/amina-01" },
+  "effectivePeriod": { "start": "2026-11-03", "end": "2026-11-17" },
+  "informationSource": [{ "reference": "Patient/amina-01" }],
+  "adherence": {
+    "code": { "coding": [{ "system": "http://hl7.org/fhir/CodeSystem/medication-statement-adherence", "code": "not-taking" }] },
+    "reason": { "text": "Ankle swelling" }
+  }
+}

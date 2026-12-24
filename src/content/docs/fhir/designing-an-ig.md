@@ -110,7 +110,7 @@ One detail the full build caught: give a logical model a CamelCase `Id`. Its ele
 Before writing a profile, look for one to build on. In order:
 
 1. **A national base IG**, if your country has one. National systems will expect its profiles.
-2. **An international IG** for the use case: the International Patient Summary (IPS) for patient summaries ([Part 26](../patient-summaries/)), IHE profiles for documents and registries, WHO SMART Guidelines for guideline-based care ([WHO SMART Guidelines guide](../../smart/)).
+2. **An international IG** for the use case: the International Patient Summary (IPS) for patient summaries ([Part 29](../patient-summaries/)), IHE profiles for documents and registries, WHO SMART Guidelines for guideline-based care ([WHO SMART Guidelines guide](../../smart/)).
 3. **The core specification's own profiles**, such as vital signs.
 
 The FHIR package registry at `packages.fhir.org` and Simplifier.net let you search published IGs and their profiles. Building on another IG means its rules become yours, its future versions may change under you, and implementers must load its package too. In return, systems that already implement it understand your data without new work.
@@ -320,6 +320,24 @@ This part covers the design work you can do at a desk. A real IG also needs:
 - Build on a national or international IG when one fits, and know that its rules, and its changes, become yours.
 - Use standard terminologies, with value sets written as rules where you can; plan for a terminology server and for licences.
 - State what servers must support in a requirements CapabilityStatement, and test every use case on a real server.
+
+## Things to try
+
+1. The clinic wants to record smoking status at every visit. Following this part's method, what do you write first: the profile, or something else?
+
+   <details><summary>What you should see</summary>
+
+   The requirement, in words: who records it, when, which answers they choose from, who reads it and for what. Then look for an existing profile (IPS has one for smoking status, built on Observation and LOINC 72166-2) before writing your own.
+
+   </details>
+
+2. Why does this part's IG keep resources that *must fail* validation, next to its examples?
+
+   <details><summary>What you should see</summary>
+
+   Because a rule that never fails proves nothing: a typo in an invariant, or a slice that matches nothing, lets every resource through and the examples still pass. A broken resource that fails for the right reason shows that the rule works, and keeps working after changes.
+
+   </details>
 
 ## Sources
 

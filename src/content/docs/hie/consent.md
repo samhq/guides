@@ -8,7 +8,7 @@ sidebar:
 
 The shared record makes a patient's history visible to every facility that treats them. Usually that is what the patient wants. Sometimes it is not: a mental-health diagnosis they want kept to the clinic they trust, a facility they do not want to see anything. An exchange needs a policy for what is shared by default, a way for each patient to change it, and a way through it in an emergency.
 
-FHIR's **Consent** resource records the patient's choices, and FHIR [Part 27](../../fhir/consent-and-provenance/) explains it in detail. What FHIR does not do is enforce it: a FHIR server stores a Consent and goes on answering every search. Enforcement belongs to whoever answers requests on the server's behalf, and in this exchange that is the mediator, in `consent.py`.
+FHIR's **Consent** resource records the patient's choices, and FHIR [Part 30](../../fhir/consent-and-provenance/) explains it in detail. What FHIR does not do is enforce it: a FHIR server stores a Consent and goes on answering every search. Enforcement belongs to whoever answers requests on the server's behalf, and in this exchange that is the mediator, in `consent.py`.
 
 ## The exchange's default policy
 
@@ -54,7 +54,7 @@ for inner in consent["provision"].get("provision", []):
         decision = inner.get("type") == "permit"
 ```
 
-It runs on every read through the exchange: searches lose the entries the facility may not see, and their `total`, which would count what is hidden; a single resource becomes `403` with an OperationOutcome; and a patient summary keeps its sections but replaces their contents. Reads that enforcement could not check are refused before they reach the shared record: `_format` asking for anything but JSON, and `_elements`, `_summary` and `_contained`, which can drop the security labels that consent depends on. Searches drop entries without saying so; many policies want the answer to say that something was withheld, without saying what, so that a clinician does not take a partial list for a complete one. FHIR [Part 27](../../fhir/consent-and-provenance/#enforcing-it) discusses it, and the mediator could add an OperationOutcome entry to the search Bundle to do it.
+It runs on every read through the exchange: searches lose the entries the facility may not see, and their `total`, which would count what is hidden; a single resource becomes `403` with an OperationOutcome; and a patient summary keeps its sections but replaces their contents. Reads that enforcement could not check are refused before they reach the shared record: `_format` asking for anything but JSON, and `_elements`, `_summary` and `_contained`, which can drop the security labels that consent depends on. Searches drop entries without saying so; many policies want the answer to say that something was withheld, without saying what, so that a clinician does not take a partial list for a complete one. FHIR [Part 30](../../fhir/consent-and-provenance/#enforcing-it) discusses it, and the mediator could add an OperationOutcome entry to the search Bundle to do it.
 
 ## Run it
 

@@ -26,7 +26,7 @@ To launch the app yourself, load the data, start the app and use the launcher's 
 ```bash
 curl -X POST -H "Content-Type: application/fhir+json" --data @seed.json http://localhost:8090/fhir
 python3 app.py
-# open http://localhost:9000, set Patient(s) to smart-amina, Provider(s) to smart-osei,
+# open http://localhost:9000, set Patient(s) to smart-grace, Provider(s) to smart-osei,
 # Encounter to "Manually select an encounter", App's Launch URL to http://localhost:8000/launch, Launch
 ```
 
