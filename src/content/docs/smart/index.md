@@ -23,7 +23,7 @@ By the end you will be able to:
 
 [Part 1](./why-smart-guidelines/) explains the problem SMART Guidelines solve, and [Part 2](./the-five-layers/) the five layers. [Part 3](./just-enough-fhir-cql-and-fsh/) gives you just enough FHIR, CQL and FHIR Shorthand to read the rest. Parts 4 and 5 read a **DAK**, the L2 layer. Parts 6 to 9 read the **L3 implementation guide**: its artifacts in general, then decision support, indicators and data capture. Parts 10 to 12 cover what happens next: country adaptation, the tooling, and running L3 content in software. [Part 13](./capstone/) is the capstone, and [Part 14](./adapting-for-a-country/) builds a national adaptation of the capstone's measles logic, with its own IG and tests.
 
-If you only have an afternoon, read Parts 1, 2, 5 and 7, then do the capstone.
+If you only have an afternoon, read Parts 1, 2, 3, 5 and 7, then do the capstone. Part 3 is the one to skip only if you already read FHIR resources and CQL comfortably.
 
 ## The running example
 
@@ -50,9 +50,12 @@ Most parts only need a web browser: every artifact discussed is published, and y
 - **Docker**, only for the optional HAPI FHIR server in Part 13.
 - **SUSHI** (`npm install -g fsh-sushi`), for the national IG in [Part 14](./adapting-for-a-country/).
 
-Clone the immunizations IG source at the release this guide uses:
+The labs run from the root of this guide's repository: in the workbench you are already there (`/workspace`); elsewhere, clone it first with `git clone https://github.com/samhq/guides.git` and `cd guides`. WHO's material goes in a folder called `smart-work/` there, which git ignores, so nothing under WHO's licence can be committed by mistake, and every part finds it in the same place.
+
+From the root of the guides repository, clone the immunizations IG source at the release this guide uses:
 
 ```bash
+mkdir -p smart-work && cd smart-work
 git clone --depth 1 --branch v1.0.0 \
   https://github.com/WorldHealthOrganization/smart-immunizations.git
 cd smart-immunizations
@@ -78,6 +81,7 @@ You will meet most of those folders in the parts that follow.
   SMART Guidelines change quickly. Where the published IG and its continuous build differ, the guide says so.
 - **Licences.** WHO's SMART Guidelines content is published under Creative Commons Attribution-NonCommercial-ShareAlike 3.0 IGO, and the software in the IG repositories under a 3-clause BSD licence. This guide's own text is CC BY 4.0 and its code MIT, but the excerpts of WHO's content it shows (CQL, FSH, FHIR JSON, spreadsheet rows and the like, each named by file or artifact) remain WHO's, under WHO's licence, and are not covered by CC BY 4.0. Excerpts are kept short and link to their originals, and the guide's code downloads WHO's artifacts from WHO rather than copying them here.
 - **FHIR, CQL and DHIS2.** Explained in place, with links to the [FHIR guide](../fhir/), the [CQL guide](../cql/) and the [DHIS2 guide](../dhis2/). You do not need to read them first.
+- **Not clinical guidance.** The guide teaches how SMART Guidelines are built and run. Its measles examples follow WHO's content to explain it, and are not advice on vaccinating anyone; Part 14's country is imaginary. Clinical decisions belong to national programmes and health workers, following WHO's and national guidance.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
 
 ## Where this guide fits

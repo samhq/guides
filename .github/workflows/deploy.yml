@@ -208,12 +208,25 @@ jobs:
         with:
           workbench-image: ${{ needs.plan.outputs.workbench }}
           postgis-image: ${{ needs.plan.outputs.postgis }}
+          profile: smart
       # Downloads WHO's immunizations IG 1.0.0 package and test patients, then checks the results.
-      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/smart/capstone && node fetch.mjs && node verify.mjs && node app.mjs'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/smart/capstone && node fetch.mjs && node verify.mjs && node app.mjs && node workflow.mjs'
+      # Part 6's counts, from the package fetch.mjs downloaded; Part 5's spreadsheet reader, on WHO's source.
+      - run: .github/scripts/wb 'cd examples/smart && python3 count.py capstone/who/package --check'
+      # Part 10's release comparison, on two SMART Base releases.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'python3 examples/smart/compare_packages.py smart.who.int.base 0.2.0 1.0.0 > /tmp/cmp.txt; cat /tmp/cmp.txt; grep -q "^28 changed" /tmp/cmp.txt && grep -q "^131 added" /tmp/cmp.txt'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'rm -rf /tmp/immz && git clone -q --depth 1 --branch v1.0.0 https://github.com/WorldHealthOrganization/smart-immunizations.git /tmp/immz && cd /tmp/immz && R=/workspace/examples/smart/read_dak.py && python3 $R dictionary "Date of birth" && python3 $R table "IMMZ.D2.DT.Measles.Ongoing transmission" && python3 $R table "IMMZ.D5.DT.Measles contraindications" && python3 $R schedule "IMMZ.D18.S.Measles.Ongoing transmission schedule" && python3 $R indicator IMMZ.IND.12'
       # Part 14: compile the national adaptation IG, then run WHO's measles decision and the
       # national one on the same patients and check the national results.
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/smart/adaptation/ig && sushi .'
       - run: .github/scripts/wb 'cd examples/smart/adaptation && node run.mjs'
+      # Part 9: WHO's extraction map with the validator, fed to the measles decision.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/smart/capture && ./run.sh'
+      # Parts 13 and 14 on the workbench's HAPI server: WHO's plan and the national one.
+      - name: Wait for the FHIR server
+        run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
+      - run: .github/scripts/wb 'cd examples/smart/capstone && node hapi.mjs'
+      - run: .github/scripts/wb 'cd examples/smart/adaptation && node hapi.mjs'
 
   verify-cds:
     name: Verify CDS Hooks service and client

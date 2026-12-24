@@ -3,6 +3,7 @@
 Usage (from a clone of WorldHealthOrganization/smart-immunizations at v1.0.0):
   python3 read_dak.py dictionary "Date of birth" "Vaccine type" "Live vaccine"
   python3 read_dak.py table "IMMZ.D2.DT.Measles.Ongoing transmission"
+  python3 read_dak.py schedule "IMMZ.D18.S.Measles.Ongoing transmission schedule"
   python3 read_dak.py indicator IMMZ.IND.12
 
 Needs openpyxl (pip install openpyxl). Paths are relative to the IG clone.
@@ -57,9 +58,12 @@ def table(decision_id):
         for i, r in enumerate(rows):
             if filled(r)[:2] == ["Decision ID", decision_id]:
                 print(f"{decision_id}  (sheet {ws.title})")
-                # The scheduling table sits to the right on the same rows: stop at the
-                # decision table's last column, "Reference(s)".
-                head = next(h for h in rows[i:] if filled(h)[:1] == ["Inputs"])
+                # The column headings are on the first row with "Output" and "Reference(s)" (it
+                # starts with "Inputs" in most tables, "Potential contraindications" in D5). A
+                # scheduling table can sit to the right on the same rows: stop at "Reference(s)".
+                head = next((h for h in rows[i:i + 10] if "Output" in h and "Reference(s)" in h), None)
+                if head is None:
+                    sys.exit(f"{decision_id}: no heading row with 'Output' and 'Reference(s)'; open sheet {ws.title} by hand")
                 last = head.index("Reference(s)")
                 for r2 in rows[i + 1:]:
                     f = filled(r2[: last + 1])
@@ -69,6 +73,25 @@ def table(decision_id):
                         print("  " + " | ".join(c[:70] for c in f))
                 return
     sys.exit(f"{decision_id} not found")
+
+
+def schedule(schedule_id):
+    """A scheduling table: it shares rows with a decision table, to the right of it."""
+    wb = openpyxl.load_workbook(LOGIC, read_only=True, data_only=True)
+    for ws in wb.worksheets:
+        rows = [cells(r) for r in ws.iter_rows(values_only=True)]
+        for i, r in enumerate(rows):
+            if "Schedule ID" in r and schedule_id in r:
+                start = r.index("Schedule ID")
+                print(f"{schedule_id}  (sheet {ws.title})")
+                for r2 in rows[i + 1:]:
+                    if "Schedule ID" in r2 or filled(r2)[:1] == ["Decision ID"]:
+                        return
+                    f = filled(r2[start:])
+                    if f:
+                        print("  " + " | ".join(c[:60] for c in f))
+                return
+    sys.exit(f"{schedule_id} not found")
 
 
 def indicator(code):
@@ -91,10 +114,12 @@ def indicator(code):
 USAGE = """usage, from a clone of the immunizations IG:
   python3 read_dak.py dictionary "<label>" ["<label>" ...]
   python3 read_dak.py table "<decision table id>"
+  python3 read_dak.py schedule "<schedule id>"
   python3 read_dak.py indicator <indicator id>"""
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3 or sys.argv[1] not in ("dictionary", "table", "indicator"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("dictionary", "table", "schedule", "indicator"):
         sys.exit(USAGE)
     kind, *args = sys.argv[1:]
-    {"dictionary": dictionary, "table": lambda a: table(a[0]), "indicator": lambda a: indicator(a[0])}[kind](args)
+    {"dictionary": dictionary, "table": lambda a: table(a[0]), "schedule": lambda a: schedule(a[0]),
+     "indicator": lambda a: indicator(a[0])}[kind](args)

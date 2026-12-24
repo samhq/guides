@@ -29,7 +29,7 @@ flowchart LR
 
 From [Part 6](../category-model-in-practice/#the-mapping-table) and [Part 12](../dhis2-and-fhir/#who-smart-guidelines-measures-and-dhis2-indicators), the rules are:
 
-- **Which doses count.** Following WHO IMMZ.IND.12: the Immunization is `completed`, not subpotent, its vaccine is in the *measles-containing vaccines* value set, its dose number is 1, and it was given in the reporting month.
+- **Which doses count.** Following WHO IMMZ.IND.12: the Immunization is `completed`, not subpotent, its dose number is 1, and it was given in the reporting month. One deliberate difference: the vaccine must be in this capstone's own *measles-containing vaccines* value set, which includes measles-only vaccine, because the DHIS2 data element counts measles doses. WHO's indicator uses *Measles and rubella-containing vaccines* (MR, MMR and MMRV), so a country using measles-only vaccine would get a WHO numerator of zero.
 - **Which cell.** Following DHIS2: *Fixed* if the encounter class is `AMB` (ambulatory), *Outreach* if it is `FLD` (field); *<1y* if the child was under 12 whole months old on the day of the dose, otherwise *>1y*.
 - **Which org unit.** The Location where the dose was given carries the DHIS2 org unit code as an identifier; `mapping.json` turns the code into the UID.
 - **Anything else is not sent** and is listed for follow-up.

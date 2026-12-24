@@ -10,6 +10,10 @@ WHO publishes recommendations for almost every area of health care: antenatal ca
 
 Software has no judgement. When a ministry buys an electronic immunization registry or a community health app, someone has to turn those documents into rules a computer can follow. Until recently, every country and every software vendor did that translation separately, from the PDF, again and again. This part shows why that is harder than it looks, and what WHO SMART Guidelines change.
 
+:::note[Two different “SMART”s]
+WHO SMART Guidelines have nothing to do with **SMART on FHIR**, the standard for launching apps inside an electronic record that the FHIR guide covers in [SMART App Launch](../../fhir/smart-app-launch/). The names are a coincidence. In the workbench, the `smart` profile is for this guide; the “SMART launcher” in the `fhir` profile is for the other.
+:::
+
 ## One sentence, many decisions
 
 Take the recommendation this guide follows throughout. WHO's 2017 measles position paper says that where transmission continues and infant deaths from measles remain high, MCV1 should be given at 9 months of age.
@@ -19,7 +23,7 @@ A nurse reads that and knows what to do. A developer building the “vaccines du
 1. **What does “at 9 months” mean in code?** Due from the day the child turns 9 months? Counted in whole calendar months, or 274 days? What if the birth date is estimated?
 2. **What counts as a measles-containing vaccine?** Measles alone, measles–rubella, MMR, MMRV? Which codes will the registry actually receive?
 3. **Does an earlier dose count?** A dose given at 7 months during an outbreak is called **MCV0** and does not count towards the routine series. The system has to know which doses are which.
-4. **What else stops the dose today?** Live vaccines are given either on the same day or at least four weeks apart. A child who had a live vaccine two weeks ago is not due today, even at 10 months.
+4. **What else stops the dose today?** As a general rule, live vaccines are given either on the same day or at least four weeks apart. A child who had a live vaccine two weeks ago is not due today, even at 10 months. But WHO's summary tables make an exception: oral polio vaccine can be given at any time before or after measles vaccine. Which vaccines count as “live” for this rule, and does “the same day” include a vaccine given an hour earlier at the same visit? [Part 13](../capstone/#things-to-try) shows how WHO's own logic answers, and where it is stricter than the guidance.
 5. **What does the screen say?** “Due”, “not due”, and what should the health worker tell the caregiver?
 6. **What is recorded, and what is reported?** Which data elements are stored for each dose, and how they add up to the coverage figures the national programme reports every month.
 7. **What changes by country?** A country with low transmission gives MCV1 at 12 months instead. Which parts of the logic are WHO's, and which are national policy?
@@ -40,7 +44,7 @@ When each project answers these questions independently:
 
 WHO's answer is **SMART Guidelines**: Standards-based, Machine-readable, Adaptive, Requirements-based and Testable. Each word answers one of the problems above.
 
-- **Standards-based.** The content uses international standards: HL7 FHIR for data and workflow, CQL for logic, and code systems such as ICD-11, LOINC and SNOMED CT for meaning. Any vendor can read it, not just one product.
+- **Standards-based.** The content uses international standards: HL7 FHIR for data and workflow (HL7, Health Level Seven International, is the standards body that publishes FHIR), CQL for logic, and code systems such as ICD-11, LOINC and SNOMED CT for meaning. Any vendor can read it, not just one product.
 - **Machine-readable.** The logic is published as files a program can load, not only as prose.
 - **Adaptive.** The content is a starting point. Countries change ages, add local vaccines, and map to their own codes, and the structure makes those changes visible.
 - **Requirements-based.** The machine-readable content is built on an explicit set of requirements: who the users are, what workflows they follow, what data they record. Those requirements are useful even to a project that never touches FHIR.
@@ -61,6 +65,26 @@ It helps to be clear about the limits early:
 - **They are not software.** WHO publishes requirements, data models, logic and tests. It does not publish an electronic registry you can install, although others build such systems from the content (see [Part 12](../implementing-l3-in-software/)).
 - **They do not replace national policy.** WHO content is generic. A ministry decides its own schedule, and adapts the content accordingly ([Part 10](../country-adaptation/)).
 - **They are not finished.** The immunizations IG describes itself as still under development and for demonstration, even in its 1.0.0 release. Treat it as an excellent, carefully built reference, and test before you rely on it.
+
+## Things to try
+
+Both use the clone of WHO's IG from the [guide's first page](../#setting-up). From the root of the guides repository, `cd smart-work/smart-immunizations` first.
+
+1. WHO's L1 rule on live vaccines has an exception for oral polio vaccine (question 4 above). Does the list of live vaccines that the measles logic checks include oral polio vaccine? Count with `grep -c Poliomyelitis input/fsh/valuesets/IMMZ.Z.LiveAttenuated.fsh`.
+
+   <details><summary>What you should see</summary>
+
+   `6`: three oral polio vaccines (monovalent, trivalent, bivalent), each with an ATC and an ICD-11 code. So the logic treats a recent oral polio dose like any other live vaccine and holds back the measles dose, although WHO's rule says it need not. This is the kind of gap between L1 and L3 the guide keeps returning to; [Part 7](../decision-support/) tests it.
+
+   </details>
+
+2. The recommendation ends up as text a health worker reads. Print it with `grep -n -A1 "'Should vaccinate client with MCV1" input/cql/IMMZD2DTMeaslesOngoingTransmissionLogic.cql`. What does it tell the health worker to do next?
+
+   <details><summary>What you should see</summary>
+
+   The guidance, split over two lines, ends with *Check for contraindications.* The decision that a dose is due does not cover contraindications: those are a separate decision table, D5, run afterwards ([Part 13](../capstone/#step-10-beyond-one-table)).
+
+   </details>
 
 ## Sources
 

@@ -40,6 +40,9 @@ function setPath(req, path, value) {
     case "category.coding":
       req.category = [{ coding: [value] }];
       break;
+    case "id": // D5: the do-not-perform request replaces the draft one, so it takes its id
+      req.id = value;
+      break;
     case "priority":
     case "status":
     case "intent":
@@ -117,7 +120,7 @@ export async function apply(planDefinitionId, bundles, today) {
         if (v !== undefined) setPath(req, path, v);
       }
       requests.push(req);
-      rgActions.push({ title: action.title, resource: { reference: `#${id}` } });
+      rgActions.push({ title: action.title, resource: { reference: `#${req.id}` } });
     }
     const rg = {
       resourceType: "RequestGroup",

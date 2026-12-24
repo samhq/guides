@@ -119,11 +119,18 @@ The inputs, in `IMMZD2DTMeaslesEncounterElements`, show how the DAK's data eleme
 | DAK input | CQL | Notes |
 |---|---|---|
 | Client's age ≥ 9 months | `AgeInMonthsAt(Today) >= 9` | Whole calendar months, as CQL counts them |
-| No MCV primary series doses | `Count(...) = 0` over completed, not subpotent `Immunization`s with `vaccineCode in "Measles-containing vaccines"` and `protocolApplied.series = 'Primary series'` | The DAK's *Type of dose* is `protocolApplied.series` |
+| No MCV primary series doses | `Count(...) = 0` over completed, not subpotent (not marked as given below full strength or volume) `Immunization`s with `vaccineCode in "Measles-containing vaccines"` and `protocolApplied.series = 'Primary series'` | The DAK's *Type of dose* is `protocolApplied.series` |
 | No live vaccine in the last 4 weeks | No `Immunization` with `vaccineCode in "Live Attenuated"` within 4 weeks before `Today` | The DAK's *Live vaccine* attribute is a value set of live vaccine codes |
 | Guidance | `case when ... then '...' end` | The message text from the guidance column. The `case` tests the rows in table order and stops at the first match, so where rows overlap, the earlier row's message wins ([Part 5](../reading-a-dak-data-and-logic/#things-to-watch-for-in-decision-tables)) |
 
-Two of those mappings are interpretations. The DAK defines *Live vaccine* as a yes/no attribute of the vaccine; the CQL decides it from the vaccine code against a value set (`IMMZ.Z.LiveAttenuated`). The DAK's *Type of dose* is a coded choice; the CQL compares a string in `protocolApplied.series`. Both are reasonable, and both are things your data must match. Interpretations like these are exactly why L3 exists: they are written down once, where everyone can review them.
+Two of those mappings are interpretations. The DAK defines *Live vaccine* as a yes/no attribute of the vaccine; the CQL decides it from the vaccine code against a value set (`IMMZ.Z.LiveAttenuated`). The DAK's *Type of dose* is a coded choice; the CQL compares a string in `protocolApplied.series`. Both are reasonable in principle, and both are things your data must match. Interpretations like these are exactly why L3 exists: they are written down once, where everyone can review them.
+
+Reviewing the live-vaccine one shows why that matters. The value set `IMMZ.Z.LiveAttenuated` lists every live vaccine: measles-containing ones, yellow fever, varicella, rotavirus, BCG (tuberculosis), oral cholera and typhoid, and all three oral polio vaccines. The CQL then tests `duration in weeks between` the latest one and `Today` `< 4`. Two consequences, both tested with the capstone's engine on WHO's patient `Measles09.3`, a 9-month-old who is due for MCV1:
+
+- **Oral polio vaccine blocks the measles dose.** WHO's summary tables make an exception to the four-week rule: oral polio vaccine can be given at any time before or after measles vaccine. The value set does not, so a child who had bOPV two weeks ago is told “Should not vaccinate client with MCV1 as live vaccine was administered in the past 4 weeks”. Rotavirus and BCG in the last four weeks have the same effect.
+- **“The same day” is not implemented.** A live vaccine recorded earlier at the same visit is zero weeks ago, which is less than four. Record yellow fever first, as many countries give it with MR at 9 months, and the child is sent home without MCV1.
+
+Both are logic stricter than the guidance, so a system that follows the IG risks missed vaccinations. An adapter should review the value set and the same-day case with the national EPI programme, and report both upstream ([Part 12](../implementing-l3-in-software/#common-pitfalls) lists them among the pitfalls; [Part 13's Things to try](../capstone/#things-to-try) lets you see the second).
 
 The parameter `Today` (a date, defaulting to today) lets tests fix the evaluation date. The CQL guide explains [parameters](../../cql/anatomy-of-a-library/) and [working with FHIR data](../../cql/working-with-fhir-data/).
 
@@ -166,7 +173,7 @@ What the results are collected into depends on which definition of `$apply` the 
 | `$apply` (CPG 2.0.0) | A **Bundle** per subject, holding the created requests; they may be grouped in a RequestGroup, with `intent` *option* | CPG IG |
 | `$apply` (FHIR R5) | A **Bundle**; R5 renames RequestGroup to **RequestOrchestration** | FHIR R5 core |
 
-HAPI FHIR's clinical reasoning module, for example, returns the R4 CarePlan from `$apply`, and offers the Bundle-returning variant on R4 servers as `$r5.apply`.
+HAPI FHIR's clinical reasoning module, for example, returns the R4 CarePlan from `$apply`, and offers the Bundle-returning variant on R4 servers as `$r5.apply`. Its documentation describes the result as a Bundle; HAPI 9.0.0 actually sent a `Parameters` resource with the Bundle inside it ([Part 13](../capstone/#step-8-the-same-on-a-real-engine)), so code that reads the result should check its `resourceType` first.
 
 The immunizations IG's own tests use the R4 form. For a child who is due for MCV1 they expect this (trimmed, with the guidance text shortened):
 
@@ -205,6 +212,37 @@ The due date is calculated in CQL, but in the current IG it reaches the output o
 ## Contraindications
 
 The `IMMZD5DT…` PlanDefinitions implement the contraindication tables. When a contraindication applies, they propose a `MedicationRequest` with `doNotPerform: true` (the `IMMZD5DTMR` activity), plus guidance. A system typically runs D2 first, then D5 for each vaccine that came out due, mirroring the workflow in [Part 4](../reading-a-dak-context/).
+
+## Things to try
+
+Run these in `smart-work`, with the package from [Part 6](../reading-an-l3-ig/#getting-the-package).
+
+1. List the measles PlanDefinition's actions, with their conditions and ActivityDefinitions:
+
+   ```bash
+   jq -r '.action[] | "\(.title) | \([.condition[]?.expression.expression] | join(",")) | \(.definitionCanonical | split("/") | last)"' \
+     immz/package/PlanDefinition-IMMZD2DTMeaslesOngoingTransmission.json
+   ```
+
+   <details><summary>What you should see</summary>
+
+   ```text
+   Determine if the client is due for MCV1 in countries with ongoing transmission. | Client is due for MCV1 | IMMZD2DTMR
+   Determine if the client is due for MCV2 in countries with ongoing transmission. | Client is due for MCV2 | IMMZD2DTMR
+   Check for Guidance for the patient regarding IMMZ.D2.DT.Measles.Ongoing transmission. | Has Guidance | IMMZD2DTCR
+   ```
+
+   Three actions. Two share one ActivityDefinition: both doses produce the same kind of request, a proposed measles vaccination. The third always fires when there is guidance to show.
+
+   </details>
+
+2. What kind of request does each ActivityDefinition make? Run `jq -r '"\(.id): \(.kind), intent \(.intent), profile \(.profile | split("/") | last)"' immz/package/ActivityDefinition-IMMZD2DT*.json`.
+
+   <details><summary>What you should see</summary>
+
+   `IMMZD2DTCR: CommunicationRequest, intent proposal, profile cpg-communicationrequest` and `IMMZD2DTMR: MedicationRequest, intent proposal, profile cpg-immunizationrequest`. Both are proposals, not orders: the health worker decides. The CPG profiles say how a proposed immunization and a message to show should look.
+
+   </details>
 
 ## Sources
 

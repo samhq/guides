@@ -54,7 +54,7 @@ A SMART IG has several addresses, each for a different purpose:
 |---|---|---|
 | `smart.who.int/<code>` | The **published** releases, with a version history | [smart.who.int/immunizations](https://smart.who.int/immunizations/) (1.0.0) |
 | GitHub Pages | The **continuous build** of every commit, per branch | `worldhealthorganization.github.io/smart-immunizations` |
-| `build.fhir.org/ig/WorldHealthOrganization/<repo>` | HL7's continuous build, which registries and tools watch | [build.fhir.org/ig/WorldHealthOrganization/smart-anc](https://build.fhir.org/ig/WorldHealthOrganization/smart-anc/) |
+| `build.fhir.org/ig/WorldHealthOrganization/<repo>` | HL7's continuous build, which registries and tools watch | [build.fhir.org/ig/WorldHealthOrganization/smart-anc](https://build.fhir.org/ig/WorldHealthOrganization/smart-anc/), the antenatal care IG, which has no release yet |
 | `packages.fhir.org` | The **package registry**, where software gets released packages | `smart.who.int.immunizations#1.0.0` |
 | GitHub | The **source** | [github.com/WorldHealthOrganization/smart-immunizations](https://github.com/WorldHealthOrganization/smart-immunizations) |
 
@@ -62,23 +62,24 @@ Use a published release for anything you build on. The continuous builds change 
 
 ## Building an IG yourself
 
-Building an IG locally is the best way to understand it, and the only way to check your own changes. This section builds WHO's immunizations IG as it is; to learn FSH and the build by writing a small IG from an empty folder, see [Writing an IG from scratch](../../fhir/writing-an-ig/) in the FHIR guide. You need:
+Building an IG locally is the best way to understand it, and the only way to check your own changes. This section builds WHO's immunizations IG as it is; to learn FSH and the build by writing a small IG from an empty folder, see [Writing an IG from scratch](../../fhir/writing-an-ig/) in the FHIR guide. The workbench has everything; outside it you need:
 
-- **Java 17 or later**, for the IG Publisher;
+- **Java 17 or later**, for the IG Publisher, with about 4 GB of memory for it;
 - **Node.js** and SUSHI (`npm install -g fsh-sushi`);
 - **Ruby and Jekyll** (`gem install jekyll`), for the last step, which renders the pages;
 - network access to the FHIR package registry, to download dependencies, and ideally to the terminology server `tx.fhir.org`;
-- a few gigabytes of memory, and patience.
+- about 6 GB of memory for Docker if you use the workbench, 2 GB of disk, and patience.
 
 ### Step 1: compile the FSH
 
-SUSHI alone is quick, and catches most authoring mistakes:
+Work in the clone of WHO's repository from [the guide's first page](../#setting-up), in `smart-work/`, which git ignores. From the root of the guides repository:
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/WorldHealthOrganization/smart-immunizations.git
-cd smart-immunizations
+cd smart-work/smart-immunizations
 sushi .
 ```
+
+If you do not have the clone yet, make it first with `mkdir -p smart-work && cd smart-work && git clone --depth 1 --branch v1.0.0 https://github.com/WorldHealthOrganization/smart-immunizations.git`.
 
 ```text
 info  Converted 510 FHIR instances.
@@ -91,29 +92,59 @@ info  Exported 731 FHIR resources as JSON.
 ...                                                  0 Errors       1 Warning
 ```
 
-This was SUSHI 3.21.1, in about a minute. The counts per kind match the published package in [Part 6](../reading-an-l3-ig/#getting-the-package): the FSH you cloned is the IG you read. The totals differ only in bookkeeping: SUSHI's 731 includes the 36 examples, which the package keeps in a separate folder, and leaves out the 16 StructureMaps (written in FML, not FSH) and the ImplementationGuide resource, which the publisher adds. 731 − 36 + 16 + 1 = 712, the number of resources in the package. The resources are in `fsh-generated/resources/`.
+This was SUSHI 3.21.1, in about a minute. The counts per kind match the published package in [Part 6](../reading-an-l3-ig/#getting-the-package): the FSH you cloned is the IG you read. The totals differ only in bookkeeping: SUSHI's 731 includes the 36 examples, which the package keeps in a separate folder, and leaves out the 16 StructureMaps (written in FML, not FSH) and the ImplementationGuide resource, which SUSHI generates separately (`Generated ImplementationGuide-smart.who.int.immunizations.json` in its log). 731 − 36 + 16 + 1 = 712, the number of resources in the package. The resources are in `fsh-generated/resources/`.
 
 ### Step 2: build the IG
 
+Keep the publisher version as fixed as the dependency versions. The workbench has IG Publisher 3.0.11 as the `publisher` command, with 4 GB of memory for Java:
+
 ```bash
-./_updatePublisher.sh -y     # downloads the latest IG Publisher (about 250 MB) into input-cache/
-./_genonce.sh                # runs the IG Publisher, which runs SUSHI first
+publisher -ig . -trust-template fhir.base.template
 ```
 
-`_genonce.sh` checks whether `tx.fhir.org` is reachable and, if not, runs the publisher with `-tx n/a`, skipping terminology validation. When it finishes, open `output/index.html` for the site, `output/qa.html` for the QA report, and find the package at `output/package.tgz`.
+Outside the workbench, download that exact version (`publisher.jar` from the [3.0.11 release](https://github.com/HL7/fhir-ig-publisher/releases/tag/3.0.11)) and run `java -Xmx4g -jar publisher.jar -ig . -trust-template fhir.base.template`. The repository's own scripts do the same job, but `_updatePublisher.sh` always fetches the newest publisher, and `_genonce.sh` runs Java with its default memory, a quarter of the machine's, which ran out (`OutOfMemoryError: Java heap space`) after nine minutes on an 8 GB machine.
 
-What happened when this guide built 1.0.0 with IG Publisher 3.0.11 (December 2026), on a two-core machine:
+What happened when this guide built 1.0.0 this way in the workbench, on 24 December 2026, on a two-core machine:
 
-- **The first run stopped at once.** The WHO template builds on HL7's base template, which runs build scripts, and recent publishers refuse to run a template's scripts until you say you trust it. The message names the option: `./_genonce.sh -trust-template fhir.base.template`. Your answer is recorded in `~/.fhir/fhir-settings.json`. The publisher also warned that the repository contains scripts of its own (`_genonce.sh` and the rest), and that a future version will refuse to build until they are removed or accepted with `-allow-committed-scripts`.
-- **The second run took about seven minutes** to load the IG and its dependencies, translate the CQL, validate every resource and prepare the pages for rendering. The Java process used about 4 GB of memory at its peak (with `-Xmx5g` set in `JAVA_TOOL_OPTIONS`).
-- **All 279 CQL libraries translated, but for 139 of them ELM generation then failed** with “Unknown FHIRTypes code 'Any'”: the logic library behind every decision table and schedule, including the measles one. In the released package, every library has its ELM, so the publisher that built the release handled them; the newest one, a few months later, did not. `_updatePublisher.sh` always fetches the newest publisher, so a rebuild today is not guaranteed to match a release. When you need to reproduce one, keep the publisher version as fixed as the dependency versions.
-- **The last step needs Jekyll.** This guide's build machine could not install it, so the build stopped there, with `Cannot run program "jekyll"`, and wrote no site and no `qa.html`. Everything before that step had run; with Jekyll installed, the publisher goes on to render the site and the QA report.
+- **The first run without the option stopped at once.** WHO's template builds on HL7's base template, `fhir.base.template`, which runs build scripts, and the publisher refuses to run a template's scripts until you say you trust it; `-trust-template fhir.base.template` does, and the answer is recorded in `~/.fhir/fhir-settings.json`. The publisher also warns that this template “is no longer considered secure to use”, pointing to a [security notice](https://www.fhir.org/guides/security-notices/2026-03-npm-dependencies.html) of 17 March 2026. The notice is about someone publishing a malicious package under the same name on npmjs.com, which the ordinary `npm` client could then install and run; the FHIR tools (the IG Publisher, the validator and SUSHI) fetch packages from the FHIR package servers and are not affected. The notice asks IG authors to move to `fhir2.base.template`, and warns that the publisher will one day refuse to build IGs that still depend on the old one. So: building WHO's release this way is acceptable today, preferably inside the workbench container, and a new IG of yours should use the newer template.
+- **The build took 8 minutes 39 seconds** and used at most 3.3 GB of memory (it ran with `PUBLISHER_JAVA_OPTS=-Xmx5g` set, to leave room; that variable changes the wrapper's 4 GB): loading the IG and its dependencies, translating the CQL, validating every resource, rendering the pages with Jekyll, and checking the links.
+- **All 279 CQL libraries translated, but for 139 of them ELM generation then failed** with “Unknown FHIRTypes code 'Any'”: the logic library behind every decision table and schedule, including the measles one. The released package has ELM for every library, so the publisher that built the release in October handled them and 3.0.11 does not. We have not found a newer version that does. Until one does, a rebuilt package lacks usable ELM for the decision logic: use the released package for anything you run, as the capstone does, and keep rebuilding for checking your changes.
+- **The site and the QA report were written**, `output/index.html` and `output/qa.html`, with the package at `output/package.tgz`. The QA summary: **1,296 errors, 13,563 warnings, 7,338 hints and 302 broken links**. WHO's own build of the release, on 2 October 2026, reported 1,300 errors and 3,309 warnings; the extra warnings come from the newer publisher's stricter checks.
 
 For changes to FSH alone, Step 1 is usually enough. Run the full build before you share anything.
 
 ### Reading the QA report
 
-Every IG build has warnings, and published SMART IGs are no exception. Look at errors first, then at warnings about the things you changed. The categories worth understanding: unresolved references (a canonical that cannot be found, often a missing dependency), terminology errors (a code not in its value set), invalid FHIRPath or CQL, and broken links in pages. The starter kit's *QA Check* page describes the checks WHO applies.
+Every IG build has warnings, and published SMART IGs are no exception: 1,296 errors in a released WHO IG does not mean 1,296 bugs that matter to you. Look at errors first, then at warnings about the things you changed. In this build the errors fall into a few groups, most common first:
+
+| Errors | What they are |
+|---|---|
+| 294 and 279 | Two CRMI constraints, `pub-1` and `shr-1`: if an artifact states knowledge capabilities with the `cqf-knowledgeCapability` extension, they must include `publishable` and `shareable`. WHO's 279 Libraries and 15 StructureDefinitions state only `computable`. (WHO's PlanDefinitions escape these checks only because they use an older extension, `cpg-knowledgeCapability`, that CPG 2.0.0 no longer defines: [Part 14](../adapting-for-a-country/#step-3-the-library-and-the-plandefinition)) |
+| 138 and 138 | Invalid and empty hyperlinks in generated narrative |
+| 131 and 108 | Links in the logical models' mapping pages that cannot be resolved |
+| 61 | “The target parameter 'field' was not found” in the data-capture StructureMaps of Part 9: a rule passes a variable that the map does not declare |
+
+None of these stops the content from working, as the capstone shows. The categories worth understanding in your own builds: unresolved references (a canonical that cannot be found, often a missing dependency), terminology errors (a code not in its value set), invalid FHIRPath or CQL, and broken links in pages. The starter kit's *QA Check* page describes the checks WHO applies. Compare your QA report with the previous build's, so a new error stands out among the old ones.
+
+## Things to try
+
+Both work in `smart-work/smart-immunizations`, after Step 1.
+
+1. Count what SUSHI wrote: `ls fsh-generated/resources | wc -l`. Why is it not 731?
+
+   <details><summary>What you should see</summary>
+
+   `732`. SUSHI's 731 counts the resources converted from FSH; it also generates the ImplementationGuide resource, as its log says (`Generated ImplementationGuide-smart.who.int.immunizations.json`), and writes it to the same folder.
+
+   </details>
+
+2. Break an alias and see how SUSHI reports it. In `input/fsh/valuesets/IMMZ.Z.LiveAttenuated.fsh`, change `$ATC` to `$ATX` on the line for `#J07BD01`, and run `sushi .` again. Undo with `git checkout input/fsh/valuesets/IMMZ.Z.LiveAttenuated.fsh`.
+
+   <details><summary>What you should see</summary>
+
+   Three errors, among them `Cannot find definition for Instance: $ATX. Skipping rule.` and `Resolved value "$ATX" is not a valid URI.`, and the summary `3 Errors 1 Warning`. SUSHI still writes 731 files, one fewer than before, so a script that only checks for output would miss the problem. Its exit status is the number of errors, here 3, so a CI job that runs `sushi .` fails, as it would for the national IG in [Part 14](../adapting-for-a-country/).
+
+   </details>
 
 ## Sources
 
@@ -121,7 +152,9 @@ Every IG build has warnings, and published SMART IGs are no exception. Look at e
 - WHO template repository [smart-ig-empty](https://github.com/WorldHealthOrganization/smart-ig-empty).
 - Immunizations IG source, tag `v1.0.0`: `ig.ini`, `sushi-config.yaml`, `_genonce.sh`, `_updatePublisher.sh`; and `package-list.json` on [smart.who.int/immunizations](https://smart.who.int/immunizations/package-list.json).
 - ANC IG source: `_processDecisionTables.sh`, `_processDataDictionary.sh` ([github.com/WorldHealthOrganization/smart-anc](https://github.com/WorldHealthOrganization/smart-anc)).
-- HL7 IG Publisher ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)) and its documentation ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation)).
+- HL7 IG Publisher ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)), version 3.0.11, and its documentation ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation)).
+- HL7 FHIR Foundation, *Potential Exploit: NPM Package Dependencies*, security notice of 17 March 2026 ([fhir.org](https://www.fhir.org/guides/security-notices/2026-03-npm-dependencies.html)).
+- The full build of the immunizations IG 1.0.0 in the workbench with IG Publisher 3.0.11, 24 December 2026 (with Jekyll 4.3.2 in that local image; the published workbench has 4.4.1), and the release's own QA summary (`qa.json` on smart.who.int).
 - SUSHI and FHIR Shorthand ([fshschool.org](https://fshschool.org/)).
 - A local build of the immunizations IG 1.0.0 with SUSHI 3.21.1 and IG Publisher 3.0.11 (built 9 December 2026), on 19 December 2026.
 - CQF tooling ([github.com/cqframework/cqf-tooling](https://github.com/cqframework/cqf-tooling)).

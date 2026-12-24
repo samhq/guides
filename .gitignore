@@ -6,3 +6,5 @@ __pycache__/
 # Proxy certificates used only for local review builds; never commit them.
 *proxy-ca.crt
 .ccr-ca.crt
+# WHO SMART Guidelines guide: WHO's IG source and package, under WHO's own licence.
+smart-work/

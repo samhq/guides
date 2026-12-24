@@ -31,6 +31,42 @@ An L3 implementation guide is written in three languages: **FHIR** for data and 
 
 **5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. See [terminology](../../fhir/terminology/) in the FHIR guide, and the [clinical terminologies guide](../../terminology/) for ICD-11, SNOMED CT and LOINC themselves.
 
+### What a patient record looks like
+
+WHO's test patients come as **Bundles**: one JSON document holding several resources. Here is `Measles12.3`, trimmed, a girl born on 12 August 2024 with one measles dose and one flu dose:
+
+```json
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    { "resource": { "resourceType": "Patient", "id": "Measles12.3", "gender": "female", "birthDate": "2024-08-12" } },
+    { "resource": {
+        "resourceType": "Immunization", "id": "measles1-Measles12.3",
+        "status": "completed",
+        "vaccineCode": { "coding": [{ "system": "http://id.who.int/icd/release/11/mms", "code": "XM8TF3",
+                                      "display": "Measles, combinations with mumps and rubella, live attenuated" }] },
+        "patient": { "reference": "Patient/Measles12.3" },
+        "occurrenceDateTime": "2025-05-12",
+        "protocolApplied": [{ "series": "Primary series", "doseNumberString": "1", "seriesDosesString": "2" }]
+    } },
+    { "resource": { "resourceType": "Immunization", "id": "flu-Measles12.3", "status": "completed",
+                    "vaccineCode": { "coding": [{ "system": "http://id.who.int/icd/release/11/mms", "code": "XM5V64" }] },
+                    "patient": { "reference": "Patient/Measles12.3" }, "occurrenceDateTime": "2025-10-01" } }
+  ]
+}
+```
+
+Each **Immunization** records one dose: `status` (`completed`, or `not-done`), `vaccineCode` (here an ICD-11 code), the patient it belongs to, the date, and `protocolApplied`, which places the dose in a series (dose 1 of 2 of the primary series). The decision logic reads exactly these elements. An **Encounter**, which these test patients do not have, is a contact between a patient and the health system, such as today's clinic visit; WHO's CQL calls one of its libraries *Encounter elements* because it describes the data as of that visit, not because it reads Encounter resources.
+
+### Bundles, operations and contained resources
+
+Three more ideas come up in Parts 7 and 13:
+
+- **A Bundle** is a container of resources. Its `type` says what it is for: `transaction` (store all of these together, as WHO's test bundles are written), `collection`, `searchset` (search results). See [FHIR guide, Part 9](../../fhir/bundles-and-transactions/).
+- **An operation** is a named action a server performs, written with a `$`, such as `$apply` or `$evaluate-measure`. `[base]` stands for the server's address, for example `http://localhost:8080/fhir`, so `POST [base]/PlanDefinition/X/$apply` means “run the apply operation on the PlanDefinition with id X”. The request and response are usually a **Parameters** resource: a list of named values, each a simple value or a whole resource. See [the REST API](../../fhir/the-rest-api/).
+- **A contained resource** lives inside another resource, with no life of its own on the server. A reference to it starts with `#`: `"reference": "#MedicationRequest-1"` points to the resource with that id in the same document's `contained` list. `$apply` returns its proposals this way.
+
 ### Implementation guides and packages
 
 An **implementation guide** (IG) is a published set of FHIR definitions plus narrative pages, for one use case. It is published in two forms: a **website** for people, and a **package** (a `.tgz` file of JSON resources) for software. Packages have a name and version, such as `smart.who.int.immunizations#1.0.0`, and declare their dependencies on other packages, just like npm packages. The immunizations IG depends, among others, on:
@@ -79,6 +115,17 @@ define "Measles Doses Administered to Patient":
   Encounter."Doses Administered to Patient" I
     where I.vaccineCode in Concepts."Measles-containing vaccines"
 ```
+
+A few more constructs appear in later parts:
+
+| Construct | Meaning | Where it appears | In the CQL guide |
+|---|---|---|---|
+| `case when … then … else … end` | the first `when` that is true gives the result | the `Guidance` expression, Parts 5 and 7 | [Types and null](../../cql/types-and-null/) |
+| `null` | unknown; in a condition, it counts as not true | scheduling (Part 7), `$apply` (Part 13) | [Types and null](../../cql/types-and-null/) |
+| `exists (…)` | true if the list has at least one item | the numerator, Part 8 | [Queries](../../cql/queries/) |
+| `Interval[…]` and `parameter "Measurement Period"` | a range of dates, passed in by the engine | indicators, Part 8 | [Dates, times and intervals](../../cql/dates-times-and-intervals/) |
+| `X.getDose('1')` | a **fluent function**: a function called with a dot, as if it were a property | Part 8 | [Functions and libraries](../../cql/functions-libraries-and-reuse/) |
+| `AgeInMonthsAt(…)` | whole months from the birth date to a date | the age conditions | [Dates, times and intervals](../../cql/dates-times-and-intervals/) |
 
 Libraries are stored in FHIR as `Library` resources, which carry the CQL text and its compiled form, **ELM**. Engines run ELM. See [the anatomy of a library](../../cql/anatomy-of-a-library/) and [retrieves and contexts](../../cql/retrieves-and-contexts/).
 
@@ -134,6 +181,39 @@ Usage: #definition
 | Understand the intent | The DAK, or the IG's narrative pages |
 | See exactly what software loads | The published resource (JSON tab on the IG page) or the package |
 | See how it is authored, and its history | The FSH and CQL source on GitHub |
+
+## Things to try
+
+From the root of the guides repository, `cd smart-work/smart-immunizations`, the clone from the [guide's first page](../#setting-up). `jq` is in the workbench; elsewhere, install it or read the files in an editor.
+
+1. Read a test patient. WHO's measles test patients are bundles in `input/testing/features/plandefinition/IMMZMeasles/data/`. List Measles14.1's vaccinations:
+
+   ```bash
+   jq -r '.entry[].resource | select(.resourceType=="Immunization")
+     | "\(.occurrenceDateTime)  \(.vaccineCode.coding[0].code)  \(.protocolApplied[0].series)"' \
+     input/testing/features/plandefinition/IMMZMeasles/data/tests-Measles14.1-bundle.json
+   ```
+
+   The child was born on 2024-03-12. How old were they at each dose?
+
+   <details><summary>What you should see</summary>
+
+   ```text
+   2025-06-12  XM8TF3  Primary series
+   2024-12-12  XM8TF3  Primary series
+   ```
+
+   Two doses of MMR (ICD-11 `XM8TF3`), both in the primary series: the first at 9 months, the second at 15 months, exactly WHO's schedule. The bundle has only the Patient and these two Immunization resources; a decision needs nothing more.
+
+   </details>
+
+2. Find the `case` that picks the guidance message: `grep -n -A10 'define "Guidance"' input/cql/IMMZD2DTMeaslesOngoingTransmissionLogic.cql`. How many `when` branches does it have, and what does it return when none matches?
+
+   <details><summary>What you should see</summary>
+
+   Seven `when` branches, one per row of the decision table, from *not due for MCV1* down to *primary series is complete*, and `else ''`, an empty string. The branches are tested from the top, so the first true one wins; `"Has Guidance"` then checks that the result is not empty. [Part 5](../reading-a-dak-data-and-logic/#things-to-watch-for-in-decision-tables) shows why the order matters.
+
+   </details>
 
 ## Sources
 

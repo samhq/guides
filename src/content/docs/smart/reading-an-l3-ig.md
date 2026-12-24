@@ -20,19 +20,28 @@ Open [smart.who.int/immunizations](https://smart.who.int/immunizations/). SMART 
 | **Deployment** | Security and privacy, testing, test data, reference implementations, downloads |
 | **Indices** | The **Artifact Index**, listing every resource by type, and mappings |
 
+The **Data Models and Exchange** pages are where an IG says how systems talk to each other: which actors exist (registry, app, HMIS, shared health record), which transactions pass between them, and in what order. In the immunizations IG 1.0.0 they are still thin. *System Actors* describes the actors in prose and points to the DDCC IG's actor definitions; *Transactions* says it “will describe” transactions and points to DDCC's; *Sequence Diagrams* holds only template text; and *Security and Privacy Considerations* under Deployment is a placeholder that points to the DAK's non-functional requirements. So the IG tells you what data the logic needs, not how to move it: for that, a national programme uses its own exchange specifications or IHE profiles, which the [HIE guide](../../hie/) covers.
+
 The **Artifact Index** is the page you will use most. Each artifact has its own page with tabs: a readable narrative, and the raw **XML**, **JSON** and **TTL**. The JSON tab is exactly what software loads.
 
 ### Getting the package
 
-For software, the IG is published as a FHIR package. Download the 1.0.0 package from the FHIR package registry and unpack it:
+For software, the IG is published as a FHIR package. From the root of the guides repository, download the 1.0.0 package from the FHIR package registry into `smart-work/` and unpack it:
 
 ```bash
+cd smart-work
 curl -sL https://packages.fhir.org/smart.who.int.immunizations/1.0.0 -o immz.tgz
 mkdir immz && tar xzf immz.tgz -C immz
 ls immz/package | head
 ```
 
-Every package has an index, `.index.json`, listing each file with its resource type, id, URL and version. Counting by type gives you the shape of the IG:
+Every package has an index, `.index.json`, listing each file with its resource type, id, URL and version. Counting by type gives you the shape of the IG. The guide's [`count.py`](https://github.com/samhq/guides/tree/main/examples/smart/count.py) does it, still in `smart-work/`:
+
+```bash
+python3 ../examples/smart/count.py           # reads immz/package
+```
+
+Its core is a few lines:
 
 ```python
 import json, collections
@@ -65,7 +74,7 @@ for kind, n in sorted(counts.items()):
   192  ValueSet
 ```
 
-Examples, such as test patients and completed questionnaires, are in a separate folder, `immz/package/example/`. The IG's continuous build has gone further than 1.0.0 in places: for instance, it also records the DAK's personas as structured resources (`IMMZ.Persona.HealthWorker` and others).
+`python3 ../examples/smart/count.py immz/package --check` also compares the counts with the ones above and prints `ok`; the site's CI runs that on every change. Examples, such as test patients and completed questionnaires, are in a separate folder, `immz/package/example/`. The IG's continuous build has gone further than 1.0.0 in places: for instance, it also records the DAK's personas as structured resources (`IMMZ.Persona.HealthWorker` and others).
 
 ## The map: from DAK component to L3 artifact
 
@@ -118,6 +127,8 @@ The LOINC entry is an oddity: it is the code for counting doses, not for a vacci
 
 When the CQL tests `I.vaccineCode in Concepts."Measles-containing vaccines"`, it is this list that decides. A system that records vaccines with a code outside it, a national product code for instance, will never see a measles dose. That is why terminology is one of the first things a country adapts ([Part 10](../country-adaptation/)).
 
+The codes in these value sets keep their own terms of use, whatever the IG's licence says. Reading them in the IG is fine. ICD-11 and LOINC can be used in a system without fees, under WHO's ICD-11 licence (with attribution; mappings and translations of ICD-11 need a separate written agreement with WHO) and Regenstrief's LOINC licence ([Clinical terminologies guide](../../terminology/icd-10-and-icd-11/#licence)). SNOMED CT needs care: storing, exchanging and validating its codes is allowed everywhere under its Global Patient Set licence, but using its hierarchy, for instance to build a value set from it or to test whether a code falls under another, needs an Affiliate Licence, free in member countries and subject to fees elsewhere ([Clinical terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing)). WHO's measles value set lists its codes one by one, so a system that only checks membership needs no hierarchy.
+
 ## Logical models: the data dictionary as structures
 
 A **logical model** is a `StructureDefinition` that describes a data structure without tying it to a FHIR resource. The IG has one per workflow activity that captures data, named after the activity: `IMMZC4` (create client record), `IMMZD1` (capture or update client history), `IMMZD2` (determine required vaccinations), up to `IMMZD21`.
@@ -141,7 +152,7 @@ This is where you see the DAK's data elements land in real FHIR elements. The DA
 
 A **Questionnaire** defines a form. The IG has one per data-capturing activity, such as `QIMMZD1` for capturing client history. They follow the Structured Data Capture (SDC) IG, so that a form can be rendered by any SDC-capable form engine, and the answers, a `QuestionnaireResponse`, can be **extracted** into FHIR resources.
 
-The extraction is done by **StructureMaps**, transformation programs written in the FHIR Mapping Language. There are 16 maps: a family of three for each of five activities (C4, D1, D5, D13 and D17), plus shared helpers in `IMMZ.Helpers`. For D1 the family is `IMMZ.D1.QRToLM` (questionnaire response to logical model), `IMMZ.D1.LMToBundle` (logical model to a bundle of profiled resources), and a combined `IMMZ.D1.QRToBundle`. The other five Questionnaires have no extraction map in 1.0.0. [Part 9](../data-capture/) explains this pipeline.
+The extraction is done by **StructureMaps**, transformation programs written in the FHIR Mapping Language. There are 16 maps: a family of three for each of five activities (C4, D1, D5, D13 and D17), plus shared helpers in `IMMZ.Helpers`. For D1 the family is `IMMZ.D1.QRToLM` (questionnaire response to logical model), `IMMZ.D1.LMToBundle` (logical model to a bundle of profiled resources), and a combined `IMMZ.D1.QRToBundle`; D5, D13 and D17 follow the same pattern. Client registration, C4, makes only a Patient, so its maps end in a Patient instead of a bundle: `IMMZ.C4.QRToLM`, `IMMZ.C4.LMToPatient` and `IMMZ.C4.QRToPatient`. The other five Questionnaires have no extraction map in 1.0.0. [Part 9](../data-capture/) explains this pipeline.
 
 ## PlanDefinitions, ActivityDefinitions and Libraries: the logic
 
@@ -178,6 +189,39 @@ The repository holds test cases for the logic (`input/tests/`), generated FHIR t
 3. Open the **JSON** for the details software sees, and the **source** (FSH, CQL) on GitHub for comments and history.
 4. Follow **canonical references**: a PlanDefinition names its library; a library names the libraries and value sets it uses.
 5. Check the **version and status** of everything. SMART IGs mark most content `draft` or for demonstration, even in releases.
+
+## Things to try
+
+Run these in `smart-work`, where you unpacked the package above.
+
+1. How many examples are in the package, and of what kinds? Try `ls immz/package/example | sed 's/-.*//' | sort | uniq -c`.
+
+   <details><summary>What you should see</summary>
+
+   36: 33 QuestionnaireResponses, 2 Patients and 1 RelatedPerson. They are completed forms for the data-capture maps of [Part 9](../data-capture/). The decision-table test patients are not in the package; they are in the IG's source, which is why the capstone downloads them from GitHub.
+
+   </details>
+
+2. How many codes does the measles-containing vaccines value set expand to, from which systems?
+
+   ```bash
+   jq -r '.expansion.contains | group_by(.system) | .[] | "\(length) \(.[0].system)"' \
+     immz/package/ValueSet-IMMZ.Z.DE9.json
+   ```
+
+   <details><summary>What you should see</summary>
+
+   ```text
+   6 http://id.who.int/icd/release/11/mms
+   1 http://loinc.org
+   1 http://smart.who.int/immunizations/CodeSystem/IMMZ.Z
+   1 http://snomed.info/sct
+   6 http://www.whocc.no/atc
+   ```
+
+   15 codes in all, as the table above lists. The expansion is stored in the package, so an engine can test membership without a terminology server ([Part 12](../implementing-l3-in-software/#offline-or-on-a-server)).
+
+   </details>
 
 ## Sources
 

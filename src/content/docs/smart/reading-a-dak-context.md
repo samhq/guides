@@ -20,7 +20,7 @@ The immunizations DAK covers content requirements for systems that health worker
 The spreadsheets are also in the L3 IG's source repository, which is the easiest way to get them:
 
 ```bash
-cd smart-immunizations          # the v1.0.0 clone from the start of the guide
+cd smart-work/smart-immunizations     # from the root of the guides repository: the v1.0.0 clone
 ls input/L2 input/decision-logic
 ```
 
@@ -58,7 +58,7 @@ For immunizations, the recommendations come mainly from WHO's vaccine position p
 
 When you read this component, look for:
 
-- **Scope.** Which interventions are in, and which are explicitly out. The immunizations DAK covers routine immunization at the point of service, not, for example, cold chain management in depth.
+- **Scope.** Which interventions are in, and which are explicitly out. The immunizations DAK covers routine immunization at the point of service, not, for example, cold chain management (keeping vaccines at the right temperature from factory to clinic) in depth.
 - **Sources.** Which documents, and which versions. When a source changes, everything built from it may need to change.
 - **Conditional recommendations.** Many recommendations apply only in some settings, such as “countries with ongoing transmission”. Those conditions become country choices later.
 
@@ -74,9 +74,9 @@ The immunizations DAK targets three personas:
 | Community health worker | Health education, referral and follow-up, reminders, home visits, reporting births | 3253 Community health worker |
 | EPI manager | Plans the Expanded Programme on Immunization, manages cold chain and logistics, monitors and supervises | 1342 Health service manager |
 
-It also lists **related personas** who matter but are not the main users of the system: the caregiver and the client. For this DAK, a client aged 15 or younger is considered a child.
+It also lists **related personas** who matter but are not the main users of the system: the caregiver, the client and the child (for this DAK, a client aged 15 or younger is considered a child), and two staff roles: the **system administrator** (ISCO 2522), also called EIR staff, who keeps the electronic immunization registry (EIR) running, and **clerical staff** (ISCO 3252, health information clerks), who register clients and keep records.
 
-Personas matter for software because they decide **who sees what**. The “vaccines due” screen is for the health worker; the defaulter list is for the community health worker; the coverage dashboard is for the EPI manager.
+Personas matter for software because they decide **who sees what**. The “vaccines due” screen is for the health worker; the defaulter list (children who missed a dose they were due for) is for the community health worker; the coverage dashboard is for the EPI manager.
 
 ## Component 3: User scenarios
 
@@ -84,7 +84,7 @@ A **user scenario** is a short narrative of a persona using the system in a real
 
 The scenarios themselves are in chapter 3 of the DAK document. To see how to read one, here is a scenario in the same spirit, written for this guide:
 
-> A health worker at a rural clinic opens the registry for a 10-month-old girl brought in by her mother. The record shows birth doses and three doses of pentavalent vaccine, all on time. The system lists measles–rubella as due. Before vaccinating, the health worker asks about allergies and recent illness; there are none. She gives the dose, records it, and the system tells her when the child should come back. The connection drops halfway through; the record syncs when the clinic is back online.
+> A health worker at a rural clinic opens the registry for a 10-month-old girl brought in by her mother. The record shows birth doses and three doses of pentavalent vaccine (one injection against five diseases: diphtheria, tetanus, pertussis, hepatitis B and *Haemophilus influenzae* type b), all on time. The system lists measles–rubella as due. Before vaccinating, the health worker asks about allergies and recent illness; there are none. She gives the dose, records it, and the system tells her when the child should come back. The connection drops halfway through; the record syncs when the clinic is back online.
 
 Read it as a requirements analyst would:
 
@@ -104,14 +104,14 @@ The immunizations DAK has nine processes:
 
 | ID | Process | Main persona |
 |---|---|---|
-| IMMZ.A | Vaccination location registration | Registry staff |
+| IMMZ.A | Vaccination location registration | EIR staff |
 | IMMZ.B | Plan service delivery | Health worker |
 | IMMZ.C | Client registration | Client, health worker |
 | IMMZ.D | Administer vaccine | Health worker |
 | IMMZ.E | Client reminder | Health worker |
 | IMMZ.F | Defaulter tracing | Health worker, community health worker |
-| IMMZ.G | Resolve duplicate client records | Health worker, registry staff |
-| IMMZ.H | Resolve duplicate vaccination events | Health worker, registry staff |
+| IMMZ.G | Resolve duplicate client records | Health worker, EIR staff |
+| IMMZ.H | Resolve duplicate vaccination events | Health worker, EIR staff |
 | IMMZ.I | Report generation | Health worker |
 
 ### Process D, *Administer vaccine*
@@ -133,11 +133,11 @@ flowchart TD
   D3 -- no --> D18
 ```
 
-The hexagons are **business rule tasks**: steps where the system applies logic rather than a person doing something. There are exactly three, and each has its own family of decision tables in the decision-support spreadsheet:
+The hexagons are **business rule tasks**. (The hexagon is this page's drawing convention; in BPMN, and in WHO's own diagrams, a business rule task is a rounded rectangle with a small table symbol.) They are steps where the system applies logic rather than a person doing something. There are exactly three, and each has its own family of decision tables in the decision-support spreadsheet:
 
 | Step | What happens | Tables |
 |---|---|---|
-| D2 | Which vaccines are due | `IMMZ.D2.DT.*`, one or more per antigen, such as `IMMZ.D2.DT.Measles.Ongoing transmission` |
+| D2 | Which vaccines are due | `IMMZ.D2.DT.*`, one or more per antigen (the disease a vaccine protects against, such as measles), such as `IMMZ.D2.DT.Measles.Ongoing transmission` |
 | D5 | Which of those are contraindicated | `IMMZ.D5.DT.*`, such as `IMMZ.D5.DT.Measles contraindications` |
 | D18 | When the client should return | `IMMZ.D18.S.*`, the scheduling tables |
 
@@ -149,6 +149,31 @@ This is the most useful thing to take from the workflows: **the business rule ta
 - Note the **swimlanes**: which persona performs each step.
 - Look for **sub-processes** (activities with a plus sign): they are described in more detail elsewhere, sometimes in another DAK.
 - Remember the DAK's own warning: workflows are generalised across settings and are simpler than real clinics. Adapt them; do not treat them as the only valid order.
+
+## Things to try
+
+1. The decision-support workbook has a sheet per antigen. From the root of the guides repository, list the sheets:
+
+   ```bash
+   cd smart-work/smart-immunizations
+   python3 -c 'import openpyxl; print(openpyxl.load_workbook("input/decision-logic/IMMZ DAK_decision-support logic.xlsx", read_only=True).sheetnames)'
+   ```
+
+   How many sheets are there, and are they all antigens?
+
+   <details><summary>What you should see</summary>
+
+   29 sheets. Four are not antigens: `COVER`, `READ ME`, `Decision table (READ ME)` and `References`. Two of the rest are older copies kept beside the current ones, `Hepatitis B (old)` and `Cholera L2 Publication`. That leaves 23 antigens, from `BCG` to `Varicella`. Read the READ ME sheets before the tables: they explain the conventions the tables use.
+
+   </details>
+
+2. Open the IG's [personas page](https://smart.who.int/immunizations/personas.html). The guide's persona table above names clerical staff among the related personas. Which ISCO code does WHO give them, and which other related persona does the IG's business process page call "EIR staff"?
+
+   <details><summary>What you should see</summary>
+
+   Clerical staff have ISCO code 3252 (medical records and health information technicians). "EIR staff", the people who run the electronic immunization registry in processes A, G and H, are the IG's *system administrator* persona (ISCO 2522). ISCO codes let a country match the generic personas to its own job titles.
+
+   </details>
 
 ## Sources
 

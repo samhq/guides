@@ -54,12 +54,14 @@ In practice, a credible claim of compliance rests on what earlier parts describe
 
 ## What an app does with a decision
 
-An engine returns a CarePlan; a health worker never sees one. Between them, the app runs a loop: **ask** for a decision when a record is opened, **show** it in words, let the health worker **act**, **record** what was done, and **ask again**. `examples/smart/capstone/app.mjs` runs that loop on WHO's test patient Measles12.3 (15 months old, one dose of measles vaccine), with the small engine from the capstone ([Part 13](../capstone/)):
+An engine returns a CarePlan; a health worker never sees one. Between them, the app runs a loop: **ask** for a decision when a record is opened, **show** it in words, let the health worker **act**, **record** what was done, and **ask again**. `examples/smart/capstone/app.mjs` runs that loop on WHO's test patient Measles12.3 (15 months old, one dose of measles vaccine), with the small engine from the capstone ([Part 13](../capstone/)). From the root of the guides repository:
 
 ```bash
 cd examples/smart/capstone
 node fetch.mjs && node app.mjs
 ```
+
+Outside the workbench, install the CQL translator and engine once first, with `(cd examples/cql && npm ci)` from the root; the workbench has them already. Each script that loads the translator also prints a line such as `kotlin-logging: initializing...` to the error stream. It is harmless, and the outputs on these pages leave it out.
 
 ```text
 Opening Measles12.3's record on 2025-11-12
@@ -102,11 +104,33 @@ Most problems in SMART implementations are not in the CQL. They are where the CQ
 2. **Codes outside the value sets.** National product codes, misspelled systems (`http://` versus `https://`), or ICD-11 versions the value set does not list. The logic sees nothing and recommends doses already given. Map terminology first, and test with real field codes ([Part 10](../country-adaptation/)).
 3. **Dates and time zones.** “Today” is a parameter; ages are counted in whole calendar months by `AgeInMonthsAt`; record dates may be date-only or full timestamps. Decide which date and time zone “today” means for a clinic, and test the boundaries (exactly 9 months, the last day of a month).
 4. **Unresolved dependencies.** A decision library includes a chain of others (`…EncounterElements`, `IMMZCommon`, `WHOCommon`, `FHIRHelpers`). Load the whole package and its dependencies at consistent versions, or the engine fails, sometimes only for the patients who reach the missing expression.
-5. **Different engines, different output shapes.** `$apply` may return a CarePlan with a RequestGroup or a Bundle, depending on the engine and the operation ([Part 7](../decision-support/#what-comes-out)). Code that reads the result must handle the shape your engine produces. Engines also differ in less-used features. Evaluating IMMZ.IND.12 on a HAPI FHIR server (v9.0.0, December 2026) gave the right populations, but every stratifier came back as one empty stratum with zero counts ([Part 13](../capstone/#step-9-the-indicator)). Check each feature you rely on against a case you have worked out by hand.
+5. **Different engines, different output shapes.** `$apply` may return a CarePlan with a RequestGroup or a Bundle, depending on the engine and the operation ([Part 7](../decision-support/#what-comes-out)). Code that reads the result must handle the shape your engine produces. Engines also differ in less-used features. Evaluating IMMZ.IND.12 on a HAPI FHIR server (v9.0.0, December 2026) gave the right populations, but every stratifier came back as one empty stratum with zero counts ([Part 13](../capstone/#step-9-the-indicator)). Even one engine can behave differently from one library to another: the same HAPI image runs WHO's measles logic against its stored patients, but fails on another library ([Part 13](../capstone/#step-8-the-same-on-a-real-engine)). Check each feature you rely on, with each library, against a case you have worked out by hand.
 6. **Information only in text.** Some outputs exist only inside guidance strings, such as the due dates in the scheduling PlanDefinitions. If your system needs them as data, get them from the CQL expressions or extend the content.
 7. **Performance.** The immunizations IG has 59 “what is due” decision tables. Evaluating all of them for every patient on a low-cost phone is slow. Evaluate only the antigens in the national schedule, cache compiled ELM, and measure on real devices.
 8. **Treating demonstration content as final.** SMART IGs mark most content `draft` or as for demonstration. Test, review against national policy, and pin versions.
-9. **Licences.** WHO's content is CC BY-NC-SA 3.0 IGO and its repository software BSD-licensed. Commercial products need to check what that means for them.
+9. **Licences.** WHO's content is CC BY-NC-SA 3.0 IGO and its repository software BSD-licensed. The content licence is **share-alike**: an adaptation of WHO's content (a national IG, edited CQL, translated guidance) must carry the same or an equivalent licence, credit WHO, and not suggest WHO endorses it ([Part 14](../adapting-for-a-country/#the-licence-of-an-adaptation)). It is also **non-commercial**: a commercial product built on the content needs to ask WHO. Code that only calls WHO's content can carry your own licence.
+10. **Rules the logic does not encode.** The CQL is narrower than the guidance in places. The measles tables block MCV1 if a live vaccine was given "less than 4 weeks ago", which includes the same day, while WHO's general rule allows live vaccines on the same day; and oral polio vaccine, though live, is in the value set the logic checks, although WHO says it can be given at any interval ([Part 7](../decision-support/), [Part 13](../capstone/#things-to-try)). Read the L1 rule beside the CQL, test the cases where they could differ, and decide with the programme what your system does.
+11. **Decision support handles patient data.** A server that answers `$apply` receives full immunization histories; an app that evaluates on the device stores them on a phone that can be lost. Apply what any system with health data needs: authentication and access control for the server, TLS, audit of who asked about which patient, encryption on the device, and no patient data in logs or URLs ([FHIR guide, Part 23](../../fhir/securing-a-server/)).
+
+## Things to try
+
+Both work in `examples/smart/capstone`, after `node fetch.mjs`.
+
+1. "Today" is a parameter. Run Measles08.1, a 6-month-old, a year later: `node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2026-11-12 Measles08.1`.
+
+   <details><summary>What you should see</summary>
+
+   The guidance is now *Should vaccinate client with MCV1 as no measles doses were administered…*, with a proposed MedicationRequest: at 18 months with no doses, the child is due. The same record gives a different answer on a different day, so the app must pass the right date, in the clinic's time zone.
+
+   </details>
+
+2. Test a boundary. Measles09.3 was born on 2025-02-12 and is exactly 9 months old on WHO's test date. Run it one day earlier: `node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2025-11-11 Measles09.3`.
+
+   <details><summary>What you should see</summary>
+
+   *Should not vaccinate client as client's age is less than 9 months.* `AgeInMonthsAt` counts whole calendar months, so the child turns 9 months on the 12th and not a day before. Boundary days like this belong in every test set (pitfall 3).
+
+   </details>
 
 ## Sources
 

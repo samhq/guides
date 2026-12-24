@@ -157,7 +157,7 @@ The immunization IG defines **IMMZ.IND.12**, “Immunization coverage for measle
 | | WHO IMMZ.IND.12 (FHIR Measure) | DHIS2 demo: Measles Coverage <1y |
 |---|---|---|
 | Scoring | Proportion | Indicator of type per cent (factor 100) |
-| Numerator | Patients with at least one Immunization that is completed, not subpotent (a dose not marked as below the full strength or volume), with a measles or rubella-containing vaccine code, `protocolApplied.doseNumber` = 1, given in the measurement period | `#{YtbsuPPo010.Prlt0C1RF0s} + #{YtbsuPPo010.V6L425pT3A0}`: the two <1y cells of Measles doses given |
+| Numerator | Patients with at least one Immunization that is completed, not subpotent (a dose not marked as below the full strength or volume), with a code in the value set *Measles and rubella-containing vaccines* (MR, MMR and MMRV only: measles-only vaccine is not in it), `protocolApplied.doseNumber` = 1, given in the measurement period | `#{YtbsuPPo010.Prlt0C1RF0s} + #{YtbsuPPo010.V6L425pT3A0}`: the two <1y cells of Measles doses given |
 | Denominator | “As defined by the Member States”; the CQL is just `true` | `#{DTVRnCGamkV}`: Total population < 1 year, an estimate stored in DHIS2 |
 | Age | Stratifiers by age at the end of the measurement period, including “under 1 year” | Category option <1y, decided at data entry |
 | Place | Stratifier by the patient's address (state) | Org unit of the reporting facility |

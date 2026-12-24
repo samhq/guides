@@ -6,7 +6,8 @@ sidebar:
   label: "Where to learn more"
 ---
 
-- **WHO SMART Guidelines:** the [overview on who.int](https://www.who.int/teams/digital-health-and-innovation/smart-guidelines), and [smart.who.int](https://smart.who.int/), which lists every published DAK and IG. Pick a second guideline you care about (antenatal care, HIV, family planning, and others) and read its DAK and IG with Parts 4 to 9 beside you. The second one goes much faster.
+- **WHO SMART Guidelines:** the [overview on who.int](https://www.who.int/teams/digital-health-and-innovation/smart-guidelines), and [smart.who.int](https://smart.who.int/), which lists every published DAK and IG. Pick a second guideline you care about and read its DAK and IG with Parts 4 to 9 beside you; the second one goes much faster. Prefer one with a released IG, such as HIV: some, antenatal care among them, have only a continuous build so far ([Part 2](../the-five-layers/#which-who-igs-are-released)).
+- **A second IG to read:** the [HIV IG](https://smart.who.int/hiv/), released as 1.0.0 in July 2025. Reading it after immunizations shows which patterns are SMART-wide and which belong to one programme. [Part 2](../the-five-layers/#which-who-igs-are-released) lists which other IGs are released.
 - **The DAK documents:** each DAK is a WHO publication with its spreadsheets as web annexes, on the WHO publications site and IRIS, WHO's repository. The immunizations DAK is [here](https://www.who.int/publications/i/item/9789240099456).
 - **SMART Base:** [smart.who.int/base](https://smart.who.int/base/), for the shared definitions every SMART IG uses, including the structure of a DAK.
 - **The starter kit:** [smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/), the SOPs for authors. Read it before you change or adapt an IG, and read its versioning and L4 pages before you claim compliance.

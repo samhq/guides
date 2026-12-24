@@ -84,6 +84,12 @@ Compare this with the DAK row, and three things stand out.
 
 **Age is measured at the end of the period.** The age stratifiers use `AgeInYearsAt(end of "Measurement Period")`. A child vaccinated at 9 months in May is counted in the *1–2 years* stratum if they have turned one by 31 December. National reporting forms often split by age *at the dose* instead. The [DHIS2 guide](../../dhis2/dhis2-and-fhir/#who-smart-guidelines-measures-and-dhis2-indicators) meets the same issue from the other side.
 
+Read the elements behind the numerator, and two more differences appear:
+
+**The value set leaves out measles-only vaccine.** The numerator uses the value set *Measles and rubella-containing vaccines* (`IMMZ.Z.DE32`): MR, MMR and MMRV, by ICD-11 (`XM21H2`, `XM8TF3`, `XM4AJ8`) and ATC codes, plus one LOINC code. Monovalent measles vaccine (ICD-11 `XM8L15`, ATC `J07BD01`) is not in it, although the decision logic in [Part 7](../decision-support/) counts it as a measles-containing vaccine. A country that still gives measles-only vaccine would report a numerator of zero.
+
+**“First dose” means dose number 1, nothing more.** `getDose('1')` keeps immunizations whose `protocolApplied.doseNumber` is `'1'` (`IMMZCommon.cql`); it does not look at the series. An MCV0 dose, or a dose from a supplementary campaign, recorded as dose number 1 is counted, and nothing implements the DAK's “through routine services”.
+
 None of these is a mistake. They are the IG's choices, written down where you can see them. Your job when implementing is to notice them and decide whether they fit your reporting.
 
 ## Evaluating a Measure: the MeasureReport
@@ -121,7 +127,7 @@ The engine sets the `"Measurement Period"` parameter from the dates, evaluates t
 }
 ```
 
-These are real numbers: the seven measles test patients from the immunizations IG, evaluated for 2025 with the CQL engine used in [Part 13](../capstone/). Three had their first measles dose in 2025. All three were vaccinated before their first birthday, yet all three are in the *1–2 years* stratum, because they had turned one by the end of the year. And the “score” of 43% means nothing: it is 3 out of the 7 test patients, not out of the children who should have been vaccinated.
+The stratum codes are ISO 8601 durations, an interval of ages: `P0Y--P1Y` is from 0 to 1 year, `P1Y--P2Y` from 1 to 2 years. These are real numbers: the seven measles test patients from the immunizations IG, evaluated for 2025 with the CQL engine used in [Part 13](../capstone/). Three had their first measles dose in 2025. All three were vaccinated before their first birthday, yet all three are in the *1–2 years* stratum, because they had turned one by the end of the year. And the “score” of 43% means nothing: it is 3 out of the 7 test patients, not out of the children who should have been vaccinated.
 
 Not every engine gets this far. On a HAPI FHIR server (v9.0.0, December 2026), the same request returned the same three population counts, but each stratifier came back as a single empty stratum. Check stratified results before you send them anywhere. The [CQL guide](../../cql/worked-example/#known-limits-of-hapi-900) keeps the list of HAPI 9.0.0's known limits in one place.
 
@@ -131,7 +137,7 @@ The IG's own executable measure test shows the same pattern. For IMMZ.IND.01 (BC
 
 ## From MeasureReport to the HMIS
 
-Most countries report indicators through a national **HMIS**, very often DHIS2. There, an indicator such as measles coverage is calculated from aggregate **data values** (counts by facility and month) divided by a population estimate stored in DHIS2. The route from a SMART Measure to that HMIS:
+Most countries report indicators through a national **HMIS**, very often DHIS2. There, an indicator such as measles coverage is calculated from aggregate **data values** (counts by facility and month) divided by a population estimate stored in DHIS2. Four DHIS2 words appear below: an **org unit** is a place in the health system's hierarchy, usually a facility; a **data set** is a reporting form, such as the monthly child health report; a **data value** is one number in it; and a **category option combo** is one cell of a split, such as *Fixed, <1y* (doses given at the facility to children under one). The route from a SMART Measure to that HMIS:
 
 ```mermaid
 flowchart LR
@@ -146,10 +152,37 @@ The points to get right:
 
 - **Send only the numerator.** The denominator, the target population, already lives in the HMIS. Never send the MeasureReport's “score”.
 - **Report per facility and per month.** Evaluate per facility (or stratify by facility) and per reporting period, to match the HMIS's data set.
+- **Check which vaccines and which doses count.** Compare the numerator's value set and dose test with the HMIS data element's definition (see the two differences above). A data element called “Measles doses given” and a numerator of first MR doses are not the same count.
 - **Map strata explicitly.** Each HMIS cell is a combination of categories, such as *Fixed, <1y*. Map each stratum to a cell in a written mapping table, and check that the definitions (age at dose versus age at period end, place of service versus home address) match.
-- **Consider mADX.** IHE's *Mobile Aggregate Data Exchange* profile (mADX) standardises MeasureReports for aggregate reporting, and is the FHIR sibling of the ADX format DHIS2 accepts.
+- **Consider mADX.** The *Mobile Aggregate Data Exchange* profile (mADX), from IHE (Integrating the Healthcare Enterprise, which writes profiles of how to use standards for particular jobs), standardises MeasureReports for aggregate reporting. It is the FHIR sibling of ADX, the XML aggregate format DHIS2 accepts.
 
 The DHIS2 guide covers all of this in depth: [Part 12](../../dhis2/dhis2-and-fhir/) compares IMMZ.IND.12 with DHIS2's measles coverage indicator, and its [capstone](../../dhis2/capstone/) computes the numerator from FHIR records and posts it to a live DHIS2.
+
+## Things to try
+
+1. In `smart-work`, list the populations and stratifiers of IMMZIND12:
+
+   ```bash
+   jq -r '(.group[0].population[] | "\(.code.coding[0].code) = \(.criteria.expression)"),
+          (.group[0].stratifier[] | "\(.code.coding[0].code) \(.code.coding[0].display) = \(.criteria.expression)")' \
+     immz/package/Measure-IMMZIND12.json
+   ```
+
+   Two stratifiers share a code. Which?
+
+   <details><summary>What you should see</summary>
+
+   Three populations (`initial-population`, `denominator`, `numerator`, each pointing at the CQL definition of the same name), then `DE32 By-Administrative Area`, `DE31 By-Sex`, and `DE33 By-Age group` twice, as `Stratification 3` and `Stratification 4`. Exercise 2 shows how they differ.
+
+   </details>
+
+2. In `smart-work/smart-immunizations`, find what the two age stratifiers compute: `grep -n 'define "Stratification [34]"' -A1 input/cql/IMMZIND12Logic.cql`, then look up the two definitions it names in `input/cql/IMMZIndicatorElements.cql`.
+
+   <details><summary>What you should see</summary>
+
+   `Stratification 3` is `Elements."Age Stratifier"`, single years of age (`P0Y--P1Y`, `P1Y--P2Y`, and so on). `Stratification 4` is `Elements."Toddler By Age Stratifier"`, three groups: under 1, 1 to 2, and 2 and over (`P2Y--P9999Y`). Same code, different groupings: an HMIS mapping must say which one it takes ([From MeasureReport to the HMIS](#from-measurereport-to-the-hmis)).
+
+   </details>
 
 ## Sources
 

@@ -59,14 +59,23 @@ Checked in December 2026. Every artifact, count and result in the guide comes fr
 ## Test runs
 
 - The capstone (Part 13) ran WHO's measles PlanDefinition against the seven test patients in the IG source (`input/testing/features/plandefinition/IMMZMeasles/`), with “today” set to 12 November 2025 as in WHO's Karate tests, and reproduced every expected result. It runs in this site's CI.
-- The same patients and content were loaded into a local HAPI FHIR server (v9.0.0) and run with `$apply`, `$r5.apply` and `$evaluate-measure` on 19 December 2026.
+- The same patients and content were loaded into a local HAPI FHIR server (v9.0.0) and run with `$apply`, `$r5.apply` and `$evaluate-measure`, with the results compared with `apply.mjs` and `indicator.mjs`, on 24 December 2026.
 - The MeasureReport figures in Part 8 were computed by the capstone's `indicator.mjs` from those patients, for 2025.
-- The immunizations IG 1.0.0 was compiled with SUSHI and built with the IG Publisher locally for Part 11.
-- The national adaptation (Part 14) was compiled with SUSHI 3.21.1 against the immunizations IG 1.0.0 package, and its tests run WHO's seven measles test patients, plus two made from them, through WHO's and the national measles logic with “today” set to 12 November 2025, on 22 December 2026. The app loop in Part 12 ran on Measles12.3 the same day.
+- The immunizations IG 1.0.0 was compiled with SUSHI and built in full with IG Publisher 3.0.11 in the workbench for Part 11, on 24 December 2026.
+- The capstone's `workflow.mjs` ran WHO's D2, D5 and D18 measles plans on Measles09.3, with and without a recorded contraindication, on 24 December 2026.
+- The data-capture lab in Part 9 ran WHO's `IMMZ.D1.QRToBundle` map with the HL7 validator on WHO's example questionnaire response, in December 2026.
+- The national adaptation (Part 14) was compiled with SUSHI 3.21.1 against the immunizations IG 1.0.0 package, and its tests run WHO's seven measles test patients, plus two made from them, through WHO's and the national measles logic with “today” set to 12 November 2025, on 22 December 2026, and on a HAPI FHIR server on 24 December 2026. The app loop in Part 12 ran on Measles12.3 on 22 December 2026.
 
 ## Code
 
-- [examples/smart](https://github.com/samhq/guides/tree/main/examples/smart) in this site's repository: `read_dak.py`, the capstone and its app loop, and the national adaptation, all run in CI. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
+- [examples/smart](https://github.com/samhq/guides/tree/main/examples/smart) in this site's repository (MIT licence). The site's CI runs, on every change:
+  - `read_dak.py` (Part 5), on WHO's source at `v1.0.0`: a dictionary entry, the D2 and D5 measles tables, the D18 schedule and IMMZ.IND.12;
+  - `count.py --check` (Part 6), on the 1.0.0 package;
+  - `compare_packages.py` (Part 10), on SMART Base 0.2.0 and 1.0.0;
+  - the data-capture lab in `capture/` (Part 9), with the HL7 validator;
+  - the capstone (Part 13): `fetch.mjs`, `verify.mjs`, `app.mjs` (Part 12), `workflow.mjs`, and `hapi.mjs` on the workbench's HAPI FHIR server;
+  - the national adaptation (Part 14): SUSHI, `run.mjs`, and `hapi.mjs` on the same server.
+- Not run in CI: the full IG Publisher build of Part 11, which takes about nine minutes and 3.3 GB of memory; it was run by hand on 24 December 2026. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
 - WHO's content is not copied into this repository: the capstone downloads it when it runs. The one exception is the national adaptation in Part 14 (`examples/smart/adaptation/ig/`), which adapts WHO's measles logic and is therefore licensed CC BY-NC-SA 3.0 IGO, not MIT. Otherwise this guide's text is CC BY 4.0 and its code MIT. The excerpts of WHO content shown in the guide (CQL, FSH, FML, FHIR JSON, spreadsheet rows, test cases and guidance text) stay under WHO's licence, CC BY-NC-SA 3.0 IGO, and are excluded from the guide's CC BY 4.0 licence.
 
 ## Licences and terms of use

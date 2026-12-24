@@ -1,6 +1,6 @@
 ---
 title: "Capstone: one recommendation, from guideline to running code"
-description: "Follow WHO's MCV1 recommendation from the 2017 position paper (L1) through the DAK decision table (L2) to the L3 PlanDefinition and CQL, run it against WHO's example patients with a small $apply, check the results against WHO's own tests, repeat on a HAPI FHIR server, and compute the matching indicator."
+description: "Follow WHO's MCV1 recommendation from the 2017 position paper (L1) through the DAK decision table (L2) to the L3 PlanDefinition and CQL, run it against WHO's example patients with a small $apply, check the results against WHO's own tests, repeat on a HAPI FHIR server, compute the matching indicator, and follow one visit through three decision tables."
 sidebar:
   order: 13
   label: "13. Capstone"
@@ -23,7 +23,7 @@ flowchart LR
 
 WHO's 2017 measles position paper, in its section on the optimal timing of routine doses, says that in countries with ongoing transmission where the risk of measles mortality among infants remains high, “MCV1 should be administered at 9 months of age.”
 
-Elsewhere, WHO guidance adds the rule that live vaccines are given either on the same day or at least four weeks apart, and the position paper explains that doses given before 9 months count as MCV0, outside the routine series. A system needs all of these.
+Elsewhere, WHO guidance adds the general rule that live vaccines are given either on the same day or at least four weeks apart, with an exception for oral polio vaccine, which can be given at any time before or after measles vaccine; and the position paper explains that doses given before 9 months count as MCV0, outside the routine series. A system needs all of these.
 
 ## Step 2: The decision table (L2)
 
@@ -58,12 +58,14 @@ The comment repeats the DAK row's output, and each input is a `define` whose com
 
 The IG's repository includes test patients for each decision table, one per row: `Measles08.1` is a 6-month-old (row 8, not due), `Measles09.3` a 9-month-old with no vaccines (due), `Measles10.3` a 9-month-old who had a live influenza vaccine two weeks ago (not due), and so on to `Measles14.1`, who has had both doses. Its Karate test file states what `$apply` should return for each, on a fixed date, 12 November 2025.
 
+From the root of the guides repository (in the workbench, `/workspace`):
+
 ```bash
-git clone https://github.com/samhq/guides.git
-cd guides/examples/cql && npm ci          # the CQL translator and engine, shared with the CQL guide
-cd ../smart/capstone
+cd examples/smart/capstone
 node fetch.mjs
 ```
+
+Outside the workbench, clone the repository first (`git clone https://github.com/samhq/guides.git`, then `cd guides`) and install the CQL translator and engine, shared with the CQL guide, with `(cd examples/cql && npm ci)`.
 
 ```text
 package smart.who.int.immunizations#1.0.0 from packages.fhir.org
@@ -88,7 +90,7 @@ Measles13.3: CommunicationRequest("Should not vaccinate client with MCV2 as live
 Measles14.1: CommunicationRequest("Measles primary series is complete. Two measles primary seri…")
 ```
 
-Each script also prints a line such as `kotlin-logging: initializing...` to the error stream when it loads the CQL translator. It is harmless.
+Each script also prints a harmless `kotlin-logging: initializing...` line to the error stream ([Part 12](../implementing-l3-in-software/#what-an-app-does-with-a-decision)).
 
 Two children are due for a dose; every child gets a guidance message. The full result for `Measles09.3` (`node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2025-11-12 Measles09.3`), trimmed, with WHO's guidance text shortened:
 
@@ -149,7 +151,9 @@ Measles09.3: CommunicationRequest("Should not vaccinate client as client's age i
 4. **Apply each action.** If every applicability condition is `true` (a `null` counts as false), instantiate the action's ActivityDefinition (its `kind`, `intent`, `profile`, `doNotPerform` and product), then set each dynamic value at its path.
 5. **Collect.** Put the requests in a RequestGroup and wrap it in a CarePlan, the R4 form the IG's tests expect.
 
-It handles only what this IG uses: six dynamic-value paths, applicability conditions, one library. A real engine handles nested actions, other condition kinds, timing, participants and much more. But the core is exactly this.
+It handles only what this IG uses: seven dynamic-value paths, applicability conditions, one library. A real engine handles nested actions, other condition kinds, timing, participants and much more. But the core is exactly this.
+
+Why translate WHO's CQL again, when WHO's Library resources already carry the translated ELM? Two reasons. Step 3 needs a changed copy of the library, with the inline expressions added, and a changed library has to be translated anyway. And WHO's ELM was produced by WHO's build with its own translator version and options; translating here, with the translator `cql-execution` is tested against, removes one way for the two to disagree. A production engine would normally use the ELM the IG ships, after checking it was built with options it supports ([CQL guide, Part 15](../../cql/worked-example/)).
 
 ## Step 7: Check against WHO's own tests
 
@@ -217,7 +221,21 @@ $evaluate-measure IMMZIND12, 2025: initial-population 7, denominator 7, numerato
   stratifier DE33: (no value): initial-population 0, denominator 0, numerator 0
 ```
 
+The script ends with its checks, which the site's CI runs on every change:
+
+```text
+ok   HAPI makes the same decisions as apply.mjs for all seven patients
+ok   populations 7, 7 and 3, as indicator.mjs computes: initial-population 7, denominator 7, numerator 3
+ok   HAPI 9.0.0 returns each of the four stratifiers as one stratum with no value (a known limit; Part 13, Step 9): (no value), (no value), (no value), (no value)
+```
+
 HAPI (tested December 2026) makes the same decisions as `apply.mjs` for all seven patients. Note the two output shapes from [Part 7](../decision-support/#what-comes-out): `$apply` gives a CarePlan with contained resources; `$r5.apply` gives a Bundle, wrapped here in a `Parameters` resource. The last lines are the indicator, which Step 9 comes back to. When you are done, `docker rm -f hapi` removes the server.
+
+Here HAPI evaluates WHO's CQL against the patients stored on the server, and it works. Do not take that as a rule: the same server image fails on another library whose queries ask the server for different searches ([CDS Hooks guide, Part 15](../../cds-hooks/plandefinition-and-apply/#read-the-answer-carefully) shows the failure and how to catch it). Test each library on the engine you will run it on, and treat an error or an empty result as a failure, never as "nothing to do".
+
+:::caution[A decision-support server holds patient data]
+This lab loads test patients into a server with no authentication, on your own machine. A real decision-support server receives full immunization histories, so it needs what any FHIR server with patient data needs: authentication, access control, TLS and audit ([FHIR guide, Part 23](../../fhir/securing-a-server/)). Part 12's pitfalls come back to this ([Part 12](../implementing-l3-in-software/#common-pitfalls)).
+:::
 
 ## Step 9: The indicator
 
@@ -231,14 +249,103 @@ It produces the summary MeasureReport shown in [Part 8](../indicators/#evaluatin
 
 HAPI's `$evaluate-measure`, at the end of Step 8's output, gives the same populations (7, 7 and 3). In the version tested, though, each of the four stratifiers came back as a single stratum with no value and zero counts. Engines differ most in the less-used corners, so check stratified results against a case you have worked out by hand before you rely on them.
 
+## Step 10: Beyond one table
+
+A real visit runs more than one decision table. WHO's immunization workflow ([Part 4](../reading-a-dak-context/)) decides which vaccines are due (**D2**), then checks each one for contraindications (**D5**), and keeps a schedule for when each dose falls due (**D18**). Each table has its own PlanDefinition and library, and they pass work to each other through the record, not by calling each other: D2's proposal is saved as a **draft** MedicationRequest, and D5's logic reads drafts back with `[MedicationRequest] MR where MR.status = 'draft'`.
+
+`workflow.mjs` runs that chain for one child, Measles09.3, with the same `apply.mjs`:
+
+```bash
+node workflow.mjs
+```
+
+```text
+1. Which measles doses are due (D2)
+  IMMZD2DTMeaslesOngoingTransmission: MedicationRequest(DE9, id MedicationRequest-1),
+    CommunicationRequest("Should vaccinate client with MCV1 as no measles doses were administere…")
+ok   D2 proposes a measles-containing vaccine (MCV1)
+
+2. Any contraindications (D5), none recorded
+  IMMZD5DTMeaslesContraindications: (no requests)
+ok   D5 returns no requests: the draft MCV1 stands
+
+3. Any contraindications (D5), severely immunosuppressed
+  IMMZD5DTMeaslesContraindications: MedicationRequest(DE9, do not perform, id mcv1-draft),
+    CommunicationRequest("Do not vaccinate client with measles as measles vaccination is contrai…")
+ok   D5 returns a do-not-perform MedicationRequest with the draft's id, to replace it
+ok   D5's guidance says why
+
+4. The schedule (D18)
+  IMMZD18SMeaslesOngoingTransmission: CommunicationRequest("The client is due for MCV1 if the client is at least 9 months of age.…")
+ok   D18 describes when MCV1 is due
+
+All workflow checks pass.
+```
+
+Between steps 1 and 2 the script does what an app would: it saves D2's MedicationRequest in the child's record, as a draft with today's date. In step 3 it also records the contraindication the way WHO's data dictionary models it: an Observation coded *Potential contraindications* (`DE161`) whose value is *Severely immunosuppressed* (`DE165`). D5 then answers with a MedicationRequest that has `doNotPerform: true` and **the draft's id**, set by a dynamic value with the path `id`: the app is meant to replace its draft with it, so the dose is not given. None of WHO's measles test patients has a contraindication, which is why D5 returns nothing for all seven of them.
+
+Three things follow for anyone building on this:
+
+- **The app owns the hand-over.** No table saves anything. If the app does not store D2's draft, D5 has nothing to stop.
+- **Order matters.** D5 must run after D2, on a record that already holds the draft; running them in parallel gives D5 nothing to check.
+- **A schedule has many tables.** The IG has 59 D2 tables, one or more per antigen (measles alone has four), and a country uses only those in its schedule. An app runs each applicable D2 plan for the child, collects the proposals into one list for the health worker, then runs the matching D5 plan for each proposed vaccine. Merging is the app's job, including what to show first.
+- **Not every table makes a decision.** D18 returns guidance text that describes the schedule; working out actual due dates for a reminder list is left to the system.
+
+The site's CI runs `workflow.mjs` on every change. You can print any of these tables from WHO's spreadsheet with the guide's reader ([Part 5](../reading-a-dak-data-and-logic/)): `read_dak.py table "IMMZ.D5.DT.Measles contraindications"` and `read_dak.py schedule "IMMZ.D18.S.Measles.Ongoing transmission schedule"`.
+
 ## Things to try
 
-These edit the downloaded test bundles in `who/tests/`. To undo an edit, delete the file and run `node fetch.mjs` again; it downloads only what is missing.
+The first three edit the downloaded test bundles in `who/tests/`. To undo an edit, delete the file and run `node fetch.mjs` again; it downloads only what is missing.
 
-- **Break the terminology.** In `who/tests/tests-Measles14.1-bundle.json`, change both occurrences of the measles vaccine code `XM8TF3` (ICD-11) to a made-up national code and run `node apply.mjs` again. `Measles14.1`, who has had both doses, is now proposed MCV1: the logic no longer recognises either dose. Unmapped codes are the most common real-world failure ([Part 10](../country-adaptation/#what-countries-change)).
-- **Break the dose type.** In `tests-Measles12.3-bundle.json`, change `"series":"Primary series"` to `"series":"DE259"`, the code the extraction map can leave behind ([Part 9](../data-capture/#where-the-details-matter)). The child is now proposed MCV1 again, because the dose they had no longer counts as a primary series dose.
-- **Try another table.** Run `node apply.mjs IMMZD2DTMeaslesLowTransmission`: the same patients against the schedule for low transmission, where MCV1 is due at 12 months. The 9-month-olds are no longer due. These patients were written for the other table, so `verify.mjs` does not check this one.
-- **Adapt it.** [Part 14](../adapting-for-a-country/) does this: a national IG with MCV2 at 18 months, its own logic library and PlanDefinition, and tests that run these patients through both.
+1. **Break the terminology.** In `who/tests/tests-Measles14.1-bundle.json`, change both occurrences of the measles vaccine code `XM8TF3` (ICD-11) to a made-up national code such as `NAT001`, and run `node apply.mjs` again. What happens to `Measles14.1`?
+
+   <details><summary>What you should see</summary>
+
+   `Measles14.1: MedicationRequest(DE9), CommunicationRequest("Should vaccinate client with MCV1 as no measles doses were a…")`. The child has had both doses, but neither code is in WHO's value set any more, so the logic sees no measles doses at all and proposes the first. Unmapped codes are the most common real-world failure ([Part 10](../country-adaptation/#what-countries-change)).
+
+   </details>
+
+2. **Break the dose type.** In `tests-Measles12.3-bundle.json`, change `"series":"Primary series"` to `"series":"DE259"`, the code the extraction map can leave behind ([Part 9](../data-capture/#where-the-details-matter)), and run `node apply.mjs` again.
+
+   <details><summary>What you should see</summary>
+
+   `Measles12.3` is now proposed MCV1 instead of MCV2: `Should vaccinate client with MCV1 as no measles doses were a…`. The logic counts only doses whose series is the primary series, so the dose the child had no longer counts.
+
+   </details>
+
+3. **Give a live vaccine the same day.** Measles09.3 is due for MCV1. Add a yellow fever vaccination given on the test date, by adding this entry to the `entry` array of `tests-Measles09.3-bundle.json`:
+
+   ```json
+   {"resource": {"resourceType": "Immunization", "id": "yf-Measles09.3", "status": "completed",
+     "vaccineCode": {"coding": [{"system": "http://id.who.int/icd/release/11/mms", "code": "XM3418", "display": "Yellow fever vaccines"}]},
+     "patient": {"reference": "Patient/Measles09.3"}, "occurrenceDateTime": "2025-11-12"}}
+   ```
+
+   Then run `node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2025-11-12 Measles09.3`.
+
+   <details><summary>What you should see</summary>
+
+   No MedicationRequest, and the guidance *Should not vaccinate client with MCV1 as live vaccine was administered in the past 4 weeks.* WHO's rule ([Part 1](../why-smart-guidelines/)) allows live vaccines on the same day or at least 4 weeks apart, but the CQL tests only "less than 4 weeks ago", and zero weeks is less than four. [Part 7](../decision-support/) and [Part 12](../implementing-l3-in-software/#common-pitfalls) discuss what to do about it. `node verify.mjs` now prints `FAIL` for Measles09.3, because WHO's expected answer is for the unchanged bundle.
+
+   </details>
+
+4. **Try another table.** Run `node apply.mjs IMMZD2DTMeaslesLowTransmission`: the same patients against the schedule for low transmission, where MCV1 is due at 12 months and MCV2 at 15. Which patients change?
+
+   <details><summary>What you should see</summary>
+
+   Measles09.3 and Measles10.3, both 9 months old, are now *not due for MCV1 as client's age is less than 12 months*, and so is Measles08.1, with that wording instead of "less than 9 months". The MCV2 patients decide as before, because both tables give MCV2 at 15 months. These patients were written for the other table, so `verify.mjs` does not check this one.
+
+   </details>
+
+5. **Add a second contraindication.** In `workflow.mjs`, change the Observation's value from `DE165` to the code for pregnancy (find it with `grep -n "Currently pregnant" who/cql/IMMZConcepts.cql`), and run `node workflow.mjs`. Undo with `git checkout workflow.mjs`.
+
+   <details><summary>What you should see</summary>
+
+   The code is `DE162`, and D5 still returns a do-not-perform request, now with the guidance *…contraindicated for pregnant client.* One check fails, because it looks for the immunosuppression text: `FAIL D5's guidance says why`. (The heading above it still says *severely immunosuppressed*; it is only a label in the script.) The decision is the same; only the reason changed, which is what the check is for.
+
+   </details>
+
+[Part 14](../adapting-for-a-country/) goes further: a national IG with MCV2 at 18 months, its own logic library and PlanDefinition, and tests that run these patients through both.
 
 ## Sources
 

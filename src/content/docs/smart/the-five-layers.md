@@ -48,6 +48,8 @@ L2 is the **Digital Adaptation Kit**. It translates the guideline into the langu
 8. Functional and non-functional requirements
 9. Test scenarios
 
+WHO's DAK publications have traditionally listed the first eight; the ninth, test scenarios, is SMART Base's addition, so a DAK document you open may show eight components where this guide says nine.
+
 A DAK is published as a WHO document with **web annexes**: spreadsheets for the data dictionary, the decision-support logic and the indicators. The spreadsheets matter most to implementers, because they are precise enough to build from. Many projects use a DAK with no FHIR at all, as a ready-made requirements specification for a tender or a system design.
 
 **Who produces it:** WHO programme teams with WHO's digital health team, clinical experts and requirements analysts. Parts [4](../reading-a-dak-context/) and [5](../reading-a-dak-data-and-logic/) read one.
@@ -66,6 +68,22 @@ L3 maps the DAK onto interoperability standards. The immunizations IG describes 
 It is published as a website (for immunizations, [smart.who.int/immunizations](https://smart.who.int/immunizations/)), as a FHIR **package** that tools can download, and as source code on GitHub.
 
 **Who produces it:** WHO and the technical partners who work with it, using HL7 FHIR tooling. Parts [6](../reading-an-l3-ig/) to [9](../data-capture/) read one.
+
+### Which WHO IGs are released
+
+Not every DAK has a released L3 IG yet. The state on 24 December 2026, from each IG's `package-list.json` on smart.who.int:
+
+| IG | Package id | Latest release | What it is |
+|---|---|---|---|
+| Immunizations | `smart.who.int.immunizations` | 1.0.0, 2 October 2026 | The IG this guide reads |
+| HIV | `smart.who.int.hiv` | 1.0.0, 8 July 2025 | The best second IG to read: a released DAK-based L3 for another programme |
+| SMART Base | `smart.who.int.base` | 1.0.0, 27 August 2026 | Shared definitions every SMART IG uses |
+| SMART Trust | `smart.who.int.trust` | 1.7.4, 12 October 2026 | The trust network that lets countries verify each other's digital health certificates |
+| International Certificate of Vaccination or Prophylaxis (ICVP) | `smart.who.int.icvp` | 0.3.0, draft, 17 October 2025 | A digital form of the yellow card, verified through SMART Trust |
+| IPS Pilgrimage | `smart.who.int.ips-pilgrimage` | 2.0.3, 27 May 2025 | Patient summaries for pilgrims, signed and verified across borders |
+| Antenatal care | `smart.who.int.anc` | none: continuous build only | The first DAK (2021); its L3 IG is still in development |
+
+Check `smart.who.int` for the current list before you build on any of them. SMART Trust and ICVP are where process D's “issue a vaccination certificate” step leads; the [HIE guide](../../hie/) explains the exchange infrastructure such certificates travel through.
 
 ## L4: Executable
 
@@ -107,6 +125,26 @@ The layers are published under different terms, which matters if you build on th
 - The FHIR package metadata, in both the 1.0.0 release and the continuous build, declares **CC0-1.0**. That conflicts with the repository's licence statement; follow the licence statement (`LICENSE.md`).
 
 Read the licence statement of the specific IG you use, and keep attribution when you adapt.
+
+## Things to try
+
+From the root of the guides repository, `cd smart-work/smart-immunizations`, the clone from the [guide's first page](../#setting-up).
+
+1. Which IGs does the immunizations IG build on, and at which versions? Look at the `dependencies:` section of `sushi-config.yaml` (`grep -A9 "^dependencies" sushi-config.yaml`).
+
+   <details><summary>What you should see</summary>
+
+   Eight: `smart.who.int.base: 1.0.0` (SMART Base), then seven more: HL7's extensions pack, the CQL, CRMI, SDC (forms) and CPG (`hl7.fhir.uv.cpg: 2.0.0`) IGs, the US CQF Measures IG and the CQF common package. Every version is fixed, so the IG cannot change under you when one of them is updated.
+
+   </details>
+
+2. The repository holds more than one layer. Run `ls input/L2 input/decision-logic` and `ls input/cql | head -3`. Which layer is in each folder?
+
+   <details><summary>What you should see</summary>
+
+   `input/L2` and `input/decision-logic` hold the DAK's spreadsheets (the data dictionary, the indicators, the decision-support logic): **L2**, written for people. `input/cql` holds the logic libraries (`IMMZCommon.cql`, `IMMZConcepts.cql` and so on): **L3**, written for machines. Keeping both in one repository is what lets the L3 artifacts trace back to the L2 rows.
+
+   </details>
 
 ## Sources
 

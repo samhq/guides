@@ -7,9 +7,24 @@
 //     hapiproject/hapi:v9.0.0-1
 // Then: node fetch.mjs && node hapi.mjs [base] [PatientId]
 //   defaults: http://localhost:8080/fhir, all seven measles test patients
+// It checks that HAPI's $apply makes the same decisions as apply.mjs, that the measure's
+// populations are 7, 7 and 3, and records HAPI 9.0.0's empty stratifiers, so CI notices when a
+// newer server changes any of these. Exits 1 if a check fails.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { WHO, testBundles } from "./who.mjs";
+
+let failures = 0;
+const check = (name, ok, detail = "") => {
+  failures += !ok;
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? ": " + detail : ""}`);
+};
+// The decisions of the small engine from Step 5, to compare with HAPI's.
+const summary = (requests) => requests.map((r) => r.resourceType === "MedicationRequest"
+  ? `MedicationRequest(${r.medicationCodeableConcept?.coding?.[0]?.code})`
+  : `CommunicationRequest("${r.payload[0].contentString.split("\n")[0].slice(0, 40)}…")`).join(", ");
+const { apply } = await import("./apply.mjs");
+const local = await apply("IMMZD2DTMeaslesOngoingTransmission", testBundles(), "2025-11-12");
 
 const [BASE = "http://localhost:8080/fhir", ONLY] = process.argv.slice(2);
 const TODAY = "2025-11-12";
@@ -69,12 +84,11 @@ for (const op of ["$apply", "$r5.apply"]) {
       result = result.parameter.find((p) => p.name === "return").resource;
       shape = `Parameters(${result.resourceType})`;
     }
-    const requests = (result.contained ?? (result.entry ?? []).map((e) => e.resource))
-      .filter((r) => r.resourceType !== "RequestGroup")
-      .map((r) => r.resourceType === "MedicationRequest"
-        ? `MedicationRequest(${r.medicationCodeableConcept?.coding?.[0]?.code})`
-        : `CommunicationRequest("${r.payload[0].contentString.split("\n")[0].slice(0, 40)}…")`);
-    console.log(`  ${id}: ${shape} with RequestGroup, ${requests.join(", ")}`);
+    const requests = summary((result.contained ?? (result.entry ?? []).map((e) => e.resource))
+      .filter((r) => r.resourceType !== "RequestGroup"));
+    console.log(`  ${id}: ${shape} with RequestGroup, ${requests}`);
+    const mine = summary(local[id].contained.slice(1));
+    if (requests !== mine) check(`${op} ${id} decides as apply.mjs does`, false, `HAPI ${requests}; apply.mjs ${mine}`);
   }
 }
 
@@ -83,10 +97,20 @@ const report = await fhir("GET", "Measure/IMMZIND12/$evaluate-measure?periodStar
 const counts = (pops) => pops.map((p) => `${p.code.coding[0].code} ${p.count}`).join(", ");
 const group = report.group[0];
 console.log(`\n$evaluate-measure IMMZIND12, 2025: ${counts(group.population)}, score ${group.measureScore?.value}`);
+const strata = [];
 for (const st of group.stratifier ?? []) {
   const code = st.code?.[0]?.coding?.[0]?.code ?? st.code?.[0]?.text ?? "?";
   for (const s of st.stratum ?? []) {
     const value = s.value?.coding?.[0]?.code ?? s.value?.text ?? "(no value)";
+    strata.push(value);
     console.log(`  stratifier ${code}: ${value}: ${counts(s.population ?? [])}`);
   }
 }
+
+console.log("");
+if (!ONLY) check("HAPI makes the same decisions as apply.mjs for all seven patients", failures === 0);
+check("populations 7, 7 and 3, as indicator.mjs computes",
+  counts(group.population) === "initial-population 7, denominator 7, numerator 3", counts(group.population));
+check("HAPI 9.0.0 returns each of the four stratifiers as one stratum with no value (a known limit; Part 13, Step 9)",
+  strata.length === 4 && strata.every((v) => v === "(no value)"), strata.join(", "));
+process.exit(failures ? 1 : 0);
