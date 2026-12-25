@@ -59,11 +59,11 @@ ARG PUBLISHER_SHA256=7aa946c1f0d8c6fd46d7c3ce6b3fdde467f75030334c9191c11d5c4217b
 ARG SYNTHEA_VERSION=v4.0.0
 ARG SYNTHEA_SHA256=ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1
 RUN mkdir -p /opt/tools \
- && curl -sSfL -o /opt/tools/validator_cli.jar \
+ && curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o /opt/tools/validator_cli.jar \
       "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/${VALIDATOR_VERSION}/validator_cli.jar" \
- && curl -sSfL -o /opt/tools/publisher.jar \
+ && curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o /opt/tools/publisher.jar \
       "https://github.com/HL7/fhir-ig-publisher/releases/download/${PUBLISHER_VERSION}/publisher.jar" \
- && curl -sSfL -o /opt/tools/synthea.jar \
+ && curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o /opt/tools/synthea.jar \
       "https://github.com/synthetichealth/synthea/releases/download/${SYNTHEA_VERSION}/synthea-with-dependencies.jar" \
  && printf '%s  %s\n' "$VALIDATOR_SHA256" /opt/tools/validator_cli.jar \
       "$PUBLISHER_SHA256" /opt/tools/publisher.jar \
@@ -76,8 +76,8 @@ ENV FHIR_VALIDATOR_JAR=/opt/tools/validator_cli.jar \
 # plugins that the FHIR guide's Lab C needs, so it builds offline.
 ARG MAVEN_VERSION=3.9.11
 RUN base="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/${MAVEN_VERSION}" \
- && curl -sSfL -o /tmp/maven.tar.gz "$base/apache-maven-${MAVEN_VERSION}-bin.tar.gz" \
- && echo "$(curl -sSfL "$base/apache-maven-${MAVEN_VERSION}-bin.tar.gz.sha512")  /tmp/maven.tar.gz" | sha512sum -c - \
+ && curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o /tmp/maven.tar.gz "$base/apache-maven-${MAVEN_VERSION}-bin.tar.gz" \
+ && echo "$(curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors "$base/apache-maven-${MAVEN_VERSION}-bin.tar.gz.sha512")  /tmp/maven.tar.gz" | sha512sum -c - \
  && tar -xzf /tmp/maven.tar.gz -C /opt \
  && mv "/opt/apache-maven-${MAVEN_VERSION}" /opt/maven \
  && ln -s /opt/maven/bin/mvn /usr/local/bin/mvn \
