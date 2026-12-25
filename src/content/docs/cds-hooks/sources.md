@@ -35,7 +35,7 @@ Checked in December 2026. Every request, response and log line in the guide come
 ## Codes
 
 - [LOINC](https://loinc.org/): 85354-9, 8480-6, 8462-4, [98979-8](https://loinc.org/98979-8) and 62238-1. LOINC is copyright Regenstrief Institute, Inc., and free to use under the [LOINC licence](https://loinc.org/license/).
-- [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/), from the US National Library of Medicine: 197361, 314076, 198014 and 198440, checked with the [RxNav API](https://lhncbc.nlm.nih.gov/RxNav/APIs/). RxNorm's own content is in the public domain.
+- [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/), from the US National Library of Medicine: 197361, 314076, 198014 and 198440, checked with the [RxNav API](https://lhncbc.nlm.nih.gov/RxNav/APIs/). RxNorm content is non-proprietary, and NLM's APIs for it need no licence ([RxNav terms of service](https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html)).
 - [SNOMED CT](https://www.snomed.org/): 46973005 (Blood pressure taking). SNOMED CT is copyright SNOMED International. Its identifiers and terms are free worldwide through the Global Patient Set (CC BY-ND 4.0); using its hierarchy or relationships in a system needs an Affiliate Licence, free in member countries and low-income countries and paid elsewhere. The [terminologies guide's licence notes](../../terminology/snomed-ct-the-model/) say more.
 
 ## Decision support research
@@ -70,6 +70,31 @@ On every change to the repository, CI starts the workbench with the `cds` profil
 - `npm test` in `examples/cds/service`: 45 tests of the rules, the token checks, prefetch and medicine references, the PlanDefinition bridge and the hello service;
 - `python3 run.py` in `examples/cds/client`, twice: 44 checks of discovery, both hooks, a shared `hookInstance`, medicines by reference, draft orders and signing, prefetch and fetching, suggestions, system actions, feedback, the PlanDefinition service and refused requests, against HAPI FHIR.
 
-## Licences
+## Licences and terms of use
 
-The guide's text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and its code under the MIT licence. The CDS Hooks specification is copyright HL7 International and Boston Children's Hospital, and licensed under CC BY 4.0; field names and short descriptions in this guide come from it. FHIR is copyright HL7 International and licensed under CC0. Request and response examples were produced by running the guide's own code.
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
+
+| Resource | Terms | What it means for you |
+|---|---|---|
+| CDS Hooks specification and CDS Hooks Library (HL7) | Copyright HL7 International and Boston Children's Hospital; licensed under CC BY 4.0 | Reuse and adapt it, including commercially, with attribution. Field names and short descriptions in this guide come from it |
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| HL7 implementation guides used here (SMART App Launch, Clinical Practice Guidelines) | Published by HL7 under the same terms as FHIR | Free to read and implement |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide](../../terminology/loinc/#licence) |
+| RxNorm and the RxNav API (US National Library of Medicine) | RxNorm content is non-proprietary; the RxNav APIs need no licence, except for SNOMED CT content in RxClass; 20 requests a second per address by default | Use the codes freely. A product built on NLM data should say that it uses publicly available NLM data and that NLM does not endorse it |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets needs an Affiliate Licence. See the [terminologies guide](../../terminology/snomed-ct-in-practice/#licensing) |
+| HAPI FHIR | Apache-2.0 | Free to use and change, including commercially |
+| CQL translator, `cql-execution`, `cql-exec-fhir` | Apache-2.0 | Free to use and change |
+| CDS Hooks sandbox | Apache-2.0 | Free to use and change; read here for its token format, not run |
+| Node.js, Python, `requests`, `cryptography` | MIT (Node.js); PSF licence (Python); Apache-2.0 (requests); Apache-2.0 or BSD (cryptography) | Free to use |
+| NICE guideline NG136 | Copyright NICE; linked, not quoted | Read it on NICE's site; reusing its text has NICE's own conditions |
+
+Where these terms come from:
+
+- HL7, [CDS Hooks](https://cds-hooks.hl7.org/), copyright and licence statement on the specification's home page, checked 24 December 2026.
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
+- US National Library of Medicine, [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/) and the [RxNav terms of service](https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html).
+- SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)) and *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)).
+- The projects' own repositories for HAPI FHIR, the CQL tools, the CDS Hooks sandbox, Node.js, requests and cryptography.
+
+The guide's own text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and its code under the MIT licence. Request and response examples were produced by running the guide's own code.

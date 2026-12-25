@@ -62,6 +62,15 @@ All the code is in [`examples/cds`](https://github.com/samhq/guides/tree/main/ex
 
 The specification this guide follows is **CDS Hooks 2.0.1**, the current published release (Standard for Trial Use 2). Where the next release, 3.0, changes something, the guide says so.
 
+## Conventions
+
+- **Versions.** Everything here was run between 21 and 24 December 2026, against CDS Hooks 2.0.1 and the CDS Hooks Library 1.0.1, FHIR R4, HAPI FHIR 9.0.0 and Node.js 22. Where CDS Hooks 3.0 changes something, the page says so. The [sources page](./sources/) lists every version.
+- **Examples.** The service is JavaScript for Node.js in `examples/cds/service`; the client is Python in `examples/cds/client`; single requests are `curl` commands. All run in the workbench's `bash` shell, from the folder each block names.
+- **Values that change between runs.** Dates in the data are relative to the day you run the examples, and `hookInstance` values, tokens and times are new on every call. Card text, counts and decisions are not.
+- **Identifiers you will meet.** The services are `bp-follow-up`, `nsaid-kidney` and `bp-follow-up-plandefinition`; the patients are `cds-asha` to `cds-fay`; the client's signed tokens name it with the issuer `http://localhost:8093`.
+- **Other guides' subjects explained in place**: just enough FHIR and CQL ([Part 2](./just-enough-fhir-and-cql/)), JSON Web Tokens, and the SMART scopes a client passes on. Writing CQL, FHIR security and SMART App Launch are left to the [CQL](../cql/) and [FHIR](../fhir/) guides, with links.
+- **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all, with a table of licences and terms.
+
 ## Where this guide fits
 
 This guide is part of the “New to all of it”, “Building clinical software” and “Decision support” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [CQL guide](../cql/) and before the [HIE guide](../hie/).

@@ -45,7 +45,7 @@ If you only have an afternoon, read Parts 1, 3, 4 and 9, then do the capstone.
 
 The Riverside Clinic, an imaginary clinic, has one imaging patient: **Farah Ahmed**. In June 2026 a chest CT found a small nodule in her right lung. In December she had a follow-up CT, and a chest X-ray the same day. The question her doctor asks is the one radiologists answer every day: has the nodule grown?
 
-Every image in this guide is **synthetic**: a script, `generate.py`, draws a simple chest in numbers, with the nodule 6 mm across in June and 9 mm in December, and writes it as DICOM. No real patient is involved anywhere, so you can copy, change and share everything. In Part 14 a second patient, Karim Hossain, is booked for a CT.
+Every image in this guide is **synthetic**: a script, `generate.py`, draws a simple chest in numbers, with the nodule 6 mm across in June and 9 mm in December, and writes it as DICOM. No real patient is involved anywhere, so you can copy, change and share everything. In [Part 14](./workflow-integration/) a second patient, Karim Hossain, is booked for a CT.
 
 ## Setting up
 
@@ -81,6 +81,15 @@ The tools, all free and open source:
 | [dicomweb-client](https://dicomweb-client.readthedocs.io/) | a DICOMweb client in Python | MIT |
 
 All the code is in [`examples/dicom`](https://github.com/samhq/guides/tree/main/examples/dicom) in the guide's repository. Every lab is checked on each change, end to end, against Orthanc and a FHIR server.
+
+## Conventions
+
+- **Versions.** Everything here was run between 21 and 25 December 2026, against the DICOM standard's 2026c edition (2026e for the de-identification table in [Part 13](./de-identification/)), Orthanc 1.13.1 in the `orthancteam/orthanc:26.12.0` image, OHIF as bundled with its Orthanc plugin, HAPI FHIR 9.0.0 on FHIR R4, pydicom 3.0.2 and pynetdicom 3.0.4. The [sources page](./sources/) lists every version.
+- **Examples** are Python scripts in `examples/dicom`, run from that folder in the workbench's `bash` shell, plus `curl` for DICOMweb. Every script prints what it did; the outputs on these pages come from a real run, and `run.py` checks them on every change.
+- **Values that change between runs.** Orthanc's own ids and the times in logs are new on every run. The DICOM UIDs are not: `generate.py` makes them from fixed names, so the same images always get the same UIDs.
+- **Identifiers you will meet.** Farah Ahmed's patient ID `RV-1001`, accession numbers, the dotted-digit DICOM UIDs (`2.25...`) and AE titles such as `ORTHANC`. "Instance" and "UID" mean something else in the DHIS2 guide; [Words that change meaning](../words/) lists them.
+- **Other guides' subjects explained in place**: just enough FHIR for ImagingStudy and DiagnosticReport ([Part 12](./dicom-and-fhir/)), the HL7 version 2 order messages a scanner's worklist comes from, and TLS. FHIR, HL7 version 2, de-identification in general and sharing between organisations are left to the [FHIR](../fhir/), [analytics](../analytics/) and [HIE](../hie/) guides, with links.
+- **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all, with a table of licences and terms.
 
 ## Where this guide fits
 

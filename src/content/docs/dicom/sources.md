@@ -68,8 +68,35 @@ Also ISO 12052:2026, the ISO edition of DICOM.
 
 On every change to the repository, CI starts the workbench with the `dicom` profile (Orthanc with OHIF, and HAPI FHIR) and runs, inside it, `python3 run.py` in `examples/dicom`, twice: 35 checks of every lab from Part 3 to Part 15, including the de-identifier's 20 unit tests, the worklist with the RIS down, and the FHIR mapping of the report, against the live servers.
 
-## Licences
+## Licences and terms of use
 
-The guide's text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and its code under the MIT licence. The DICOM standard is copyright NEMA and published free of charge; DICOM® is the registered trademark of the National Electrical Manufacturers Association for its standards publications relating to digital communications of medical information. Tag numbers, keywords and short descriptions in this guide come from it. FHIR is copyright HL7 International and licensed under CC0.
+This guide links to, quotes from and shows you how to use the resources below. Their owners set the terms, and terms change. This is a summary checked in December 2026, not legal advice: read the current terms before you use a resource in a real system, and ask a legal adviser when the use is commercial or the terms are unclear. Material quoted in this guide stays under its owners' terms; the repository's [NOTICE](https://github.com/samhq/guides/blob/main/NOTICE) lists it.
 
-Orthanc is free software: the server under the GPL version 3 or later, and the DICOMweb plugin and several others (including the scalability and cloud storage plugins) under the AGPL version 3 or later. OHIF is MIT-licensed. pydicom, pynetdicom, highdicom and dicomweb-client are MIT-licensed. HAPI FHIR is Apache 2.0. All images, reports and outputs in the guide were produced by running the guide's own code on synthetic data.
+| Resource | Terms | What it means for you |
+|---|---|---|
+| DICOM standard (NEMA) | Copyright NEMA; free to download; no licence is required to download or implement it. DICOM® is NEMA's registered trademark | Build products on it without fees. Reproducing the standard itself needs NEMA's permission, through the DICOM Secretariat. Tag numbers, keywords and short descriptions in this guide come from it |
+| DICOM coding scheme (DCM, PS3.16) | Part of the standard, same terms | Use the codes freely in DICOM objects and FHIR resources |
+| IHE Radiology and IT Infrastructure profiles | Copyright IHE International; free to read and to implement | Build products on them without fees; Connectathon testing has its own terms |
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| DICOM SR to FHIR mapping (HL7 ballot) | Published by HL7 under the same terms as FHIR | Free to read; a ballot, so it can still change |
+| LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide](../../terminology/loinc/#licence) |
+| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | The codes in this guide are also in the set SNOMED International makes free for DICOM implementers. Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets needs an Affiliate Licence. See the [terminologies guide](../../terminology/snomed-ct-in-practice/#licensing) |
+| Orthanc (server) | GPL version 3 or later | Free to run and to call over REST or DICOM, including from closed software. Changing Orthanc, or writing a plugin that runs inside it, brings your code under the GPL |
+| Orthanc DICOMweb plugin | AGPL version 3 or later | As above, and the AGPL reaches network use: if you change the plugin, or run your own code inside the same Orthanc process, you must offer your source to the server's users |
+| Orthanc OHIF plugin; other Orthanc plugins in the image | GPL version 3 or later (OHIF plugin); GPL or AGPL, as each plugin's repository states | Check each plugin before building on it; the Orthanc Book's licensing page has a table of cases |
+| OHIF viewer | MIT | Free to use and change |
+| HAPI FHIR | Apache-2.0 | Free to use and change, including commercially |
+| pydicom, pynetdicom, highdicom, dicomweb-client | MIT | Free to use and change |
+| pyjpegls, numpy, pillow, cryptography, requests | MIT (pyjpegls); BSD-3-Clause (numpy); MIT-CMU (pillow); Apache-2.0 or BSD (cryptography); Apache-2.0 (requests) | Free to use |
+| Synthetic images, reports and outputs | Made by the guide's own code | Covered by the guide's licences below |
+
+Where these terms come from:
+
+- DICOM Standards Committee, [IP / Patent Policy](https://www.dicomstandard.org/patent) ("No license is required to download or implement the DICOM Standard") and [Trademark and Copyright](https://www.dicomstandard.org/trademark), checked 25 December 2026.
+- IHE International, [profiles.ihe.net](https://profiles.ihe.net/) and the technical frameworks' copyright statements.
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)); SNOMED International, [SNOMED CT and DICOM](https://snomed.org/standards-partnerships/dicom) and *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)).
+- The Orthanc Book, [Licensing of the Orthanc ecosystem](https://orthanc.uclouvain.be/book/faq/licensing.html); the READMEs of the [DICOMweb](https://orthanc.uclouvain.be/hg/orthanc-dicomweb/) and [OHIF](https://orthanc.uclouvain.be/hg/orthanc-ohif/raw-file/default/README) plugins.
+- The projects' own repositories for OHIF, HAPI FHIR and the Python libraries.
+
+The guide's own text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and its code under the MIT licence. All images, reports and outputs in the guide were produced by running the guide's own code on synthetic data.
