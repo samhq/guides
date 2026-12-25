@@ -202,10 +202,10 @@ A probability in a CSV file helps nobody. Step 8 packages the model's output thr
 ```text
 8. Packaging the result
   highest predicted risk in 2026: 0.999
-  wrote data/out/ml/predictions.csv, model-card.md, risk-assessment.json (valid R4) and card.json
+  wrote data/out/ml/predictions.csv, model-card.md, risk-assessment.json (valid against the R4B model) and card.json
 ```
 
-**As FHIR.** FHIR's `RiskAssessment` resource records a prediction about a patient: when it was made, by which method, and the probability of each outcome over a period. `risk-assessment.json`, checked against the R4 definition:
+**As FHIR.** FHIR's `RiskAssessment` resource records a prediction about a patient: when it was made, by which method, and the probability of each outcome over a period. `risk-assessment.json`, valid against the R4B model of the `fhir.resources` library:
 
 ```json
 {
@@ -216,14 +216,14 @@ A probability in a CSV file helps nobody. Step 8 packages the model's output thr
   "method": { "text": "Logistic regression, analytics guide teaching model v1 (synthetic data, not for clinical use)" },
   "prediction": [{
     "outcome": { "text": "Uncontrolled blood pressure (140/90 or more) at the next reading" },
-    "probabilityDecimal": 0.999,
+    "probabilityDecimal": 99.9,
     "whenRange": { "high": { "value": 1, "unit": "year", "system": "http://unitsofmeasure.org", "code": "a" } }
   }],
   "note": [{ "text": "Model card: data/out/ml/model-card.md" }]
 }
 ```
 
-(Shown here with some lines joined.) Storing predictions this way keeps a record of what the model said and when, which you need when someone later asks why a patient was, or was not, called in.
+(Shown here with some lines joined.) R4 and R4B define a decimal probability as a percentage, with a maximum of 100, so the model's 0.999 is written 99.9. Written as 0.999, it would mean 0.999%, and the check against the R4B model would not notice. Tell every system that receives these records which scale you use. Storing predictions this way keeps a record of what the model said and when, which you need when someone later asks why a patient was, or was not, called in.
 
 **As a card.** At the point of care, the prediction reaches the clinician as a CDS Hooks card, from a service that scores the patient when the chart opens. The [CDS Hooks guide](../../cds-hooks/cards/) builds such services; `card.json` is the card's content:
 
@@ -294,7 +294,7 @@ It uses tabular data and two classic methods. It does not cover deep learning, i
 ## Sources
 
 - scikit-learn 1.10, user guide: logistic regression, gradient boosting, cross-validation, model evaluation and probability calibration ([scikit-learn.org](https://scikit-learn.org/stable/user_guide.html)).
-- HL7 FHIR R4, `RiskAssessment` ([hl7.org/fhir/R4/riskassessment.html](https://hl7.org/fhir/R4/riskassessment.html)); HL7, CDS Hooks 2.0.1, cards ([cds-hooks.hl7.org](https://cds-hooks.hl7.org/)).
+- HL7 FHIR R4, `RiskAssessment` ([hl7.org/fhir/R4/riskassessment.html](https://hl7.org/fhir/R4/riskassessment.html)); the scale of `prediction.probability[x]` (a decimal is a percentage, maximum 100) in the R4 and R4B definitions ([R4](https://hl7.org/fhir/R4/riskassessment-definitions.html), [R4B](https://hl7.org/fhir/R4B/riskassessment-definitions.html)), checked 25 December 2026; HL7, CDS Hooks 2.0.1, cards ([cds-hooks.hl7.org](https://cds-hooks.hl7.org/)).
 - Kaufman S, Rosset S, Perlich C, Stitelman O. Leakage in data mining: formulation, detection, and avoidance. *ACM Transactions on Knowledge Discovery from Data* 2012;6(4):15. doi:10.1145/2382577.2382579.
 - Wong A, Otles E, Donnelly JP, et al. External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients. *JAMA Internal Medicine* 2021;181(8):1065–1070. doi:10.1001/jamainternmed.2021.2626.
 - Vickers AJ, Elkin EB. Decision curve analysis: a novel method for evaluating prediction models. *Medical Decision Making* 2006;26(6):565–574. doi:10.1177/0272989X06295361.

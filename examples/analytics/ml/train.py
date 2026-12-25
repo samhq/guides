@@ -156,7 +156,8 @@ def main() -> None:
         "method": {"text": "Logistic regression, analytics guide teaching model v1 (synthetic data, not for clinical use)"},
         "prediction": [{
             "outcome": {"text": "Uncontrolled blood pressure (140/90 or more) at the next reading"},
-            "probabilityDecimal": risk,
+            # R4 defines a decimal probability as a percentage (max 100): a risk of 0.999 is 99.9.
+            "probabilityDecimal": round(risk * 100, 1),
             "whenRange": {"high": {"value": 1, "unit": "year", "system": "http://unitsofmeasure.org", "code": "a"}},
         }],
         "note": [{"text": "Model card: data/out/ml/model-card.md"}],
@@ -174,7 +175,7 @@ def main() -> None:
     from fhir.resources.R4B.riskassessment import RiskAssessment
     RiskAssessment.model_validate(assessment)
     print(f"  highest predicted risk in {TEST_INDEX[:4]}: {risk:.3f}")
-    print(f"  wrote {OUT}/predictions.csv, model-card.md, risk-assessment.json (valid R4) and card.json")
+    print(f"  wrote {OUT}/predictions.csv, model-card.md, risk-assessment.json (valid against the R4B model) and card.json")
 
 
 def model_card(train, test, y_test, p) -> str:

@@ -46,7 +46,7 @@ Every search parameter has a **type**, and the type decides how matching works.
 | token | `Observation?code=http://loinc.org\|4548-4` | Exact match on a code or identifier, with optional system |
 | reference | `Observation?subject=Patient/1234` | Points to a given resource |
 | date | `Observation?date=ge2026-01-01` | Compares dates and periods, with prefixes |
-| number | `RiskAssessment?probability=gt0.8` | Compares numbers, with prefixes |
+| number | `RiskAssessment?probability=gt80` | Compares numbers, with prefixes (a RiskAssessment probability is a percentage, 0 to 100) |
 | quantity | `Observation?value-quantity=gt7\|http://unitsofmeasure.org\|%` | Compares a value and its unit |
 | uri | `ValueSet?url=http://example.org/fhir/ValueSet/hba1c-tests` | Exact URI match |
 | composite | `Observation?code-value-quantity=http://loinc.org\|4548-4$gt7` | Two values that must match together, joined by `$` |
