@@ -10,8 +10,12 @@ sidebar:
 | --- | --- |
 | Aggregate | A count or summary over a group of people, such as children vaccinated in a district in a month, as opposed to one row per person |
 | Anonymised data | Data treated until the risk of identifying anyone is very small, judged for a specific release and recipient; under GDPR, outside the regulation's scope ([Part 8](../privacy-principles/#gdpr-european-union)) |
+| Attack advantage | In a membership inference test, the best true-positive rate minus false-positive rate an attacker can reach: 0 means the model gives nothing away, 1 means it always does ([Part 16](../machine-learning/#8-what-a-model-remembers)) |
 | Attribute disclosure | Learning something about a person without knowing which record is theirs, for example because everyone in their group shares it ([Part 9](../de-identification/#what-k-anonymity-does-not-protect)) |
+| AUROC | Area under the receiver operating characteristic curve: the chance a model scores a randomly chosen person who had the outcome higher than one who did not. 0.5 is chance, 1 is perfect; it says nothing about calibration ([Part 16](../machine-learning/#4-is-it-better-than-a-rule)) |
+| Brier score | The mean squared difference between predicted probabilities and what happened (0 or 1); lower is better ([Part 16](../machine-learning/#4-is-it-better-than-a-rule)) |
 | Bulk export | The FHIR `$export` operation, which writes a server's resources as NDJSON files, optionally only those changed since a date ([Part 2](../from-records-to-tables/#how-data-arrives)) |
+| Calibration (of a model) | Whether a model's probabilities come true at the stated rate: of people given 20%, about 20% have the outcome ([Part 16](../machine-learning/#5-calibration)) |
 | CodeableConcept | FHIR's data type for a coded value: one or more codings (code system and code) plus optional text ([How to use this guide](../#fhir-in-a-few-lines)) |
 | Cohort | The set of people who meet a definition at a point in time; in the capstone, one row per person per month ([Part 4](../modelling/#cohorts-one-row-per-person-per-period)) |
 | Complement rule | Hiding a cell when too few people are *not* in the numerator, because 0% and 100% (and near them) reveal everyone in the group ([Part 10](../releasing-aggregates/#primary-suppression)) |
@@ -33,6 +37,7 @@ sidebar:
 | Differential privacy | A mathematical guarantee that a published result changes little whether or not any one person's data is included, achieved by adding calibrated noise ([Part 9](../de-identification/#differential-privacy-in-outline)) |
 | Domain (OMOP) | The kind of thing a concept describes, such as Condition, Drug or Observation; a record goes to the table of its standard concept's domain ([Part 12](../omop-tables/#one-persons-records)) |
 | DPIA | Data protection impact assessment: a structured look at what could go wrong with a new use of personal data, and how to reduce the risks |
+| Drift | A change in a model's inputs or in the meaning of its outcome after training, which makes its predictions wrong without any error ([Part 16](../machine-learning/#7-drift)) |
 | DuckDB | An open-source analytical database that runs inside a program, with no server, and reads Parquet, CSV and JSON files directly ([Part 2](../from-records-to-tables/#engines)) |
 | EHR (electronic health record) | The system in which clinicians record and look up a patient's care. EMR (electronic medical record) means the same thing on this site |
 | Eligible population | Everyone a measure applies to before any condition on data being present; the standard hypertension measures use it as the denominator ([Part 6](../indicators/#how-standard-measures-treat-people-without-a-reading)) |
@@ -42,6 +47,8 @@ sidebar:
 | Era | In OMOP, a span that joins records of the same condition or drug ingredient that start within 30 days of the previous one into one episode ([Part 12](../omop-tables/#eras)) |
 | ETL | Extract, transform, load: reshape data before loading it; compare ELT. In OMOP, the usual name for any conversion of source data into OMOP tables ([Part 14](../omop-etl/)) |
 | Expert Determination | One of HIPAA's two de-identification methods: a qualified expert documents that the risk of identification is very small ([Part 8](../privacy-principles/#hipaa-united-states)) |
+| External validation | Testing a model on data from another place or setting than the one it was built in ([Part 16](../machine-learning/#3-how-you-split)) |
+| Feature | An input to a prediction model, such as age or the last blood pressure reading, known at the index date ([Part 16](../machine-learning/#where-machine-learning-fits)) |
 | FHIRPath | The path language used to select values from FHIR resources, as in `name.first().family` ([FHIR guide](../../fhir/)) |
 | Five Safes | A framework for governed data access: safe projects, people, settings, data and outputs ([Part 8](../privacy-principles/#the-five-safes)) |
 | Generalisation | Replacing a value with a broader one, such as a birth date with a year or a village with a district ([Part 9](../de-identification/#generalisation-and-suppression)) |
@@ -51,11 +58,13 @@ sidebar:
 | HMIS | Health management information system, where routine aggregate health data is reported and analysed; DHIS2 is a common one ([Part 6](../indicators/#reporting-to-an-hmis)) |
 | Incidence rate | The number of people with a new outcome divided by the person-time at risk, often per 1,000 person-years ([Part 15](../omop-cohorts/#counting-an-outcome)) |
 | Incremental load | Processing only records that are new or changed since the last run ([Part 2](../from-records-to-tables/#incremental-updates)) |
+| Index date | The moment a prediction is made: features come only from before it, the label from after it ([Part 16](../machine-learning/#1-a-prediction-table)) |
 | Indicator | A defined measure, usually a numerator over a denominator, reported by place and period ([Part 6](../indicators/)) |
 | Internal consistency | The data quality dimension asking whether data agrees with itself: plausible values, no impossible sequences, stable trends ([Part 7](../data-quality/#consistency)) |
 | k-anonymity | A table is k-anonymous if every combination of quasi-identifiers appears at least *k* times ([Part 9](../de-identification/#k-anonymity)) |
 | l-diversity | A refinement of k-anonymity requiring at least *l* different values of the sensitive attribute in each group ([Part 9](../de-identification/#without-place-k-and-l)) |
 | Laplace mechanism | The basic differential privacy method for counts: add random noise from a Laplace distribution with scale sensitivity/ε |
+| Leakage | Information in a model's features that would not exist when the prediction is made, which makes the model look better than it is ([Part 16](../machine-learning/#2-leakage)) |
 | Limited data set | Under HIPAA, data with direct identifiers removed but some dates and geography kept, shared under a data use agreement |
 | Lineage | The record of which inputs and code produced each output of a pipeline ([Part 7](../data-quality/#building-checks-into-a-pipeline)) |
 | LOINC | A code system for laboratory tests and clinical measurements, such as blood pressure ([How to use this guide](../#code-lists-used-in-this-guide)) |
@@ -64,6 +73,8 @@ sidebar:
 | MCV1 | The first dose of measles-containing vaccine ([How to use this guide](../#clinical-words)) |
 | `Measure` | The FHIR resource that defines an indicator: populations, scoring, stratifiers and logic ([Part 6](../indicators/#indicators-as-fhir-measures)) |
 | `MeasureReport` | The FHIR resource that holds the results of evaluating a `Measure` for a period, with counts per population and stratum ([Part 6](../indicators/#indicators-as-fhir-measures)) |
+| Membership inference | Guessing from a model's outputs whether a person was in its training data ([Part 16](../machine-learning/#8-what-a-model-remembers)) |
+| Model card | A short document describing a model's intended use, data, performance, limits and monitoring ([Part 16](../machine-learning/#9-getting-a-prediction-to-a-clinician)) |
 | Modified z-score | An outlier score based on the median and median absolute deviation, robust to the outliers it looks for ([Part 7](../data-quality/#outliers)) |
 | NDJSON | Newline-delimited JSON: one JSON object per line; the format of FHIR bulk export |
 | New user | A person starting a drug for the first time, usually required to have a period of observation before with no use of it ([Part 15](../omop-cohorts/#new-users-of-two-drugs)) |
@@ -76,7 +87,10 @@ sidebar:
 | Patient-level | Data with one row per person (or per person per period), as opposed to aggregate |
 | Person-time | The total time people are at risk, such as person-years, ending for each person at their first outcome; the denominator of an incidence rate ([Part 15](../omop-cohorts/#counting-an-outcome)) |
 | PHI | Protected health information: health information covered by the HIPAA Privacy Rule ([Part 8](../privacy-principles/#hipaa-united-states)) |
+| Population stability index (PSI) | A measure of how far a feature's distribution has moved since training; below 0.1 is commonly read as stable, above 0.25 as a large shift ([Part 16](../machine-learning/#7-drift)) |
 | Population-based indicator | An indicator whose denominator is an estimate of the whole population, usually from a census, rather than people in the records ([Part 6](../indicators/#two-kinds-of-denominator)) |
+| Positive predictive value (PPV) | Of the people a model or test flags, the share who really have the outcome ([Part 16](../machine-learning/#4-is-it-better-than-a-rule)) |
+| Prediction model | A function, learned from past data, that estimates the probability of an outcome for one person ([Part 16](../machine-learning/)) |
 | Primary suppression | Hiding a table cell because its count, or its complement, is below a threshold ([Part 10](../releasing-aggregates/#primary-suppression)) |
 | Pseudonymisation | Replacing direct identifiers with codes, so that records can be linked back only with extra information kept separately; the result is still personal data ([Part 9](../de-identification/)) |
 | Purpose limitation | The principle that data collected for one purpose is not used for an incompatible one without a proper basis ([Part 8](../privacy-principles/#purpose-and-consent)) |
@@ -84,10 +98,11 @@ sidebar:
 | Re-identification | Linking a de-identified record back to the person it describes |
 | Register-based indicator | An indicator whose numerator and denominator both come from the same register or records system; also called patient-based ([Part 6](../indicators/#two-kinds-of-denominator)) |
 | Reporting period | The time span an indicator value covers, such as a calendar month ([Part 4](../modelling/#time-windows-and-periods)) |
+| RiskAssessment | The FHIR resource for a prediction about a patient: the outcome, its probability, the period and the method ([Part 16](../machine-learning/#9-getting-a-prediction-to-a-clinician)) |
 | Safe Harbor | One of HIPAA's two de-identification methods: remove 18 kinds of identifier and have no actual knowledge that the rest identifies anyone ([Part 8](../privacy-principles/#hipaa-united-states)) |
 | Secondary suppression | Hiding extra cells so that suppressed cells cannot be worked out from totals ([Part 10](../releasing-aggregates/#secondary-suppression)) |
 | Secondary use | Using health data for a purpose other than the care it was collected for, such as monitoring or research |
-| Sensitivity | In differential privacy, the most one person can change a result; 1 for a count ([Part 10](../releasing-aggregates/)). |
+| Sensitivity | In differential privacy, the most one person can change a result; 1 for a count ([Part 10](../releasing-aggregates/)). For a model or test, it means something else: of the people who have the outcome, the share it flags ([Part 16](../machine-learning/#4-is-it-better-than-a-rule)) |
 | SNOMED CT | A clinical terminology for diagnoses, findings and procedures ([clinical terminologies guide](../../terminology/snomed-ct-the-model/)) |
 | Source value | In OMOP, a code or value as it appeared in the source, kept beside the standard concept for tracing, not for analysis ([Part 12](../omop-tables/#three-columns-for-one-code)) |
 | Special category data | Under GDPR Article 9, data whose processing is prohibited unless a listed condition applies; includes health data |
@@ -98,6 +113,8 @@ sidebar:
 | Stratifier | A category an indicator is broken down by, such as district, sex or age group ([Part 6](../indicators/#the-definition)) |
 | Synthea | An open-source simulator that generates realistic synthetic patient records in FHIR and other formats |
 | Synthetic data | Records of people who never existed; generated by a simulator, as here, or by a model trained on real data |
+| Temporal validation | Training a model on one period and testing it on a later one, as it will be used ([Part 16](../machine-learning/#3-how-you-split)) |
+| Threshold | The predicted risk above which a model's output leads to action, such as a call or an alert ([Part 16](../machine-learning/#4-is-it-better-than-a-rule)) |
 | Time at risk | For an incidence rate, the time during which a person could have a first outcome: from entry until the first outcome or the end of follow-up ([Part 15](../omop-cohorts/#counting-an-outcome)) |
 | Timeliness | The data quality dimension asking whether data arrives in time to be used ([Part 7](../data-quality/#timeliness)) |
 | Trusted research environment | A secure computing environment where approved people analyse sensitive data, and only checked outputs leave |

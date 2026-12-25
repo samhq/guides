@@ -92,7 +92,7 @@ Two parts work differently in Codespaces:
 | Tool | Version |
 |---|---|
 | Python | 3.12 |
-| Python packages: requests, fhir.resources, fhirpy, cryptography (FHIR, CDS Hooks, HIE); openpyxl (SMART Guidelines); DuckDB, fhirpathpy, pysof (analytics); pydicom, pynetdicom, highdicom, dicomweb-client, NumPy, Pillow (DICOM); Splink (HIE) | 2.34.2, 8.4.0, 2.3.3, 51.0.1; 3.1.5; 2.0.1, 3.0.3, 0.2.13; 3.0.2, 3.0.4, 0.29.1, 0.62.0, 2.5.5, 13.0.0; 5.0.0 |
+| Python packages: requests, fhir.resources, fhirpy, cryptography (FHIR, CDS Hooks, HIE); openpyxl (SMART Guidelines); DuckDB, fhirpathpy, pysof, scikit-learn, SciPy (analytics); pydicom, pynetdicom, highdicom, dicomweb-client, NumPy, Pillow (DICOM); Splink (HIE) | 2.34.2, 8.4.0, 2.3.3, 51.0.1; 3.1.5; 2.0.1, 3.0.3, 0.2.13, 1.10.0, 1.18.1; 3.0.2, 3.0.4, 0.29.1, 0.62.0, 2.5.5, 13.0.0; 5.0.0 |
 | Node.js, with SUSHI and the CQL engine | 22.24, SUSHI 3.21.1 |
 | Java (Temurin) and Maven, with Lab C's libraries | 21, Maven 3.9.11 |
 | FHIR validator, IG Publisher | 7.0.10, 3.0.11 |

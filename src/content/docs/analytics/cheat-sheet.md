@@ -163,4 +163,20 @@ python3 verify.py                   # compare outputs with expected/
 python3 tests/test_models.py        # model edge cases
 python3 omop/run.py                 # OMOP in depth: samples, queries, ETL and checks
 python3 omop/verify.py              # compare OMOP outputs with omop/expected/
+python3 ml/train.py                 # Part 16: train, evaluate and package a prediction model
+python3 ml/subgroups.py             # Part 16: performance by sex and age band
 ```
+
+## Evaluating a prediction model
+
+| Question | Check | In Part 16 |
+|---|---|---|
+| Did it see the future? | Every feature from a query that takes the index date and cannot see past it | `ml/features.py` |
+| Is the test honest? | Train on one period, test on a later one; split by person, never by row | step 3 |
+| Is it worth it? | Beat the simplest rule a clinician would use | step 4 |
+| Does it rank well? | AUROC (0.5 chance, 1 perfect) | step 4 |
+| Are its numbers true? | Predicted against observed, by fifth of risk; Brier score | step 5 |
+| Does it work for everyone? | AUROC and calibration in each group that matters | `ml/subgroups.py` |
+| Will it keep working? | Monthly: mean predicted against observed, PSI of each feature | step 6 |
+| What does it give away? | Membership attack on held-back patients; prefer simple, regularised models | step 7 |
+| How does it reach care? | `RiskAssessment` in FHIR, an `info` card in CDS Hooks, a model card | step 8 |

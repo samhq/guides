@@ -85,7 +85,7 @@ AI tools for imaging (detecting nodules, fractures, bleeds; measuring; triaging 
 
 The IHE **AI Results** (AIR) and **AI Workflow for Imaging** (AIW-I) profiles describe this. Ask any AI vendor whether results come back as standard SEG and SR, and whether the DICOM is valid ([Part 6](../iods-modules-and-sop-classes/)); many "integrations" are screenshots.
 
-Training AI needs large, de-identified, well-labelled datasets ([Part 13](../de-identification/)), and running it needs monitoring: a model trained on one scanner model can quietly degrade on another, and many hospitals now track AI performance as they would any other clinical tool.
+Training AI needs large, de-identified, well-labelled datasets ([Part 13](../de-identification/)), and running it needs monitoring: a model trained on one scanner model can quietly degrade on another, and many hospitals now track AI performance as they would any other clinical tool. The analytics guide's [machine learning part](../../analytics/machine-learning/) shows how a model is evaluated before use and monitored after: leaks, calibration, subgroups and drift, on records rather than images, and the rules that apply to AI medical devices.
 
 ## Conformance statements
 

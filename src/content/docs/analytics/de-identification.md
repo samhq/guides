@@ -256,7 +256,7 @@ The capstone builds everything by hand, so you can see each step. For real relea
 
 Only the files in `data/out/publish/` are meant to leave the controlled setting. Everything else in `data/out/` is for the pipeline and the people who run it.
 
-Each is a different balance of detail and risk. None is safe in every context, and none should leave without the governance around it.
+Each is a different balance of detail and risk. None is safe in every context, and none should leave without the governance around it. A model trained on an extract is a release too: [Part 16](../machine-learning/#8-what-a-model-remembers) shows a model giving away who was in its training data.
 
 ## Things to try
 

@@ -18,6 +18,7 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 | DuckDB | 2.0.1 LTS (20 November 2026) |
 | fhirpathpy | 3.0.3 |
 | pysof | 0.2.13 |
+| scikit-learn | 1.10.0, with SciPy 1.18.1 and NumPy 2.5.5 (Part 16) |
 | SQL on FHIR | 2.0.0 (9 October 2024); 3.0.0 ballot and 3.1.0 continuous build read for what is changing |
 | SQL on FHIR test suite | github.com/FHIR/sql-on-fhir.js, commit 7fba790, 144 tests |
 | FHIR | R4 (4.0.1) |
@@ -45,6 +46,7 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 - fhirpathpy ([pypi.org/project/fhirpathpy](https://pypi.org/project/fhirpathpy/)); pysof ([pypi.org/project/pysof](https://pypi.org/project/pysof/)).
 - OHDSI Data Quality Dashboard (24 check types, about 4,000 checks), Achilles, ATLAS, HADES, WhiteRabbit and Rabbit-in-a-Hat, Usagi, Athena, EunomiaDatasets ([github.com/OHDSI](https://github.com/OHDSI)).
 - OpenDP ([docs.opendp.org](https://docs.opendp.org)), MIT.
+- scikit-learn ([scikit-learn.org](https://scikit-learn.org/stable/)), BSD-3-Clause; Pedregosa F, et al. Scikit-learn: machine learning in Python. *JMLR* 2011;12:2825–2830. SciPy and NumPy, BSD-3-Clause.
 - τ-ARGUS ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)); sdcTable 0.34.0 ([cran.r-project.org](https://cran.r-project.org/web/packages/sdcTable/refman/sdcTable.html)).
 - PostgreSQL 19 ([postgresql.org](https://www.postgresql.org/about/news/postgresql-19-released-3449/)); Apache Spark 4.2.0 ([spark.apache.org](https://spark.apache.org/releases/spark-release-4-2-0.html)).
 
@@ -100,6 +102,7 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | Synthea | Software under Apache 2.0; generated data described by the project as public domain; the records contain SNOMED CT, LOINC and RxNorm codes, which keep their own terms | Use the synthetic records freely for learning and examples; the codes inside them follow the rows above |
 | SQL on FHIR | The 2.0.0 package used here declares CC0-1.0; the 3.0 ballot is CC0; the reference implementation and test suite are MIT | Free to use and implement |
 | DuckDB, fhirpathpy, pysof | MIT | Free to use and embed, keeping the licence notice |
+| scikit-learn, SciPy, NumPy | BSD-3-Clause | Free to use and embed, keeping the licence notice |
 | OMOP Standardized Vocabularies (OHDSI Athena) | OHDSI's content under Apache 2.0, intended for building OMOP databases for analytics and not for individual patient care. Several vocabularies need their own licence: CPT-4 descriptions only through a UMLS key, and for use limited to OHDSI programmes unless you hold an AMA licence; MedDRA and other commercial vocabularies only with proof of a licence. SNOMED CT inside the download keeps SNOMED's terms | Free for research analytics; deselect the restricted vocabularies unless you hold their licences, and check SNOMED CT for your country. See [Part 5](../research-data-models/) |
 | Eunomia (OHDSI) | R package and EunomiaDatasets repository under Apache 2.0; the `GiBleed` and `Synthea27NjParquet` samples used here are Synthea-derived and include subsets of the Standardized Vocabularies. GiBleed's subset includes `concept_ancestor`, which for conditions is SNOMED CT's hierarchy | Free for practice; the vocabulary subsets follow the OMOP row above. In a real system, SNOMED CT's hierarchy needs a SNOMED CT licence: the free Global Patient Set does not include it. See [Part 13](../omop-vocabularies/#the-hierarchy) |
 | SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing) |
@@ -122,4 +125,5 @@ Where these terms come from:
 - NLM, *CVX source information*: restriction level 0, public domain ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/sourcereleasedocs/cvx.html)).
 - WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)); WHO, *Data quality assurance* modules, licence statements ([who.int](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa)).
 - OpenDP repository licence ([github.com/opendp/opendp](https://github.com/opendp/opendp)).
+- The scikit-learn, SciPy and NumPy repositories' licence files, and their package metadata on PyPI.
 - τ-ARGUS repository licence ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)).
