@@ -169,8 +169,33 @@ export function card({ summary, indicator, detail, topic, suggestions, selection
 
 A builder like this keeps the rules of the specification in one place: every card gets a `uuid` and the same `source`, and a card with suggestions always gets a `selectionBehavior`. Optional fields are left out when empty rather than sent as empty arrays.
 
-## Try it
+## Things to try
 
-1. Send Amina's request and pipe it through `python3 -c "import json,sys; c=json.load(sys.stdin)['cards'][0]; print(len(c['summary']))"`. How many characters is the summary?
-2. In `services/bp-follow-up.mjs`, lengthen the summary past 140 characters and run `npm test` in `examples/cds/service`. What fails, and where?
-3. Rewrite the NSAID card's `detail` for a clinician who has 10 seconds to read it.
+1. Send Amina's request and count the summary's characters: pipe it through `python3 -c "import json,sys; c=json.load(sys.stdin)['cards'][0]; print(len(c['summary']))"`.
+
+   <details><summary>What you should see</summary>
+
+   77, well under the 140 the specification asks for.
+
+   </details>
+
+2. In `services/bp-follow-up.mjs`, lengthen the summary past 140 characters and run `npm test` in `examples/cds/service`. Undo the change with `git checkout examples/cds/service/services/bp-follow-up.mjs` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   Every test that builds the blood pressure card fails with `Card summary is 143 characters; keep it under 140` (the number depends on your text). The `card()` builder in `cards.mjs` refuses it, so a too-long summary cannot leave the service at all. Left in place, the change would also break the later parts' labs.
+
+   </details>
+
+3. Why does each card carry a `uuid`, when the response already says which service sent it?
+
+   <details><summary>What you should see</summary>
+
+   Feedback names the card by its `uuid` ([Part 9](../feedback-and-override-reasons/)), and one response can hold several cards. Without it, the service could not tell which card a clinician accepted or dismissed.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

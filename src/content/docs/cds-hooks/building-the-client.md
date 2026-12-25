@@ -87,11 +87,11 @@ A real EHR would also check that the user is allowed to see what it sends, and w
 
 ## Calling
 
-Each call gets a new `hookInstance`, shared by every service called for the same event, and a fresh token whose audience is the exact URL called:
+Each call has a `hookInstance` and a fresh token whose audience is the exact URL called. `fire` makes one `hookInstance` for the event and gives it to every service it calls, so their log lines can be matched; the specification does not require this, and other EHRs may not do it:
 
 ```python
-def request_body(self, service, context, *, prefetch=True, send_fhir_server=True):
-    body = {"hookInstance": str(uuid.uuid4()), "hook": service["hook"], "context": context}
+def request_body(self, service, context, *, prefetch=True, send_fhir_server=True, hook_instance=None):
+    body = {"hookInstance": hook_instance or str(uuid.uuid4()), "hook": service["hook"], "context": context}
     if send_fhir_server:
         body["fhirServer"] = self.fhir_server
         if self.fhir_authorization:
@@ -103,27 +103,36 @@ def request_body(self, service, context, *, prefetch=True, send_fhir_server=True
 def post(self, path, body, *, token=None):
     url = f"{self.cds_base}{path}"
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token or self.token(url)}"}
-    return requests.post(url, data=json.dumps(body), headers=headers, timeout=30)
+    return requests.post(url, data=json.dumps(body), headers=headers, timeout=10)
 ```
 
 `fire` calls every service for a hook, and carries on if one fails:
 
 ```python
 def fire(self, hook, context, **options):
+    instance = str(uuid.uuid4())
     results = []
     for service in self.services_for(hook):
         try:
-            results.append((service, self.call(service, context, **options)))
+            results.append((service, self.call(service, context, hook_instance=instance, **options)))
         except Exception as error:  # an EHR carries on without a service that fails
             print(f"  ({service['id']} did not answer: {error})")
     return results
 ```
 
-A real EHR calls the services in parallel, with a short timeout, and shows whatever arrives in time.
+A real EHR calls the services in parallel, with a short timeout (a second or two), and shows whatever arrives in time. This client waits up to 10 seconds, because the first call after the service or the FHIR server starts can take several ([Part 17](../in-production/#hosting-and-speed)).
 
 ## Showing cards
 
 `show` prints each card: its indicator, summary, source, detail, numbered suggestions, links and override reasons. Its job is the EHR's: deciding how a card looks. It prints the Markdown detail with the asterisks removed, which is what an EHR that cannot render Markdown might do.
+
+Everything in a card comes from a third party, so showing it is where a client is most exposed. The `detail` is Markdown, and Markdown can carry raw HTML; a link's `url` can be `javascript:` or a look-alike address; a `source.icon` is an image from anywhere. A client that renders cards in a browser must:
+
+- render `detail` through a Markdown library with raw HTML switched off, then through an HTML sanitiser, so no script or event handler survives;
+- show only `https` links, and spell out the destination host next to the label, so "Hypertension guideline" cannot hide `evil.example`;
+- load `source.icon` only from hosts it has agreed for that service, or not at all.
+
+The specification's security section points to the OWASP guidance on exactly this. `show` does the link part: it prints a link only if it is `https` (or `http` to this computer, for the local examples), with its host in brackets, and prints `(link not shown: not https)` otherwise.
 
 ## Applying actions
 
@@ -143,6 +152,8 @@ def sign(self) -> list[str]:
 ```
 
 `ehr.py` applies system actions as soon as the response arrives, before the clinician sees the cards. A real EHR would apply them only for services it has agreed may do so.
+
+Note what a `create` with status `draft` means for the blood pressure card's review order: it joins the drafts like a medicine, and nothing reaches the FHIR server until the clinician signs (`python3 ehr.py view cds-amina --accept 1 --sign`). Signing an order is itself an `order-sign`, so `ehr.py` fires that hook before it signs.
 
 Two things this client does not do, and a real one must:
 
@@ -167,8 +178,26 @@ def feedback(self, service, card, *, accepted=None, override=None, comment=None)
     return self.post(f"/cds-services/{service['id']}/feedback", {"feedback": [item]})
 ```
 
-## Try it
+## Things to try
 
-1. Run `python3 ehr.py view cds-amina` twice and compare the service's log lines. Which parts of the request change each time?
-2. Give `ehr.py` an option `--parallel` that calls the services for a hook at the same time, with a 2-second timeout. (`concurrent.futures.ThreadPoolExecutor` is enough.)
-3. Make `Chart.accept` undo the actions it has already applied if a later one fails.
+1. Run `python3 ehr.py view cds-amina` twice and read `request_body` and `token` in `cds_client.py`. Which parts of the request change each time?
+
+   <details><summary>What you should see</summary>
+
+   In the body, only `hookInstance`; the context and prefetch are the same. In the token, `iat`, `exp` and `jti` change, and so does the signature. The service's log shows only the `hookInstance` and the time taken, because it logs ids, not tokens.
+
+   </details>
+
+2. Give `ehr.py` an option `--parallel` that calls the services for a hook at the same time, with a 2-second timeout (`concurrent.futures.ThreadPoolExecutor` is enough). What do you see the first time after starting the FHIR server?
+
+   <details><summary>What you should see</summary>
+
+   With `PLANDEFINITION=on`, the two `patient-view` services answer at once and the total time is the slower one's, not the sum. The first `$apply` after the FHIR server starts can take about 3 seconds, longer than the timeout, so the PlanDefinition card may be missing on that first call while the other arrives: exactly what an EHR should do with a slow service.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- OWASP, [Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), referred to by the specification's security section.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

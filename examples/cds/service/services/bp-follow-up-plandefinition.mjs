@@ -15,14 +15,15 @@ export const definition = {
 
 const RESULT = "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-action-condition-result";
 
-/** True if every applicability condition that carries a result says true. */
+/**
+ * True if every applicability condition has a result, and the result is true. A condition
+ * with no result at all is treated like an unknown one: an answer the service cannot fully
+ * interpret is no answer, so the action is dropped (it fails closed).
+ */
 export function conditionsTrue(action) {
   return (action.condition ?? [])
     .filter((c) => c.kind === "applicability")
-    .every((c) => {
-      const result = (c.extension ?? []).find((e) => e.url === RESULT);
-      return !result || result.valueBoolean === true;
-    });
+    .every((c) => (c.extension ?? []).find((e) => e.url === RESULT)?.valueBoolean === true);
 }
 
 // RequestGroup.action.priority to card indicator.
@@ -42,6 +43,9 @@ export async function handle(request, { resources, knowledgeServer, planDefiniti
   };
   const response = await fetch(`${knowledgeServer}/PlanDefinition/${planDefinitionId}/$apply`, {
     method: "POST",
+    // $apply compiles and runs CQL, and its first call after a restart can take seconds; past
+    // this the service gives up and the client carries on without its card.
+    signal: AbortSignal.timeout(Number(process.env.APPLY_TIMEOUT_MS ?? 5000)),
     headers: { "Content-Type": "application/fhir+json", Accept: "application/fhir+json" },
     body: JSON.stringify(body),
   });

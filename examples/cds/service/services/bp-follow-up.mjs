@@ -10,7 +10,7 @@ export const definition = {
   prefetch: {
     patient: "Patient/{{context.patientId}}",
     bloodPressure: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
-    medications: "MedicationRequest?subject=Patient/{{context.patientId}}&status=active",
+    medications: "MedicationRequest?subject=Patient/{{context.patientId}}&status=active&_include=MedicationRequest:medication",
   },
   usageRequirements: "Send the prefetch, or a FHIR server the service can read with the token you send.",
 };
@@ -38,9 +38,9 @@ export async function handle(request, { resources, now, appLaunchUrl }) {
       topic,
       suggestions: [
         suggestion("Book a blood pressure review in two weeks", [
-          create("Order a blood pressure review", {
+          create("Draft a blood pressure review order for you to sign", {
             resourceType: "ServiceRequest",
-            status: "active",
+            status: "draft",
             intent: "order",
             code: { coding: [{ system: "http://snomed.info/sct", code: "46973005", display: "Blood pressure taking" }] },
             subject: { reference: `Patient/${patientId}` },

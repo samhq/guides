@@ -9,20 +9,23 @@ const JKU = "http://ehr.example/.well-known/jwks.json";
 const AUD = "http://localhost:3300/cds-services/bp-follow-up";
 
 const ec = generateKeyPairSync("ec", { namedCurve: "P-384" });
+const ec256 = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const other = generateKeyPairSync("ec", { namedCurve: "P-384" });
 const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = (pair, kid, alg) => ({ ...pair.publicKey.export({ format: "jwk" }), kid, alg, use: "sig" });
-const jwks = { keys: [jwk(ec, "ec-1", "ES384"), jwk(rsa, "rsa-1", "RS384")] };
+const jwks = { keys: [jwk(ec, "ec-1", "ES384"), jwk(rsa, "rsa-1", "RS384"), jwk(ec256, "ec256-1", "ES256")] };
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 
 function token({ header = {}, claims = {}, key = ec, alg = "ES384" } = {}) {
   const now = Math.floor(Date.now() / 1000);
-  const h = { alg, typ: "JWT", kid: alg === "RS384" ? "rsa-1" : "ec-1", jku: JKU, ...header };
+  const kid = { RS384: "rsa-1", RS256: "rsa-1", ES256: "ec256-1" }[alg] ?? "ec-1";
+  const h = { alg, typ: "JWT", kid, jku: JKU, ...header };
   const c = { iss: ISS, aud: AUD, iat: now, exp: now + 300, jti: randomUUID(), ...claims };
   const input = `${b64(h)}.${b64(c)}`;
-  const options = alg === "ES384" ? { key: key.privateKey, dsaEncoding: "ieee-p1363" } : key.privateKey;
-  return `Bearer ${input}.${sign("sha384", Buffer.from(input), options).toString("base64url")}`;
+  const options = alg.startsWith("ES") ? { key: key.privateKey, dsaEncoding: "ieee-p1363" } : key.privateKey;
+  const hash = alg.endsWith("256") ? "sha256" : "sha384";
+  return `Bearer ${input}.${sign(hash, Buffer.from(input), options).toString("base64url")}`;
 }
 
 function verifier(keys = jwks) {
@@ -100,4 +103,9 @@ test("a token without jti, or sent twice, is refused", async () => {
   const once = token();
   await check(once, { audience: AUD });
   await refused(check(once, { audience: AUD }), /already used/);
+});
+
+test("ES256 from a P-256 key is accepted; an RSA algorithm on an EC key is not", async () => {
+  assert.equal((await verifier()(token({ alg: "ES256", key: ec256 }), { audience: AUD })).iss, ISS);
+  await refused(verifier()(token({ alg: "RS256", key: rsa, header: { kid: "ec-1" } }), { audience: AUD }), /not a RSA key/);
 });

@@ -4,6 +4,8 @@
 /** Thrown when the service cannot get data it needs; the server answers 412. */
 export class DataMissing extends Error {}
 
+const FHIR_TIMEOUT_MS = Number(process.env.FHIR_TIMEOUT_MS ?? 3000);
+
 /**
  * Fill in a prefetch template's tokens. CDS Hooks 2.0 allows {{context.<name>}} for a
  * context field that holds a simple value, and {{userPractitionerId}} and its siblings,
@@ -46,7 +48,14 @@ function resourcesIn(value) {
 async function fhirGet(url, authorization) {
   const headers = { Accept: "application/fhir+json", "Cache-Control": "no-cache" };
   if (authorization) headers.Authorization = `${authorization.token_type ?? "Bearer"} ${authorization.access_token}`;
-  const response = await fetch(url, { headers });
+  // A slow FHIR server must not hold the clinician up: give up after a few seconds.
+  let response;
+  try {
+    response = await fetch(url, { headers, signal: AbortSignal.timeout(FHIR_TIMEOUT_MS) });
+  } catch (error) {
+    // Unreachable, or too slow: the service cannot get the data, which is a 412, not a crash.
+    throw new DataMissing(`Could not read ${new URL(url).origin}: ${error.name === "TimeoutError" ? "timed out" : error.message}`);
+  }
   if (response.status === 404) return null;
   if (!response.ok) throw new DataMissing(`FHIR server answered ${response.status} for ${url}`);
   return response.json();
@@ -106,5 +115,26 @@ export async function gather(templates, request, extra = []) {
   for (const r of [...Object.values(values).flatMap(resourcesIn), ...extra]) {
     byId.set(`${r.resourceType}/${r.id}`, r);
   }
-  return { resources: [...byId.values()], fetched };
+  return { resources: [...byId.values()].map((r) => withMedicationCode(r, byId)), fetched };
+}
+
+/**
+ * A MedicationRequest names its medicine either inline (medicationCodeableConcept) or by
+ * reference to a Medication resource (medicationReference), which many EHRs use. The rules
+ * look for the code inline, so copy it in from the Medication: one included in the same
+ * data (the template asks for _include=MedicationRequest:medication) or contained in the
+ * request, in place of the reference. A reference that cannot be resolved stays as it is,
+ * with no code, and the rule cannot see the medicine.
+ */
+export function withMedicationCode(resource, byId) {
+  if (resource.resourceType !== "MedicationRequest" || resource.medicationCodeableConcept) return resource;
+  const ref = resource.medicationReference?.reference;
+  if (!ref) return resource;
+  const medication = ref.startsWith("#")
+    ? (resource.contained ?? []).find((c) => c.resourceType === "Medication" && c.id === ref.slice(1))
+    : byId.get(ref.replace(/^.*\/(Medication\/[^/]+)$/, "$1"));
+  if (!medication?.code) return resource;
+  // medication[x] is a choice: one form or the other, never both.
+  const { medicationReference, ...rest } = resource;
+  return { ...rest, medicationCodeableConcept: medication.code };
 }

@@ -79,7 +79,7 @@ curl -s -X POST http://localhost:3300/cds-services/hello \
 The request has three parts:
 
 - `hook`: which moment this is. It must match the hook the service is registered for.
-- `hookInstance`: a new UUID for each time the hook fires. If the EHR calls three services for the same chart opening, all three calls share it, which lets logs be matched up.
+- `hookInstance`: a UUID that identifies this call of the hook. The specification says no more than that. Some EHRs, and the guide's client, give every service called for one chart opening the same value, which lets logs be matched up; but a service must not rely on it.
 - `context`: what the hook is about. For `patient-view`, that is the user and the patient.
 
 The card has the three fields every card must have:
@@ -167,10 +167,44 @@ cd ../service && REQUIRE_AUTH=false node server.mjs
 ```
 
 ```text
-Loaded 23 resources into http://localhost:8080/fhir
+Loaded 28 resources into http://localhost:8080/fhir
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 CDS service at http://localhost:3300/cds-services (auth optional)
 ```
 
-`seed.py` loads five patients, a clinician, three value sets and the PlanDefinition from Part 15. It sets every date relative to today, so the rules always see the same picture; your dates will differ from the ones printed in this guide. Running it again resets the patients.
+The service takes a few seconds to start, because it compiles its CQL first; the `kotlin-logging` line comes from the CQL translator. Wait for the "CDS service at" line before you call it. Leave it running, and open a second terminal for the commands that follow. In the workbench, a second terminal is another `docker compose exec tools bash` from the repository's `workbench` folder ([Run the examples](../../run-the-examples/)).
+
+`seed.py` loads six patients, a clinician, a medicine, three value sets and the PlanDefinition from [Part 15](../plandefinition-and-apply/). It sets every date relative to today, so the rules always see the same picture; your dates will differ from the ones printed in this guide. Running it again resets the patients and empties the service's feedback log ([Part 9](../feedback-and-override-reasons/)).
 
 `REQUIRE_AUTH=false` is for learning only. With it, the service still checks a token if one is sent, but accepts calls without one.
+
+## Things to try
+
+1. With the hello service running, `POST` to `/cds-services/nope`. What comes back?
+
+   <details><summary>What you should see</summary>
+
+   `{"error":"not found"}`, with status 404: the last line of the handler answers anything it does not recognise.
+
+   </details>
+
+2. Now send the hello service an empty JSON body: `curl -s -X POST http://localhost:3300/cds-services/hello -d '{}'`. What happens to the service?
+
+   <details><summary>What you should see</summary>
+
+   `curl` gets no answer, and the service stops, printing `TypeError: Cannot read properties of undefined (reading 'patientId')`. It reads `request.context.patientId` without checking that `context` exists, and an error in Node's request handler ends the process. One bad request takes the service down for everyone: that is the "check the request" row of the table, and [Part 12](../building-the-service/#how-a-request-flows) shows the real service's checks. Start the hello service again before you go on.
+
+   </details>
+
+3. Change the hello card's `indicator` to `critical`, restart, and call it. Is that a good idea?
+
+   <details><summary>What you should see</summary>
+
+   The card comes back with `"indicator": "critical"`; nothing stops a service doing this. It is a bad idea: `critical` should be rare and mean harm is likely without action, or clinicians learn to ignore it ([Part 11](../designing-safe-cards/#how-loud)). Undo the change with `git checkout examples/cds/service/hello.mjs`.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

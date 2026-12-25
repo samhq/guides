@@ -29,7 +29,7 @@ from seed import seed
 HERE = Path(__file__).resolve().parent
 SERVICE_DIR = HERE.parent / "service"
 CDS = "http://localhost:3300"
-CLIENT_PORT, PROXY_PORT = 8093, 8094
+CLIENT_PORT, PROXY_PORT, OTHER_CLIENT_PORT = 8093, 8094, 8095
 USER = "Practitioner/cds-dr-lee"
 
 passed = failed = 0
@@ -73,6 +73,10 @@ def start_service(fhir: str, workdir: Path) -> subprocess.Popen:
         "iss": f"http://localhost:{CLIENT_PORT}",
         "jku": f"http://localhost:{CLIENT_PORT}/.well-known/jwks.json",
         "fhirServers": [fhir, f"http://localhost:{PROXY_PORT}/fhir"],
+    }, {
+        # A second trusted client, with no list of FHIR servers: the service must refuse to read for it.
+        "iss": f"http://localhost:{OTHER_CLIENT_PORT}",
+        "jku": f"http://localhost:{OTHER_CLIENT_PORT}/.well-known/jwks.json",
     }]))
     env = {**os.environ, "PORT": "3300", "PLANDEFINITION": "on", "KNOWLEDGE_SERVER": fhir,
            "TRUSTED_CLIENTS": str(trusted), "FEEDBACK_LOG": str(workdir / "feedback.jsonl")}
@@ -142,7 +146,19 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
           len(card["suggestions"]) == 2 and card["selectionBehavior"] == "at-most-one" and card["suggestions"][0].get("isRecommended") is True)
     check("an absolute and a smart link", [l["type"] for l in card["links"]] == ["absolute", "smart"])
     check("three override reasons", len(card["overrideReasons"]) == 3)
+    check("both patient-view services saw the same hookInstance", len({i for _, i in client.sent[-2:]}) == 1, str(client.sent[-2:]))
     check("Ben (treated) gets no card", cards_of(view("cds-ben"), "bp-follow-up") == [])
+    fay = view("cds-fay")
+    check("Fay (treated, her medicine by reference) gets no card from either service",
+          cards_of(fay, "bp-follow-up") == [] and cards_of(fay, "bp-follow-up-plandefinition") == [])
+    amina_chart = Chart(client, "cds-amina", USER)
+    done = amina_chart.accept(card["suggestions"][0])
+    check("accepting the review drafts a ServiceRequest, held for signing",
+          len(done) == 1 and done[0].startswith("drafted ServiceRequest/") and len(amina_chart.drafts) == 1, str(done))
+    check("signing it fires order-sign with no card, and saves an active order",
+          client.fire("order-sign", amina_chart.context("order-sign"))[0][1]["cards"] == [] and amina_chart.sign() == ["ServiceRequest"])
+    reviews = requests.get(f"{fhir}/ServiceRequest", params={"subject": "Patient/cds-amina"}, headers={"Cache-Control": "no-cache"}).json()
+    check("the review order is on the FHIR server, active", [e["resource"]["status"] for e in reviews.get("entry", [])] == ["active"])
     check("Eli (one raised reading) gets no card", cards_of(view("cds-eli"), "bp-follow-up") == [])
 
     print("\nPrefetch and fetching")
@@ -200,6 +216,10 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
     check("a reason the card did not offer is refused", r.status_code == 400)
     r = client.feedback(dara_results[0][0], {"uuid": str(uuid.uuid4())}, accepted=[{"uuid": str(uuid.uuid4())}])
     check("feedback for a card the service never sent is refused", r.status_code == 400)
+    other = CdsClient(CDS, fhir_server=fhir, key=ClientKey.load_or_create(workdir / "other.pem"), iss=f"http://localhost:{OTHER_CLIENT_PORT}")
+    serve_jwks(other.key, OTHER_CLIENT_PORT)
+    r = other.feedback(dara_results[0][0], warning, override=warning["overrideReasons"][0])
+    check("feedback from another trusted client, for a card it was not sent, is refused", r.status_code == 400)
     log = [json.loads(line) for line in (workdir / "feedback.jsonl").read_text().splitlines()]
     check("the feedback log has both outcomes, and no patient data",
           [x["outcome"] for x in log] == ["accepted", "overridden"] and not any("cds-" in json.dumps(x) for x in log))
@@ -228,6 +248,7 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
           client.post("/cds-services/bp-follow-up", {k: v for k, v in {**body, "fhirAuthorization": {"access_token": "x"}}.items() if k != "fhirServer"}).status_code == 400)
     check("a FHIR server the service does not read from: 400",
           client.post("/cds-services/bp-follow-up", {**body, "fhirServer": "http://elsewhere.example/fhir"}).status_code == 400)
+    check("a trusted client with no list of FHIR servers: 400", other.post("/cds-services/bp-follow-up", body).status_code == 400)
     check("a service that does not exist: 404", client.post("/cds-services/nope", body).status_code == 404)
 
 

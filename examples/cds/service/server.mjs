@@ -34,7 +34,7 @@ const APP_LAUNCH_URL = process.env.APP_LAUNCH_URL ?? "http://localhost:8000/laun
 const FEEDBACK_LOG = resolve(here, process.env.FEEDBACK_LOG ?? "feedback.jsonl");
 const trusted = JSON.parse(readFileSync(resolve(here, process.env.TRUSTED_CLIENTS ?? "trusted-clients.json"), "utf8"));
 if (process.env.TRUST_SANDBOX === "on") {
-  trusted.push({ iss: "https://sandbox.cds-hooks.org", jku: "https://sandbox.cds-hooks.org/.well-known/jwks.json" });
+  trusted.push({ iss: "https://sandbox.cds-hooks.org", jku: "https://sandbox.cds-hooks.org/.well-known/jwks.json", fhirServers: "*" });
 }
 
 const SERVICES = [bpFollowUp, nsaidKidney, ...(process.env.PLANDEFINITION === "on" ? [bpPlanDefinition] : [])];
@@ -47,7 +47,13 @@ const REQUIRED_CONTEXT = {
 };
 
 const verify = makeVerifier({ trusted });
-const issued = new Map(); // card uuid -> { service, suggestions, reasons, iss }, for checking feedback
+const issued = new Map(); // card uuid -> { service, suggestions, reasons, iss, at }, for checking feedback
+const FEEDBACK_WINDOW_MS = 24 * 3600 * 1000; // feedback is accepted for a day after the card
+
+/** Forget cards older than the feedback window, so the map does not grow for ever. */
+function forgetOldCards(now = Date.now()) {
+  for (const [uuid, card] of issued) if (now - card.at > FEEDBACK_WINDOW_MS) issued.delete(uuid);
+}
 
 class BadRequest extends Error {}
 
@@ -96,9 +102,15 @@ function checkRequest(service, request) {
 
 async function callService(service, request, client) {
   checkRequest(service, request);
+  // Read only from FHIR servers listed for this client. A client with no list is refused; the
+  // sandbox entry says "*" (any server) on purpose. With REQUIRE_AUTH=false and no token there
+  // is no client to look up, so there is no check either: that mode is for trying things out.
   const trustedClient = trusted.find((c) => c.iss === client.iss);
-  if (request.fhirServer && trustedClient?.fhirServers && !trustedClient.fhirServers.includes(request.fhirServer)) {
-    throw new BadRequest(`This service does not read from ${request.fhirServer}`);
+  if (request.fhirServer && client.iss !== null) {
+    const allowed = trustedClient?.fhirServers;
+    if (allowed !== "*" && !(Array.isArray(allowed) && allowed.includes(request.fhirServer))) {
+      throw new BadRequest(`This service does not read from ${request.fhirServer}`);
+    }
   }
   const extra = service.contextResources?.(request) ?? [];
   const { resources, fetched } = await gather(service.definition.prefetch, request, extra);
@@ -110,8 +122,10 @@ async function callService(service, request, client) {
       iss: client.iss,
       suggestions: new Set((card.suggestions ?? []).map((s) => s.uuid)),
       reasons: card.overrideReasons ?? [],
+      at: Date.now(),
     });
   }
+  forgetOldCards();
   return { response, fetched };
 }
 
@@ -119,7 +133,8 @@ function recordFeedback(service, body, client) {
   if (!Array.isArray(body.feedback)) throw new BadRequest("feedback must be an array");
   for (const item of body.feedback) {
     const card = issued.get(item.card);
-    if (!card || card.service !== service.definition.id) throw new BadRequest(`Unknown card ${item.card}`);
+    // Only the client the card was sent to may report on it.
+    if (!card || card.service !== service.definition.id || card.iss !== client.iss) throw new BadRequest(`Unknown card ${item.card}`);
     if (!item.outcomeTimestamp) throw new BadRequest("outcomeTimestamp is required");
     if (item.outcome === "accepted") {
       if (!item.acceptedSuggestions?.length) throw new BadRequest("acceptedSuggestions is required when accepted");

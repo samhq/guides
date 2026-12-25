@@ -49,7 +49,14 @@ Four ideas carry you through the rest of the guide.
 
 **Status.** Most resources have a `status`. A `MedicationRequest` with status `draft` is an order the clinician is still writing; `active` is a signed, current order. The rules check status: a stopped order is not treatment, and a reading entered in error is not a reading.
 
-**Search.** `GET /Observation?subject=Patient/cds-amina&code=http://loinc.org|85354-9&_sort=-date` finds Amina's blood pressures, newest first, and returns a `Bundle` of type `searchset`. Prefetch templates, in [Part 6](../prefetch/), are searches like this one. The [FHIR guide's search part](../../fhir/search/) has the details.
+**Search.** `GET /Observation?subject=Patient/cds-amina&code=http://loinc.org|85354-9&_sort=-date` finds Amina's blood pressures, newest first, and returns a `Bundle` of type `searchset`. In a search, a code is written `system|code`; a comma means "or" (`code=http://loinc.org|98979-8,http://loinc.org|62238-1` finds either eGFR code); `_sort=-date` asks for newest first; `_count` sets the size of each page of results. Prefetch templates, in [Part 6](../prefetch/), are searches like this one. The [FHIR guide's search part](../../fhir/search/) has the details.
+
+A few more pieces appear in the examples:
+
+- A **`Coding`** is one code with its system (and usually a display); a **`CodeableConcept`** is a list of `Coding`s plus optional text, so one medicine can carry several codes. `code`, `vaccineCode` and `medicationCodeableConcept` are `CodeableConcept`s.
+- A **`Quantity`** is a number with a unit: `{"value": 148, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}`. The system is **UCUM**, the standard code system for units.
+- **`intent`** says what a request is for: `order` for an order, `plan` for a plan, `proposal` for a suggestion. [Part 6](../prefetch/#medicines-in-real-records) explains why it matters to the rules.
+- A **choice element** has a type in its name: `effectiveDateTime` in the JSON is `effective` in CQL, read as a date-time with `(O.effective as dateTime)`.
 
 ## CQL in one page
 
@@ -84,6 +91,8 @@ You can read it almost as English:
 - `Take("Readings", 2)` keeps the first two items: here, the newest two readings.
 - `"Needs follow-up"` is true or false for one patient. The service runs the library for the patient in the call and reads this definition.
 
+This is enough to **read** the guide's rules. It is not enough to write one from a blank file: the header lines (`using FHIR`, `include FHIRHelpers`, `codesystem`, `valueset`, `code ... from`, `parameter`, `context Patient`) and functions such as `Last`, `singleton from`, `~` (equivalence) and `Tuple` all appear in the real files. Before the exercises that ask you to write CQL ([Part 12](../building-the-service/#add-a-service-of-your-own) and the capstone's projects), work through the [CQL guide](../../cql/)'s Parts 1 to 6, or adapt `NsaidKidneyCheck.cql` line by line, as Part 12 suggests.
+
 The service evaluates the library with the same JavaScript CQL engine the CQL guide uses, against the FHIR resources it has for the call. [Part 12](../building-the-service/) shows how, and [Part 15](../plandefinition-and-apply/) runs the very same library on a FHIR server instead.
 
 ## The codes in this guide
@@ -101,3 +110,35 @@ The service evaluates the library with the same JavaScript CQL engine the CQL gu
 | `46973005` | SNOMED CT | Blood pressure taking |
 
 The value sets in `examples/cds/terminology/` are deliberately tiny: two blood pressure medicines, one NSAID. A real service would use published value sets with every product that belongs, from a source such as the US National Library of Medicine's Value Set Authority Center, and keep them up to date as new products appear.
+
+## Things to try
+
+1. In `NsaidKidneyCheck.cql`, what is `"Severity"` for an NSAID order and a latest eGFR of exactly 30?
+
+   <details><summary>What you should see</summary>
+
+   `'warning'`. The first test is `< 30`, which is false for 30, and the next is `< 60`, which is true. The service's test "eGFR from 30 to under 60 gives a warning" checks exactly this boundary.
+
+   </details>
+
+2. Ben's amlodipine order is a `MedicationRequest`. Which element holds the medicine's code, and what other form can that element take?
+
+   <details><summary>What you should see</summary>
+
+   `medicationCodeableConcept`, a `CodeableConcept` with an RxNorm coding. The element is a choice, `medication[x]`: it can instead be `medicationReference`, pointing at a `Medication` resource that holds the code. Fay's order is recorded that way ([Part 6](../prefetch/#medicines-in-real-records)).
+
+   </details>
+
+3. Read `BloodPressureFollowUp.cql` from the top. Which lines are about setting up (models, code systems, value sets, parameters) and which are the rule?
+
+   <details><summary>What you should see</summary>
+
+   Everything before `context Patient` sets up: `using FHIR` and `include FHIRHelpers` say which data model the library reads, `codesystem`, `valueset` and `code` name the codes, and `parameter` declares the limits with defaults. From `context Patient` on, each `define` is part of the rule, evaluated for one patient. Writing CQL from a blank file needs more than this part gives: the [CQL guide](../../cql/), Parts 1 to 6, teaches it.
+
+   </details>
+
+## Sources
+
+- HL7, [FHIR R4](https://hl7.org/fhir/R4/): the resources named on this page.
+- The [CQL guide](../../cql/) on this site, and the engine it uses (`@cqframework/cql` 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0).
+- [LOINC](https://loinc.org/), [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/) and [SNOMED CT](https://www.snomed.org/), with their licences as listed in [Sources](../sources/#codes).

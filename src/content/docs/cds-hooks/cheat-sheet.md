@@ -32,7 +32,7 @@ Checked against CDS Hooks **2.0.1** and the CDS Hooks Library 1.0.1, in December
 | Field | |
 |---|---|
 | `hook` | required |
-| `hookInstance` | required; a UUID per event, shared by every service called for it |
+| `hookInstance` | required; a UUID for the hook call (sharing it across services is up to the client) |
 | `context` | required; the hook's fields |
 | `fhirServer` | required with `fhirAuthorization` |
 | `fhirAuthorization` | optional; `access_token`, `token_type`, `expires_in`, `scope`, `subject`, `patient` |

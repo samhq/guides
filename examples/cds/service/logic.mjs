@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addLibraryDir, evaluate, plain, translate } from "../../cql/cql.mjs";
+import { DataMissing } from "./data.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 addLibraryDir(join(here, "cql"));
@@ -33,6 +34,9 @@ export function checkLibraries(...names) {
  * as plain FHIR resources. Returns { definition: value } as plain JSON.
  */
 export async function run(library, resources, { parameters = {}, now = new Date().toISOString() } = {}) {
+  // Without the patient there is nothing to decide about (the read found nothing, or the
+  // patient was deleted): say the data is missing (412) rather than fail inside the engine.
+  if (!resources.some((r) => r.resourceType === "Patient")) throw new DataMissing("No Patient resource for this call");
   const bundle = { resourceType: "Bundle", type: "collection", entry: resources.map((resource) => ({ resource })) };
   const { patients } = await evaluate(library, { bundles: [bundle], valueSets, parameters, now });
   const [results] = Object.values(patients);

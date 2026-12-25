@@ -76,8 +76,33 @@ That has two consequences for a service's author:
 
 The specification lets a server require a signed token for discovery, just as for service calls. This guide's service does not: its service list reveals nothing about any patient. A server whose list itself is confidential, or which shows different services to different clients, should require one. [Part 10](../security/) shows the token.
 
-## Try it
+## Things to try
 
-1. Find the line in `examples/cds/service/server.mjs` that answers discovery. It builds the list from each service module's `definition`.
-2. Open `examples/cds/service/services/bp-follow-up.mjs` and change the `title`. Restart the service and run discovery again.
-3. Start the server with `PLANDEFINITION=on REQUIRE_AUTH=false node server.mjs`, and count the services now.
+1. Find the line in `examples/cds/service/server.mjs` that answers discovery.
+
+   <details><summary>What you should see</summary>
+
+   The branch for `GET /cds-services`, which sends `{ services: SERVICES.map((s) => s.definition) }`. Discovery is just the list of each service module's `definition`, so a new module appears in it as soon as it is added to `SERVICES`.
+
+   </details>
+
+2. Change the `title` in `services/bp-follow-up.mjs`, restart the service, and run discovery again. Undo the change with `git checkout examples/cds/service/services/bp-follow-up.mjs` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   The new title appears in the discovery response. Nothing else changes: the `id` is what EHRs call, so a title can change freely, while a changed `id` would break every EHR registered with it ([How EHRs use discovery](#how-ehrs-use-discovery)).
+
+   </details>
+
+3. Start the server with `PLANDEFINITION=on REQUIRE_AUTH=false node server.mjs` and count the services.
+
+   <details><summary>What you should see</summary>
+
+   Three: `bp-follow-up`, `nsaid-kidney` and `bp-follow-up-plandefinition` ([Part 15](../plandefinition-and-apply/)). Two of them answer `patient-view`, so an EHR that opens a chart calls both.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

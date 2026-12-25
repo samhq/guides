@@ -99,6 +99,7 @@ class CdsClient:
         self.fhir_authorization = fhir_authorization
         self.tenant = tenant
         self.services: list[dict] = []
+        self.sent: list[tuple[str, str]] = []   # (service id, hookInstance) of each call, for checking
 
     # A fresh token for every request, with the endpoint it is for as the audience.
     def token(self, audience: str, *, lifetime: int = 300, **overrides) -> str:
@@ -138,13 +139,30 @@ class CdsClient:
             return str(value)
         return re.sub(r"\{\{\s*([\w.]+)\s*\}\}", fill, template)
 
-    def fhir_get(self, query: str):
+    def fhir_get(self, query: str, max_pages: int = 5):
+        """Read a query from the FHIR server. For a search, follow "next" links for up to max_pages
+        pages, as the service does, so a template gives the same data whoever runs it. _count is a
+        page size, not a limit. Links are followed only on this FHIR server."""
         headers = {"Accept": "application/fhir+json", "Cache-Control": "no-cache"}
         if self.fhir_authorization:
             headers["Authorization"] = f"Bearer {self.fhir_authorization['access_token']}"
-        r = requests.get(f"{self.fhir_server}/{query.replace('|', '%7C')}", headers=headers, timeout=20)
+        r = requests.get(f"{self.fhir_server}/{query.replace('|', '%7C')}", headers=headers, timeout=10)
         r.raise_for_status()
-        return r.json()
+        first = page = r.json()
+        if first.get("resourceType") != "Bundle":
+            return first
+        entries = list(first.get("entry", []))
+        for _ in range(max_pages - 1):
+            nxt = next((l["url"] for l in page.get("link", []) if l.get("relation") == "next"), None)
+            if not nxt:
+                break
+            if not (nxt == self.fhir_server or nxt.startswith(self.fhir_server + "/") or nxt.startswith(self.fhir_server + "?")):
+                raise requests.RequestException(f"next link off the FHIR server: {nxt}")
+            r = requests.get(nxt, headers=headers, timeout=10)
+            r.raise_for_status()
+            page = r.json()
+            entries += page.get("entry", [])
+        return {**first, "entry": entries, "link": []}
 
     def prefetch(self, service: dict, context: dict) -> dict:
         """Fill each template we can. A read that finds nothing is sent as null ("there is no data").
@@ -162,8 +180,9 @@ class CdsClient:
 
     # Calling ------------------------------------------------------------------------------
 
-    def request_body(self, service: dict, context: dict, *, prefetch: bool = True, send_fhir_server: bool = True) -> dict:
-        body = {"hookInstance": str(uuid.uuid4()), "hook": service["hook"], "context": context}
+    def request_body(self, service: dict, context: dict, *, prefetch: bool = True, send_fhir_server: bool = True,
+                     hook_instance: str | None = None) -> dict:
+        body = {"hookInstance": hook_instance or str(uuid.uuid4()), "hook": service["hook"], "context": context}
         if send_fhir_server:
             body["fhirServer"] = self.fhir_server
             if self.fhir_authorization:
@@ -175,20 +194,27 @@ class CdsClient:
     def post(self, path: str, body: dict, *, token: str | None = None) -> requests.Response:
         url = f"{self.cds_base}{path}"
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token or self.token(url)}"}
-        return requests.post(url, data=json.dumps(body), headers=headers, timeout=30)
+        # Real EHRs wait a second or two at most. This one waits longer, because the first call
+        # after the service or the FHIR server starts can take a few seconds (Part 17).
+        return requests.post(url, data=json.dumps(body), headers=headers, timeout=10)
 
     def call(self, service: dict, context: dict, **options) -> dict:
-        r = self.post(f"/cds-services/{service['id']}", self.request_body(service, context, **options))
+        body = self.request_body(service, context, **options)
+        self.sent.append((service["id"], body["hookInstance"]))
+        r = self.post(f"/cds-services/{service['id']}", body)
         if r.status_code != 200:
             raise RuntimeError(f"{service['id']} answered {r.status_code}: {r.text[:300]}")
         return r.json()
 
     def fire(self, hook: str, context: dict, **options) -> list[tuple[dict, dict]]:
-        """Call every service for a hook. Returns (service, response) pairs. One failing service does not stop the rest."""
+        """Call every service for a hook. Returns (service, response) pairs. One failing service does not stop the rest.
+        This client gives every service called for one event the same hookInstance. The specification
+        does not require that, so a service must not rely on it."""
+        instance = str(uuid.uuid4())
         results = []
         for service in self.services_for(hook):
             try:
-                results.append((service, self.call(service, context, **options)))
+                results.append((service, self.call(service, context, hook_instance=instance, **options)))
             except Exception as error:  # an EHR carries on without a service that fails
                 print(f"  ({service['id']} did not answer: {error})")
         return results
@@ -285,16 +311,31 @@ class Chart:
 MARK = {"critical": "!!", "warning": "! ", "info": "i "}
 
 
+def safe_link(url: str) -> str | None:
+    """A card's links come from a third party. Show only https links (and http to this computer,
+    for the local examples), with the host spelled out, so a look-alike or javascript: link is
+    never shown as something to click."""
+    from urllib.parse import urlsplit
+    parts = urlsplit(url or "")
+    local = parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1")
+    if parts.scheme != "https" and not local:
+        return None
+    return f"{url} [{parts.hostname}]"
+
+
 def show(service: dict, response: dict) -> None:
     for n, card in enumerate(response.get("cards", []), 1):
         print(f"\n  [{MARK[card['indicator']]}] {card['summary']}")
         print(f"       {card['indicator'].upper()} from {card['source']['label']} (service {service['id']}, card {n})")
         if card.get("detail"):
+            # detail is Markdown from the service. This client prints it as plain text; a client
+            # that renders Markdown in a browser must sanitise it first, with raw HTML switched off.
             print(f"       {card['detail'].replace('**', '')}")
         for i, s in enumerate(card.get("suggestions", []), 1):
             star = " (recommended)" if s.get("isRecommended") else ""
             print(f"       {i}. {s['label']}{star}")
         for link in card.get("links", []):
-            print(f"       -> {link['label']}: {link['url']} ({link['type']})")
+            shown = safe_link(link.get("url", ""))
+            print(f"       -> {link['label']}: {shown or '(link not shown: not https)'} ({link['type']})")
         if card.get("overrideReasons"):
             print("       Dismiss reasons: " + "; ".join(r["display"] for r in card["overrideReasons"]))

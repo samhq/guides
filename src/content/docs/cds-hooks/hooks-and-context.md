@@ -49,7 +49,7 @@ The CDS Hooks Library 1.0.1 lists these:
 
 Two older hooks, `medication-prescribe` and `order-review`, are deprecated: `order-select` and `order-sign` replaced them.
 
-In practice, `patient-view` and `order-sign` are the hooks every EHR supports, which is why this guide uses them. Before you build for another hook, check that the EHRs you need support it.
+In practice, `patient-view` and `order-sign` are the most widely supported hooks, with `order-select` close behind, which is why this guide uses the first two. Many EHRs support no hooks at all. Before you build for a hook, check that the EHRs you need support it.
 
 ## Choosing the hook
 
@@ -68,7 +68,7 @@ Whatever the hook, a call is `POST {baseUrl}/cds-services/{id}` with this body:
 | Field | Required | What it is |
 |---|---|---|
 | `hook` | yes | The hook's name. |
-| `hookInstance` | yes | A new UUID each time the hook fires, shared by all the services called for that event. |
+| `hookInstance` | yes | A UUID for this hook call. The specification does not say whether the services called for one event share it; the guide's client gives them the same one, but a service must not depend on that. |
 | `context` | yes | The hook's context fields. |
 | `fhirServer` | conditional | The base URL of the client's FHIR server, so the service can read more data. Required if `fhirAuthorization` is sent. |
 | `fhirAuthorization` | optional | An access token for that FHIR server. [Part 10](../security/#the-fhir-access-token). |
@@ -98,11 +98,11 @@ Call the blood pressure service for Amina. The request is in `amina.json`:
 }
 ```
 
-Save it, and send it:
+Save it as `/tmp/cds/amina.json` (make the folder first, with `mkdir -p /tmp/cds`; keeping these files outside the repository means git does not see them, and the full path works from any folder). Then send it:
 
 ```bash
 curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
-  -H "Content-Type: application/json" -d @amina.json | python3 -m json.tool | head -8
+  -H "Content-Type: application/json" -d @/tmp/cds/amina.json | python3 -m json.tool | head -8
 ```
 
 ```json
@@ -134,7 +134,7 @@ Change `cds-amina` to `cds-ben` and send it again. Ben's readings are high too, 
 | `encounterId` | no | yes | The current encounter's FHIR id |
 | `draftOrders` | yes | no | A `Bundle` of the orders about to be signed, each with status `draft` |
 
-The draft orders are not on the FHIR server yet. They exist only in the EHR, so they travel in the context. Each has an id the EHR made up, so a service can refer to it. Save this as `chen.json`:
+The draft orders are not on the FHIR server yet. They exist only in the EHR, so they travel in the context. Each has an id the EHR made up, so a service can refer to it. Save this as `/tmp/cds/chen.json`:
 
 ```json
 {
@@ -170,7 +170,7 @@ The draft orders are not on the FHIR server yet. They exist only in the EHR, so 
 
 ```bash
 curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
-  -H "Content-Type: application/json" -d @chen.json | python3 -m json.tool | grep -E '"(summary|indicator)"'
+  -H "Content-Type: application/json" -d @/tmp/cds/chen.json | python3 -m json.tool | grep -E '"(summary|indicator)"'
 ```
 
 ```json
@@ -180,7 +180,18 @@ curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
 
 Chen's latest eGFR is 24, so the card is critical. Change the patient to `cds-dara` (eGFR 45) and it becomes a warning; to `cds-eli` (eGFR 85), and there is no card.
 
-`order-select` has the same fields plus `selections`: the ids, among the draft orders, of the order or orders just selected. A service for `order-select` should usually comment only on the new selection, not on every draft again.
+`order-select` has the same fields plus `selections`: relative references, such as `MedicationRequest/draft-1`, to the order or orders just selected among the draft orders. A service for `order-select` should usually comment only on the new selection, not on every draft again. A request looks like `order-sign`'s with one more field:
+
+```json
+"context": {
+  "userId": "Practitioner/cds-dr-lee",
+  "patientId": "cds-chen",
+  "selections": ["MedicationRequest/draft-1"],
+  "draftOrders": { "resourceType": "Bundle", "type": "collection", "entry": ["..."] }
+}
+```
+
+If the same rule runs on both hooks, the clinician sees its card twice: once when choosing naproxen, and again when signing. The specification does not say how to avoid that. One way is for the service to remember, for a short time and without patient data, which draft ids it has already commented on in this ordering session. The guide's capstone leaves this as a project.
 
 ## Requests the service refuses
 
@@ -188,7 +199,7 @@ A service should check the request before acting on it, and say clearly what is 
 
 ```bash
 curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
-  -H "Content-Type: application/json" -d @amina.json
+  -H "Content-Type: application/json" -d @/tmp/cds/amina.json
 ```
 
 ```json
@@ -197,8 +208,34 @@ curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
 
 The status is 400. The specification defines only two status codes, 200 and 412 (data missing, next part), and allows any other 4xx or 5xx code. The guide's service sends a FHIR `OperationOutcome` as the error body, which is what CDS Hooks 3.0 recommends.
 
-## Try it
+## Things to try
 
-1. Remove `draftOrders` from `chen.json` and send it. What does the service say?
-2. Add a second draft order to `chen.json`, for amlodipine (`197361`), and send it. Does the card change?
-3. Read `REQUIRED_CONTEXT` in `server.mjs`. Which hook's fields would you add for `order-select`?
+1. Remove `draftOrders` from `/tmp/cds/chen.json` (work on a copy) and send it.
+
+   <details><summary>What you should see</summary>
+
+   Status 400, with `"diagnostics":"context.draftOrders is required for order-sign"` in an `OperationOutcome`. The service checks the context fields each hook requires before it does anything else.
+
+   </details>
+
+2. Add a second draft order to the copy, for amlodipine (`197361`, id `draft-2`), and send it. Does the card change?
+
+   <details><summary>What you should see</summary>
+
+   No. The summary still names only naproxen, and both suggestions act only on `MedicationRequest/draft-1`. The rule looks for NSAIDs among the drafts; amlodipine is not one, so the card ignores it.
+
+   </details>
+
+3. Read `REQUIRED_CONTEXT` in `server.mjs`. Which fields would you list for `order-select`?
+
+   <details><summary>What you should see</summary>
+
+   `userId`, `patientId`, `selections` and `draftOrders`, all required by the hook definition (`encounterId` is optional, so it is not listed). [order-sign](#order-sign) above shows an `order-select` request.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- HL7, [CDS Hooks Library 1.0.1](https://cds-hooks.hl7.org/hooks/STU1/): [patient-view](https://cds-hooks.hl7.org/hooks/STU1/patient-view.html), [order-select](https://cds-hooks.hl7.org/hooks/STU1/order-select.html), [order-sign](https://cds-hooks.hl7.org/hooks/STU1/order-sign.html), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

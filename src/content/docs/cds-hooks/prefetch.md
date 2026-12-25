@@ -16,7 +16,7 @@ A service lists its prefetch as named **templates**: FHIR read or search URLs, r
 "prefetch": {
   "patient": "Patient/{{context.patientId}}",
   "bloodPressure": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
-  "medications": "MedicationRequest?subject=Patient/{{context.patientId}}&status=active"
+  "medications": "MedicationRequest?subject=Patient/{{context.patientId}}&status=active&_include=MedicationRequest:medication"
 }
 ```
 
@@ -107,7 +107,9 @@ export function render(template, context) {
 }
 ```
 
-A search `Bundle` may also hold `OperationOutcome` entries with warnings about the search; the service drops those before the CQL sees the data. `fetchQuery` follows a search result's `next` links for a few pages, because a server may split a search across pages. A `next` link is a URL found inside the data, so it follows one only if it is on the same FHIR server, under the same base; otherwise it refuses the call rather than send the client's token elsewhere ([Part 10](../security/#the-fhir-access-token)). A client that prefetches a search should do the same, and CDS Hooks 3.0 adds an example of it.
+A search `Bundle` may also hold `OperationOutcome` entries with warnings about the search; the service drops those before the CQL sees the data. `fetchQuery` follows a search result's `next` links for a few pages, because a server may split a search across pages. A `next` link is a URL found inside the data, so it follows one only if it is on the same FHIR server, under the same base; otherwise it refuses the call rather than send the client's token elsewhere ([Part 10](../security/#the-fhir-access-token)). The guide's client does the same when it fills the prefetch, up to five pages, so a template gives the same data whoever runs it; CDS Hooks 3.0 adds an example of such paging.
+
+Two things about search that a template's author should know. `_count` is a **page size**, not a limit: `_count=10` asks for pages of ten, and both the client and the service here follow `next` links, so up to fifty readings can arrive. And a server may ignore `_sort`, so the first page is not guaranteed to hold the newest readings; that is why the rule sorts the readings itself.
 
 ## See it work
 
@@ -120,7 +122,7 @@ python3 ehr.py view cds-amina
 
 The service's log now shows `fetched=[]`: the client sent everything. Add `--no-prefetch`, and it fetches all three again. (The client signs its calls with a token, which the service checks even while it accepts calls without one; [Part 10](../security/) explains the token.)
 
-Remove `fhirServer` from `amina.json` and send it with `curl`, with no prefetch either:
+Remove `fhirServer` from `/tmp/cds/amina.json` and send it with `curl`, with no prefetch either:
 
 ```json
 {"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"incomplete","diagnostics":"No prefetch for \"patient\" and no FHIR server to fetch it from"}]}
@@ -130,12 +132,55 @@ The status is 412.
 
 ## Designing templates
 
-- **Ask for what you need, and no more.** Every template costs the client a query on every call, and every resource you receive is patient data you must protect. The blood pressure rule needs two readings; it asks for ten, newest first, to leave room for readings it will discard (entered in error, or older than a year), and no more.
+- **Ask for what you need, and no more.** Every template costs the client a query on every call, and every resource you receive is patient data you must protect. The blood pressure rule needs two readings; it asks for pages of ten, newest first, to leave room for readings it will discard (entered in error, or older than a year).
 - **Filter on the server.** `status=active` on the medication search keeps stopped orders out of the response. The rule checks status again anyway, because a client may fill a template from its own cache, and the CQL must be right whatever it is given.
 - **Expect the search to be imperfect.** Not every FHIR server supports every search parameter or `_sort`. The rules in this guide do their own filtering and sorting, and work whatever order the data arrives in.
 - **One template per kind of data.** If a client cannot run one query, the others still arrive.
 
-## Try it
+## Medicines in real records
 
-1. In `amina.json`, add a `prefetch` with only the `patient` key (copy the patient from `curl -s http://localhost:8080/fhir/Patient/cds-amina`). Which keys does the service fetch now?
-2. Add a template to `bp-follow-up.mjs` that uses `{{userPractitionerId}}` to read the clinician's `Practitioner` resource. What happens when `userId` is a `PractitionerRole`?
+The medication template carries `_include=MedicationRequest:medication`, and the reason is the commonest cause of wrong cards in real integrations. A `MedicationRequest` names its medicine in one of two ways (`medication[x]` is a choice):
+
+- **inline**, as `medicationCodeableConcept` with the code, as the guide's example orders do; or
+- **by reference**, as `medicationReference` pointing at a `Medication` resource, which holds the code. Many EHRs record orders this way. The `Medication` may be a separate resource, which `_include` brings into the same Bundle, or `contained` inside the request.
+
+A CQL retrieve such as `[MedicationRequest: "Antihypertensives"]` matches only the inline code. On data that uses references, the blood pressure rule would see "no treatment" for a treated patient, and the NSAID rule would stay silent for an NSAID order: a missed safety alert. So `gather()` in `data.mjs` copies the code in from the included or contained `Medication` before the rule runs. Patient `cds-fay` is on lisinopril recorded by reference; open her chart and there is no card.
+
+Three more things to check against the records you will really get:
+
+- **`intent`.** An order can be `order`, `original-order`, `filler-order`, `instance-order` and more, and some EHRs record medicines the patient reports taking with intent `plan` (US Core does). The blood pressure rule counts all of these as treatment; a `proposal` does not count.
+- **Other resources.** Some systems record current medicines as `MedicationStatement`, which neither rule reads.
+- **Value sets at the right level.** The example value sets list one product code each (a strength of one tablet). A real rule needs every product containing the ingredient, which is what an ingredient-level value set from a terminology service gives ([terminology guide](../../terminology/)).
+
+## Things to try
+
+1. In a copy of `/tmp/cds/amina.json`, add a `prefetch` with only the `patient` key (copy the patient from `curl -s http://localhost:8080/fhir/Patient/cds-amina`), and send it. Which keys does the service fetch?
+
+   <details><summary>What you should see</summary>
+
+   The log shows `fetched=[bloodPressure,medications]`: it used the patient it was sent and fetched the two keys that were missing.
+
+   </details>
+
+2. Search Fay's active medicines with and without the include: `curl -s "http://localhost:8080/fhir/MedicationRequest?subject=Patient/cds-fay&status=active"`, then the same with `&_include=MedicationRequest:medication`. Which resources does each return?
+
+   <details><summary>What you should see</summary>
+
+   Without the include, one `MedicationRequest`, which names no code, only `Medication/cds-lisinopril-10`. With it, the `MedicationRequest` and the `Medication`. Without the `Medication`, the service could not resolve the reference, and the blood pressure rule would wrongly see Fay as untreated.
+
+   </details>
+
+3. Add a template to a copy of `bp-follow-up.mjs` that uses `{{userPractitionerId}}` to read the clinician's `Practitioner` resource. What happens when `userId` is a `PractitionerRole`?
+
+   <details><summary>What you should see</summary>
+
+   The whole call fails with 412 and `"diagnostics":"Cannot fill {{userPractitionerId}} from this call"`. The token is empty for a `PractitionerRole`, so the template cannot be filled, and the service cannot fetch it either. One template the service does not strictly need breaks every call from such users: give a template only for data the rule needs. Undo the change afterwards.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- HL7, [FHIR R4 search](https://hl7.org/fhir/R4/search.html): `_count`, `_sort`, `_include` and paging links.
+- HL7, [US Core MedicationRequest](https://hl7.org/fhir/us/core/StructureDefinition-us-core-medicationrequest.html), for `intent` values such as `plan`.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

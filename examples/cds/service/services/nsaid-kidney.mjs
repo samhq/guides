@@ -33,7 +33,8 @@ export async function handle(request, { resources, now }) {
   const names = [...new Set(orders.map((o) => o.medicationCodeableConcept?.coding?.[0]?.display ?? "an NSAID"))].join(", ");
   const egfr = Math.round(result["Latest eGFR value"]);
   const egfrDate = result["Latest eGFR date"];
-  const removeAll = orders.map((o) => remove(`Remove the draft order for ${names}`, `MedicationRequest/${o.id}`));
+  const nameOf = (o) => o.medicationCodeableConcept?.coding?.[0]?.display ?? "an NSAID";
+  const removeAll = orders.map((o) => remove(`Remove the draft order for ${nameOf(o)}`, `MedicationRequest/${o.id}`));
 
   const paracetamol = create("Draft a paracetamol order for you to review and sign", {
     resourceType: "MedicationRequest",
@@ -41,7 +42,8 @@ export async function handle(request, { resources, now }) {
     intent: "order",
     medicationCodeableConcept: medication("198440", "acetaminophen 500 MG Oral Tablet"),
     subject: { reference: `Patient/${patientId}` },
-    dosageInstruction: [{ text: "1 g (two tablets) by mouth up to four times a day; no more than 4 g in 24 hours" }],
+    // No dose filled in: with kidney function this low the prescriber sets it for this patient.
+    dosageInstruction: [{ text: "Dose to be chosen by the prescriber, for this patient's kidney function" }],
     ...(requester(userId) && { requester: requester(userId) }),
   });
 
@@ -72,7 +74,8 @@ export async function handle(request, { resources, now }) {
   };
 
   // A system action is applied by the client without showing it. Here: record the issue
-  // as a DetectedIssue, so the chart keeps a note of what was flagged and why.
+  // as a DetectedIssue, so the chart keeps a note of what was flagged and why. It is sent on
+  // every call, so a clinician who tries to sign twice gets two records (Part 8).
   if (critical) {
     response.systemActions = [create("Record the detected issue", {
       resourceType: "DetectedIssue",
@@ -82,6 +85,8 @@ export async function handle(request, { resources, now }) {
       patient: { reference: `Patient/${patientId}` },
       identifiedDateTime: now,
       detail: `eGFR ${egfr} on ${egfrDate}; ${names} ordered.`,
+      // The draft orders have no id on the FHIR server yet, so the issue points at the result.
+      ...(result["Latest eGFR"]?.id && { implicated: [{ reference: `Observation/${result["Latest eGFR"].id}` }] }),
     })];
   }
   return response;

@@ -10,7 +10,7 @@ sidebar:
 
 **CDS Hooks** separates the two. The EHR keeps doing what it does, and at certain moments in the clinician's work it calls out, over HTTP, to a decision support service that anyone can build. The service answers with **cards**, and the EHR shows them. The same service can work with any EHR that speaks CDS Hooks.
 
-CDS Hooks is an HL7 standard. It began in the SMART on FHIR community, and HL7 published its first release, 1.0, as a Standard for Trial Use. Release 2.0 added system actions, feedback, override reasons and a few smaller fields. The current published version is **2.0.1**, which changed only the way the specification is published. Release 3.0 is being balloted as a normative standard; [Part 17](../in-production/#cds-hooks-30) lists what it changes.
+CDS Hooks is an HL7 standard. (HL7 International is the standards body that also publishes FHIR.) It began in the SMART on FHIR community, and HL7 published its first release, 1.0, as a **Standard for Trial Use** (STU): a standard ready for real use, that may still change between releases after feedback. Release 2.0 added system actions, feedback, override reasons and a few smaller fields. The current published version is **2.0.1** ("STU 2 Release 2"), which changed only the way the specification is published. Release 3.0 is in development, and is planned to be largely **normative**: parts that will no longer change in ways that break existing implementations. HL7 tests a draft by **ballot**, a formal round of review and voting. [Part 17](../in-production/#cds-hooks-30) lists what 3.0 changes.
 
 ## The three parties
 
@@ -96,13 +96,15 @@ CDS Hooks is one piece among several standards for decision support. It helps to
 
 A useful way to remember the difference: **SMART App Launch** is for when the clinician chooses to open something. **CDS Hooks** is for when the system should speak up on its own. The two work together: a card can say "this patient's blood pressure is high" and link to a SMART app that shows the readings on a chart.
 
+**When CDS Hooks is the wrong tool.** Every call crosses the network and must come back within about half a second. That assumes a reliable connection between the EHR and the service. In clinics with intermittent or slow connectivity, common in low- and middle-income countries, decision support runs on the device instead: the rules travel as content (PlanDefinitions and CQL) and the app evaluates them offline. The [WHO SMART Guidelines guide](../../smart/decision-support/) works this way. CDS Hooks suits a connected EHR calling services it can reach reliably.
+
 CDS Hooks says nothing about *how* the service decides. A service can use CQL, ordinary code, a machine learning model or a lookup table. This guide uses CQL for the rules, so you can see them written as clinical logic, and ordinary code for everything around them.
 
 ## Who uses it
 
 CDS Hooks is supported by major EHR systems and used in production. A few examples you will meet:
 
-- **Payers' rules at the point of ordering.** The Da Vinci project's Coverage Requirements Discovery specification uses the `order-sign` and `order-select` hooks to tell a clinician, while ordering, whether a payer needs prior authorisation or more documentation. In the United States, federal rules on prior authorisation are pushing payers and EHRs toward it.
+- **Payers' rules at the point of ordering.** The Da Vinci project's Coverage Requirements Discovery specification uses the `order-sign` and `order-select` hooks to tell a clinician, while ordering, whether a payer needs prior authorisation or more documentation. In the United States this is now regulation: the CMS Interoperability and Prior Authorization rule (CMS-0057-F) requires many payers to run prior authorisation APIs from 1 January 2027, and the ONC's HTI-4 rule added certification criteria for EHRs that name CDS Hooks 2.0.1 and Da Vinci's specifications ([Part 17](../in-production/#where-it-is-used)).
 - **Public health and guidelines.** The US Centers for Disease Control and Prevention published its opioid prescribing guideline as computable content that CDS Hooks services can run.
 - **Drug safety, screening reminders and care gaps,** inside hospitals and from decision support companies.
 
@@ -118,3 +120,35 @@ By [Part 16](../capstone/) you will have:
 - the same blood pressure rule as a FHIR **PlanDefinition**, run on a FHIR server.
 
 [Part 3](../your-first-service/) starts with something much smaller: a service you can run and call in a few minutes.
+
+## Things to try
+
+1. When Dr Lee opens Amina's chart, which of the three parties sends a request, which answers it, and which holds Amina's readings?
+
+   <details><summary>What you should see</summary>
+
+   The EHR (the CDS client) sends the `patient-view` request; the CDS service answers with cards; the FHIR server holds the readings. The service reads them either from the prefetch the EHR sends or from the FHIR server directly ([What happens in one call](#what-happens-in-one-call)).
+
+   </details>
+
+2. A district hospital's EHR runs on a local server, and its internet link drops for hours most weeks. Should its drug safety checks be CDS Hooks calls to a service in the capital?
+
+   <details><summary>What you should see</summary>
+
+   No. Each call must come back within about half a second, and during an outage there would be no checks at all. Run the rules where the EHR is, as content evaluated locally, as the [WHO SMART Guidelines guide](../../smart/decision-support/) does, or host the service on the same local network as the EHR.
+
+   </details>
+
+3. Which version of CDS Hooks must a US EHR support to meet the HTI-4 certification criterion for decision support triggers?
+
+   <details><summary>What you should see</summary>
+
+   2.0.1. Criterion §170.315(j)(20) names CDS Hooks 2.0.1, "STU 2 Release 2" ([Part 17](../in-production/#where-it-is-used)). That is the version this guide teaches.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- ASTP/ONC, [HTI-4 overview and key dates](https://healthit.gov/wp-content/uploads/2025/10/HTI-4-Overview-and-Key-Dates_OCT2025.pdf), October 2025; CMS, [Interoperability and Prior Authorization final rule (CMS-0057-F) fact sheet](https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-and-prior-authorization-final-rule-cms-0057-f), 17 January 2024.
+- HL7 Da Vinci, [Coverage Requirements Discovery](https://hl7.org/fhir/us/davinci-crd/); CDC, [opioid prescribing implementation guide](https://fhir.org/guides/cdc/opioid-cds/).

@@ -34,7 +34,9 @@ Write down the rule's exact conditions, and then ask, for each one, "what happen
 
 - **Fire only when there is something to do.** The blood pressure rule does not fire for Ben, whose readings are high but who is already on treatment: he is being looked after. It does not fire for Eli, who has one high reading: one reading is not a diagnosis.
 - **Use recent, trustworthy data.** Both rules ignore results older than a year, and readings entered in error. The NSAID card shows the eGFR's date, so the clinician can judge whether it is out of date, and offers "the eGFR result is out of date" as a reason to dismiss it.
-- **Do not repeat yourself.** The blood pressure card appears every time Amina's chart is opened, until something changes. That is a weakness of the example: [Part 8](../suggestions-actions-and-links/#try-it) asks how to stop it once a review is booked. Real services suppress a card for a while after it was dismissed, or after its suggestion was accepted.
+- **Do not repeat yourself.** The blood pressure card appears every time Amina's chart is opened, until something changes. That is a weakness of the example: [Part 8](../suggestions-actions-and-links/#things-to-try) asks how to stop it once a review is booked. Real services suppress a card for a while after it was dismissed, or after its suggestion was accepted. Two ways to do it without the service keeping patient data:
+  - **Read the answer from the record.** If accepting the card creates something (a review order, a note), the rule can look for it and stay quiet while it exists. This keeps the state in the EHR, where it belongs, and is the approach to prefer.
+  - **Keep a short-lived note keyed on ids.** For a dismissal, which leaves nothing in the record, the service can store the service id, a hash of the patient id and the card's topic, with an expiry date, in a store shared by its instances, and check it before answering. Hash the patient id with a key, as the [analytics guide](../../analytics/de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) explains, so the store holds nothing that identifies anyone.
 - **Count before you launch.** Run the rule over a copy of last month's data. If it would fire for a quarter of all patients, it is not decision support, it is noise.
 
 ## How loud?
@@ -68,11 +70,15 @@ A rule that reaches clinicians' screens is a clinical intervention. Treat it lik
 
 Hospitals usually have a committee for this, often the same one that looks after order sets and the drug formulary. A service sold to many hospitals needs its own process too, and each hospital will still want to review it.
 
+## When the reader is a patient
+
+`userId` can be a `Patient` or a `RelatedPerson`, when a patient or someone acting for them opens their own record in a portal. Then the reader of a card is not a clinician, and much of this part changes. Write the summary and detail in plain words, without abbreviations or doses. Do not offer suggestions that create orders; link to booking or to information instead. Think about what a card says to someone reading alone, at home, at night: "Your kidney function is below 30" needs a next step and a way to ask someone. A service that was designed for clinicians should check `userId` and answer patients with different cards, or none. (The FDA's 2026 guidance, below, covers only software for health care professionals.)
+
 ## Regulation
 
 Decision support software can be a medical device. Whether a particular service is one depends on what it does and where it is used, and this guide cannot tell you. Two starting points:
 
-- In the **United States**, the 21st Century Cures Act excludes some clinical decision support software from the definition of a device, if it meets four criteria. One of them is that the clinician can independently review the basis of the recommendation, which is one more reason to show it. The FDA's guidance on how it reads those criteria was revised in January 2026.
+- In the **United States**, the 21st Century Cures Act excludes some clinical decision support software from the definition of a device, if it meets four criteria. One of them is that the clinician can independently review the basis of the recommendation, which is one more reason to show it. The FDA's guidance on how it reads those criteria was revised on 6 January 2026. One change bears directly on card design: the FDA now says it will use enforcement discretion for software that gives a single recommendation, where only one recommendation is clinically appropriate and the other criteria are met. A card with one suggestion is no longer, by that fact alone, a sign of a regulated device; whether only one recommendation is "clinically appropriate" is a judgement the guidance leaves open.
 - In the **European Union and the United Kingdom**, software intended to support diagnosis or treatment decisions can fall under medical device regulation, where risk classes decide what is required.
 
 If you build a service for real patients, find out early which rules apply to it, and get advice.
@@ -88,3 +94,37 @@ A service that worked in testing can still fail in practice. Watch, from the sta
 - **How fast it answers**, and how often it fails.
 
 Then act on what you find: tighten a rule that fires too often, fix a suggestion nobody takes, retire a rule that does not change anything. Removing a card that does not help is one of the most useful things a decision support team can do.
+
+## Things to try
+
+1. Open each of the six patients' charts with `ehr.py view` (with the service started with `PLANDEFINITION=on`). How many get a card, and why only those?
+
+   <details><summary>What you should see</summary>
+
+   Only Amina, with two cards, one from each blood pressure service. Ben and Fay are treated, and Chen, Dara and Eli have only one recent reading. A rule that fires for one patient in six on this data could fire far more often in a real clinic: count before launch.
+
+   </details>
+
+2. Of the NSAID card's three override reasons, which would you watch first after launch, and why?
+
+   <details><summary>What you should see</summary>
+
+   `egfr-out-of-date` ("The eGFR result is out of date"). If clinicians pick it often, the rule's one-year window is too long, or results are not reaching the record: it points at a fault in the rule or the data, which the service's owners can fix. The other two record clinical judgement.
+
+   </details>
+
+3. Rewrite the NSAID card's critical summary for a patient reading their own record in a portal.
+
+   <details><summary>What you should see</summary>
+
+   Something like "Your kidney test suggests this medicine may not be safe for you. Please talk to your doctor before taking it.": plain words, no eGFR number or drug class, a next step, and no suggestion that creates an order ([When the reader is a patient](#when-the-reader-is-a-patient)). There is no single right answer; check yours has those four things.
+
+   </details>
+
+## Sources
+
+- van der Sijs H, Aarts J, Vulto A, Berg M. *Overriding of drug safety alerts in computerized physician order entry.* J Am Med Inform Assoc 2006;13(2):138–147 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/16357358/)).
+- Osheroff JA, Teich JM, Levick D, et al. *Improving Outcomes with Clinical Decision Support: An Implementer's Guide.* 2nd edition, HIMSS, 2012.
+- Bates DW, Kuperman GJ, Wang S, et al. *Ten commandments for effective clinical decision support.* J Am Med Inform Assoc 2003;10(6):523–530.
+- US FDA, [*Clinical Decision Support Software*](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software), 6 January 2026; Covington, [5 key takeaways from FDA's revised CDS software guidance](https://www.cov.com/en/news-and-insights/insights/2026/01/5-key-takeaways-from-fdas-revised-clinical-decision-support-cds-software-guidance), January 2026, on the single-recommendation enforcement discretion.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

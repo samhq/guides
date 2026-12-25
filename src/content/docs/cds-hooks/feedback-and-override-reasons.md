@@ -79,18 +79,21 @@ The service answers 200 with an empty body. Feedback is signed with a token like
 
 A card the clinician never acts on, because they closed the chart, produces no feedback. That silence is information too: compare the number of cards sent with the number of feedback items.
 
-## Try it
+## See it work
+
+Run `seed.py` first: it empties the feedback log, so you see only these two lines. Then dismiss Dara's card with a reason, accept Amina's first suggestion, and read the log:
 
 ```bash
 cd examples/cds/client
+python3 seed.py
 python3 ehr.py order cds-dara naproxen --dismiss short-course
 python3 ehr.py view cds-amina --accept 1
 cat ../service/feedback.jsonl
 ```
 
 ```json
-{"service":"nsaid-kidney","client":"http://localhost:8093","card":"f2770b77-d2f3-4a71-abff-ed4b4d307220","outcome":"overridden","acceptedSuggestions":[],"overrideReason":"short-course","comment":false,"at":"2026-12-22T19:14:12+00:00"}
-{"service":"bp-follow-up","client":"http://localhost:8093","card":"63a7d6b8-c4ab-45d9-8d93-dcf8f760c12a","outcome":"accepted","acceptedSuggestions":["957eebb1-5444-48e1-b638-1716715bec76"],"overrideReason":null,"comment":false,"at":"2026-12-22T19:14:11+00:00"}
+{"service":"nsaid-kidney","client":"http://localhost:8093","card":"70325ec0-1b90-4832-8aea-55e101bcd3e6","outcome":"overridden","acceptedSuggestions":[],"overrideReason":"short-course","comment":false,"at":"2026-12-24T19:13:45+00:00"}
+{"service":"bp-follow-up","client":"http://localhost:8093","card":"cf5b4437-f9a5-4a1e-ad48-1682a44f24a4","outcome":"accepted","acceptedSuggestions":["278955ba-123b-4d5f-9eac-dad5b6eadbed"],"overrideReason":null,"comment":false,"at":"2026-12-24T19:13:46+00:00"}
 ```
 
 ## Checking feedback
@@ -100,7 +103,8 @@ The service checks feedback before storing it, because bad data here gives wrong
 ```js
 for (const item of body.feedback) {
   const card = issued.get(item.card);
-  if (!card || card.service !== service.definition.id) throw new BadRequest(`Unknown card ${item.card}`);
+  // Only the client the card was sent to may report on it.
+  if (!card || card.service !== service.definition.id || card.iss !== client.iss) throw new BadRequest(`Unknown card ${item.card}`);
   if (!item.outcomeTimestamp) throw new BadRequest("outcomeTimestamp is required");
   if (item.outcome === "accepted") {
     if (!item.acceptedSuggestions?.length) throw new BadRequest("acceptedSuggestions is required when accepted");
@@ -114,7 +118,7 @@ for (const item of body.feedback) {
 }
 ```
 
-It keeps the cards in memory, so feedback for a card sent before the service restarted is refused. A production service would keep them in a database, for as long as feedback may arrive.
+It keeps the cards in memory, for a day, and forgets older ones so the list does not grow for ever; feedback for a card sent before the service restarted, or more than a day ago, is refused. It also checks that the feedback comes from the client the card was sent to, so one trusted client cannot report on another's cards. A production service would keep the cards in a shared database, for as long as feedback may arrive.
 
 ## Keep ids, not patients
 
@@ -142,3 +146,35 @@ With feedback and a count of cards sent, the service's owners can answer the que
 - **By topic and by site**: a rule that works in one clinic and is ignored in another may be fitting one way of working.
 
 Look at these regularly with the clinicians who receive the cards. [Part 11](../designing-safe-cards/#watch-it-after-launch) returns to this.
+
+## Things to try
+
+1. Dismiss Dara's card with a reason the card does not offer: `python3 ehr.py order cds-dara naproxen --dismiss made-up`.
+
+   <details><summary>What you should see</summary>
+
+   `made-up is not one of this card's reasons`: the client refuses before sending anything. If a client sent it anyway, the service would answer 400 (`Unknown override reason`), as the end-to-end check tries.
+
+   </details>
+
+2. Count the overrides in the log by reason, with Python: `python3 -c "import json,collections; print(collections.Counter(json.loads(l)['overrideReason'] for l in open('../service/feedback.jsonl')))"`.
+
+   <details><summary>What you should see</summary>
+
+   After the run above: `Counter({'short-course': 1, None: 1})`. `None` is the accepted card, which has no override reason. Count by service as well when there is more than one.
+
+   </details>
+
+3. Why does the feedback log keep the card's id but not the patient's?
+
+   <details><summary>What you should see</summary>
+
+   To measure the service, you need to know what happened to its cards, not who they were about. Keeping patient ids would turn the log into another copy of the health record, with all the protection that needs ([Keep ids, not patients](#keep-ids-not-patients)).
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- HL7, [CDS Hooks 3.0.0 continuous build](https://build.fhir.org/ig/HL7/cds-hooks/) and its [list of changes](https://build.fhir.org/ig/HL7/cds-hooks/en/changes.html), generated 24 November 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

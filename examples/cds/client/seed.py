@@ -4,7 +4,7 @@
 
 Dates are set relative to today, so the "past year" rules always see the same picture.
 Running it again resets the patients: orders and other records that earlier runs created
-for them are removed.
+for them are removed, and the service's feedback log (service/feedback.jsonl) is deleted.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ PATIENTS = {
     "cds-chen": ("Wei", "Chen", "female", "1951-02-03"),        # eGFR 24: critical NSAID card
     "cds-dara": ("Islam", "Dara", "male", "1972-11-21"),        # eGFR 45: warning NSAID card
     "cds-eli": ("Haddad", "Eli", "male", "1980-06-15"),         # one raised reading, eGFR 85: no cards
+    "cds-fay": ("Mensah", "Fay", "female", "1963-08-09"),       # raised twice, on lisinopril by reference: no card
 }
 
 
@@ -71,6 +72,15 @@ def resources() -> list[dict]:
     out += [bp("cds-chen", 1, 30, 126, 78), egfr("cds-chen", 30, 24)]
     out += [bp("cds-dara", 1, 45, 132, 84), egfr("cds-dara", 60, 45)]
     out += [bp("cds-eli", 1, 15, 158, 96), egfr("cds-eli", 90, 85)]
+    # Fay's medicine is recorded the way many EHRs record it: the order points at a Medication
+    # resource instead of carrying the code itself.
+    out += [bp("cds-fay", 1, 50, 150, 95), bp("cds-fay", 2, 12, 144, 92),
+            {"resourceType": "Medication", "id": "cds-lisinopril-10",
+             "code": {"coding": [{"system": RXNORM, "code": "314076", "display": "lisinopril 10 MG Oral Tablet"}]}},
+            {"resourceType": "MedicationRequest", "id": "cds-fay-lisinopril", "status": "active", "intent": "order",
+             "medicationReference": {"reference": "Medication/cds-lisinopril-10"},
+             "subject": {"reference": "Patient/cds-fay"}, "authoredOn": when(40)[:10],
+             "dosageInstruction": [{"text": "10 mg by mouth once a day"}]}]
     return out
 
 
@@ -111,6 +121,11 @@ def seed(fhir: str) -> None:
         requests.put(f"{fhir}/{r['resourceType']}/{r['id']}", json=r, headers=HEADERS, timeout=30).raise_for_status()
     removed = remove_earlier_runs(fhir, {f"{r['resourceType']}/{r['id']}" for r in items})
     print(f"Loaded {len(items)} resources into {fhir}" + (f"; removed {removed} left by earlier runs" if removed else ""))
+    # Start the service's feedback log afresh too, so it shows only what happens from now on.
+    log = EXAMPLES / "service" / "feedback.jsonl"
+    if log.exists():
+        log.unlink()
+        print("Emptied the service's feedback log")
 
 
 if __name__ == "__main__":

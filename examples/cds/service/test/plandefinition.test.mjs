@@ -58,6 +58,9 @@ test("plandefinition: an action whose condition could not be worked out gives no
   const unknown = { extension: [{ url: "http://hl7.org/fhir/StructureDefinition/data-absent-reason", valueCode: "asked-unknown" }] };
   assert.equal(conditionsTrue(action(unknown)), false);
   assert.equal(conditionsTrue(action({ valueBoolean: true })), true);
+  // No result at all is no answer either: the action is dropped (fails closed).
+  const bare = { ...action({}), condition: [{ kind: "applicability", expression: { language: "text/cql-identifier", expression: "Needs follow-up" } }] };
+  assert.equal(conditionsTrue(bare), false);
   assert.equal((await applyWith(carePlan([action(unknown)]))).response.cards.length, 0);
 });
 

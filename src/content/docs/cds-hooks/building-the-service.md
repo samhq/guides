@@ -178,10 +178,46 @@ The CQL returns a severity, and the JavaScript chooses the card's words and sugg
 
 Try adding a third service: **potassium and ACE inhibitors** (`order-sign`). When a clinician signs an order for lisinopril, warn if the latest potassium result in the past three months is above 5.5 mmol/L.
 
-1. **Write the CQL**, in `cql/PotassiumAceInhibitor.cql`. Start from `NsaidKidneyCheck.cql`. Potassium's LOINC code is `2823-3`. Add an `ace-inhibitors` value set to `examples/cds/terminology/`, with lisinopril (`314076`).
+1. **Write the CQL**, in `cql/PotassiumAceInhibitor.cql`. Start from `NsaidKidneyCheck.cql`. Potassium's LOINC code is `2823-3`. Add an `ace-inhibitors` value set to `examples/cds/terminology/`, with lisinopril (`314076`): copy `nsaids.json`, and change both its `compose` and its `expansion`, because the service reads the codes from `expansion.contains`.
 2. **Write the module**, `services/potassium-ace.mjs`, with a `definition` (hook `order-sign`, a prefetch for potassium results), `LIBRARY`, `contextResources` and `handle`.
 3. **Register it** in `server.mjs`: import it, add it to `SERVICES`, and add its library to `checkLibraries`.
-4. **Test it** first, as [Part 14](../testing-a-service/) shows: a patient with potassium 5.6, one with 5.5, one with an old result.
-5. **Try it**: load a patient with a high potassium, and run `python3 ehr.py order <patient> amlodipine`. Nothing. Add `lisinopril` to `ORDERABLE` in `ehr.py`, and order that.
+4. **Test it**, as [Part 14](../testing-a-service/) shows (read it first, or come back to this step after it): a patient with potassium 5.6, one with 5.5, one with an old result, and one with no lisinopril among the drafts.
+5. **Try it**: load a patient with a high potassium, and run `python3 ehr.py order <patient> amlodipine`. Nothing. Add `lisinopril` to `ORDERABLE` in `ehr.py`, and order that. To load a patient, `PUT` a `Patient` and `POST` an `Observation` to the FHIR server:
+
+   ```bash
+   curl -s -X PUT http://localhost:8080/fhir/Patient/lc-kay -H "Content-Type: application/fhir+json" \
+     -d '{"resourceType":"Patient","id":"lc-kay","name":[{"family":"Kay","given":["Lin"]}]}'
+   curl -s -X POST http://localhost:8080/fhir/Observation -H "Content-Type: application/fhir+json" \
+     -d '{"resourceType":"Observation","status":"final","subject":{"reference":"Patient/lc-kay"},
+          "code":{"coding":[{"system":"http://loinc.org","code":"2823-3"}]},
+          "effectiveDateTime":"2026-12-20T09:00:00Z",
+          "valueQuantity":{"value":5.8,"unit":"mmol/L","system":"http://unitsofmeasure.org","code":"mmol/L"}}'
+   ```
+
+   Use a date within the past three months of today.
 
 The clinical content is for practice only. A real rule would come from your clinicians and a guideline, and go through the review in [Part 11](../designing-safe-cards/#governance).
+
+## Things to try
+
+1. Follow a request for Amina through `server.mjs`: which functions does it pass through, in order, before the CQL runs?
+
+   <details><summary>What you should see</summary>
+
+   `authorize` (the token), `readJson` (the body), `callService`, which calls `checkRequest` (hook, `hookInstance`, required context), checks `fhirServer` against the client's list, then `gather` (prefetch, or fetching what is missing, and resolving medicine references), and finally the service's `handle`, which runs the CQL.
+
+   </details>
+
+2. Do [Add a service of your own](#add-a-service-of-your-own). What should you see at the end?
+
+   <details><summary>What you should see</summary>
+
+   Your new tests pass with `npm test` (four of them, if you test the four cases the step lists), discovery lists the new service, and `python3 ehr.py order <your patient> lisinopril` shows its card for a patient whose latest potassium is high, and no card otherwise.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The [CQL guide](../../cql/) on this site, and the engine it uses (`@cqframework/cql` 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0).
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

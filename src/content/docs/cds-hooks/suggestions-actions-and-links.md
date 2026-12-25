@@ -60,10 +60,10 @@ Each action has a `type`, a `description` for the clinician, and the resource it
 
 What "add" and "remove" mean depends on where the resource lives, and the client decides:
 
-- **Draft orders** live in the EHR's ordering session, not on the FHIR server. Deleting `MedicationRequest/draft-1` takes it off the list of orders being signed; creating a `MedicationRequest` with status `draft` adds one to the list. Nothing reaches the FHIR server until the clinician signs.
-- **Other resources**, such as the blood pressure card's `ServiceRequest`, are saved as the client normally saves them.
+- **Draft orders** live in the EHR's ordering session, not on the FHIR server. Deleting `MedicationRequest/draft-1` takes it off the list of orders being signed; creating a `MedicationRequest` or `ServiceRequest` with status `draft` adds one to the list. Nothing reaches the FHIR server until the clinician signs.
+- **Other resources**, such as a `DetectedIssue`, are saved as the client normally saves them.
 
-The rule that follows: **suggest drafts, not finished orders.** The amlodipine suggestion creates a `MedicationRequest` with status `draft`, so the clinician reviews and signs it like any other order. A service should never be able to place an order on its own.
+The rule that follows: **suggest drafts, not finished orders.** Both of the blood pressure card's suggestions create drafts: the review is a `ServiceRequest` with status `draft`, the amlodipine a `MedicationRequest` with status `draft`. The clinician reviews and signs each like any other order, and signing fires `order-sign`, so the other services see it too. A service should never be able to place an order on its own. A real EHR puts such drafts on the clinician's list of unsigned orders.
 
 Two more rules of thumb:
 
@@ -193,8 +193,33 @@ The NSAID service sends one with its critical card, to record what it found:
 
 The client decides whether to apply system actions at all, and which ones. A real EHR would apply them only for services it trusts to do so, and only for kinds of change it has agreed to, because nobody reviews them. Real uses include adding coverage information to a draft order (the Da Vinci prior authorisation work does this) and recording that a check was done. A system action should never change clinical care: no orders, no stopped medicines.
 
-## Try it
+## Things to try
 
-1. `python3 ehr.py view cds-amina --accept 2` drafts amlodipine. Why does nothing reach the FHIR server?
-2. `python3 ehr.py view cds-amina --accept 1` creates a `ServiceRequest`. Find it with `curl`. Then open the chart again: why does the card still appear? What would you change so that it does not, once a review is booked?
-3. Add a third suggestion to the NSAID card, with `selectionBehavior` still `at-most-one`: "Reduce to naproxen 250 mg twice a day for three days". Which actions does it need?
+1. Run `python3 ehr.py view cds-amina --accept 2`. Why does nothing reach the FHIR server? Then run it again with `--sign`.
+
+   <details><summary>What you should see</summary>
+
+   The suggestion creates a `MedicationRequest` with status `draft`, which joins the EHR's drafts and goes no further; `ehr.py` exits and the draft is gone. With `--sign`, it fires `order-sign` (no cards: amlodipine is not an NSAID) and prints `Signed: MedicationRequest`. Run `seed.py` afterwards, because Amina is now treated and her card is gone.
+
+   </details>
+
+2. Run `python3 ehr.py view cds-amina --accept 1 --sign`, then find the review order with `curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/ServiceRequest?subject=Patient/cds-amina"`. Open the chart again: why does the card still appear?
+
+   <details><summary>What you should see</summary>
+
+   One `ServiceRequest`, status `active`. (The `Cache-Control: no-cache` header matters: this FHIR server reuses a search's results for about a minute unless asked not to, so without it you may see the old answer.) The card still appears because the rule looks only at blood pressure medicines; a booked review is invisible to it. Making it notice needs a prefetch template for her `ServiceRequest`s and a change to the CQL: a capstone project.
+
+   </details>
+
+3. Add a third suggestion to the NSAID card: "Reduce to naproxen 250 mg twice a day for three days". Which actions does it need, and which of them does the guide's client support?
+
+   <details><summary>What you should see</summary>
+
+   Either a `delete` of the 500 mg draft and a `create` of a new draft, or one `update` that replaces the draft with a changed copy (same id, new medicine and dose). The client supports both: `Chart.apply` handles `update` for drafts. Use a made-up code for the 250 mg tablet; the guide's value sets do not list one. The two-action form is the more widely supported.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

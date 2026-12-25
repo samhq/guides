@@ -119,3 +119,9 @@ test("a resource that two templates return is kept once", async () => {
   const { resources } = await gather(templates, { context, prefetch: { patient: p, bp: bundle(p) } });
   assert.equal(resources.length, 1);
 });
+
+test("rules: a call with no Patient resource is reported as missing data, not a crash", async () => {
+  const { run } = await import("../logic.mjs");
+  const { DataMissing } = await import("../data.mjs");
+  await assert.rejects(run("BloodPressureFollowUp", []), (e) => e instanceof DataMissing && /No Patient/.test(e.message));
+});

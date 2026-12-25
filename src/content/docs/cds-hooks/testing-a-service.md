@@ -18,10 +18,10 @@ The guide's examples have all three, and CI runs them on every change.
 
 ```bash
 cd examples/cds/service
-npm test                 # rule and unit tests: 37 tests, a few seconds, no servers
+npm test                 # rule and unit tests: 45 tests, a few seconds, no servers
 
 cd ../client
-python3 run.py           # end to end, against the FHIR server: 37 checks
+python3 run.py           # end to end, against the FHIR server: 44 checks
 ```
 
 ## Rule tests
@@ -83,7 +83,7 @@ The NSAID rule's tests do the same for its edges: an eGFR below 30 is critical, 
 
 ## The end-to-end check
 
-`client/run.py` puts everything together. It loads the example data into the FHIR server, starts the service itself (on port 3300, with its own trusted-clients file and feedback log), publishes the client's key, and runs 37 checks:
+`client/run.py` puts everything together. It loads the example data into the FHIR server, starts the service itself (on port 3300, with its own trusted-clients file and feedback log), publishes the client's key, and runs 44 checks:
 
 ```text
 Discovery
@@ -93,6 +93,11 @@ Discovery
 
 patient-view
   ok    Amina gets one warning card
+  ...
+  ok    both patient-view services saw the same hookInstance
+  ok    Ben (treated) gets no card
+  ok    Fay (treated, her medicine by reference) gets no card from either service
+  ok    accepting the review drafts a ServiceRequest, held for signing
   ...
 Prefetch and fetching
   ok    with no prefetch, the service fetches and gives the same card
@@ -117,11 +122,12 @@ Requests the service refuses
   ok    the wrong hook: 400
   ...
 
-37 passed, 0 failed
+44 passed, 0 failed
 ```
 
 Some checks are worth a closer look:
 
+- **"Fay ... gets no card from either service"**: her medicine is recorded by reference to a `Medication` ([Part 6](../prefetch/#medicines-in-real-records)). Without the service resolving it, both rules would call her untreated.
 - **"Signing again gives no card"**: after accepting "Replace with paracetamol", the client signs again with the new drafts, and the service must now say nothing. A suggestion that leads to another card is a loop the clinician cannot escape.
 - **"The service sends the client's token to the FHIR server"**: the check points the service at a small proxy in front of HAPI, which records the `Authorization` header of every request it passes on.
 - **"The feedback log has both outcomes, and no patient data"**: it reads the log and checks that no patient id appears in it.
@@ -139,8 +145,33 @@ The guide's tests cover what the guide teaches. A production service also needs:
 - **Each client.** EHRs differ in what they send: some fill prefetch, some do not; some send `null`, some leave keys out. Test against each one you support.
 - **Mutation testing.** Change the rule on purpose (`>=` to `>`, 140 to 141) and check that a test fails. [CQL Part 16](../../cql/testing-your-cql/#test-the-tests) shows how, and the same approach works for these libraries.
 
-## Try it
+## Things to try
 
-1. In `cql/BloodPressureFollowUp.cql`, change `>=` to `>` in `"Is raised"` and run `npm test`. Which test fails?
+1. In `cql/BloodPressureFollowUp.cql`, change `>=` to `>` in `"Is raised"` and run `npm test`. Undo the change with `git checkout examples/cds/service/cql/BloodPressureFollowUp.cql` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   One test fails: "bp-follow-up: the limits are inclusive, on either number". Its patients sit exactly on 140 or 90, which is why the rule's tests include the boundary.
+
+   </details>
+
 2. Add a test that the blood pressure rule ignores a reading with status `preliminary`. Does it pass? Should it?
-3. Add a check to `run.py` that calls the NSAID service with `prefetch` containing `"egfr": null`. What should the service answer for Chen, and why?
+
+   <details><summary>What you should see</summary>
+
+   It passes: with one final and one preliminary raised reading, there is no card, because the rule keeps only `final`, `amended` and `corrected` readings. It should: a preliminary result may still change. Keep the test; it documents the decision.
+
+   </details>
+
+3. Run `python3 run.py` twice in a row. Why does the second run give the same result?
+
+   <details><summary>What you should see</summary>
+
+   `run.py` calls `seed.py` first, which resets the patients, removes the orders and issues earlier runs created, and sets every date relative to today; it also starts its own service with its own feedback log. Checks that depend on leftovers from earlier runs would pass or fail by accident.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

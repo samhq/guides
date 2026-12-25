@@ -6,9 +6,13 @@ import { createPublicKey, verify as verifySignature } from "node:crypto";
 export class AuthError extends Error {}
 
 // Asymmetric algorithms only: the spec forbids "none" and shared-secret (HMAC) algorithms.
+// It recommends ES384 and RS384, and a client may use another asymmetric algorithm, so this
+// service also accepts ES256 and RS256. Add any other a client you trust actually uses.
 const ALGORITHMS = {
-  ES384: { hash: "sha384", options: { dsaEncoding: "ieee-p1363" } }, // JWS carries r||s, not DER
-  RS384: { hash: "sha384", options: {} },
+  ES384: { kty: "EC", hash: "sha384", options: { dsaEncoding: "ieee-p1363" } }, // JWS carries r||s, not DER
+  ES256: { kty: "EC", hash: "sha256", options: { dsaEncoding: "ieee-p1363" } },
+  RS384: { kty: "RSA", hash: "sha384", options: {} },
+  RS256: { kty: "RSA", hash: "sha256", options: {} },
 };
 
 const b64urlJson = (part) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
@@ -53,6 +57,7 @@ export function makeVerifier({ trusted, fetchJson = defaultFetchJson, clockSkew 
     let key = (await keysFor(client.jku)).find((k) => k.kid === header.kid);
     if (!key) key = (await keysFor(client.jku, { refresh: true })).find((k) => k.kid === header.kid);
     if (!key) throw new AuthError(`No key ${header.kid} for ${claims.iss}`);
+    if (key.kty !== algorithm.kty) throw new AuthError(`Key ${header.kid} is not a ${algorithm.kty} key, as ${header.alg} needs`);
 
     const signed = Buffer.from(`${parts[0]}.${parts[1]}`);
     const signature = Buffer.from(parts[2], "base64url");
@@ -78,7 +83,12 @@ export function makeVerifier({ trusted, fetchJson = defaultFetchJson, clockSkew 
 }
 
 async function defaultFetchJson(url) {
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  let response;
+  try {
+    response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(3000) });
+  } catch (error) {
+    throw new AuthError(`Could not fetch keys from ${url}: ${error.name === "TimeoutError" ? "timed out" : error.message}`);
+  }
   if (!response.ok) throw new AuthError(`Could not fetch keys from ${url}: ${response.status}`);
   return response.json();
 }

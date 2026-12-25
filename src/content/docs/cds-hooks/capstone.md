@@ -31,9 +31,13 @@ cd ../service && PLANDEFINITION=on node server.mjs
 ```
 
 ```text
-Loaded 23 resources into http://localhost:8080/fhir
+Loaded 28 resources into http://localhost:8080/fhir
+Emptied the service's feedback log
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 CDS service at http://localhost:3300/cds-services (auth required)
 ```
+
+`seed.py` also empties the service's feedback log, so at the end of the morning it holds only what happened during it.
 
 **Terminal 3: the EHR.**
 
@@ -51,17 +55,25 @@ Dr Lee sees five patients. Run each step in terminal 3, and watch the service's 
 python3 ehr.py view cds-amina
 ```
 
-Two cards, one from each blood pressure service ([Part 15](../plandefinition-and-apply/)): her last two readings were high and she has no treatment. Dr Lee books a review:
+Two cards, one from each blood pressure service ([Part 15](../plandefinition-and-apply/)): her last two readings were high and she has no treatment. Dr Lee books a review, and signs the order:
 
 ```bash
-python3 ehr.py view cds-amina --accept 1
+python3 ehr.py view cds-amina --accept 1 --sign
 ```
 
 ```text
   Accepted: Book a blood pressure review in two weeks
-    created ServiceRequest/1024
+    drafted ServiceRequest/draft-1c61315f
   Feedback sent: 200
+
+Signing 1 draft order(s) ...
+
+  No cards.
+
+  Signed: ServiceRequest
 ```
+
+The review is a draft order, like a medicine, so it waited for her signature. Signing fired `order-sign`, which had nothing to say about a review.
 
 **2. Ben**'s readings are high too, but he takes amlodipine.
 
@@ -83,7 +95,7 @@ A critical card: her eGFR is 24. The service also records a `DetectedIssue` with
 python3 ehr.py order cds-chen naproxen --accept 1 --sign
 ```
 
-The naproxen draft is removed, a paracetamol draft added, and only the paracetamol is signed.
+The naproxen draft is removed, a paracetamol draft added, and only the paracetamol is signed. Running the order twice, once to look and once to accept, applied the system action twice: Chen now has two `DetectedIssue` records for one problem. System actions run on every call and nobody reviews them, so a service that sends one must make it safe to repeat, or the client must ([Part 8](../suggestions-actions-and-links/#system-actions)).
 
 **4. Dara** also needs pain relief. His eGFR is 45.
 
@@ -108,7 +120,7 @@ At the end of the morning, look at what the service learned:
 cat ../service/feedback.jsonl
 ```
 
-Two outcomes: one accepted suggestion, one override, each with ids and codes, and no patient data ([Part 9](../feedback-and-override-reasons/#keep-ids-not-patients)). To start the morning again, run `python3 seed.py`.
+Three lines, one for each card Dr Lee acted on: two accepted suggestions (Amina's review and Chen's paracetamol) and one override (Dara, `short-course`), each with ids and codes, and no patient data ([Part 9](../feedback-and-override-reasons/#keep-ids-not-patients)). Cards she only looked at, such as Chen's on the first try, send no feedback. To start the morning again, run `python3 seed.py`.
 
 ## Check everything
 
@@ -119,18 +131,18 @@ cd examples/cds/service && npm test
 cd ../client && python3 run.py
 ```
 
-The first runs 37 tests of the rules and the protocol pieces in a few seconds. The second starts its own service and runs 37 checks of the whole exchange ([Part 14](../testing-a-service/)). Both should end with no failures.
+The first runs 45 tests of the rules and the protocol pieces in a few seconds. The second starts its own service and runs 44 checks of the whole exchange ([Part 14](../testing-a-service/)). Both should end with no failures.
 
-## Extend it
+## Projects
 
-Each of these builds on a part of the guide. Write the tests first.
+Each of these builds on a part of the guide, and is a few hours' work, not a quick exercise; the rough size is in brackets. There is no answer to copy: each says what done looks like. Write the tests first.
 
-1. **Stop repeating the blood pressure card.** Once a review is booked, the card should not appear again until the review date has passed. You need another prefetch template, for the patient's `ServiceRequest`s, and a change to the CQL. ([Parts 6](../prefetch/) and [12](../building-the-service/).)
-2. **Add the potassium rule** from [Part 12](../building-the-service/#add-a-service-of-your-own), with its tests.
-3. **Use `order-select` as well.** Add a service for `order-select` that runs the NSAID rule only on the newly selected orders (`context.selections`), and change `ehr.py` to fire it when a medicine is drafted. Does the clinician now see the card twice? How would you prevent that? ([Part 5](../hooks-and-context/#order-sign).)
-4. **Report on feedback.** Write a script that reads `feedback.jsonl` and prints, for each service, how many cards were accepted and overridden, and the most common override reason. ([Part 9](../feedback-and-override-reasons/#what-to-measure).)
-5. **Protect the FHIR server.** Put a proxy in front of HAPI that requires a bearer token, give the client a token to pass in `fhirAuthorization`, and check that the service still fetches what prefetch leaves out. `run.py`'s `fhir_proxy` is a starting point. ([Part 10](../security/#the-fhir-access-token).)
-6. **Open the SMART app.** Start the app from [FHIR Part 22](../../fhir/smart-app-launch/) and make `ehr.py` print the launch URL a real EHR would open for the card's `smart` link, with a launch id and `iss`. What else would the EHR need to do?
+1. **Stop repeating the blood pressure card** (two hours). Once a review is booked, the card should not appear again until the review date has passed. You need another prefetch template, for the patient's `ServiceRequest`s, and a change to the CQL. Done when a test with an active review order dated in the future gives no card, one dated in the past gives the card, and `ehr.py view cds-amina` shows no card after `--accept 1 --sign`. ([Parts 6](../prefetch/) and [12](../building-the-service/).)
+2. **Add the potassium rule** (two to three hours) from [Part 12](../building-the-service/#add-a-service-of-your-own), with its tests. Done as that part's last exercise describes.
+3. **Use `order-select` as well** (half a day). Add a service for `order-select` that runs the NSAID rule only on the newly selected orders (`context.selections`), and change `ehr.py` to fire it when a medicine is drafted. Does the clinician now see the card twice? How would you prevent that? Done when drafting naproxen for Chen shows the card once, and signing it does not show it again. ([Part 5](../hooks-and-context/#order-sign).)
+4. **Report on feedback** (an hour). Write a script that reads `feedback.jsonl` and prints, for each service, how many cards were accepted and overridden, and the most common override reason. After the morning above it prints one accepted card for each service and one override, `short-course`. ([Part 9](../feedback-and-override-reasons/#what-to-measure).)
+5. **Protect the FHIR server** (half a day). Put a proxy in front of HAPI that requires a bearer token, give the client a token to pass in `fhirAuthorization`, and check that the service still fetches what prefetch leaves out, and that a call without the token gets no card. `run.py`'s `fhir_proxy` is a starting point. ([Part 10](../security/#the-fhir-access-token).)
+6. **Open the SMART app** (half a day; needs the FHIR guide's servers). Stop the `cds` profile, start the workbench's `fhir` profile, which runs the SMART launcher and app, and start the app from [FHIR Part 22](../../fhir/smart-app-launch/) and make `ehr.py` print the launch URL a real EHR would open for the card's `smart` link, with a launch id and `iss`. What else would the EHR need to do?
 
 ## Optional: the CDS Hooks sandbox
 
@@ -153,6 +165,37 @@ It is available at [sandbox.cds-hooks.org](https://sandbox.cds-hooks.org), and i
 
 4. **Choose a patient and a hook.** Change the patient to `cds-amina` to see the blood pressure card on the patient view. On the order screen, the sandbox drafts orders from its own medicine list, which may not include the guide's naproxen code.
 
-The sandbox page is served over HTTPS and calls your service on `localhost` from your browser. Browsers allow calls to `localhost` from a secure page, but some ask the service first, which is why the service sends `Access-Control-Allow-Private-Network`. If your browser still blocks the calls, run the sandbox yourself: clone its repository, run `npm install` and `npm run dev`, and open `http://localhost:8080`. That is the port the FHIR server uses too, so stop the FHIR server, or start the sandbox on another port with `npm run dev -- --port 8085`.
+The sandbox page is served over HTTPS and calls your service on `localhost` from your browser. Chrome (version 142 and later) asks you first whether the site may connect to devices on your local network, and `localhost` counts ([Part 10](../security/#cors)): allow it, or the calls are blocked. If you dismissed the prompt, or your browser still blocks the calls, change the site's permission in the browser's site settings, or run the sandbox yourself: clone its repository, run `npm install` and `npm run dev`, and open `http://localhost:8080`. That is the port the FHIR server uses too, so stop the FHIR server, or start the sandbox on another port with `npm run dev -- --port 8085`.
 
 Watch the service's log while you use the sandbox: each call shows which prefetch keys the sandbox filled and which the service had to fetch, and a refused token shows why.
+
+## Things to try
+
+1. After the morning, count Chen's detected issues: `curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/DetectedIssue?patient=Patient/cds-chen&_summary=count"`.
+
+   <details><summary>What you should see</summary>
+
+   `"total": 2`: one from each time the order was tried. The system action ran on both calls.
+
+   </details>
+
+2. Count the morning's feedback by service and outcome, with a few lines of Python over `../service/feedback.jsonl`.
+
+   <details><summary>What you should see</summary>
+
+   `bp-follow-up accepted 1`, `nsaid-kidney accepted 1`, `nsaid-kidney overridden 1` (Dara, `short-course`). If you see more, you ran steps twice or skipped `seed.py`.
+
+   </details>
+
+3. Stop the FHIR server while the service is running (`docker compose -f examples/cds/docker-compose.yml stop`, or in the workbench `docker compose stop smart-fhir`), and open Amina's chart. Start the FHIR server again afterwards, wait for it, and run `seed.py`: it may come back empty.
+
+   <details><summary>What you should see</summary>
+
+   `No cards.`, after a line from each service saying it did not answer: `412`, with `Could not read http://localhost:8080: fetch failed`. The client could not fill the prefetch, and the service could not fetch the data either, so it says the data is missing. The EHR carries on without them, as it should: a decision support outage must never stop the clinician working.
+
+   </details>
+
+## Sources
+
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.

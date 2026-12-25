@@ -44,9 +44,13 @@ define "Raised twice":
   Count("Last two readings") = 2
     and AllTrue("Last two readings" O return "Is raised"(O))
 
+// Any active request counts as treatment: an order in any of its forms, or a plan, which is how
+// some EHRs record medicines the patient reports taking (US Core, for example). Only requests
+// coded inline match the retrieve; the service copies the code in from a referenced Medication.
 define "Active antihypertensive orders":
   [MedicationRequest: "Antihypertensives"] M
-    where M.status = 'active' and M.intent = 'order'
+    where M.status = 'active'
+      and M.intent in { 'order', 'original-order', 'reflex-order', 'filler-order', 'instance-order', 'plan' }
 
 define "On treatment":
   exists "Active antihypertensive orders"

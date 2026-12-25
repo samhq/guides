@@ -10,6 +10,15 @@ In Parts 12 to 14, the rules live inside the service, as CQL files beside its co
 
 This part puts the blood pressure rule on the FHIR server, unchanged, and adds a third service that runs it there.
 
+:::note[FHIR you need for this part]
+- A **canonical URL** is the permanent identifier of a piece of FHIR content, such as `http://example.org/fhir/Library/BloodPressureFollowUp`. A reference to content often adds a bar and a version: `...BloodPressureFollowUp|1.0.0`.
+- A **contained** resource lives inside another one, with no id of its own on the server; the outer resource refers to it as `#id`.
+- An **extension** adds data that the base resource has no element for. It has a `url` saying what it means and a value; an extension can hold further extensions.
+- **`Parameters`** is the resource used to pass inputs to, and results from, an operation.
+- An **operation** is a named action on the server, called with `POST` to a URL with `$` in it, such as `PlanDefinition/bp-follow-up/$apply`.
+- A **`CarePlan`** holds a plan of care; `$apply` returns one, with a `RequestGroup` of proposed actions contained in it.
+:::
+
 ## The pieces
 
 **FHIR's clinical reasoning module** defines resources for knowledge:
@@ -206,7 +215,9 @@ if (errors.length) throw new Error(`$apply reported: ${errors.map((i) => i.diagn
 const actions = groups.flatMap((g) => g.action ?? []).filter(conditionsTrue);
 ```
 
-An error fails the call (the client carries on without this service), and an action is kept only if its conditions came out true. `test/plandefinition.test.mjs` checks both, with a stand-in knowledge server.
+An error fails the call (the client carries on without this service), and an action is kept only if every applicability condition has a result and the result is true. A condition with no result extension at all is treated like an unknown one, and its action is dropped: the bridge fails closed. HAPI writes the result for a true condition, as Amina's answer above shows, so nothing is lost. `test/plandefinition.test.mjs` checks all three cases, with a stand-in knowledge server.
+
+Why does the SMART Guidelines guide's capstone run `$apply` against HAPI's own data without trouble, when this library trips the bug? It depends on the retrieves. The bug is in how HAPI turns a retrieve with both a code filter and a date filter into a FHIR search: `[Observation: "Blood pressure panel"] O where (O.effective as dateTime) during Interval[...]` can be optimised into one search with a date parameter, and that is where the cast error comes from. Libraries whose retrieves filter by code only, and do the date logic afterwards, do not meet it.
 
 The lesson is broader than HAPI: **any engine you did not write can fail in ways you did not expect.** Test the service against the engine and version you run, and treat an answer you cannot fully interpret as no answer.
 
@@ -225,14 +236,46 @@ Many real systems mix the two: guideline logic as shared content, with a service
 
 ## The standards around this
 
-- **HL7 Clinical Practice Guidelines** (CPG), an implementation guide on how to write computable guidelines with these resources, including the condition result extension seen above. The [WHO SMART Guidelines guide](../../smart/decision-support/) shows it at scale.
+- **HL7 Clinical Practice Guidelines** (CPG), an implementation guide on how to write computable guidelines with these resources, including the condition result extension seen above. The [WHO SMART Guidelines guide](../../smart/decision-support/) shows it at scale: its capstone runs WHO's measles immunization PlanDefinitions with `$apply`, against a server's own data.
 - **The CDS Hooks profile of PlanDefinition** and the `cqf-cdsHooksEndpoint` extension, which say which PlanDefinition a CDS service runs.
 - **"Using FHIR Clinical Reasoning with CDS Hooks"**, a draft HL7 implementation guide that describes exactly this bridge: how prefetch maps to `$apply`'s data, and how a `RequestGroup` maps to cards.
 
 HAPI FHIR also has a built-in CDS Hooks module that serves PlanDefinitions as CDS services directly. In the `hapiproject/hapi:v9.0.0-1` image this guide uses, switching it on (`HAPI_FHIR_CDSHOOKS_ENABLED=true`) stops the server from starting, so the guide builds the bridge itself. That is also the better way to learn what such a module does.
 
-## Try it
+## A changed library and the server's cache
 
-1. Change `"priority": "urgent"` to `"routine"` in `bp-follow-up.json`, run `seed.py`, and open Amina's chart. What changes on the card?
-2. Run the `curl` above for Amina. Is the action there, and why is it not evidence that her blood pressure is high?
-3. Add an `action.dynamicValue` that sets `action.description` from a CQL definition, so the card shows the readings. You need a new definition that returns text; [CQL Part 5](../../cql/types-and-null/) covers strings.
+The FHIR server compiles a Library the first time it runs it and keeps the result. If you change the CQL and run `seed.py`, the server stores the new Library but may go on running the one it compiled, and a definition that exists only in the new text is "not found". Either restart the FHIR server (its data is lost, so run `seed.py` again), or raise the version: change `version '1.0.0'` in the CQL, the Library's `version`, and the `|1.0.0` at the end of the PlanDefinition's `library` reference, together. Raising the version is what a real knowledge server's users would do anyway.
+
+## Things to try
+
+1. Change `"priority": "urgent"` to `"routine"` in `examples/cds/plandefinition/bp-follow-up.json`, run `seed.py`, and open Amina's chart. Undo the change with `git checkout` and run `seed.py` again afterwards.
+
+   <details><summary>What you should see</summary>
+
+   The PlanDefinition service's card becomes `[i ]` INFO instead of `[! ]` WARNING; the other blood pressure card does not change. The bridge maps `routine` to `info` and `urgent` to `warning`.
+
+   </details>
+
+2. Run the `curl` [above](#read-the-answer-carefully) for Amina. Is the action there, and why is it not, by itself, evidence that her blood pressure is high?
+
+   <details><summary>What you should see</summary>
+
+   On the workbench's server the action is there, with a condition result of `true`. But an action can also be present with an unknown result, as Ben's was on the misconfigured server; the presence of an action means nothing until you check its condition result and the `OperationOutcome`s.
+
+   </details>
+
+3. Add an `action.dynamicValue` that sets the action's description from a CQL definition, so the card shows the readings: `{"path": "description", "expression": {"language": "text/cql-identifier", "expression": "Card detail"}}`, with a definition `"Card detail"` in the CQL that returns text. Raise the library's version as [above](#a-changed-library-and-the-servers-cache), run `seed.py`, and open Amina's chart.
+
+   <details><summary>What you should see</summary>
+
+   The PlanDefinition card's detail now reads like "The last two readings were 148/91 on 2026-12-13 and 152/94 on 2026-11-13." (your dates differ). Without the version change, the server may run the library it compiled before and answer 500 with "Could not resolve expression reference 'Card detail'". [CQL Part 5](../../cql/types-and-null/) covers building strings.
+
+   </details>
+
+## Sources
+
+- HL7, [FHIR R4 clinical reasoning module](https://hl7.org/fhir/R4/clinicalreasoning-module.html): PlanDefinition, `$apply`, Library, RequestGroup.
+- HL7, [Clinical Practice Guidelines 2.0.0](https://hl7.org/fhir/uv/cpg/), for `cpg-action-condition-result`.
+- HL7, [Using FHIR Clinical Reasoning with CDS Hooks](https://build.fhir.org/ig/HL7/cds-hooks-clinical-reasoning/en/index.html), 1.0.0-draft.
+- [HAPI FHIR clinical reasoning documentation](https://hapifhir.io/hapi-fhir/docs/clinical_reasoning/overview.html), and the behaviour of `hapiproject/hapi:v9.0.0-1` observed in December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
