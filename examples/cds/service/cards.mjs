@@ -25,6 +25,22 @@ export function card({ summary, indicator, detail, topic, suggestions, selection
   };
 }
 
+/**
+ * An info card for medicines the service could not find (gather's unresolved list), so the
+ * rule did not see them. Silence would read as "all clear"; this says the check was not done.
+ */
+export function notChecked(title, unresolved) {
+  const one = unresolved.length === 1;
+  // References come from the client's data: no backticks or line breaks, so each stays inside its code span.
+  const names = unresolved.map((u) => `\`${String(u.reference ?? u.resource).replace(/[`\u0000-\u001f\u007f]/g, " ").slice(0, 200)}\``).join(", ");
+  return card({
+    summary: `${title}: could not check ${one ? "one medicine" : `${unresolved.length} medicines`}`,
+    indicator: "info",
+    detail: `The service could not find the medicine named by ${names}, so its rule did not check ${one ? "it" : "them"}. `
+      + `Check ${one ? "it" : "them"} yourself: no warning from this service does not mean ${one ? "it is" : "they are"} safe.`,
+  });
+}
+
 /** A suggestion: a label, and the actions the client takes if the user accepts it. */
 export const suggestion = (label, actions, { isRecommended } = {}) => ({
   label, uuid: randomUUID(), ...(isRecommended !== undefined && { isRecommended }), actions,

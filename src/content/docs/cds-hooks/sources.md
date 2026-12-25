@@ -67,7 +67,7 @@ Checked in December 2026. Every request, response and log line in the guide come
 
 On every change to the repository, CI starts the workbench with the `cds` profile and runs, inside it:
 
-- `npm test` in `examples/cds/service`: 45 tests of the rules, the token checks, prefetch and medicine references, the PlanDefinition bridge and the hello service;
+- `npm test` in `examples/cds/service`: 56 tests of the rules, the token checks, prefetch and medicine references, the PlanDefinition bridge and the hello service;
 - `python3 run.py` in `examples/cds/client`, twice: 44 checks of discovery, both hooks, a shared `hookInstance`, medicines by reference, draft orders and signing, prefetch and fetching, suggestions, system actions, feedback, the PlanDefinition service and refused requests, against HAPI FHIR.
 
 ## Licences and terms of use

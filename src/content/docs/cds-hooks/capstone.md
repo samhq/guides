@@ -131,7 +131,7 @@ cd examples/cds/service && npm test
 cd ../client && python3 run.py
 ```
 
-The first runs 45 tests of the rules and the protocol pieces in a few seconds. The second starts its own service and runs 44 checks of the whole exchange ([Part 14](../testing-a-service/)). Both should end with no failures.
+The first runs 56 tests of the rules and the protocol pieces in a few seconds. The second starts its own service and runs 44 checks of the whole exchange ([Part 14](../testing-a-service/)). Both should end with no failures.
 
 ## Projects
 

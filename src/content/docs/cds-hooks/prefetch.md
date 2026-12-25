@@ -144,7 +144,17 @@ The medication template carries `_include=MedicationRequest:medication`, and the
 - **inline**, as `medicationCodeableConcept` with the code, as the guide's example orders do; or
 - **by reference**, as `medicationReference` pointing at a `Medication` resource, which holds the code. Many EHRs record orders this way. The `Medication` may be a separate resource, which `_include` brings into the same Bundle, or `contained` inside the request.
 
-A CQL retrieve such as `[MedicationRequest: "Antihypertensives"]` matches only the inline code. On data that uses references, the blood pressure rule would see "no treatment" for a treated patient, and the NSAID rule would stay silent for an NSAID order: a missed safety alert. So `gather()` in `data.mjs` copies the code in from the included or contained `Medication` before the rule runs. Patient `cds-fay` is on lisinopril recorded by reference; open her chart and there is no card.
+A CQL retrieve such as `[MedicationRequest: "Antihypertensives"]` matches only the inline code. On data that uses references, the blood pressure rule would see "no treatment" for a treated patient, and the NSAID rule would stay silent for an NSAID order: a missed safety alert. So before the rule runs, `gather()` in `data.mjs` copies the code into each `MedicationRequest` from the `Medication` it names. It looks for that `Medication` in one of three places:
+
+- **contained** in the request, for a reference such as `#m1`;
+- **in the same data**: brought by the template's `_include`, or sent in the prefetch;
+- **on `fhirServer`**, for a reference `Medication/<id>`, or the same as a full URL under `fhirServer`'s base. The service reads it from there with the same token as the prefetch. This is how an `order-sign` draft order that points at a server `Medication` gets checked, because the NSAID service's prefetch has no medicine template.
+
+The service does not read a reference to another server, or one that is not a plain `Medication/<id>`, and reads nothing when the request has no `fhirServer`: the token goes only to `fhirServer` ([Part 10](../security/#the-fhir-access-token)). When it cannot find the medicine (for those reasons, because the read fails or times out, or because the `Medication`'s code has no `coding` with a `system` and a `code`, as when it holds only `text`), it does not stay silent. It adds an `info` card saying it could not check the medicine, and logs a line naming the order, the reference and the reason, each written as a JSON string so that a line break in the data cannot start a false log line. It does not answer 412 here: that would drop the whole answer, and to the clinician no answer looks the same as no problem.
+
+Patient `cds-fay` is on lisinopril recorded by reference, with the `Medication` on the server; open her chart and there is no card.
+
+Draft orders have one more rule. The service refuses, with 400, an `order-sign` call whose draft orders have no `id`, or two with the same one: a suggestion names the draft it removes, and two drafts must never be taken for one.
 
 Three more things to check against the records you will really get:
 
@@ -166,7 +176,7 @@ Three more things to check against the records you will really get:
 
    <details><summary>What you should see</summary>
 
-   Without the include, one `MedicationRequest`, which names no code, only `Medication/cds-lisinopril-10`. With it, the `MedicationRequest` and the `Medication`. Without the `Medication`, the service could not resolve the reference, and the blood pressure rule would wrongly see Fay as untreated.
+   Without the include, one `MedicationRequest`, which names no code, only `Medication/cds-lisinopril-10`. With it, the `MedicationRequest` and the `Medication`. Without the `Medication` in the data, the service has to read it from `fhirServer`, one more request. If it cannot, the blood pressure rule wrongly sees Fay as untreated, and the service adds an `info` card saying it could not check her medicine.
 
    </details>
 

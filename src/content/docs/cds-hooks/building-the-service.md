@@ -51,12 +51,13 @@ const { response, fetched } = await callService(service, body, client);
 
 ```js
 async function callService(service, request, client) {
-  checkRequest(service, request);                 // hook, hookInstance, context fields
+  checkRequest(service, request);                 // hook, hookInstance, context fields, draft order ids
   // ... the fhirServer must be one this client may name
   const extra = service.contextResources?.(request) ?? [];
-  const { resources, fetched } = await gather(service.definition.prefetch, request, extra);
+  const { resources, fetched, unresolved } = await gather(service.definition.prefetch, request, extra);
   const now = new Date().toISOString();
   const response = await service.handle(request, { resources, now, appLaunchUrl: APP_LAUNCH_URL, knowledgeServer: KNOWLEDGE_SERVER });
+  // ... a medicine gather() could not find gets a log line and an info card
   // ... remember each card's uuid, suggestions and override reasons for feedback
   return { response, fetched };
 }

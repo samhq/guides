@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { AuthError, makeVerifier } from "./jwt.mjs";
 import { DataMissing, gather } from "./data.mjs";
 import { checkLibraries } from "./logic.mjs";
+import { notChecked } from "./cards.mjs";
 import * as bpFollowUp from "./services/bp-follow-up.mjs";
 import * as nsaidKidney from "./services/nsaid-kidney.mjs";
 import * as bpPlanDefinition from "./services/bp-follow-up-plandefinition.mjs";
@@ -56,6 +57,13 @@ function forgetOldCards(now = Date.now()) {
 }
 
 class BadRequest extends Error {}
+
+/**
+ * A value from the request, safe for one log line: a JSON string, so a line break cannot start a
+ * forged line, with any user:password@ in a URL hidden, cut to 200 characters. (The problem
+ * texts from gather() are built only from checked URLs and fixed words.)
+ */
+const logged = (value) => JSON.stringify(String(value).replace(/\/\/[^/@]*@/g, "//***@").slice(0, 200));
 
 /** An error body as a FHIR OperationOutcome (what CDS Hooks 3.0 recommends). */
 const outcome = (code, text) => ({ resourceType: "OperationOutcome", issue: [{ severity: "error", code, diagnostics: text }] });
@@ -98,6 +106,20 @@ function checkRequest(service, request) {
     if (request.context[field] === undefined) throw new BadRequest(`context.${field} is required for ${hook}`);
   }
   if (request.fhirAuthorization && !request.fhirServer) throw new BadRequest("fhirServer is required with fhirAuthorization");
+  if (request.context.draftOrders !== undefined) {
+    // A suggestion names the draft it removes, and two drafts must never be taken for one:
+    // every draft order needs an id of its own.
+    const entries = request.context.draftOrders?.entry ?? [];
+    if (!Array.isArray(entries)) throw new BadRequest("context.draftOrders must be a Bundle with an entry list");
+    const seen = new Set();
+    entries.forEach((entry, i) => {
+      const r = entry?.resource;
+      if (!r?.resourceType || !r.id) throw new BadRequest(`draftOrders entry ${i + 1} has no id (or no resourceType)`);
+      const key = `${r.resourceType}/${r.id}`;
+      if (seen.has(key)) throw new BadRequest(`draftOrders has ${key} twice`);
+      seen.add(key);
+    });
+  }
 }
 
 async function callService(service, request, client) {
@@ -113,9 +135,16 @@ async function callService(service, request, client) {
     }
   }
   const extra = service.contextResources?.(request) ?? [];
-  const { resources, fetched } = await gather(service.definition.prefetch, request, extra);
+  const { resources, fetched, unresolved } = await gather(service.definition.prefetch, request, extra);
   const now = new Date().toISOString();
   const response = await service.handle(request, { resources, now, appLaunchUrl: APP_LAUNCH_URL, knowledgeServer: KNOWLEDGE_SERVER });
+  // A medicine the service could not find is one the rule did not see: say so, never stay silent.
+  if (unresolved.length) {
+    for (const u of unresolved) {
+      console.log(`${service.definition.id} hookInstance=${request.hookInstance} could not check ${logged(u.resource)} (${logged(u.reference ?? "no reference")}): ${u.problem}`);
+    }
+    response.cards.push(notChecked(service.definition.title, unresolved));
+  }
   for (const card of response.cards) {
     issued.set(card.uuid, {
       service: service.definition.id,

@@ -1,5 +1,6 @@
 // Gets the FHIR data a service needs for one call: from the prefetch the client sent, and,
-// for any template the client did not fill, from the client's FHIR server.
+// for any template the client did not fill, from the client's FHIR server. A Medication that
+// a medicine order names by reference, and that the data lacks, is read from there too.
 
 /** Thrown when the service cannot get data it needs; the server answers 412. */
 export class DataMissing extends Error {}
@@ -95,7 +96,8 @@ async function fetchQuery(fhirServer, query, authorization, maxPages = 5) {
 /**
  * Resources for one call. templates: the service's prefetch templates. request: the hook
  * request. extra: resources from the context itself (such as draftOrders). Returns
- * { resources, fetched } where fetched lists the keys the service had to get itself.
+ * { resources, fetched, unresolved }: fetched lists the keys the service had to get itself,
+ * and unresolved the medicine orders whose medicine it could not find (see withMedicationCode).
  */
 export async function gather(templates, request, extra = []) {
   const sent = request.prefetch ?? {};
@@ -110,31 +112,95 @@ export async function gather(templates, request, extra = []) {
     values[key] = await fetchQuery(request.fhirServer, render(template, request.context), request.fhirAuthorization);
     fetched.push(key);
   }
-  // One copy of each resource, even if two templates returned it.
+  // One copy of each resource, even if two templates returned it. A resource with no id cannot
+  // be matched with another, so it gets a key of its own: it must never replace a different one.
   const byId = new Map();
   for (const r of [...Object.values(values).flatMap(resourcesIn), ...extra]) {
-    byId.set(`${r.resourceType}/${r.id}`, r);
+    byId.set(r.id ? `${r.resourceType}/${r.id}` : Symbol("no id"), r);
   }
-  return { resources: [...byId.values()].map((r) => withMedicationCode(r, byId)), fetched };
+  const read = await readMedications([...byId.values()], byId, request);
+  const resources = [];
+  const unresolved = [];
+  for (const r of byId.values()) {
+    const { resource, problem } = withMedicationCode(r, byId, read);
+    resources.push(resource);
+    if (problem) {
+      unresolved.push({ resource: `MedicationRequest/${r.id ?? "(no id)"}`, reference: r.medicationReference?.reference, problem });
+    }
+  }
+  return { resources, fetched, unresolved };
+}
+
+/** The key a Medication reference has in the gathered data: "Medication/<id>". */
+const medicationKey = (ref) => ref.replace(/^.*\/(Medication\/[^/]+)$/, "$1");
+
+/**
+ * The URL to read a referenced Medication from, or null. Only a plain read of one Medication
+ * (Medication/<id>, relative or absolute) on the FHIR server the client named: the token goes
+ * with the read, so a reference anywhere else is never followed.
+ */
+export function medicationUrl(ref, fhirServer) {
+  const id = "[A-Za-z0-9\\-.]{1,64}";   // a FHIR id
+  const base = fhirServer.replace(/\/$/, "");
+  const url = new RegExp(`^Medication/${id}$`).test(ref) ? `${base}/${ref}` : ref;
+  if (!onServer(url, fhirServer)) return null;
+  const target = new URL(url);
+  const rest = target.pathname.slice(new URL(base).pathname.replace(/\/$/, "").length);
+  // Checked after the URL is parsed, so "Medication/.." cannot climb out of the base.
+  return !target.search && !target.hash && new RegExp(`^/Medication/${id}$`).test(rest) ? target.href : null;
+}
+
+/**
+ * Read from the client's FHIR server each Medication that a MedicationRequest names by
+ * reference and that is not in the data already. Same server and same token as the prefetch.
+ * Returns a Map from reference to { medication } or { problem }.
+ */
+async function readMedications(resources, byId, { fhirServer, fhirAuthorization }) {
+  const wanted = new Set();
+  for (const r of resources) {
+    const ref = r.resourceType === "MedicationRequest" && !r.medicationCodeableConcept && r.medicationReference?.reference;
+    if (typeof ref === "string" && !ref.startsWith("#") && !byId.has(medicationKey(ref))) wanted.add(ref);
+  }
+  const read = new Map();
+  await Promise.all([...wanted].map(async (ref) => {
+    if (!fhirServer) return read.set(ref, { problem: "no FHIR server to read it from" });
+    const url = medicationUrl(ref, fhirServer);
+    if (!url) return read.set(ref, { problem: "not on the FHIR server, or not a plain Medication reference; not read" });
+    try {
+      const medication = await fhirGet(url, fhirAuthorization);
+      read.set(ref, medication?.resourceType === "Medication"
+        ? { medication }
+        : { problem: medication ? `${url} is not a Medication` : `${url} was not found` });
+    } catch (error) {
+      read.set(ref, { problem: error.message });
+    }
+  }));
+  return read;
 }
 
 /**
  * A MedicationRequest names its medicine either inline (medicationCodeableConcept) or by
  * reference to a Medication resource (medicationReference), which many EHRs use. The rules
- * look for the code inline, so copy it in from the Medication: one included in the same
- * data (the template asks for _include=MedicationRequest:medication) or contained in the
- * request, in place of the reference. A reference that cannot be resolved stays as it is,
- * with no code, and the rule cannot see the medicine.
+ * look for the code inline, so copy it in from the Medication: one contained in the request,
+ * one in the same data (the template asks for _include=MedicationRequest:medication), or one
+ * read from the FHIR server (readMedications). Returns { resource }, or { resource, problem }
+ * when the medicine cannot be found, or its code has no coding with a system and a code: then
+ * the rule cannot see it, and the server says so.
  */
-export function withMedicationCode(resource, byId) {
-  if (resource.resourceType !== "MedicationRequest" || resource.medicationCodeableConcept) return resource;
+export function withMedicationCode(resource, byId, read = new Map()) {
+  if (resource.resourceType !== "MedicationRequest" || resource.medicationCodeableConcept) return { resource };
   const ref = resource.medicationReference?.reference;
-  if (!ref) return resource;
+  if (typeof ref !== "string") return { resource, problem: "the order names no medicine" };
   const medication = ref.startsWith("#")
     ? (resource.contained ?? []).find((c) => c.resourceType === "Medication" && c.id === ref.slice(1))
-    : byId.get(ref.replace(/^.*\/(Medication\/[^/]+)$/, "$1"));
-  if (!medication?.code) return resource;
+    : byId.get(medicationKey(ref)) ?? read.get(ref)?.medication;
+  if (!medication) {
+    return { resource, problem: read.get(ref)?.problem ?? (ref.startsWith("#") ? "no contained Medication with that id" : "not in the data") };
+  }
+  // A code with only text, or a coding with no system, is one no value set can match: the rule
+  // would not see the medicine, so it counts as not found.
+  if (!medication.code?.coding?.some((c) => c?.system && c?.code)) return { resource, problem: "the Medication's code has no coding" };
   // medication[x] is a choice: one form or the other, never both.
   const { medicationReference, ...rest } = resource;
-  return { ...rest, medicationCodeableConcept: medication.code };
+  return { resource: { ...rest, medicationCodeableConcept: medication.code } };
 }

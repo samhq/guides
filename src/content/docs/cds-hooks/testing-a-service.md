@@ -18,7 +18,7 @@ The guide's examples have all three, and CI runs them on every change.
 
 ```bash
 cd examples/cds/service
-npm test                 # rule and unit tests: 45 tests, a few seconds, no servers
+npm test                 # rule and unit tests: 56 tests, a few seconds, no servers
 
 cd ../client
 python3 run.py           # end to end, against the FHIR server: 44 checks
@@ -76,6 +76,8 @@ The NSAID rule's tests do the same for its edges: an eGFR below 30 is critical, 
 `test/jwt.test.mjs` makes real ES384 and RS384 key pairs with Node's `crypto`, signs tokens, and checks one good token and every way a token can be wrong: `none` and HMAC algorithms, an unknown issuer, a `jku` that is not the issuer's, the wrong key, an unknown `kid` (which must fetch the key set again), the wrong audience, expired, issued in the future, living too long, no `jti`, and sent twice. Instead of a web server, it gives the checker a function that returns the key set and counts how often it is called.
 
 `test/data.test.mjs` checks prefetch: tokens filled and refused, `null` meaning "no data", a missing key or an `OperationOutcome` meaning "fetch it", warnings in a search Bundle dropped, and duplicates kept once. One test starts a tiny FHIR server on a random port, to check that the service follows `next` links, encodes `|`, and sends the client's access token on every request.
+
+`test/medicines.test.mjs` checks medicines named by reference: a draft order that points at a `Medication` on the FHIR server gets the NSAID card, read with the client's token; a reference to another server is not read and the token is not sent there; a read that fails, or a `Medication` whose code has only text, gives an `info` card and a log line, not silence; a line break in a reference cannot forge a log line; and resources without ids are kept apart, while draft orders without ids, or with the same id, are refused. It starts the real service and a tiny FHIR server, each on a random port.
 
 `test/plandefinition.test.mjs` checks [Part 15](../plandefinition-and-apply/)'s bridge against a stand-in knowledge server: what it sends to `$apply`, how it maps an action to a card, and that it refuses a result with errors or with conditions that could not be worked out.
 
