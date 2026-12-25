@@ -37,7 +37,7 @@ The December report's content tree:
   HAS OBS CONTEXT CODE      Observer Type: Device
   HAS OBS CONTEXT UIDREF    Device Observer UID: 2.25.3117491887281956905...
   HAS OBS CONTEXT TEXT      Device Observer Name: Nodule finder (example)
-  HAS CONCEPT MOD CODE      Procedure reported: CT Chest
+  HAS CONCEPT MOD CODE      Procedure reported: CT Chest WO contrast
   CONTAINS        CONTAINER Imaging Measurements:
     CONTAINS        CONTAINER Measurement Group:
       HAS OBS CONTEXT TEXT      Tracking Identifier: Nodule 1
@@ -82,7 +82,7 @@ seg = hd.seg.Segmentation(
 
 Each **segment** says *what* it is with codes: a category (a morphologically abnormal structure) and a type (a nodule), and where (the right lung), not just a label. It says *how* it was made: automatically, by which algorithm. And it carries a **tracking UID**: the same nodule gets the same tracking UID in June and December, so software can follow one finding over time.
 
-A **binary** SEG marks each pixel in or out; a **fractional** SEG stores a probability or an occupancy for each pixel, which suits AI output. One SEG can hold many segments: every organ in a scan, for example. [Part 10](../viewers/) showed OHIF drawing this one over the CT.
+A **binary** SEG marks each pixel in or out; a **fractional** SEG stores a probability or an occupancy for each pixel, which suits AI output. One SEG can hold many segments: every organ in a scan, for example. For that case DICOM added a third kind, the **label map** segmentation (Label Map Segmentation Storage, `1.2.840.10008.5.1.4.1.1.66.7`, from Supplement 243): one frame per slice, in which each pixel's value is the number of the segment it belongs to, instead of one frame per segment per slice. It is far smaller for multi-organ AI output, and highdicom writes it with segmentation type `LABELMAP`. [Part 10](../viewers/) showed OHIF drawing this one over the CT.
 
 ## The measurement report
 
@@ -91,7 +91,7 @@ An SR is a tree of **content items**. Each has a **concept name** (a coded quest
 Which items may appear, and where, is set by a **template** (PS3.16). This report follows **TID 1500, Measurement Report**, the template for imaging measurements, used by AI vendors and research archives alike. Its parts, in the tree above:
 
 - the **observation context**: who or what made the observations; here, a device;
-- the **procedure reported**: CT Chest (LOINC 24627-2);
+- the **procedure reported**: CT Chest WO contrast (LOINC 29252-4);
 - **imaging measurements**: one **measurement group** per finding, with its tracking identifiers, the finding (Nodule), its site (Right lung), its measurements (diameter, volume, each with UCUM units), and references to the segment and source images it was measured on.
 
 highdicom builds the tree from objects:
@@ -133,7 +133,7 @@ The codes come from several schemes, each with its designator:
 | Diameter | 81827009 | SNOMED CT |
 | Imaging Measurement Report | 126000 | DICOM (`DCM`) |
 | millimetre | `mm` | UCUM |
-| CT Chest | 24627-2 | LOINC (`LN`) |
+| CT Chest WO contrast | 29252-4 | LOINC (`LN`) |
 
 DICOM publishes **context groups** (CIDs) in PS3.16: the lists of codes allowed in each place in a template. pydicom's `codes` object (`codes.SCT.Diameter`, `codes.DCM.Device`) gives the common ones by name.
 
@@ -147,8 +147,34 @@ AI tools that find, outline or measure things in images produce exactly these ob
 
 Other objects you will meet: **RT Structure Sets**, contours used in radiotherapy planning (a different, older way to outline); **parametric maps**, images of computed values; and **Basic Text SR**, a report with free-text sections.
 
-## Try it
+## Things to try
 
-1. Open `out/ct-2026-12-sr.dcm` with pydicom and find the `NumericValue` of the diameter by walking `ContentSequence` yourself.
-2. Add a third measurement to the report: the nodule's mean density in HU (`codes.SCT.Mean`, unit `[hnsf'U]`). Remember the UID rule, or run `run.py`.
+1. Open `out/ct-2026-12-sr.dcm` with pydicom and find the diameter's `NumericValue` by walking `ContentSequence` yourself.
+
+   <details><summary>What you should see</summary>
+
+   8.4, in a `NUM` item whose concept name is *Diameter*, nested two containers down (Imaging Measurements, then Measurement Group), in `MeasuredValueSequence[0].NumericValue`.
+
+   </details>
+
+2. Add a third measurement to the report: the nodule's mean density in HU, with `codes.SCT.Mean` and the unit `codes.UCUM.HounsfieldUnit` (UCUM `[hnsf'U]`). Store it, remembering the UID rule, or run `run.py`.
+
+   <details><summary>What you should see</summary>
+
+   A third `NUM` item, *Mean*, in HU, in the measurement group. If you stored the changed report with the same UID, STOW-RS still answers "stored" but Orthanc keeps the first copy, so you see the old report: give it a new UID, or let `run.py` remove the patient first.
+
+   </details>
+
 3. Change the tracking UID of the June nodule only. What would software comparing the two reports now conclude?
+
+   <details><summary>What you should see</summary>
+
+   That they are two different nodules, each seen once, so no growth can be measured. The tracking UID is what says "the same nodule in both studies".
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.16 (TID 1500 and codes), PS3.3 (SR and Segmentation IODs).
+- [highdicom](https://highdicom.readthedocs.io/) 0.29.1 documentation.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

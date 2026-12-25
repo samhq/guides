@@ -160,7 +160,7 @@ python3 -m pynetdicom findscu localhost 4242 -aec ORTHANC -aet LEARNER -S \
 I: Find SCP Response: 2 - 0xFF00 (Pending)
 I:
 I: # Response Identifier
-I: (0008,0005) CS [ISO_IR 100]                             # 1 SpecificCharacterSet
+I: (0008,0005) CS [ISO_IR 192]                             # 1 SpecificCharacterSet
 I: (0008,0050) SH [RV-A0957]                               # 1 AccessionNumber
 I: (0008,0052) CS [STUDY]                                  # 1 QueryRetrieveLevel
 I: (0008,0054) AE [ORTHANC]                                # 1 RetrieveAETitle
@@ -170,7 +170,7 @@ I: (0010,0020) LO [RV-1001]                                # 1 PatientID
 I: Find SCP Result: 0x0000 (Success)
 ```
 
-(Run after Part 9, the December CT is there too.) These tools, or DCMTK's, are what you reach for when connecting real systems: the `-d` option prints every message, which usually shows what went wrong.
+(Run after Part 9, the December CT is there too.) `SpecificCharacterSet` is `ISO_IR 192`, UTF-8, because the workbench sets Orthanc's `DefaultEncoding` to `Utf8`. Orthanc answers C-FIND and worklist queries in its own default character set, not in the stored files', and its default is Latin-1 (`ISO_IR 100`): without that setting, a name in Bangla, Arabic or Thai would be damaged in every query answer even though the files hold it correctly ([Part 5](../data-elements/#character-sets)). These tools, or DCMTK's, are what you reach for when connecting real systems: the `-d` option prints every message, which usually shows what went wrong.
 
 ## Common problems
 
@@ -181,9 +181,39 @@ I: Find SCP Result: 0x0000 (Success)
 | C-FIND returns nothing | the SCP does not allow queries from your AE title; or a matching key is wrong (`PatientID` with a space) |
 | C-MOVE succeeds with 0 instances, or fails | the destination AE title is unknown to the PACS, or the PACS cannot connect to it |
 | stores work, but images are "lost" | identifiers wrong: a new patient ID, a reused UID ([Part 4](../patients-studies-series-instances/#when-identifiers-go-wrong)) |
+| C-GET fails (`0xC000`, or `0xA702`) with some instances not sent | the study holds SOP classes the requester did not propose storage contexts for. `dimse.py` proposes CT only, so once Part 11 has added a SEG and an SR to the June study, its C-GET fails: C-GET returns instances on the same association, which needs a context for every kind of object |
 
-## Try it
+Queries have more options than the lab uses. **Extended negotiation**, agreed when the association opens, can switch on relational queries (search for series without naming the study), fuzzy name matching, and adjustment of dates and times to the query's time zone (`TimezoneOffsetFromUTC`). A C-FIND or C-MOVE can be stopped half-way with **C-CANCEL**. Where patient IDs come from more than one source, add `IssuerOfPatientID` to the query, or `RV-1001` from two hospitals means two people found as one ([Part 4](../patients-studies-series-instances/)).
+
+## Things to try
 
 1. Run `LEARNER_AET=NOBODY python3 dimse.py`, which calls Orthanc as an AE title it does not know. Which steps still work, and why?
-2. Use `findscu` to find the series of the June study (`-k QueryRetrieveLevel=SERIES -k StudyInstanceUID=...`).
-3. Write a query that finds studies from the second half of 2026: `StudyDate` `20260701-20261231`.
+
+   <details><summary>What you should see</summary>
+
+   C-ECHO and C-STORE work (status 0x0000, 49 stored); C-FIND finds 0 studies, and the script skips C-MOVE and C-GET because there is nothing to fetch. Orthanc accepts echoes and stores from any AE title by default, but answers queries and retrievals only for AE titles in its `DicomModalities` list. An empty C-FIND is not an error, so a misconfigured node looks like an empty archive.
+
+   </details>
+
+2. Use `findscu` to find the series of the June study: `-k QueryRetrieveLevel=SERIES -k StudyInstanceUID=<the June UID> -k Modality= -k SeriesDescription=`.
+
+   <details><summary>What you should see</summary>
+
+   One series, `CT`, `Axial 5 mm` (after Part 11, also a SEG and an SR series). Get the June UID from `dimse.py`'s C-FIND, or from QIDO-RS in Part 9.
+
+   </details>
+
+3. Write a query for studies from the second half of 2026: `-k QueryRetrieveLevel=STUDY -k StudyDate=20260701-20261231 -k AccessionNumber=`.
+
+   <details><summary>What you should see</summary>
+
+   The December studies: RV-A0958 (the radiograph), and RV-A0957 once the December CT has been stored (Part 9). The June study, RV-A0412, is not returned. A range is written `from-to`; `20260701-` alone means from that day on.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.4 (query/retrieve) and PS3.7 (DIMSE).
+- [pynetdicom](https://pydicom.github.io/pynetdicom/stable/) 3.0.4 documentation and its `findscu` application.
+- [Orthanc Book](https://orthanc.uclouvain.be/book/): the REST API and the plugins this page uses.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

@@ -25,9 +25,9 @@ for element in ds.file_meta:
 # 3. A sequence (VR SQ) holds a list of nested datasets. CT images often carry a procedure code.
 print("\n3. A sequence")
 code = Dataset()
-code.CodeValue = "24627-2"
+code.CodeValue = "29252-4"
 code.CodingSchemeDesignator = "LN"
-code.CodeMeaning = "CT Chest"
+code.CodeMeaning = "CT Chest WO contrast"
 ds.ProcedureCodeSequence = [code]
 print(f"   {ds['ProcedureCodeSequence'].tag}  SQ  ProcedureCodeSequence with {len(ds.ProcedureCodeSequence)} item:")
 for element in ds.ProcedureCodeSequence[0]:

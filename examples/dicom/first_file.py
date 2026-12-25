@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 import pydicom
 
-from common import DATA, OUT
+from common import DATA, OUT, shown
 
 path = sys.argv[1] if len(sys.argv) > 1 else DATA / "ct-2026-12" / "CT025.dcm"
 ds = pydicom.dcmread(path)
@@ -32,4 +32,4 @@ low, high = -600 - 1500 / 2, -600 + 1500 / 2
 grey = (np.clip((hu - low) / (high - low), 0, 1) * 255).astype(np.uint8)
 OUT.mkdir(exist_ok=True)
 Image.fromarray(grey).save(OUT / "first.png")
-print("Saved", OUT / "first.png")
+print("Saved", shown(OUT / "first.png"))

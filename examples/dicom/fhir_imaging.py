@@ -6,7 +6,8 @@ Builds, and sends to the FHIR server in one transaction:
   - the Patient and the radiology order (ServiceRequest) with its accession number;
   - an Endpoint saying where the images can be fetched (Orthanc's DICOMweb);
   - an ImagingStudy for each study, with its series and instances, made from QIDO-RS;
-  - for the December CT, a DiagnosticReport with the nodule's size as an Observation.
+  - for the December CT, a DiagnosticReport, with the nodule as a group Observation and its
+    diameter as a member Observation, in the pattern of HL7's DICOM SR to FHIR guide.
 Running it again updates the same resources: each has an identifier the transaction matches on.
 """
 from __future__ import annotations
@@ -127,41 +128,78 @@ def build() -> dict:
         study_uid = value(study, "0020000D")
         entries.append(conditional(imaging, f"urn:uuid:study-{n}", f"identifier=urn:dicom:uid|urn:oid:{study_uid}"))
         if accession == "RV-A0957":
-            entries += report_entries(n, accession)
+            entries += report_entries(n, accession, study)
     return {"resourceType": "Bundle", "type": "transaction", "entry": entries}
 
 
-def report_entries(n: int, accession: str) -> list[dict]:
-    """The report on the December CT: the nodule's diameter, from the SR stored in Part 11."""
+def report_entries(n: int, accession: str, study: dict) -> list[dict]:
+    """The report on the December CT, from the SR stored in Part 11, mapped the way HL7's DICOM SR
+    to FHIR guide does: a group Observation for the finding (the nodule), with a member
+    Observation for each measurement, each part of the ImagingStudy. That guide targets FHIR R5;
+    this is the same shape in R4. (It also carries the tracking identifiers on a BodyStructure;
+    here they are identifiers on the finding, to keep the lab short.)"""
     from pathlib import Path
     import pydicom
     from reports import read_measurements
     sr_path = Path(__file__).parent / "out" / "ct-2026-12-sr.dcm"
-    diameter = read_measurements(pydicom.dcmread(sr_path))["Diameter"][0] if sr_path.exists() else None
-    observation = {
+    sr = pydicom.dcmread(sr_path) if sr_path.exists() else None
+    diameter = read_measurements(sr)["Diameter"][0] if sr else None
+    study_date, study_time = value(study, "00080020"), value(study, "00080030", "000000")
+    effective = f"{study_date[:4]}-{study_date[4:6]}-{study_date[6:8]}T{study_time[:2]}:{study_time[2:4]}:{study_time[4:6]}Z"
+    issued = (f"{sr.ContentDate[:4]}-{sr.ContentDate[4:6]}-{sr.ContentDate[6:8]}T"
+              f"{sr.ContentTime[:2]}:{sr.ContentTime[2:4]}:{sr.ContentTime[4:6]}Z") if sr else effective
+    imaging = [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "imaging"}]}]
+    lung = {"coding": [{"system": SCT, "code": "3341006", "display": "Right lung structure"}]}
+    measurement = {
         "resourceType": "Observation",
-        "identifier": [{"system": "http://riverside-clinic.example/finding", "value": f"{accession}-nodule-1"}],
+        "identifier": [{"system": "http://riverside-clinic.example/finding", "value": f"{accession}-nodule-1-diameter"}],
         "status": "final",
-        "code": {"coding": [{"system": SCT, "code": "81827009", "display": "Diameter"}], "text": "Nodule 1 diameter"},
+        "category": imaging,
+        "code": {"coding": [{"system": SCT, "code": "81827009", "display": "Diameter"}]},
         "subject": {"reference": "urn:uuid:patient"},
-        "bodySite": {"coding": [{"system": SCT, "code": "3341006", "display": "Right lung structure"}]},
-        "derivedFrom": [{"reference": f"urn:uuid:study-{n}"}],
+        "effectiveDateTime": effective,
+        "bodySite": lung,
+        "partOf": [{"reference": f"urn:uuid:study-{n}"}],
         "valueQuantity": {"value": diameter, "unit": "mm", "system": "http://unitsofmeasure.org", "code": "mm"},
+    }
+    finding = {
+        "resourceType": "Observation",
+        "identifier": [{"system": "http://riverside-clinic.example/finding", "value": f"{accession}-nodule-1"},
+                       # the SR's tracking identifier and UID: the same nodule in every study
+                       {"type": {"text": "Tracking Identifier"}, "value": "Nodule 1"},
+                       {"system": "urn:dicom:uid", "type": {"text": "Tracking UID"}, "value": f"urn:oid:{uid_of_nodule()}"}],
+        "status": "final",
+        "category": imaging,
+        "code": {"coding": [{"system": SCT, "code": "27925004", "display": "Nodule"}], "text": "Nodule 1"},
+        "subject": {"reference": "urn:uuid:patient"},
+        "effectiveDateTime": effective,
+        "bodySite": lung,
+        "partOf": [{"reference": f"urn:uuid:study-{n}"}],
+        "hasMember": [{"reference": "urn:uuid:obs-nodule-diameter"}],
     }
     report = {
         "resourceType": "DiagnosticReport",
         "identifier": [{"system": "http://riverside-clinic.example/report", "value": accession}],
         "status": "final",
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v2-0074", "code": "RAD"}]}],
-        "code": {"coding": [{"system": LOINC, "code": "24627-2", "display": "CT Chest"}]},
+        "code": {"coding": [{"system": LOINC, "code": "29252-4", "display": "CT Chest WO contrast"}]},
         "subject": {"reference": "urn:uuid:patient"},
+        "effectiveDateTime": effective,
+        "issued": issued,
         "basedOn": [{"reference": f"urn:uuid:order-{n}"}],
         "imagingStudy": [{"reference": f"urn:uuid:study-{n}"}],
         "result": [{"reference": "urn:uuid:obs-nodule"}],
         "conclusion": f"Right lung nodule, now {diameter} mm (5.6 mm in June 2026). Example report, synthetic data.",
     }
-    return [conditional(observation, "urn:uuid:obs-nodule", f"identifier=http://riverside-clinic.example/finding|{accession}-nodule-1"),
+    finding_id = "identifier=http://riverside-clinic.example/finding|"
+    return [conditional(measurement, "urn:uuid:obs-nodule-diameter", f"{finding_id}{accession}-nodule-1-diameter"),
+            conditional(finding, "urn:uuid:obs-nodule", f"{finding_id}{accession}-nodule-1"),
             conditional(report, f"urn:uuid:report-{n}", f"identifier=http://riverside-clinic.example/report|{accession}")]
+
+
+def uid_of_nodule() -> str:
+    from common import uid
+    return uid("nodule-1")
 
 
 def main() -> None:

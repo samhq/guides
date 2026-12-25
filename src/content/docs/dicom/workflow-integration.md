@@ -17,7 +17,7 @@ python3 worklist.py
 ```
 
 ```text
-1. Order: ServiceRequest for CT Chest, accession RV-A1001
+1. Order: ServiceRequest for CT Chest WO contrast, accession RV-A1001
 2. Worklist entry created in Orthanc: 4d2886a8-8c1b-4e75-acff-65feb709594b
 3. C-FIND from CT01: 1 scheduled
      Hossain^Karim  RV-1002  RV-A1001  CT chest without contrast
@@ -46,7 +46,7 @@ sequenceDiagram
 
 ## 1. The order
 
-The order is a FHIR `ServiceRequest` with the accession number as its identifier, for LOINC 24627-2, CT Chest, sent to the FHIR server with Karim's `Patient`. In many hospitals this is still an HL7 v2 `ORM` or `OMI` message from the EHR to the RIS.
+The order is a FHIR `ServiceRequest` with the accession number as its identifier, for LOINC 29252-4, CT Chest WO contrast, sent to the FHIR server with Karim's `Patient`. In many hospitals this is still an HL7 v2 `ORM^O01` or `OMI^O23` message from the EHR to the RIS: an `ORC` segment with the order control code and the placer and filler order numbers, an `OBR` (or `IPC`, in `OMI`) with the procedure code, the accession number and the requested procedure ID, and the patient in `PID`. Turning such a message into a worklist entry is the most common imaging integration job; the RIS maps those fields to the worklist attributes below. The [FHIR guide's HL7 v2 part](../../fhir/hl7-v2/) shows how to read v2 messages and turn them into FHIR.
 
 ## 2. The worklist entry
 
@@ -98,8 +98,8 @@ Orthanc answers only scanners it knows: `CT01` is in its list of modalities in t
 
 **Modality Performed Procedure Step** (MPPS) tells the RIS what the scanner actually did. It uses DICOM's **N-** commands, which manage an object held by the receiver:
 
-- **N-CREATE**, when scanning starts: a new performed procedure step, status `IN PROGRESS`, saying which scheduled step it performs (accession number, study UID, requested procedure ID).
-- **N-SET**, when scanning ends: status `COMPLETED` (or `DISCONTINUED`, with a reason), and the series and images made.
+- **N-CREATE**, when scanning starts: a new performed procedure step, status `IN PROGRESS`, saying which scheduled step it performs (accession number, study UID, requested procedure ID). PS3.4 F.7.2 lists what must be present at creation, and it is a long list: the patient, the station name and location, the step's description, the study ID, the procedure and protocol codes, and, inside the Scheduled Step Attributes Sequence, the requested procedure's description and the order numbers. Attributes the scanner has no value for (Type 2) are still sent, empty. The lab sends all of these, most of them empty; a real RIS may reject an N-CREATE that leaves one out.
+- **N-SET**, when scanning ends: status `COMPLETED` (or `DISCONTINUED`, with a reason), and the series and images made: for each series its UID, description, the AE title to retrieve it from, and the images and other objects in it.
 
 Orthanc does not accept MPPS, so the RIS in the lab is a small pynetdicom service in the same script. When a step completes, it deletes the worklist entry:
 
@@ -116,9 +116,53 @@ A real RIS uses MPPS to mark the exam done, start billing, put it on the reading
 
 ## 5. Images that match
 
-The scanner's images carry the worklist's values: patient name, ID, birth date and sex, accession number and Study Instance UID. The lab checks the result in Orthanc: the study with accession RV-A1001 has exactly the Study Instance UID the worklist entry gave. Nothing was retyped, so nothing could be mistyped.
+The scanner's images carry the worklist's values: patient name, ID, birth date and sex, accession number and Study Instance UID. They also carry a **Request Attributes Sequence** `(0040,0275)`, with the requested procedure ID, the scheduled step ID and its description: that, more than the patient's name, is how Scheduled Workflow ties each image to the step it was scheduled for. The lab checks the result in Orthanc: the study with accession RV-A1001 has exactly the Study Instance UID the worklist entry gave. Nothing was retyped, so nothing could be mistyped.
 
-(The "scanner" in the lab relabels ten slices of Farah's synthetic CT with Karim's identifiers, which is how test systems simulate a modality. Open the study in OHIF: same chest, different patient.)
+(The "scanner" in the lab relabels ten slices of Farah's synthetic CT with Karim's identifiers, which is how test systems simulate a modality. It gives them a new Frame of Reference UID and study ID too: a copied `FrameOfReferenceUID` would tell software that Karim's images share Farah's coordinate system. Open the study in OHIF: same chest, different patient. The lab is still shortened: a real scanner fills many attributes it leaves empty.)
+
+### When the RIS is down
+
+Run the lab with the RIS switched off:
+
+```bash
+python3 worklist.py --no-ris
+```
+
+```text
+4. MPPS at the RIS: not sent: the RIS could not be reached
+5. C-STORE: 10 of 10 images stored
+   Orthanc has accession RV-A1001 with Study Instance UID matching the worklist
+6. Worklist entries left for RV-A1001: 1
+   With no MPPS "completed", nobody removed it. Run worklist.py again (it replaces the entry),
+   or delete it: curl -X DELETE http://localhost:8042/worklists/...
+```
+
+The scanner carries on: the images matter more than the status messages, and real scanners queue MPPS messages and send them later. But the RIS never learns the exam was done, so the worklist entry stays, the exam is not marked complete, and nobody is told it is ready to read. Watching for worklist entries that outlive their exams is a simple, useful monitor.
+
+## Storage commitment
+
+When a scanner has sent its images with C-STORE, can it delete its own copy? A successful C-STORE only says the archive received each image, not that it is safely stored. **Storage Commitment** asks the archive to take responsibility:
+
+1. The scanner sends an **N-ACTION** request to the archive, listing the SOP Instance UIDs it wants committed.
+2. The archive checks it holds each one safely (on disk, backed up, whatever its policy is), and answers later with an **N-EVENT-REPORT**, often on a new association it opens back to the scanner: which instances it commits to, and which failed.
+3. Only for committed instances may the scanner delete its local copy. For failures it sends again, or warns the technologist.
+
+A scanner configured to delete images after C-STORE alone loses a study whenever the archive accepts an image and then fails to keep it. Storage commitment is part of IHE Scheduled Workflow, and a conformance statement says whether a product supports it ([Part 6](../iods-modules-and-sop-classes/#conformance-statements)). Orthanc supports it as an archive (an SCP) for its DICOM peers.
+
+## Correcting images
+
+Images will be stored under the wrong patient: an emergency scan under a temporary ID, a typo at a scanner without a worklist, the wrong order picked from the list. Fixing that safely is a workflow of its own:
+
+- **Change the identifiers, keep a record.** Orthanc's REST API can change a study's patient: `POST /studies/{id}/modify` with the new `PatientID` and name. It writes new copies with new SOP Instance UIDs (unless told to keep them) and can delete the old ones. Every system that already received the study (the viewer's cache, the FHIR server, a research archive) must learn of the change too, which IHE **Patient Information Reconciliation** (PIR) and **Imaging Object Change Management** (IOCM) describe.
+- **Reject, do not just delete.** IOCM uses a **rejection note**, a Key Object Selection document with a reason code (for example "rejected for patient safety reasons" or "incorrect modality worklist entry"), stored like any other object. Downstream systems that receive it hide or remove the rejected images. Deleting the images in one archive, silently, leaves copies everywhere else.
+
+Try the first step with the lab's study. Find its Orthanc id with `curl -s -X POST http://localhost:8042/tools/find -d '{"Level":"Study","Query":{"AccessionNumber":"RV-A1001"}}'`, then:
+
+```bash
+curl -s -X POST http://localhost:8042/studies/<orthanc id>/modify -d '{"Replace": {"PatientID": "RV-1003"}, "Force": true}'
+```
+
+The answer gives the `ID` of a new study with 10 instances, now under RV-1003; the original, under RV-1002, is still there, because Orthanc keeps the source unless told otherwise (`"KeepSource": false`). Two copies of one exam under two patients is exactly the state that PIR and IOCM exist to prevent from spreading. Delete the new copy afterwards with `curl -X DELETE http://localhost:8042/studies/<new id>`.
 
 ## Unified Procedure Step
 
@@ -135,15 +179,44 @@ Modality worklist and MPPS date from the 1990s and are fixed to one scanner and 
 | **Import Reconciliation Workflow** (IRWF.b) | importing studies from elsewhere: matching patients, replacing local identifiers |
 | **Consistent Presentation of Images** (CPI) | images look the same on every display |
 | **Portable Data for Imaging** (PDI) | images on CDs and USB media, with a DICOMDIR index |
-| **Cross-Enterprise Document Sharing for Imaging** (XDS-I.b) | sharing imaging between organisations |
+| **Cross-Enterprise Document Sharing for Imaging** (XDS-I.b) | sharing imaging between organisations, with manifests in a document registry ([HIE guide](../../hie/documents/)) |
+| **Manifest-based Access to DICOM Objects** (MADO) | the newer way to share: an imaging manifest as a FHIR ImagingStudy or a DICOM KOS, retrieved with WADO-RS; trial implementation, 2026 ([Part 12](../dicom-and-fhir/#sharing-imaging-between-organisations-ihe-mado)) |
+| **Imaging Object Change Management** (IOCM) | rejecting and correcting images, and telling other systems |
 | **Web-based Image Access** (WIA) and **Invoke Image Display** (IID) | DICOMweb access, and opening a viewer from another application |
-| **Audit Trail and Node Authentication** (ATNA) | secure connections and audit logs ([Part 15](../security/)) |
+| **Audit Trail and Node Authentication** (ATNA) | secure connections and audit logs ([Part 15](../security/); the [HIE guide's security part](../../hie/security/)) |
 | **AI Results** (AIR) and **AI Workflow for Imaging** (AIW-I) | AI outputs as DICOM SEG and SR, and requesting AI processing |
 
 Vendors publish **IHE integration statements** saying which profiles and actors their products support, like DICOM conformance statements one level up.
 
-## Try it
+## Things to try
 
-1. Run `worklist.py` with the RIS's MPPS service stopped (comment out `Ris(...)`). What does the scanner do when MPPS fails? What should it do?
-2. Create a second worklist entry for station `MR01` and check that `CT01`'s query does not return it.
+1. Run `python3 worklist.py --no-ris`. What does the scanner do when MPPS cannot be sent, and what is left behind?
+
+   <details><summary>What you should see</summary>
+
+   It stores its images anyway (10 of 10) and reports `MPPS ... not sent: the RIS could not be reached`. The worklist entry is left (`Worklist entries left for RV-A1001: 1`), because nobody received "completed". A real scanner queues MPPS and retries; the leftover entry is what a monitor should catch. Run `worklist.py` again to clean up.
+
+   </details>
+
+2. Create a worklist entry for station `MR01` with Orthanc's `/worklists/create`, then run the scanner's query for `CT01`. Is the MR entry returned?
+
+   <details><summary>What you should see</summary>
+
+   No: `CT01`'s query returns only its own entry, RV-A1001. The scheduled station AE title and the modality are matching keys inside the scheduled procedure step. Delete the MR entry afterwards with `curl -X DELETE http://localhost:8042/worklists/<id>`.
+
+   </details>
+
 3. Make the scanner send `DISCONTINUED` instead of `COMPLETED`. Should the RIS remove the worklist entry?
+
+   <details><summary>What you should see</summary>
+
+   Not automatically. Discontinued means the exam was stopped (the patient was unwell, the scanner failed); the order may need to be rescheduled or partly repeated, and someone must decide. The lab's RIS removes the entry only on `COMPLETED`, so it stays.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.4 Annexes F (MPPS), J (storage commitment) and K (modality worklist).
+- IHE Radiology, [Scheduled Workflow, Patient Information Reconciliation, Imaging Object Change Management](https://profiles.ihe.net/RAD/).
+- Orthanc Book, [worklists plugin](https://orthanc.uclouvain.be/book/plugins/worklists-plugin-new.html) and [REST API: modifying studies](https://orthanc.uclouvain.be/book/users/anonymization.html).
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

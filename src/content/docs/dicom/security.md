@@ -14,7 +14,7 @@ Orthanc checks that a querying node's AE title is in its list. That stops mistak
 
 ## TLS for classic DICOM
 
-PS3.15 defines **secure transport connection profiles**: classic DICOM over TLS, usually on port 2762. With TLS, traffic is encrypted, the scanner can check it is talking to the real PACS, and, with **client certificates**, the PACS can check it is talking to a real scanner. That last part is what replaces trust in AE titles.
+PS3.15 Annex B defines **secure transport connection profiles**: classic DICOM over TLS, usually on port 2762. Conformance statements name them, so you need the names to tell whether two systems can talk securely. The current ones follow the IETF's TLS advice, BCP 195: the **BCP 195 RFC 8996, 9325 TLS Secure Transport Connection Profile** (B.12) requires TLS 1.2, prefers TLS 1.3, and forbids the old versions RFC 8996 retired; a "Modified" variant (B.13) adds stricter cipher rules. Older profiles, such as the Basic TLS and the Non-Downgrading BCP 195 profiles, have been retired, but older products still cite them. TLS 1.2 is the floor, as the lab sets. With TLS, traffic is encrypted, the scanner can check it is talking to the real PACS, and, with **client certificates**, the PACS can check it is talking to a real scanner. That last part is what replaces trust in AE titles.
 
 `tls.py` builds a small certificate authority, certificates for a PACS and a scanner, and a TLS-only DICOM service, then tries four connections:
 
@@ -47,17 +47,17 @@ context.load_cert_chain(scanner_cert, scanner_key)
 ae.associate("localhost", 11115, ae_title="PACS", tls_args=(context, "localhost"))
 ```
 
-One detail cost a debugging session: Python 3.13 checks certificates more strictly than earlier versions, and refused the first certificates the lab made with "Missing Authority Key Identifier". Real certificate authorities add these extensions; a home-made one must add them too (`SubjectKeyIdentifier`, `AuthorityKeyIdentifier`, `KeyUsage`). Expect such surprises when you set up TLS between older and newer systems, and test before go-live.
+One detail cost a debugging session: Python 3.13 and later check certificates more strictly than earlier versions (the workbench's Python 3.12 does not, but your computer's may), and refused the first certificates the lab made with "Missing Authority Key Identifier". Real certificate authorities add these extensions; a home-made one must add them too (`SubjectKeyIdentifier`, `AuthorityKeyIdentifier`, `KeyUsage`). Expect such surprises when you set up TLS between older and newer systems, and test before go-live.
 
 Orthanc supports DICOM TLS with its `DicomTlsEnabled`, `DicomTlsCertificate`, `DicomTlsPrivateKey`, `DicomTlsTrustedCertificates` and `DicomTlsRemoteCertificateRequired` options, and per-modality TLS for its own outgoing connections. Many older scanners do not support TLS at all; hospitals then protect the network instead, with separate networks or VPNs for imaging devices.
 
 ## DICOMweb authentication
 
-DICOMweb is HTTP, so it uses HTTP's security: **TLS** (HTTPS) always, and real authentication. In this guide Orthanc runs with no password (`ORTHANC__AUTHENTICATION_ENABLED: "false"`), which is only acceptable on your own computer. The simplest step up is HTTP basic authentication with Orthanc's users list:
+DICOMweb is HTTP, so it uses HTTP's security: **TLS** (HTTPS) always, and real authentication. In this guide Orthanc runs with no password (`ORTHANC__AUTHENTICATION_ENABLED: "false"`), which is only acceptable on your own computer. That is also why every port in the Compose files is published on `127.0.0.1` only (`"127.0.0.1:8042:8042"`): Docker would otherwise publish it on every network interface, and anyone on the same Wi-Fi could read, store and delete images through Orthanc's API. The simplest step up is HTTP basic authentication with Orthanc's users list. Keep the password out of the Compose file, which is usually committed: put it in a `.env` file beside it, listed in `.gitignore`, and refer to it:
 
 ```yaml
 ORTHANC__AUTHENTICATION_ENABLED: "true"
-ORTHANC__REGISTERED_USERS: '{"radiologist": "a-long-password"}'
+ORTHANC__REGISTERED_USERS: '{"radiologist": "${ORTHANC_PASSWORD}"}'   # ORTHANC_PASSWORD=... in .env
 ```
 
 Basic authentication over HTTPS is fine for a script talking to one archive. For apps and viewers used by many people, the standard answer is **OAuth 2.0 tokens**: the user signs in once, the viewer gets a short-lived bearer token, and the archive checks it on every request, with scopes saying what the token may read. The SMART-on-FHIR model ([FHIR Part 22](../../fhir/smart-app-launch/)) extends naturally to imaging, and IHE and HL7 work on profiles for it. Orthanc's **authorization plugin** asks an external service to approve each request, so access can follow a hospital's own rules (this clinician may see this study). Cloud archives use their provider's identity and access management.
@@ -73,11 +73,15 @@ Healthcare law expects a record of who saw which patient's data. For imaging:
 
 - **What to log**: who (user, system, AE title or certificate), what (patient, study), when, which action (store, query, retrieve, export, delete, de-identify), and from where.
 - **The standard way**: DICOM's audit message format (PS3.15 annex A.5) and IHE's **ATNA** profile, which send audit events to a central audit record repository. FHIR's `AuditEvent` resource carries the same content.
-- **In Orthanc**: its logs, its `/changes` feed of stored and changed resources, and Lua or Python scripts on each request, which can send audit events elsewhere.
+- **In Orthanc**: its logs, its `/changes` feed of stored and changed resources, and Lua or Python scripts on each request, which can send audit events elsewhere. The [FHIR guide's consent and provenance part](../../fhir/consent-and-provenance/) shows `AuditEvent`, and the [HIE guide's security part](../../hie/security/) an exchange-wide audit log.
+
+## Files are untrusted input
+
+A DICOM file starts with a 128-byte **preamble** that DICOM leaves free ([Part 3](../your-first-dicom-file/)), so that a file can be valid in two formats at once (TIFF and DICOM, for whole-slide images). The same freedom lets the preamble hold the header of an executable: in 2019 a researcher showed "PE/DICOM" files that open as images in a viewer and run as Windows programs if renamed `.exe` (CVE-2019-11687), and Linux versions followed. Anti-malware tools in hospitals often skip medical images. Treat DICOM from CDs, USB sticks, uploads and other organisations as untrusted: scan it, never execute it, and when you re-save files, write a preamble of zeros.
 
 ## A checklist
 
-- No archive reachable from the internet without TLS and authentication. Check with a port scan from outside.
+- No archive reachable from the internet without TLS and authentication. Check with a port scan from outside. Locally, publish ports on `127.0.0.1` only.
 - Classic DICOM: TLS with client certificates where devices support it; separate networks where they do not; the list of allowed AE titles and IP addresses kept short.
 - DICOMweb: HTTPS, short-lived tokens, narrow scopes, CORS limited to known viewers.
 - Default passwords changed, admin interfaces not public.
@@ -85,8 +89,35 @@ Healthcare law expects a record of who saw which patient's data. For imaging:
 - Images de-identified before they leave for research ([Part 13](../de-identification/)).
 - Backups encrypted, and restore tested.
 
-## Try it
+## Things to try
 
-1. Change `tls.py` so the PACS does not require a client certificate (`ssl.CERT_NONE`). Which of the four connections now succeed? What can a stranger do?
-2. Turn on authentication in the example's `docker-compose.yml` (set a user as above), restart Orthanc, and run `dicomweb_lab.py`. What error do you get? Add the user to the DICOMweb client (`DICOMwebClient(url=..., session=...)` with a `requests.Session` whose `auth` is set) and run it again.
+1. Change `tls.py` so the PACS does not require a client certificate (`server_context.verify_mode = ssl.CERT_NONE`). Which of the four connections now succeed? What can a stranger do? Undo the change afterwards.
+
+   <details><summary>What you should see</summary>
+
+   The first three succeed: with the scanner's certificate, with none, and with another CA's, because the PACS no longer checks who is calling. Only plain TCP still fails. The traffic is encrypted, but anyone who can reach the port can store and query, exactly as with AE titles alone.
+
+   </details>
+
+2. Turn on authentication for Orthanc, run `dicomweb_lab.py`, then give the client the user. In the workbench, Orthanc is defined in `workbench/compose.yaml` (service `orthanc`); outside it, in `examples/dicom/docker-compose.yml`. Set `ORTHANC__AUTHENTICATION_ENABLED: "true"` and a user as above, restart only Orthanc (`docker compose --profile dicom up -d orthanc` in `workbench`), and undo the change before the next part.
+
+   <details><summary>What you should see</summary>
+
+   `dicomweb_lab.py` fails at the first request with `401 Client Error: Unauthorized`. With a `requests.Session()` whose `auth = ("radiologist", password)`, passed as `DICOMwebClient(url=..., session=session)`, it works again. Until you undo the change, `run.py` and every other lab fail with 401 too.
+
+   </details>
+
 3. Look at `http://localhost:8042/changes`. What is recorded when a study arrives? What is missing for a real audit trail?
+
+   <details><summary>What you should see</summary>
+
+   A sequence of changes such as `NewInstance`, `NewSeries`, `NewStudy`, `NewPatient` and, later, `StableStudy`, each with a sequence number, the resource id and a date. Missing: who did it (user or AE title), from where, what was read (queries and retrievals are not changes), and why.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.15 Annexes A (audit) and B (secure transport connection profiles).
+- NVD, [CVE-2019-11687](https://nvd.nist.gov/vuln/detail/CVE-2019-11687), the DICOM preamble and executable polyglots.
+- Python, [`ssl` module](https://docs.python.org/3/library/ssl.html); Orthanc Book, DICOM TLS and the authorization plugin.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

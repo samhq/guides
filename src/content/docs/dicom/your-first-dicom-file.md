@@ -128,10 +128,35 @@ python3 -c "d=open('data/ct-2026-12/CT025.dcm','rb').read(); print(d[:4], d[128:
 b'\x00\x00\x00\x00' b'DICM' 132526
 ```
 
-Every DICOM file starts with a **128-byte preamble** (usually zeros; some systems put something else there), then the four letters `DICM`, then the file meta information, then the dataset. Of the 132,526 bytes, 131,072 are pixels: 256 × 256 pixels at 2 bytes each. The header is small; the pixels are most of the file.
+Every DICOM file starts with a **128-byte preamble** (usually zeros; some systems put something else there, which [Part 15](../security/#files-are-untrusted-input) explains is a risk), then the four letters `DICM`, then the file meta information, then the dataset. Of the 132,526 bytes, 131,072 are pixels: 256 × 256 pixels at 2 bytes each. The header is small; the pixels are most of the file.
 
-## Try it
+## Things to try
 
-1. Run `first_file.py` on the radiograph, `data/cr-2026-12/CR001.dcm`. It fails. Read the error: which attribute is missing, and why would a radiograph not have it? ([Part 7](../pixel-data/) explains.)
-2. Print `ds.PatientAge` for the June and the December CT. Why are they the same, even though the studies are six months apart?
-3. Change the window in `first_file.py` to a soft-tissue window, centre 40 and width 400. What disappears, and what appears?
+1. Run `first_file.py` on the radiograph: `python3 first_file.py data/cr-2026-12/CR001.dcm`. Read the error: which attribute is missing, and why would a radiograph not have it?
+
+   <details><summary>What you should see</summary>
+
+   `AttributeError: 'FileDataset' object has no attribute 'RescaleSlope'`. The script converts to Hounsfield units, which only CT has; a radiograph's values are not calibrated to a physical unit, so it has no rescale ([Part 7](../pixel-data/#the-radiograph-and-burned-in-text)).
+
+   </details>
+
+2. Print `ds.PatientAge` and `ds.StudyDate` for the June and the December CT. Farah was born on 14 March 1961. What would each `PatientAge` be if she had been born on 14 October 1961 instead?
+
+   <details><summary>What you should see</summary>
+
+   Both are `065Y` as the files stand: she turned 65 in March 2026, before both studies. With an October birthday she would be `064Y` in June and `065Y` in December. `PatientAge` is recorded per study, at the time of the study, so the same patient's age differs between studies; it is not computed from today's date.
+
+   </details>
+
+3. Change the window in `first_file.py` to a soft-tissue window, centre 40 and width 400. What disappears, and what appears? Undo the change with `git checkout examples/dicom/first_file.py` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   The lungs turn black and the nodule goes with them into the dark; the heart, the large vessels and the muscles of the chest wall now show grey detail. The pixels are the same; only the range spread from black to white has changed ([Part 7](../pixel-data/#windows)).
+
+   </details>
+
+## Sources
+
+- [pydicom](https://pydicom.github.io/pydicom/stable/) 3.0.2 documentation.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

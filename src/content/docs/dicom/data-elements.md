@@ -49,6 +49,7 @@ The VR says what kind of value an element holds, and how long it may be. These a
 | `DA` | Date | `20261217` | `YYYYMMDD` |
 | `TM` | Time | `093000` | `HHMMSS.FFFFFF`, later parts optional |
 | `UI` | Unique Identifier | `2.25.8826...` | digits and dots, up to 64 characters |
+| `AS` | Age String | `065Y` | three digits and a unit: `D` days, `W` weeks, `M` months, `Y` years; recorded at the time of the study |
 | `CS` | Code String | `CT`, `ORIGINAL` | upper case, up to 16 characters |
 | `LO` | Long String | `CT CHEST WITHOUT CONTRAST` | up to 64 characters |
 | `SH` | Short String | `RV-A0957` | up to 16 characters |
@@ -59,7 +60,26 @@ The VR says what kind of value an element holds, and how long it may be. These a
 | `OB`, `OW` | other byte, other word | pixel data | raw bytes |
 | `SQ` | Sequence | | a list of nested datasets |
 
-Two oddities catch everyone out. Numbers like `SliceThickness` are often **text** (`DS`), so `"5.0"` in the file; pydicom converts them for you. And string values are **padded with a space** to an even length, which some tools leave on the value.
+Two oddities catch everyone out. Numbers like `SliceThickness` are often **text** (`DS`), so `"5.0"` in the file; pydicom converts them for you. And values are padded to an even length: text with a **space**, but `UI` values with a **NULL byte** (`\x00`), which is what bites people comparing UIDs read straight from a file. Some tools leave the padding on the value.
+
+### One element, byte by byte
+
+In a file, each element is written as its tag, then (in an explicit VR transfer syntax) its VR, then the length of its value, then the value. `SliceThickness`, `5.0`, in Explicit VR Little Endian:
+
+```text
+18 00 50 00   44 53   04 00   35 2E 30 20
+ tag            VR    length  value: "5.0 " (padded to an even length)
+(0018,0050)    "DS"     4
+```
+
+In **Implicit VR**, the VR is not written; the reader looks it up in the data dictionary, and the length takes four bytes instead of two:
+
+```text
+18 00 50 00   04 00 00 00   35 2E 30 20
+ tag            length        value
+```
+
+The same 12 bytes. The difference is in the VRs with long values (`OB`, `OW`, `SQ`, `UN`, `UT` and a few more), which in explicit VR take two reserved bytes and a four-byte length, 12 bytes of header against 8 in implicit VR. So a file saved in implicit VR is only a few bytes smaller, not two bytes per element.
 
 ## Value multiplicity
 
@@ -71,9 +91,9 @@ A **sequence** (VR `SQ`) holds a list of **items**, each a dataset of its own, w
 
 ```python
 code = Dataset()
-code.CodeValue = "24627-2"
+code.CodeValue = "29252-4"
 code.CodingSchemeDesignator = "LN"
-code.CodeMeaning = "CT Chest"
+code.CodeMeaning = "CT Chest WO contrast"
 ds.ProcedureCodeSequence = [code]
 ```
 
@@ -82,7 +102,7 @@ ds.ProcedureCodeSequence = [code]
    (0008,1032)  SQ  ProcedureCodeSequence with 1 item:
       (0008,0100)  SH  CodeValue              24627-2
       (0008,0102)  SH  CodingSchemeDesignator LN
-      (0008,0104)  LO  CodeMeaning            CT Chest
+      (0008,0104)  LO  CodeMeaning            CT Chest WO contrast
 ```
 
 This three-part code (value, scheme, meaning) appears all over DICOM. `LN` is LOINC, `SCT` SNOMED CT, and `DCM` DICOM's own codes. It is the same idea as a FHIR `Coding`, older and with different names.
@@ -144,6 +164,7 @@ The common ones:
 | JPEG-LS Lossless | `1.2.840.10008.1.2.4.80` | lossless, fast and effective |
 | JPEG 2000 Lossless | `1.2.840.10008.1.2.4.90` | lossless; common in archives |
 | High-Throughput JPEG 2000 | `1.2.840.10008.1.2.4.201` and `.202`, `.203` | newer and much faster; growing in DICOMweb |
+| JPEG XL | `1.2.840.10008.1.2.4.110` (lossless), `.111` (JPEG recompression), `.112` (any mode) | added in 2024; little support yet |
 
 `explore.py` writes the same slice three ways, reads each back, and compares the pixels:
 
@@ -158,8 +179,34 @@ JPEG-LS halves the file and more, without losing a single value. Real CT images 
 
 Lossy compression is smaller still, and is used for some purposes (sharing, mammography priors, ultrasound clips). Whether it is acceptable for diagnosis depends on the kind of image and local rules, and an image that was ever compressed lossily must say so: `LossyImageCompression` is set to `01` and stays set in every copy.
 
-## Try it
+## Things to try
 
-1. Read `data/ct-2026-12/CT025.dcm` with `pydicom.dcmread` and set `ds.PatientName = "Ahmed^Farah^^Mrs"`. What does `ds.PatientName.family_name` give? `ds.PatientName.name_prefix`?
-2. Look up `(0018,0060)` in PS3.6 (or with `pydicom.datadict.keyword_for_tag(0x00180060)`). Does the example file have it? Would a real CT?
-3. Save a copy of a slice in Implicit VR Little Endian: set `ds.file_meta.TransferSyntaxUID = pydicom.uid.ImplicitVRLittleEndian`, then `ds.save_as(path)`. Compare its size with the explicit one. Why is it a little smaller?
+1. Read `data/ct-2026-12/CT025.dcm` and set `ds.PatientName = "Ahmed^Farah^^Mrs"`. What do `ds.PatientName.family_name` and `ds.PatientName.name_prefix` give?
+
+   <details><summary>What you should see</summary>
+
+   `Ahmed` and `Mrs`. A `PN` has five parts separated by `^`: family, given, middle, prefix, suffix. The empty middle name keeps its place.
+
+   </details>
+
+2. Look up `(0018,0060)` with `pydicom.datadict.keyword_for_tag(0x00180060)`. Does the example file have it? Would a real CT?
+
+   <details><summary>What you should see</summary>
+
+   It is `KVP`, the peak voltage of the X-ray tube. The example CT has it; every real CT has it, because the voltage changes how tissue appears. (The radiograph lacks it, which is one of the "problems" `iod_check.py` reports for it in [Part 6](../iods-modules-and-sop-classes/).)
+
+   </details>
+
+3. Save a copy of a slice in Implicit VR Little Endian: set `ds.file_meta.TransferSyntaxUID = pydicom.uid.ImplicitVRLittleEndian`, then `ds.save_as("/tmp/implicit.dcm")`. Compare its size with `ds.save_as("/tmp/explicit.dcm")` before the change. Why is it only a little smaller?
+
+   <details><summary>What you should see</summary>
+
+   132,520 bytes against 132,526: six bytes. Short elements take the same 12 bytes either way ([One element, byte by byte](#one-element-byte-by-byte)); only the long-VR element here, the pixel data, saves 4 bytes, and the transfer syntax UID in the file meta is 2 bytes shorter (`1.2.840.10008.1.2` against `1.2.840.10008.1.2.1`, each padded to even length).
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.5 (encoding) and PS3.6 (dictionary).
+- [pydicom](https://pydicom.github.io/pydicom/stable/) 3.0.2 documentation.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

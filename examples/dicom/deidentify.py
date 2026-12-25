@@ -62,8 +62,18 @@ OVERRIDES = {
     "PatientID": "pseudonym",
     "PatientBirthDate": "Z",         # emptied: age is kept instead
 }
-# UIDs that name a standard thing (a SOP class, a transfer syntax, a coding scheme) are kept.
+# UIDs that name a standard thing (a SOP class, a transfer syntax, a coding scheme) are kept:
+# every UID under the DICOM root, and these attributes whatever their root, because a vendor's
+# private SOP class or a coding scheme such as SNOMED CT's 2.16.840.1.113883.6.96 names a kind
+# of thing, not a patient's object. Replacing them would corrupt the file.
 STANDARD_UID_ROOT = "1.2.840.10008."
+KEEP_UIDS = {"SOPClassUID", "ReferencedSOPClassUID", "MediaStorageSOPClassUID", "TransferSyntaxUID",
+             "ReferencedTransferSyntaxUIDInFile", "CodingSchemeUID", "MappingResourceUID", "ContextUID",
+             "ImplementationClassUID", "RelatedGeneralSOPClassUID", "OriginalSpecializedSOPClassUID",
+             "ReferencedSOPClassUIDInFile", "SOPClassesInStudy"}
+# Where the table allows a dummy value (D among its choices), use one for attributes that some
+# IODs require (Type 1): an empty Device Serial Number makes a Segmentation invalid.
+DUMMY_WHERE_ALLOWED = {"DeviceSerialNumber"}
 SEGMENTATION = "1.2.840.10008.5.1.4.1.1.66.4"
 
 # Where burned-in text is, for images we know: (SOP Class UID, rows, columns) -> rows to blank.
@@ -83,7 +93,9 @@ class Deidentifier:
         return hmac.new(self.key, "\x1f".join(parts).encode(), hashlib.sha256).digest()
 
     def pseudonym(self, patient_id: str) -> str:
-        return "RES-" + self._digest("patient", patient_id).hex()[:10].upper()
+        # 16 hex characters, 64 bits: with 10 (40 bits), two of a million patients would get the
+        # same pseudonym about as often as not, and their records would merge.
+        return "RES-" + self._digest("patient", patient_id).hex()[:16].upper()
 
     def date_shift(self, patient_id: str) -> int:
         """Days to move this patient's dates back: between 30 and 394, the same for every file."""
@@ -151,6 +163,8 @@ class Deidentifier:
                 return "shift"
             return "empty" if element.VR == "PN" else "keep"
         basic, patient_characteristics, modified_dates = entry
+        if "D" in basic.split("/") and element.keyword in DUMMY_WHERE_ALLOWED:
+            return "dummy"
         if patient_characteristics == "K":
             return "keep"                    # Retain Patient Characteristics
         if modified_dates == "C" and element.VR in ("DA", "DT"):
@@ -179,7 +193,7 @@ class Deidentifier:
             if element.VR == "SQ":
                 for item in element.value:
                     self._replace_uids(item, seen)
-            elif element.VR == "UI" and element.value:
+            elif element.VR == "UI" and element.value and element.keyword not in KEEP_UIDS:
                 values = element.value if element.VM > 1 else [element.value]
                 new = [v if str(v).startswith(STANDARD_UID_ROOT) else self.new_uid(str(v)) for v in values]
                 element.value = new if element.VM > 1 else new[0]
@@ -247,6 +261,10 @@ def main() -> None:
     folders = args.folders or [DATA / "ct-2026-06", DATA / "ct-2026-12", DATA / "cr-2026-12"]
     files = [f for folder in folders for f in sorted(folder.glob("*.dcm"))]
     files += sorted(OUT.glob("ct-2026-*-s*.dcm"))         # Part 11's SEG and SR, if made
+    earlier = [p.name for p in (OUT / "deid").glob("*") if p.is_dir()]
+    if earlier:
+        print(f"  note: out/deid already holds {len(earlier)} pseudonym folder(s) from earlier runs; "
+              "delete out/deid first to see only this run's output")
     written = refused = 0
     for f in files:
         ds = pydicom.dcmread(f)

@@ -73,3 +73,26 @@ DICOM covers the images and the conversations with the modality and the PACS. HL
 | Research copies | `deidentify.py` | 13 |
 | Worklist and MPPS | `worklist.py` | 14 |
 | Securing it | `tls.py` | 15 |
+
+## Things to try
+
+1. In the workflow map, which system gives the study its accession number, and which gives it its Study Instance UID, in a hospital with a worklist?
+
+   <details><summary>What you should see</summary>
+
+   The RIS (or the EHR's ordering system) gives the accession number when the order is placed. With a worklist, the RIS also sets the Study Instance UID before any image exists, and the scanner copies it ([Part 14](../workflow-integration/)). Without a worklist, the scanner makes the UID itself.
+
+   </details>
+
+2. A technologist types a patient's ID with one digit wrong at a scanner that has no worklist. Where in the workflow will the mistake show up, and who fixes it?
+
+   <details><summary>What you should see</summary>
+
+   At the PACS, as images for a patient who does not exist or, worse, for another real patient; and at reporting, when the study cannot be matched to its order. The PACS administrator corrects it, ideally with the reconciliation steps of [Part 14](../workflow-integration/#correcting-images), and every system that already received the study must be told.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- IHE Radiology Technical Framework, [Scheduled Workflow](https://profiles.ihe.net/RAD/).

@@ -6,7 +6,7 @@ sidebar:
   label: "Cheat sheet"
 ---
 
-Checked against the DICOM standard, 2026c edition, and the tool versions on the [sources](../sources/) page, in December 2026.
+Checked against the DICOM standard, 2026c edition (2026e for the de-identification table), and the tool versions on the [sources](../sources/) page, in December 2026.
 
 ## The hierarchy
 
@@ -52,7 +52,7 @@ Odd group numbers are private: find the block by its creator (gggg,0010–00FF),
 | VR | Holds | | VR | Holds |
 |---|---|---|---|---|
 | AE | AE title, 16 chars | | LO | long string, 64 chars |
-| AS | age, `061Y` | | PN | person name, `Family^Given^Middle^Prefix^Suffix` |
+| AS | age, `065Y` | | PN | person name, `Family^Given^Middle^Prefix^Suffix` |
 | CS | code string, 16 chars | | SH | short string, 16 chars |
 | DA | date, `YYYYMMDD` | | SQ | sequence of items |
 | DS | decimal as text | | TM | time, `HHMMSS.FFFFFF` |
@@ -97,7 +97,7 @@ Odd group numbers are private: find the block by its creator (gggg,0010–00FF),
 | C-GET | retrieve instances on the same association |
 | N-CREATE, N-SET | create and update an object held by the other side (MPPS) |
 
-Status codes: `0x0000` success; `0xFF00`, `0xFF01` pending (a C-FIND match, a C-MOVE progress report); `0xFE00` cancelled; `0xB000`-range warnings; `0xA700` out of resources; `0xA900` dataset does not match SOP class; `0xC000`-range failures.
+Status codes: `0x0000` success; `0xFF00` pending (a C-FIND match, or a C-MOVE or C-GET progress report); `0xFF01` pending, C-FIND only (a match with optional keys the SCP does not support); `0xFE00` cancelled; `0xB000`-range warnings; `0xA700` out of resources; `0xA702` unable to perform sub-operations (C-MOVE, C-GET); `0xA801` move destination unknown (C-MOVE: the archive does not know the AE title to send to); `0xA900` dataset does not match SOP class; `0xC000`-range failures.
 
 ## DICOMweb
 

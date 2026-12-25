@@ -22,7 +22,7 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.sequence import Sequence
 from pydicom.uid import CTImageStorage, ComputedRadiographyImageStorage, ExplicitVRLittleEndian, PYDICOM_IMPLEMENTATION_UID
 
-from common import DATA, uid
+from common import DATA, shown, uid
 
 PATIENT = dict(PatientName="Ahmed^Farah", PatientID="RV-1001", PatientBirthDate="19610314", PatientSex="F")
 
@@ -199,7 +199,7 @@ def main() -> None:
         write_ct(folder, day, accession, nodule)
     write_cr("cr-2026-12", date(2026, 12, 17), "RV-A0958")
     files = sorted(DATA.rglob("*.dcm"))
-    print(f"Wrote {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB, to {DATA}")
+    print(f"Wrote {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB, to {shown(DATA)}")
 
 
 if __name__ == "__main__":

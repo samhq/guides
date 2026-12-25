@@ -87,3 +87,26 @@ By [Part 16](../capstone/) you will have:
 - DICOM traffic protected by TLS.
 
 [Part 2](../the-imaging-workflow/) first follows a scan through a hospital, so that every piece has a place.
+
+## Things to try
+
+1. A JPEG of a CT slice and the DICOM file it came from show the same picture. Name three things the DICOM file carries that the JPEG cannot.
+
+   <details><summary>What you should see</summary>
+
+   Any three of: who the patient is and which study and series the image belongs to (identifiers and UIDs); where the slice is in the body and how big each pixel is (geometry), so measurements work; what the pixel values mean (Hounsfield units through the rescale), with more than 256 levels; which scanner and settings made it; and, beyond the file, how to send, find and fetch it (the network services).
+
+   </details>
+
+2. Which part of the standard would you open to look up what `(0018,0050)` is, and which to see which attributes a CT image must have?
+
+   <details><summary>What you should see</summary>
+
+   PS3.6, the data dictionary, for the tag (it is `SliceThickness`); PS3.3, the information object definitions, for the CT Image IOD and its modules ([Part 6](../iods-modules-and-sop-classes/)).
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- ISO 12052:2026, the ISO edition of DICOM.

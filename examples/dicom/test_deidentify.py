@@ -25,6 +25,16 @@ def strings(ds):
             yield str(element.value)
 
 
+def leftovers(ds, identifiers=IDENTIFIERS):
+    """The identifiers still found anywhere in a dataset, ignoring case: "FARAH" is as much a
+    leak as "Farah". To check a file of your own:
+        from test_deidentify import leftovers; import pydicom
+        print(leftovers(pydicom.dcmread("out/deid/.../CT-....dcm")))
+    """
+    text = (" ".join(strings(ds)) + " " + " ".join(strings(getattr(ds, "file_meta", [])))).lower()
+    return [i for i in identifiers if i.lower() in text]
+
+
 def ct(study="ct-2026-12", n=27):
     return pydicom.dcmread(DATA / study / f"CT{n:03d}.dcm")
 
@@ -34,10 +44,7 @@ class DeidentifyTest(unittest.TestCase):
         self.tool = Deidentifier(KEY)
 
     def test_no_identifier_is_left(self):
-        out = self.tool.deidentify(ct())
-        text = " ".join(strings(out)) + " " + " ".join(strings(out.file_meta))
-        for identifier in IDENTIFIERS:
-            self.assertNotIn(identifier, text)
+        self.assertEqual(leftovers(self.tool.deidentify(ct())), [])
 
     def test_private_elements_are_removed(self):
         out = self.tool.deidentify(ct())
@@ -65,6 +72,9 @@ class DeidentifyTest(unittest.TestCase):
             self.assertTrue(str(out.data_element(keyword).value).startswith("2.25."))
             self.assertLessEqual(len(str(out.data_element(keyword).value)), 64)
         self.assertEqual(out.SOPClassUID, original.SOPClassUID)
+        private_class = ct()
+        private_class.SOPClassUID = "1.3.12.2.1107.5.9.1"          # a vendor's own SOP class
+        self.assertEqual(self.tool.deidentify(private_class).SOPClassUID, "1.3.12.2.1107.5.9.1")
         self.assertEqual(out.file_meta.MediaStorageSOPInstanceUID, out.SOPInstanceUID)
 
     def test_slices_of_one_series_stay_together(self):
@@ -112,9 +122,8 @@ class DeidentifyTest(unittest.TestCase):
         self.assertIn(new_seg.SOPInstanceUID, evidence)
         self.assertTrue(evidence - {new_seg.SOPInstanceUID} <= new_slices)
         for ds in (new_seg, new_sr):
-            text = " ".join(strings(ds))
-            for identifier in IDENTIFIERS:
-                self.assertNotIn(identifier, text, ds.Modality)
+            self.assertEqual(leftovers(ds), [], ds.Modality)
+        self.assertTrue(new_seg.DeviceSerialNumber)       # Type 1 in a Segmentation: a dummy, not empty
 
     def test_no_real_date_is_left_anywhere(self):
         """One real date beside its shifted twin gives away the shift for every date of the patient."""
@@ -188,6 +197,18 @@ class DeidentifyTest(unittest.TestCase):
         del original.BurnedInAnnotation
         with self.assertRaises(Refused):
             self.tool.deidentify(original)
+
+    def test_a_name_in_capitals_is_found_and_removed(self):
+        from pydicom.dataset import Dataset
+        only = Dataset()
+        only.StudyDescription = "CT CHEST - FARAH FOLLOW-UP"
+        self.assertEqual(leftovers(only), ["Farah"])          # the check ignores case
+        original = ct()
+        original.StudyDescription = "CT CHEST - FARAH FOLLOW-UP"
+        self.assertEqual(leftovers(self.tool.deidentify(original)), [])
+
+    def test_pseudonyms_are_64_bits(self):
+        self.assertEqual(len(self.tool.deidentify(ct()).PatientID), len("RES-") + 16)
 
     def test_pixels_are_not_changed_otherwise(self):
         self.assertTrue(np.array_equal(self.tool.deidentify(ct()).pixel_array, ct().pixel_array))

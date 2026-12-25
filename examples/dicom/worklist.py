@@ -2,6 +2,7 @@
 reports the procedure with MPPS, and sends its images with the order's identifiers.
 
     python3 worklist.py
+    python3 worklist.py --no-ris      the RIS is down: the scanner carries on without MPPS
 
 1. The order: a FHIR ServiceRequest for a chest CT for a new patient, Karim Hossain.
 2. The RIS turns it into a modality worklist entry in Orthanc (Orthanc's worklist REST API).
@@ -14,6 +15,7 @@ reports the procedure with MPPS, and sends its images with the order's identifie
 """
 from __future__ import annotations
 
+import argparse
 import time
 from datetime import datetime
 
@@ -40,7 +42,7 @@ def place_order() -> dict:
     order = {"resourceType": "ServiceRequest", "status": "active", "intent": "order",
              "identifier": [{"type": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "ACSN"}]},
                              "system": "http://riverside-clinic.example/accession", "value": ACCESSION}],
-             "code": {"coding": [{"system": "http://loinc.org", "code": "24627-2", "display": "CT Chest"}]},
+             "code": {"coding": [{"system": "http://loinc.org", "code": "29252-4", "display": "CT Chest WO contrast"}]},
              "subject": {"reference": "urn:uuid:karim"}, "occurrenceDateTime": datetime.now().strftime("%Y-%m-%d"),
              "reasonCode": [{"text": "Persistent cough"}]}
     bundle = {"resourceType": "Bundle", "type": "transaction", "entry": [
@@ -134,33 +136,66 @@ class Ris:
         return 0x0000, step
 
 
-def perform(item: Dataset) -> tuple[list[Dataset], list[int]]:
+def perform(item: Dataset, use_ris: bool = True) -> tuple[list[Dataset], list[int], str]:
     """4 and 5. The scanner: MPPS in progress, acquire (here: relabel the example slices with
-    the worklist's values), MPPS completed with the series it made, then C-STORE to the PACS."""
+    the worklist's values), MPPS completed with the series it made, then C-STORE to the PACS.
+    If the RIS cannot be reached, the scanner carries on: the images matter more than MPPS."""
     mpps_uid = uid("mpps", ACCESSION)
     series_uid = uid("worklist", ACCESSION, "series")
     started = datetime.now()
+    step = item.ScheduledProcedureStepSequence[0]
 
-    ae = AE(ae_title=SCANNER_AET)
-    ae.add_requested_context(ModalityPerformedProcedureStep)
-    assoc = ae.associate("localhost", RIS_PORT, ae_title=RIS_AET)
+    assoc = None
+    if use_ris:
+        ae = AE(ae_title=SCANNER_AET)
+        ae.add_requested_context(ModalityPerformedProcedureStep)
+        assoc = ae.associate("localhost", RIS_PORT, ae_title=RIS_AET)
+    mpps = "sent"
+    if assoc is None or not assoc.is_established:
+        mpps = "not sent: the RIS could not be reached"
+        assoc = None
     attrs = Dataset()
+    # The N-CREATE: PS3.4 F.7.2 lists what must be present. Type 2 attributes are sent empty
+    # when the scanner has no value; a real scanner fills more of them.
     attrs.PatientName, attrs.PatientID = item.PatientName, item.PatientID
+    attrs.PatientBirthDate, attrs.PatientSex = item.PatientBirthDate, item.PatientSex
+    attrs.ReferencedPatientSequence = []
     attrs.PerformedProcedureStepID = "PPS1001"
     attrs.PerformedStationAETitle = SCANNER_AET
+    attrs.PerformedStationName = "CT ROOM 1"
+    attrs.PerformedLocation = "Imaging room 1"
     attrs.PerformedProcedureStepStartDate = started.strftime("%Y%m%d")
     attrs.PerformedProcedureStepStartTime = started.strftime("%H%M%S")
     attrs.PerformedProcedureStepStatus = "IN PROGRESS"
+    attrs.PerformedProcedureStepDescription = step.ScheduledProcedureStepDescription
+    attrs.PerformedProcedureTypeDescription = ""
+    attrs.ProcedureCodeSequence = []
+    attrs.PerformedProcedureStepEndDate = attrs.PerformedProcedureStepEndTime = ""
+    attrs.PerformedProtocolCodeSequence = []
     attrs.Modality = "CT"
+    attrs.StudyID = "1001"
     ssa = Dataset()                       # which scheduled step this performs
     ssa.StudyInstanceUID = item.StudyInstanceUID
     ssa.AccessionNumber = item.AccessionNumber
     ssa.RequestedProcedureID = item.RequestedProcedureID
-    ssa.ScheduledProcedureStepID = item.ScheduledProcedureStepSequence[0].ScheduledProcedureStepID
+    ssa.RequestedProcedureDescription = item.RequestedProcedureDescription
+    ssa.ScheduledProcedureStepID = step.ScheduledProcedureStepID
+    ssa.ScheduledProcedureStepDescription = step.ScheduledProcedureStepDescription
+    ssa.ScheduledProtocolCodeSequence = []
+    ssa.ReferencedStudySequence = []
+    ssa.PlacerOrderNumberImagingServiceRequest = ssa.FillerOrderNumberImagingServiceRequest = ""
     attrs.ScheduledStepAttributesSequence = [ssa]
     attrs.PerformedSeriesSequence = []
-    assoc.send_n_create(attrs, ModalityPerformedProcedureStep, mpps_uid)
+    if assoc:
+        assoc.send_n_create(attrs, ModalityPerformedProcedureStep, mpps_uid)
 
+    # The scanner ties each image to its scheduled step with the Request Attributes Sequence:
+    # that, not the patient's name, is how Scheduled Workflow matches images to the order.
+    request = Dataset()
+    request.RequestedProcedureID = item.RequestedProcedureID
+    request.ScheduledProcedureStepID = step.ScheduledProcedureStepID
+    request.ScheduledProcedureStepDescription = step.ScheduledProcedureStepDescription
+    request.AccessionNumber = item.AccessionNumber
     images = []
     for i, f in enumerate(sorted((DATA / "ct-2026-12").glob("*.dcm"))[:10]):
         ds = pydicom.dcmread(f)
@@ -172,6 +207,11 @@ def perform(item: Dataset) -> tuple[list[Dataset], list[int]]:
         ds.StudyDescription = item.RequestedProcedureDescription
         ds.SeriesInstanceUID = series_uid
         ds.SOPInstanceUID = ds.file_meta.MediaStorageSOPInstanceUID = uid("worklist", ACCESSION, "instance", str(i))
+        # A new acquisition has its own frame of reference and study ID: copying Farah's would
+        # tell software that Karim's images share her coordinate system.
+        ds.FrameOfReferenceUID = uid("worklist", ACCESSION, "frame-of-reference")
+        ds.StudyID = "1001"
+        ds.RequestAttributesSequence = [request]
         images.append(ds)
 
     done = Dataset()
@@ -180,27 +220,34 @@ def perform(item: Dataset) -> tuple[list[Dataset], list[int]]:
     done.PerformedProcedureStepEndTime = datetime.now().strftime("%H%M%S")
     series = Dataset()
     series.SeriesInstanceUID = series_uid
+    series.SeriesDescription = "Axial 5 mm"
+    series.RetrieveAETitle = ORTHANC_AET
     series.PerformingPhysicianName = ""
     series.ProtocolName = "Chest routine"
     series.OperatorsName = ""
+    series.ReferencedNonImageCompositeSOPInstanceSequence = []
     series.ReferencedImageSequence = []
     for ds in images:
         ref = Dataset()
         ref.ReferencedSOPClassUID, ref.ReferencedSOPInstanceUID = ds.SOPClassUID, ds.SOPInstanceUID
         series.ReferencedImageSequence.append(ref)
     done.PerformedSeriesSequence = [series]
-    assoc.send_n_set(done, ModalityPerformedProcedureStep, mpps_uid)
-    assoc.release()
+    if assoc:
+        assoc.send_n_set(done, ModalityPerformedProcedureStep, mpps_uid)
+        assoc.release()
 
     ae = AE(ae_title=SCANNER_AET)
     ae.add_requested_context(CTImageStorage)
     assoc = ae.associate(ORTHANC_HOST, ORTHANC_PORT, ae_title=ORTHANC_AET)
     statuses = [assoc.send_c_store(ds).Status for ds in images]
     assoc.release()
-    return images, statuses
+    return images, statuses, mpps
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--no-ris", action="store_true", help="leave the RIS off, as if it were down")
+    args = parser.parse_args()
     order = place_order()
     print(f"1. Order: ServiceRequest for {order['code']['coding'][0]['display']}, accession {ACCESSION}")
     worklist_id = schedule(order)
@@ -211,13 +258,14 @@ def main() -> None:
         print(f"     {item.PatientName}  {item.PatientID}  {item.AccessionNumber}  "
               f"{item.ScheduledProcedureStepSequence[0].ScheduledProcedureStepDescription}")
     item = next(i for i in items if i.AccessionNumber == ACCESSION)
-    ris = Ris(worklist_id)
+    ris = None if args.no_ris else Ris(worklist_id)
     try:
-        images, statuses = perform(item)
+        images, statuses, mpps = perform(item, use_ris=ris is not None)
         time.sleep(0.3)
     finally:
-        ris.server.shutdown()
-    print(f"4. MPPS at the RIS: {', '.join(ris.events)}")
+        if ris:
+            ris.server.shutdown()
+    print(f"4. MPPS at the RIS: {', '.join(ris.events) if ris else mpps}")
     print(f"5. C-STORE: {statuses.count(0)} of {len(images)} images stored")
     found = requests.post(f"{ORTHANC}/tools/find", json={"Level": "Study", "Query": {"AccessionNumber": ACCESSION},
                                                           "Expand": True}).json()
@@ -227,6 +275,9 @@ def main() -> None:
     remaining = [w for w in requests.get(f"{ORTHANC}/worklists/", params={"format": "Simplify"}).json()
                  if w["Tags"].get("AccessionNumber") == ACCESSION]
     print(f"6. Worklist entries left for {ACCESSION}: {len(remaining)}")
+    if remaining:
+        print("   With no MPPS \"completed\", nobody removed it. Run worklist.py again (it replaces the entry),\n"
+              f"   or delete it: curl -X DELETE {ORTHANC}/worklists/{remaining[0]['ID']}")
 
 
 if __name__ == "__main__":

@@ -98,6 +98,7 @@ A **SOP class** (Service-Object Pair class) is an IOD paired with a service: "st
 | Digital X-Ray Image Storage, For Presentation | `1.2.840.10008.5.1.4.1.1.1.1` |
 | Ultrasound Image Storage | `1.2.840.10008.5.1.4.1.1.6.1` |
 | Segmentation Storage | `1.2.840.10008.5.1.4.1.1.66.4` |
+| Label Map Segmentation Storage | `1.2.840.10008.5.1.4.1.1.66.7` |
 | Comprehensive 3D SR Storage | `1.2.840.10008.5.1.4.1.1.88.34` |
 | Study Root Query/Retrieve – FIND | `1.2.840.10008.5.1.4.1.2.2.1` |
 | Verification (C-ECHO) | `1.2.840.10008.1.1` |
@@ -120,8 +121,33 @@ Every DICOM product must publish a **conformance statement** (PS3.2 gives the fo
 
 When two systems will not talk, the answer is nearly always in the two conformance statements: a SOP class one side does not support, a transfer syntax neither shares, or a required attribute one side leaves empty. Orthanc's own conformance statement is in its documentation.
 
-## Try it
+## Things to try
 
 1. Open PS3.3 section A.3 (the CT Image IOD) at [dicomstandard.org](https://www.dicomstandard.org/current) and find a module the example files leave out. Is it mandatory, conditional, or a user option?
-2. Add the General Image module's `ContentDate` and `ContentTime` (type 2C) to `iod_check.py`. What is their condition?
-3. Run `iod_check.py data/cr-2026-12/CR001.dcm`. Which "problems" are real, and which come from checking a radiograph against the CT IOD?
+
+   <details><summary>What you should see</summary>
+
+   For example the **Contrast/Bolus** module: conditional (C), required if contrast was given. The study is without contrast, so leaving it out is correct. Others, such as Device or Specimen, are user options (U).
+
+   </details>
+
+2. Add `ContentDate` and `ContentTime` (type 2C) to `iod_check.py`. What is their condition? Undo the change with `git checkout examples/dicom/iod_check.py` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   In the General Image module they are required if the image is part of a series in which the images are temporally related, and may be present otherwise. A type 2C attribute, when its condition holds, must be present but may be empty.
+
+   </details>
+
+3. Run `python3 iod_check.py data/cr-2026-12/CR001.dcm`. Which problems are real, and which come from checking a radiograph against the CT IOD?
+
+   <details><summary>What you should see</summary>
+
+   It reports 10: frame of reference, position reference indicator, pixel spacing, image orientation and position, slice thickness, rescale, KVP and acquisition number. None is a real fault: a radiograph is a different IOD (CR Image), without a frame of reference, slices or rescale. A check is only as right as the IOD it checks against, which is why the SOP Class UID comes first.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.3 (IODs and modules), PS3.4 (SOP classes), Supplement 243 (label map segmentation).
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

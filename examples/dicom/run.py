@@ -115,13 +115,19 @@ def main() -> None:
     check("the December study now has CT, SEG and SR series", modalities == ["CT", "SEG", "SR"], str(modalities))
 
     out = lab("fhir_imaging.py")
-    check("fhir_imaging.py's transaction succeeds", "Transaction: 10 entries" in out, out)
+    check("fhir_imaging.py's transaction succeeds", "Transaction: 11 entries" in out, out)
     studies = requests.get(f"{FHIR}/ImagingStudy", params={"patient.identifier": "http://riverside-clinic.example/mrn|RV-1001"},
                            headers={"Cache-Control": "no-cache"}).json().get("entry", [])
     counts = sorted((s["resource"]["started"], s["resource"]["numberOfInstances"]) for s in studies)
     check("three ImagingStudy resources with the right instance counts",
           counts == [("2026-06-18", 50), ("2026-12-17", 1), ("2026-12-17", 50)], str(counts))
     check("the DiagnosticReport carries the measurement", "now 8.4 mm" in out, out)
+    nodules = requests.get(f"{FHIR}/Observation", params={"code": "http://snomed.info/sct|27925004", "_include": "Observation:has-member"},
+                           headers={"Cache-Control": "no-cache"}).json().get("entry", [])
+    found = {e["resource"]["code"]["coding"][0]["code"]: e["resource"] for e in nodules}
+    check("the nodule is a group Observation, part of the study, with its diameter as a member",
+          "27925004" in found and found["27925004"].get("partOf") and found.get("81827009", {}).get("valueQuantity", {}).get("value") == 8.4,
+          str(list(found)))
 
     print("\ntest_deidentify")
     suite = unittest.defaultTestLoader.loadTestsFromName("test_deidentify")
@@ -133,6 +139,10 @@ def main() -> None:
     out = lab("deidentify.py", "--demo-key", "--mask-burned-in")
     check("with --mask-burned-in, it de-identifies all 101", "De-identified 101 files" in out, out)
 
+    out = lab("worklist.py", "--no-ris")
+    check("with the RIS down, the scanner still stores its images, and the entry stays",
+          "not sent: the RIS could not be reached" in out and "10 of 10 images stored" in out
+          and "Worklist entries left for RV-A1001: 1" in out, out)
     out = lab("worklist.py")
     check("the scanner finds its worklist entry", "C-FIND from CT01: 1 scheduled" in out, out)
     check("MPPS goes in progress, then completed", "N-CREATE IN PROGRESS, N-SET COMPLETED, worklist entry removed" in out, out)

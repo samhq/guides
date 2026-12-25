@@ -15,11 +15,11 @@ made by `generate.py`: there is no real patient anywhere in these examples.
 | `dicomweb_lab.py` | 9 | STOW-RS, QIDO-RS and WADO-RS (metadata, frames, rendered, instance) |
 | `viewer.py` | 10 | the requests a web viewer makes, timed; the OHIF address |
 | `reports.py` | 11 | a segmentation (SEG) and a measurement report (SR, TID 1500), with highdicom |
-| `fhir_imaging.py` | 12 | Patient, ServiceRequest, Endpoint, ImagingStudy and DiagnosticReport, from DICOMweb |
-| `deidentify.py` | 13 | de-identification after PS3.15 Annex E; `test_deidentify.py` tests it |
-| `worklist.py` | 14 | an order, a worklist entry, the scanner's query, MPPS, and images that match |
+| `fhir_imaging.py` | 12 | Patient, ServiceRequest, Endpoint, ImagingStudy, the nodule's Observations and DiagnosticReport, from DICOMweb |
+| `deidentify.py` | 13 | de-identification after PS3.15 Annex E; `test_deidentify.py` tests it (20 tests) |
+| `worklist.py` | 14 | an order, a worklist entry, the scanner's query, MPPS, and images that match; `--no-ris` shows a scan with the worklist down |
 | `tls.py` | 15 | DICOM over TLS with client certificates |
-| `run.py` | 16 | runs every lab and checks the results |
+| `run.py` | 16 | runs every lab and checks the results (35 checks) |
 
 ## Run them
 

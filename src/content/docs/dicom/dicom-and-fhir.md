@@ -18,10 +18,19 @@ The rule is simple: **FHIR describes and points; DICOM holds.** No pixels go int
 | `Endpoint` | the images can be fetched here, with DICOMweb | its address: the DICOMweb root |
 | `ServiceRequest` | the order | the accession number |
 | `DiagnosticReport` | the radiologist's report | the ImagingStudy it reports on |
-| `Observation` | one finding, such as a measurement | derived from the ImagingStudy |
+| `Observation` | a finding, and each of its measurements | part of the ImagingStudy |
 | `ImagingSelection` (FHIR R5) | particular images or regions: key images, a measured area | instance UIDs, frames, coordinates |
 
-The [FHIR guide](../../fhir/) explains resources, references and transactions; here we use them.
+The [FHIR guide](../../fhir/) explains resources, references and transactions; here we use them. The FHIR server, and everything on this page, is **FHIR R4** (4.0.1); ImagingSelection exists only from R5, and the notes at the end of the page say what changes there.
+
+:::note[FHIR you need for this page]
+- A **resource** is one record: a Patient, an ImagingStudy. It has an `id` on the server, and other resources point at it with a **reference**, such as `"subject": {"reference": "Patient/1000"}`.
+- An **identifier** is a business id with the system that issued it: `{"system": "http://riverside-clinic.example/mrn", "value": "RV-1001"}`. Searches use the form `system|value`.
+- A **transaction** is a Bundle of requests the server carries out all together or not at all. Inside it, a new resource can be referred to before it has an id, with a temporary `urn:uuid:` address that the server replaces.
+- A **conditional update** (`PUT ResourceType?identifier=...`) updates the resource that matches the search, or creates it if none does. Running the lab twice therefore updates instead of duplicating.
+- A **chained search**, such as `ImagingStudy?patient.identifier=...|RV-1001`, searches on an element of the referenced resource.
+- `Cache-Control: no-cache` on a search asks this FHIR server not to answer from its short-lived cache of earlier results, so you see a change at once.
+:::
 
 ## Run the lab
 
@@ -32,7 +41,7 @@ python3 fhir_imaging.py
 ```
 
 ```text
-Transaction: 10 entries, statuses ['201']
+Transaction: 11 entries, statuses ['201']
   ImagingStudy/1003  2026-06-18  CT,SEG,SR  3 series, 50 instances  CT CHEST WITHOUT CONTRAST
   ImagingStudy/1005  2026-12-17  CT,SEG,SR  3 series, 50 instances  CT CHEST WITHOUT CONTRAST
   ImagingStudy/1009  2026-12-17  CR  1 series, 1 instances  XR CHEST PA
@@ -133,22 +142,42 @@ An app that finds the ImagingStudy can now fetch any instance: the endpoint's ad
 
 The **ServiceRequest** is the order, with the accession number as its identifier. The ImagingStudy points to it with `basedOn`, so the chain is order → study → report.
 
-The **DiagnosticReport** on the December CT points at the order and the study, gives a conclusion, and has one structured result: an **Observation** with the nodule's diameter, read from the DICOM SR made in [Part 11](../structured-reports-and-segmentations/):
+The **DiagnosticReport** on the December CT points at the order and the study, says when the study was done (`effectiveDateTime`) and when the report was issued (`issued`), gives a conclusion, and has one structured result: the **finding**, read from the DICOM SR made in [Part 11](../structured-reports-and-segmentations/).
+
+HL7's [DICOM SR to FHIR Resource Mapping](https://build.fhir.org/ig/HL7/dicom-sr/) implementation guide describes how a TID 1500 measurement report becomes FHIR, and the lab follows its shape. Each measurement group in the SR becomes a **group Observation**, coded with the finding, here *Nodule* (SNOMED CT `27925004`), with a **member Observation** for each measurement; both are `partOf` the ImagingStudy, with category `imaging`:
 
 ```json
 {
   "resourceType": "Observation",
-  "identifier": [{ "system": "http://riverside-clinic.example/finding", "value": "RV-A0957-nodule-1" }],
+  "identifier": [
+    { "system": "http://riverside-clinic.example/finding", "value": "RV-A0957-nodule-1" },
+    { "type": { "text": "Tracking Identifier" }, "value": "Nodule 1" },
+    { "system": "urn:dicom:uid", "type": { "text": "Tracking UID" }, "value": "urn:oid:2.25.2428056195688604214..." }
+  ],
   "status": "final",
-  "code": { "coding": [{ "system": "http://snomed.info/sct", "code": "81827009", "display": "Diameter" }], "text": "Nodule 1 diameter" },
+  "category": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "imaging" }] }],
+  "code": { "coding": [{ "system": "http://snomed.info/sct", "code": "27925004", "display": "Nodule" }], "text": "Nodule 1" },
   "subject": { "reference": "Patient/1000" },
+  "effectiveDateTime": "2026-12-17T09:30:00Z",
   "bodySite": { "coding": [{ "system": "http://snomed.info/sct", "code": "3341006", "display": "Right lung structure" }] },
-  "derivedFrom": [{ "reference": "ImagingStudy/1005" }],
-  "valueQuantity": { "value": 8.4, "unit": "mm", "system": "http://unitsofmeasure.org", "code": "mm" }
+  "partOf": [{ "reference": "ImagingStudy/1005" }],
+  "hasMember": [{ "reference": "Observation/1012" }]
 }
 ```
 
-The measurement is now available to anything that speaks FHIR: a decision support rule, a quality measure, a research query. The DICOM SR stays the source; the Observation is a copy for the rest of the record. HL7's [DICOM SR to FHIR Resource Mapping](https://build.fhir.org/ig/HL7/dicom-sr/) implementation guide describes how a TID 1500 measurement report becomes Observations; it was balloted in 2024 and is not yet a final standard, but it pays to follow it rather than invent your own mapping.
+The member is coded *Diameter* (`81827009`) with `valueQuantity` 8.4 mm. Read together, the two say "a nodule in the right lung, whose diameter is 8.4 mm"; the member alone would say only "a diameter of something". The tracking identifier and UID are those of the SR, the same in June and December, so software can tell it is the same nodule.
+
+The lab still departs from the guide in three ways, to stay short: the guide targets FHIR **R5**, where some elements differ; it puts the tracking identifiers and the finding site on a **BodyStructure** resource rather than on the Observation; and it maps every item of the SR, where the lab maps the diameter only (the volume is an exercise below). The guide was balloted in 2024 and is not yet a final standard, but it pays to follow it rather than invent your own mapping.
+
+The measurement is now available to anything that speaks FHIR: a decision support rule (the [CDS Hooks guide](../../cds-hooks/) shows how such a rule is called from an EHR), a quality measure, a research query. The DICOM SR stays the source; the Observations are a copy for the rest of the record.
+
+### In FHIR R5
+
+A server on R5 changes a few names the lab uses: `ImagingStudy.modality` becomes a `CodeableConcept`, `series.bodySite` a `CodeableReference`, and `DiagnosticReport.imagingStudy` is renamed `study`. R5 adds **ImagingSelection**, which can point at particular instances, frames or regions: the natural home for key images and for the area a measurement was made on.
+
+### Sharing imaging between organisations: IHE MADO
+
+IHE Radiology's **Manifest-based Access to DICOM Objects** (MADO), published for trial implementation in 2026 with a FHIR R4 implementation guide, standardises what this page builds by hand: an imaging **manifest** that says which studies, series and instances a patient has and where to retrieve them with WADO-RS. It defines the manifest both as a FHIR ImagingStudy, much like the lab's, with an Endpoint, and as a DICOM Key Object Selection document, for cross-border sharing such as the European Health Data Space. If you need to share imaging beyond your own organisation, start from MADO's profiles rather than your own ImagingStudy conventions. The [HIE guide](../../hie/documents/) covers the document-sharing side.
 
 ## Searching
 
@@ -166,8 +195,35 @@ curl -s "http://localhost:8080/fhir/DiagnosticReport?identifier=http://riverside
 
 Here a script ran once. In a hospital, something must create and update ImagingStudy resources as images arrive, and remove them when a study is deleted or merged. Some PACS and cloud archives expose ImagingStudy themselves, built from their own index; elsewhere, an integration engine listens for new studies (Orthanc can call a script on each stable study, for example) and updates the FHIR server. Either way, DICOM is the truth, and FHIR reflects it.
 
-## Try it
+## Things to try
 
-1. Add `"endpoint"` to each series as well as the study. When would series in one study be in different places?
+1. Add an `endpoint` to each series as well as to the study. When would the series of one study be in different places?
+
+   <details><summary>What you should see</summary>
+
+   When an archive moves older or bulky series to cheaper storage, when reports (SR, SEG) live in a different system from the images, or when part of a study came from another organisation and is retrieved from there.
+
+   </details>
+
 2. Write a script that starts from FHIR only: find Farah's latest CT ImagingStudy, follow its Endpoint, and fetch the first instance with WADO-RS.
-3. Add a second Observation to the DiagnosticReport, for the nodule's volume, from the SR.
+
+   <details><summary>What you should see</summary>
+
+   Search `ImagingStudy?patient.identifier=...|RV-1001&modality=CT&_sort=-started`, take the first entry, read `endpoint[0]`, read that Endpoint's `address` (Orthanc's DICOMweb root), then `GET {address}/studies/{study uid}/series/{series uid}/instances/{instance uid}` with `Accept: multipart/related; type="application/dicom"`. You get the December CT's first slice, 48 instances in the CT series.
+
+   </details>
+
+3. Add a second member Observation for the nodule's volume, from the SR, and list it in the nodule's `hasMember`.
+
+   <details><summary>What you should see</summary>
+
+   A member Observation coded *Volume* (SNOMED CT `118565006`), `valueQuantity` 313.6 mm³ (UCUM `mm3`), `partOf` the ImagingStudy, with its own identifier for the conditional update; the transaction then has 12 entries. Search `Observation?code=http://snomed.info/sct|27925004&_include=Observation:has-member` to see the finding with both measurements.
+
+   </details>
+
+## Sources
+
+- HL7, [FHIR R4](https://hl7.org/fhir/R4/): ImagingStudy, Endpoint, ServiceRequest, DiagnosticReport, Observation; [R5 ImagingSelection](https://hl7.org/fhir/R5/imagingselection.html).
+- HL7, [DICOM SR to FHIR Resource Mapping](https://build.fhir.org/ig/HL7/dicom-sr/), continuous build of 21 September 2026 (FHIR R5).
+- IHE Radiology, [Manifest-based Access to DICOM Objects (MADO)](https://profiles.ihe.net/RAD/MADO), trial implementation, 2026.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

@@ -28,7 +28,15 @@ DICOM carries compressed pixels in the transfer syntaxes you met in [Part 5](../
 | lossy | JPEG baseline, JPEG-LS near-lossless, JPEG 2000, HTJ2K | some modalities and teaching; national rules and professional bodies say where lossy compression is acceptable for diagnosis |
 | video | MPEG-2, MPEG-4 (H.264), HEVC (H.265) | endoscopy, ultrasound cine, surgical video |
 
-**HTJ2K** (High-Throughput JPEG 2000) is the newest addition: as compact as JPEG 2000 but far faster to decode, with progressive resolution, which suits streaming to web viewers. Once an image has been compressed lossily, `LossyImageCompression` says so, and it stays so in every copy.
+**HTJ2K** (High-Throughput JPEG 2000) is one of the newest additions: as compact as JPEG 2000 but far faster to decode, with progressive resolution, which suits streaming to web viewers. **JPEG XL** transfer syntaxes followed in 2024, with little support yet. Once an image has been compressed lossily, `LossyImageCompression` says so, and it stays so in every copy.
+
+### Compressed files in practice
+
+The guide's files are uncompressed, and real ones often are not. Three things to know before your first real file:
+
+- **Decoding needs plugins.** pydicom reads compressed pixel data only with a decoder installed: `pylibjpeg` with `pylibjpeg-libjpeg`, `pylibjpeg-openjpeg` (JPEG 2000 and HTJ2K) and `pylibjpeg-rle`, or `python-gdcm`, or `pyjpegls` for JPEG-LS. Without one, `pixel_array` fails with "unable to decode". `pydicom.pixels` lists what is installed.
+- **Encapsulated pixel data.** Compressed frames are stored as **fragments** in an undefined-length element, with an **offset table** saying where each frame starts (the Basic Offset Table, and for very large objects the Extended Offset Table). A file whose offset table is empty is still valid, but a reader must scan the fragments to find a frame, which is slow for a whole-slide image of a million fragments.
+- **Transcoding.** An archive can store what it receives as it is, or convert it. Orthanc's `IngestTranscoding` option transcodes every image it stores to a chosen transfer syntax (for example JPEG 2000 lossless, to save space), and it can transcode on the way out for a viewer or a C-MOVE peer that cannot handle the stored one. Check what it costs in time before switching it on for a busy scanner.
 
 ## Archives
 
@@ -54,7 +62,7 @@ The scalability and cloud plugins are AGPL-licensed, unlike the GPL server; chec
 
 ## Cloud imaging services
 
-The large cloud providers offer managed DICOM stores that speak DICOMweb: **Google Cloud Healthcare API** (DICOM stores), **AWS HealthImaging**, and the **DICOM service** in **Azure Health Data Services**. They handle storage, scaling and backup; you bring identity, networking and the classic DICOM gateway (scanners still speak C-STORE, so something on-site must receive and forward). The labs in [Part 9](../dicomweb/) work against them with only the address and authentication changed: that is the point of DICOMweb.
+The large cloud providers offer managed DICOM stores that speak DICOMweb: **Google Cloud Healthcare API** (DICOM stores), **AWS HealthImaging**, and the **DICOM service** in **Azure Health Data Services**. They handle storage, scaling and backup; you bring identity, networking and the classic DICOM gateway (scanners still speak C-STORE, so something on-site must receive and forward). The labs in [Part 9](../dicomweb/) work against them with the same requests, which is the point of DICOMweb; but each service supports its own subset (which transactions, which media types and transfer syntaxes for frames, rendered images, fuzzy matching), as its conformance statement says, and some need more than a bearer token (AWS signs each request). Check the conformance statement before you assume a call will work.
 
 ## Sharing between organisations
 
@@ -83,6 +91,30 @@ Training AI needs large, de-identified, well-labelled datasets ([Part 13](../de-
 
 Every DICOM product must publish a **conformance statement** (PS3.2): which SOP classes it supports as SCU and SCP, which transfer syntaxes, which query keys, how it handles character sets, which DICOMweb services, which security profiles. Before connecting two systems, read both statements and check they overlap. After connecting, test with real studies: statements are sometimes optimistic.
 
+## Other objects a hospital has
+
+The guide uses CT, a radiograph, a segmentation and a measurement report. An archive holds more:
+
+| Object | What it is | Why it matters |
+|---|---|---|
+| Radiation Dose SR | a structured report of the dose a CT or X-ray gave | many countries' regulators require dose monitoring; dose registries read these |
+| Secondary Capture | an image made by software, often a screenshot | no geometry, and often text burned in ([Part 13](../de-identification/#burned-in-text)) |
+| Encapsulated PDF or CDA | a document stored as DICOM, such as a scanned request form | lives with the study; may be full of identifiers |
+| Presentation state (GSPS) | a saved window, zoom and annotations for an image | how a radiologist's view is kept without changing the image ([Part 7](../pixel-data/#the-whole-greyscale-pipeline)) |
+| Key Object Selection (KOS) | a list of chosen images, with a reason | key images, rejection notes ([Part 14](../workflow-integration/#correcting-images)), imaging manifests |
+| Whole-slide images | digital pathology, a multi-frame tiled pyramid | gigapixel images, millions of frames |
+| Waveforms | ECGs and other signals | DICOM holds them alongside images in some departments |
+
+## Small sites and low-resource settings
+
+Much of the world's imaging happens without a RIS, a big PACS or a fast network. The same standards still help, used differently:
+
+- **No RIS, so no worklist.** Typing the patient at the scanner is where most identifier errors come from. A small worklist can be run by Orthanc alone, filled from a spreadsheet, a simple web form or the clinic's patient register, as `worklist.py` shows; even a printed list with barcodes beats retyping.
+- **Computed radiography and film digitisers.** Older CR readers and film scanners produce DICOM, often Secondary Capture or CR with missing or odd attributes; check them with `iod_check.py`-style validation before they reach the archive.
+- **Teleradiology over poor links.** Send studies with store-and-forward, so a dropped connection resumes instead of failing; agree a compression policy with the reading radiologists (lossless for diagnosis where possible, lossy only where accepted for the purpose); Orthanc's peers and its transfers accelerator plugin send studies between Orthanc servers in compressed, resumable chunks.
+- **Power and storage.** A mini-PACS on modest hardware works (Orthanc runs on a small server), but an unexpected power cut can corrupt a database. Use a database server rather than SQLite for anything shared, a UPS for the archive, and backups to an external disk that is unplugged and taken off-site, with restores tested.
+- **CDs and phones.** Studies arrive on CDs from elsewhere: import them through a reconciliation step, not by copying files. Point-of-care ultrasound and phone photos can be stored as DICOM with STOW-RS (a JPEG plus metadata), so they join the patient's record instead of living on a phone.
+
 ## Real-world data is messy
 
 Synthetic data is tidy. Real data has:
@@ -106,3 +138,28 @@ The code in this guide is for learning. Using any of it on real patients means r
 - The [cheat sheet](../cheat-sheet/) and [glossary](../glossary/) for quick reference.
 - [Where to learn more](../where-to-learn-more/): the standard, the tools, datasets and communities.
 - The [FHIR guide](../../fhir/) and [terminologies guide](../../terminology/), if you have not read them, for the record around the images.
+
+## Things to try
+
+1. A 2000-slice CT is about 1 GB uncompressed. If lossless compression halves it, how much storage do 50 such studies a day need for ten years, before backups?
+
+   <details><summary>What you should see</summary>
+
+   50 × 0.5 GB × 365 × 10 ≈ 91 TB, and at least twice that with a second copy. The arithmetic, not the software, usually decides an archive's design.
+
+   </details>
+
+2. A clinic's PACS keeps refusing files from a vendor's new scanner with "unable to decode". What do you check first?
+
+   <details><summary>What you should see</summary>
+
+   The transfer syntax in the file meta (`TransferSyntaxUID`): the new scanner probably sends a compressed syntax (JPEG 2000, HTJ2K or JPEG-LS) the receiving software has no decoder for. Either install the decoder, or configure the scanner or the archive (Orthanc's transcoding) to use one both support. The scanner's conformance statement lists what it can send.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- Orthanc Book, [scalability](https://orthanc.uclouvain.be/book/faq/scalability.html) and transcoding options.
+- [Google Cloud Healthcare API](https://cloud.google.com/healthcare-api/docs/dicom), [AWS HealthImaging](https://docs.aws.amazon.com/healthimaging/), [Azure DICOM service](https://learn.microsoft.com/en-us/azure/healthcare-apis/dicom/) documentation.
+- [pylibjpeg](https://github.com/pydicom/pylibjpeg) and pydicom's pixel data handlers.

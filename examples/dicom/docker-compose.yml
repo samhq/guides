@@ -17,6 +17,9 @@ services:
     environment:
       ORTHANC__NAME: "Riverside Clinic PACS"
       ORTHANC__AUTHENTICATION_ENABLED: "false"
+      # Answer C-FIND and worklist queries in UTF-8 (ISO_IR 192), as the files are written,
+      # so names in any script survive a query. Orthanc's own default is Latin-1.
+      ORTHANC__DEFAULT_ENCODING: "Utf8"
       DICOM_WEB_PLUGIN_ENABLED: "true"
       OHIF_PLUGIN_ENABLED: "true"
       ORTHANC__OHIF__DATA_SOURCE: "dicom-web"

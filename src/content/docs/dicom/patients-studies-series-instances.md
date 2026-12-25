@@ -93,8 +93,33 @@ Most real-world DICOM problems are identifier problems:
 - **A UID changed in a copy**, so a report or segmentation no longer points at its images. De-identification must change UIDs consistently for this reason ([Part 13](../de-identification/)).
 - **A UID reused**, so two different images claim to be the same instance, and an archive keeps one and silently drops the other.
 
-## Try it
+## Things to try
 
-1. Change `hierarchy.py` to also print each series' `FrameOfReferenceUID`. Do the June and December CTs share one? Should they?
-2. Copy one CT file, change its `PatientID` with pydicom, and save it into `data/ct-2026-12/`. Run `hierarchy.py` again. What does the tree show, and what would a PACS do? (Run `generate.py` afterwards to put things back.)
-3. Find the SOP Class UID of the radiograph, and look it up in PS3.6 or with `pydicom.uid.UID(...).name`.
+1. Print each CT's `FrameOfReferenceUID` (`pydicom.dcmread("data/ct-2026-06/CT001.dcm").FrameOfReferenceUID`, and the same for December). Do the June and December CTs share one? Should they?
+
+   <details><summary>What you should see</summary>
+
+   No, they differ. They should: a frame of reference is the coordinate system of one acquisition, and Farah lay on the table differently six months apart. Software that compares the two must register them, not assume a millimetre means the same place.
+
+   </details>
+
+2. Copy one CT file to a scratch folder, change its `PatientID` to `RV-9999` with pydicom, save it into `data/ct-2026-12/`, and run `hierarchy.py`. Run `generate.py` afterwards to put things back.
+
+   <details><summary>What you should see</summary>
+
+   The tree shows a second patient, RV-9999, with one study holding one instance, and that study has the same Study Instance UID as Farah's December study (and the instance the same SOP Instance UID as one of hers). One UID, two patients: an archive would either reject it or file it under one of them, mixing the records. This is the identifier error [When identifiers go wrong](#when-identifiers-go-wrong) describes.
+
+   </details>
+
+3. Find the SOP Class UID of the radiograph and its name: `pydicom.dcmread("data/cr-2026-12/CR001.dcm").SOPClassUID.name`.
+
+   <details><summary>What you should see</summary>
+
+   `1.2.840.10008.5.1.4.1.1.1`, Computed Radiography Image Storage.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

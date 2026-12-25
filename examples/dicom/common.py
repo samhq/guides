@@ -10,6 +10,14 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"          # generate.py writes the example studies here
 OUT = HERE / "out"            # labs write pictures and other output here
 
+
+def shown(path: Path) -> str:
+    """A path as the guide prints it: from the top of the repository, the same on any machine."""
+    try:
+        return str(Path(path).resolve().relative_to(HERE.parent.parent))
+    except ValueError:
+        return str(path)
+
 # Orthanc: its REST API, its DICOMweb root, and its classic DICOM address.
 ORTHANC = os.environ.get("ORTHANC_URL", "http://localhost:8042")
 DICOMWEB = f"{ORTHANC}/dicom-web"

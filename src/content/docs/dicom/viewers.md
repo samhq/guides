@@ -53,7 +53,11 @@ What the viewer asks for:
    3. every instance's metadata (WADO-RS .../metadata)  200     227692 bytes       6 ms
    4. the pixels of the slice on screen (.../frames/1)  200     131565 bytes       4 ms
    5. then the rest, slice by slice, to scroll through  200    6315110 bytes     139 ms (48 requests)
+
+OHIF itself: http://localhost:8042/ohif/ -> 200, 4847 bytes of HTML
 ```
+
+The times depend on your computer, and the sizes of the first two answers depend on which parts you have run: after [Part 11](../structured-reports-and-segmentations/) the study has three series, before it one. Like OHIF, `viewer.py` puts the slices in order by their position along the patient's long axis, not by `InstanceNumber` ([Part 7](../pixel-data/#from-slices-to-a-volume)).
 
 1. **The study list**, with QIDO-RS: a few kilobytes.
 2. **The study's series**, to draw the thumbnails on the left.
@@ -79,8 +83,34 @@ The rules depend on the country. What does not change is that the image must be 
 - **Desktop viewers**, such as 3D Slicer (free, for research and 3D work), Horos, Weasis and RadiAnt, open files and folders and often speak classic DICOM to a PACS.
 - **Python**, as in Part 7: for checking data and making figures, not for reading studies.
 
-## Try it
+## Things to try
 
 1. In OHIF, measure the nodule on slice 27 with the length tool, in the June and the December study. Compare with `pixels.py`.
+
+   <details><summary>What you should see</summary>
+
+   About 5.6 mm and 8.4 mm, give or take a pixel (1.4 mm): the same limits as `pixels.py`, because both measure the same pixels with the same spacing.
+
+   </details>
+
 2. Open the radiograph in OHIF. Is the burned-in name visible? Which way round is the heart?
-3. Look at the browser's developer tools, Network tab, while OHIF opens a study. Find the QIDO-RS and WADO-RS requests from the list above.
+
+   <details><summary>What you should see</summary>
+
+   The name is visible: it is in the pixels. The heart is on the right of the picture, which is the patient's left: a PA radiograph is viewed as if facing the patient.
+
+   </details>
+
+3. Watch the browser's developer tools, Network tab, while OHIF opens a study. Find the requests from the list above.
+
+   <details><summary>What you should see</summary>
+
+   A `studies` QIDO-RS request, a `series` request, a `metadata` request for the series, then a long run of `frames/1` requests, one per slice, the first for the slice on screen.
+
+   </details>
+
+## Sources
+
+- [OHIF Viewer](https://ohif.org/) documentation; OHIF's "investigational use only" notice.
+- [Orthanc Book](https://orthanc.uclouvain.be/book/): the REST API and the plugins this page uses.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

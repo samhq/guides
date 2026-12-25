@@ -45,7 +45,7 @@ For CT the result is in **Hounsfield units** (HU), a scale of how much tissue we
 | blood, heart | 30 to 60 | 45 |
 | bone | 300 to over 1000 | 600 to 700 |
 
-These are **calibrated**: a pixel at 40 HU means the same tissue density on any CT scanner, which is what makes CT measurements comparable. MR images have no such units: their values depend on the scanner and the settings, and have no rescale at all.
+These are **calibrated**: a pixel at 40 HU means the same tissue density on any CT scanner, which is what makes CT measurements comparable. MR values have no standard unit: they depend on the scanner and the settings. The classic MR Image module has no rescale attributes, but some vendors' MR files carry them anyway, enhanced MR objects have a pixel value transformation, and PET needs its rescale on every slice. The safe rule: apply `RescaleSlope` and `RescaleIntercept` whenever they are present, slice by slice.
 
 ## Windows
 
@@ -78,6 +78,17 @@ def window(hu, center, width):
 
 The file can suggest windows: `WindowCenter`, `WindowWidth` and `WindowCenterWidthExplanation`. The example files suggest two, soft tissue and lung. Viewers usually start with the first. (The standard's exact formula differs slightly from this one at the edges, and a file can give a lookup table instead; a viewer handles both.)
 
+### The whole greyscale pipeline
+
+The window is one step of a chain that every viewer runs, and most "too dark", "washed out" and "inverted" bugs come from skipping a step:
+
+1. **Modality LUT**: stored values to meaningful ones. Usually `RescaleSlope` and `RescaleIntercept`, as above; sometimes a `ModalityLUTSequence`, a lookup table.
+2. **VOI LUT** (values of interest): the window, from `WindowCenter` and `WindowWidth`, or a `VOILUTSequence` table. `VOILUTFunction` says which curve: `LINEAR` (the default, as above), `LINEAR_EXACT`, or `SIGMOID`, an S-shaped curve some radiograph and mammography systems use. Drawing a sigmoid window as linear changes the contrast the radiologist expects.
+3. **Presentation LUT**: `PresentationLUTShape` `IDENTITY`, or `INVERSE` to invert, and `MONOCHROME1` (below), which means the same.
+4. **Display**: the screen turns grey levels into light. The **Grayscale Standard Display Function** (PS3.14) defines that curve, so the same image looks the same on two calibrated screens. Diagnostic monitors are calibrated to it; an office monitor is not.
+
+A presentation state object (GSPS, Grayscale Softcopy Presentation State) can save a window, annotations and a zoom as a separate DICOM object, so a radiologist's view of an image can be shown again without changing the image.
+
 ## Monochrome and colour
 
 `PhotometricInterpretation` says how to turn samples into a picture:
@@ -96,13 +107,15 @@ A viewer that ignores `MONOCHROME1` shows radiographs as negatives: bones black,
 
 The example radiograph is different in several ways: it has no rescale (radiograph values are not calibrated like CT), a pixel spacing measured at the detector (`ImagerPixelSpacing`), not in the patient, and text in its pixels.
 
+The pixel spacing matters for measuring. In a radiograph the X-rays fan out from a point, so the body's shadow on the detector is larger than the body: a 10 mm nodule may measure 11 mm at the detector. `ImagerPixelSpacing` gives the size at the detector. A file may also carry `PixelSpacing` corrected to the patient, with `PixelSpacingCalibrationType` saying how, or an `EstimatedRadiographicMagnificationFactor`. A viewer that measures with `ImagerPixelSpacing` as if it were the patient's size overstates every length, and should say which spacing it used.
+
 ![The example chest radiograph, with "AHMED, FARAH RV-1001 17 DEC 2026" written in white at the top left of the image itself.](../../../assets/dicom/radiograph.png)
 
 Some machines write the patient's name, ID and date into the pixels. Removing every name from the header does nothing about this text. The file says so with `BurnedInAnnotation` = `YES`, and [Part 13](../de-identification/) uses that. Many older files lie or leave it out, which is why burned-in text is the hardest part of de-identification.
 
 ## Multi-frame objects
 
-An instance can hold many frames: `NumberOfFrames` says how many, and `pixel_array` then has a frame dimension. Ultrasound clips, X-ray angiography runs, whole-slide pathology images and the **enhanced** CT and MR objects (one file for a whole series) are multi-frame. Segmentations ([Part 11](../structured-reports-and-segmentations/)) are too: one frame per source slice that has something marked. Per-frame details, such as each frame's position, live in **functional group** sequences instead of top-level attributes.
+An instance can hold many frames: `NumberOfFrames` says how many, and `pixel_array` then has a frame dimension. Ultrasound clips, X-ray angiography runs, whole-slide pathology images and the **enhanced** CT and MR objects (one file for a whole series) are multi-frame. Segmentations ([Part 11](../structured-reports-and-segmentations/)) are too: one frame per source slice that has something marked. Per-frame details, such as each frame's position, live in **functional group** sequences instead of top-level attributes: the `SharedFunctionalGroupsSequence` holds what is the same for every frame (the pixel spacing, the orientation), and the `PerFrameFunctionalGroupsSequence` has one item per frame with what differs (its position, which segment it belongs to). To find frame 3's position in the segmentation from [Part 11](../structured-reports-and-segmentations/), read `PerFrameFunctionalGroupsSequence[2].PlanePositionSequence[0].ImagePositionPatient`.
 
 ## From slices to a volume
 
@@ -120,7 +133,13 @@ slices.sort(key=lambda ds: float(ds.ImagePositionPatient[2]))
 volume = np.stack([ds.pixel_array * float(ds.RescaleSlope) + float(ds.RescaleIntercept) for ds in slices])
 ```
 
-For slices at other angles, sort by the position projected onto the slice normal (the cross product of the two orientation vectors). Once the volume exists, you can cut it any way: `pixels.py` takes one row from every slice to make a **coronal** view, a view from the front, stretched to account for slices being 5 mm apart while pixels are 1.4 mm.
+For slices at other angles, sort by the position projected onto the slice normal (the cross product of the two orientation vectors).
+
+Real series break the tidy picture in a few common ways, and code that builds volumes should check for each:
+
+- **Gantry tilt.** On some CT scanners the ring tilts, so slices are not perpendicular to the table. Positions then step sideways as well as along z, and a volume built as a straight stack is sheared.
+- **Unequal spacing.** `SliceThickness` is how thick each slice is; the distance between slice positions can be different (overlapping or gapped slices), and `SpacingBetweenSlices`, where present, may disagree with the positions. Take the spacing from the positions, and check that it is the same all the way through.
+- **Missing slices.** A slice that failed to arrive leaves a gap that only the positions show. Count, and compare the step between positions with the median step. Once the volume exists, you can cut it any way: `pixels.py` takes one row from every slice to make a **coronal** view, a view from the front, stretched to account for slices being 5 mm apart while pixels are 1.4 mm.
 
 ![A coronal view made from the 48 axial slices: the body as a light rectangle, the two lungs as dark tall ovals, cut off at the top and bottom of the scanned range.](../../../assets/dicom/coronal.png)
 
@@ -130,8 +149,34 @@ Because every pixel has a size, measurements come out in millimetres. `pixels.py
 
 The measurement is what radiologists report. [Part 11](../structured-reports-and-segmentations/) saves it as DICOM, so that it travels with the images instead of being retyped.
 
-## Try it
+## Things to try
 
-1. In `pixels.py`, add a fourth window for the mediastinum (centre 50, width 350). How does it differ from the soft-tissue window?
-2. Build an **axial maximum intensity projection** of the lungs: `volume.max(axis=0)` in a lung window. What does the nodule look like?
-3. Shuffle the order of `slices` before stacking, without sorting. What does the coronal view look like now?
+1. In `pixels.py`, add a fourth window for the mediastinum (centre 50, width 350). How does it differ from the soft-tissue window? Undo the change afterwards.
+
+   <details><summary>What you should see</summary>
+
+   Very little: it is slightly narrower, so the heart, vessels and lymph nodes in the middle of the chest show a little more contrast, and fat and fluid are easier to tell apart. Radiologists keep several close windows for different questions.
+
+   </details>
+
+2. Build an **axial maximum intensity projection** of the lungs: `volume.max(axis=0)` shown in a lung window. What does the nodule look like?
+
+   <details><summary>What you should see</summary>
+
+   A small bright round spot in the right lung, on a projection of the whole chest; on real images, vessels would appear as bright branching lines and the nodule as a spot among them, which is why radiologists use MIPs to find small nodules.
+
+   </details>
+
+3. Shuffle the order of the slices before stacking them, without sorting, and save the coronal view. What does it look like?
+
+   <details><summary>What you should see</summary>
+
+   Horizontal bands in random order: each row of the coronal view comes from a different slice, so the lungs break into stripes. Sorting by `ImagePositionPatient` puts them back.
+
+   </details>
+
+## Sources
+
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.3 (image pixel, VOI LUT and presentation modules) and PS3.14 (Grayscale Standard Display Function).
+- [pydicom](https://pydicom.github.io/pydicom/stable/) 3.0.2 documentation.
+- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.

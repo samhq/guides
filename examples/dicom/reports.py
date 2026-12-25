@@ -75,7 +75,7 @@ def make_sr(slices: list[pydicom.Dataset], seg: hd.seg.Segmentation, size: dict,
     )
     report = hd.sr.MeasurementReport(
         observation_context=hd.sr.ObservationContext(observer_device_context=observer),
-        procedure_reported=hd.sr.CodedConcept("24627-2", "LN", "CT Chest"),
+        procedure_reported=hd.sr.CodedConcept("29252-4", "LN", "CT Chest WO contrast"),
         imaging_measurements=[finding],
         title=codes.DCM.ImagingMeasurementReport,
     )

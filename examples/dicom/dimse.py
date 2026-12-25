@@ -139,7 +139,11 @@ def main() -> None:
     for s in studies:
         print(f"     {s.StudyDate}  {s.AccessionNumber}  {s.ModalitiesInStudy}  {s.StudyDescription}"
               f"  ({s.NumberOfStudyRelatedInstances} instances)")
-    june = next(s for s in studies if s.StudyDate == "20260618")
+    june = next((s for s in studies if s.StudyDate == "20260618"), None)
+    if june is None:
+        print("4. C-MOVE and 5. C-GET: skipped, because C-FIND found no June study to fetch.\n"
+              "   (An empty answer is not an error in DICOM: check the AE title and the query.)")
+        return
     status, count = move_study(june.StudyInstanceUID)
     print(f"4. C-MOVE: final status 0x{status:04X}, {count} instances received by {OUR_AET}")
     status, count = get_study(june.StudyInstanceUID)
