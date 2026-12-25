@@ -10,6 +10,7 @@ sidebar:
 | --- | --- |
 | accession number | The number the RIS gives an imaging order; it ties the order, the study and the report together ([Part 4](../patients-studies-series-instances/#the-other-identifiers)) |
 | AE title | Application entity title: the name, up to 16 characters, of a DICOM node on the network. It identifies, but does not authenticate ([Part 8](../classic-dicom-networking/#application-entities-and-ae-titles)) |
+| allow-list | A list of what is known to be safe to keep, with everything else removed: failing closed. The guide's de-identifier keeps an attribute that Table E.1-1 does not list only if it is on its allow-list ([Part 13](../de-identification/#the-allow-list)) |
 | application entity (AE) | A program that sends or receives DICOM: a scanner, an archive, a viewer, a script |
 | association | A DICOM connection between two AEs, with the presentation contexts they agreed ([Part 8](../classic-dicom-networking/#associations-and-presentation-contexts)) |
 | attribute | A named item of information in a DICOM object, such as Patient's Name; stored as a data element |

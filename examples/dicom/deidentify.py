@@ -9,16 +9,20 @@ attributes (Table E.1-1, in annex_e1.csv), at every level of nesting, with three
     moves back by the same number of days, so intervals between studies survive;
   - Retain Patient Characteristics: sex and age stay, because the research needs them;
   - Clean Structured Content: a report's content tree is kept, with the same rules applied
-    inside it (names emptied, dates moved, UIDs replaced, free text removed).
-It fails closed where the table leaves room: every date (DA, DT) it does not know is moved, and
-every person's name (PN) it does not know is emptied, wherever it appears. UIDs are replaced
-with new ones derived from the old ones and a secret key, so references between files (a SEG
-pointing at its CT slices) still line up, and the same input always gives the same output.
-Private elements are removed. Images whose pixels may show text (BurnedInAnnotation YES, or
-absent) are refused, unless --mask-burned-in blanks the known area.
+    inside it (names replaced, dates moved, UIDs replaced, free text removed).
+It fails closed: an attribute that is not in the table is kept only if it is on an allow-list of
+attributes known to be safe (SAFE_OUTSIDE_TABLE: what the guide's CT, radiograph, SEG and SR
+need, such as pixels, geometry and codes); anything else is removed, whatever it holds. Where
+the table asks for a dummy value and the tool knows no safe one (a document, a URL, bytes), the
+attribute is removed too. The file meta is rebuilt from the SOP class, the SOP instance and the
+transfer syntax alone, and the preamble is zeroed. UIDs are replaced with new ones derived from the old ones and a secret key,
+so references between files (a SEG pointing at its CT slices) still line up, and the same input
+always gives the same output. Private elements are removed. Images whose pixels may show text
+(BurnedInAnnotation YES, or absent) are refused, unless --mask-burned-in blanks the known area.
 
 Writes to out/deid/. This is a teaching example, tested on the guide's synthetic files. A real
-project should use a maintained tool, and check its output, as Part 13 explains.
+project should use a maintained tool, and check its output, as Part 13 explains, which also
+lists what this example does not do.
 """
 from __future__ import annotations
 
@@ -33,7 +37,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pydicom
-from pydicom.dataset import Dataset
+from pydicom.dataset import Dataset, FileMetaDataset
 
 from common import DATA, OUT
 
@@ -52,15 +56,65 @@ def _load_table() -> tuple[dict, list]:
 
 
 TABLE, TABLE_PATTERNS = _load_table()
+
+# The allow-list: attributes that are not in Table E.1-1 and that this tool knows to be safe,
+# because they describe the image, its geometry, codes, or the structure of the guide's own
+# objects (a CT, a radiograph, a SEG and an SR), not a person. Every other attribute the table
+# does not list is removed: a vendor's new attribute, a URL, a comment, a name in a field the
+# table has never heard of. The list applies at every level of nesting. A few of these hold free
+# text that names a thing (a code's meaning, a software name, a window preset, a segment's label):
+# the lab writes them itself, but in real files a person may type anything there.
+SAFE_OUTSIDE_TABLE = {
+    # what the object is
+    "SpecificCharacterSet", "SOPClassUID", "Modality", "ImageType", "ContentLabel", "SegmentationType",
+    # the equipment and software, by make and model (serial numbers and station names are in the table)
+    "Manufacturer", "ManufacturerModelName", "SoftwareVersions", "ContributingEquipmentSequence",
+    "PurposeOfReferenceCodeSequence", "SegmentationAlgorithmIdentificationSequence", "AlgorithmFamilyCodeSequence",
+    "AlgorithmName", "AlgorithmVersion", "SegmentAlgorithmType", "SegmentAlgorithmName",
+    # how the pixels are stored and shown
+    "PixelData", "SamplesPerPixel", "PhotometricInterpretation", "Rows", "Columns", "NumberOfFrames",
+    "BitsAllocated", "BitsStored", "HighBit", "PixelRepresentation", "BurnedInAnnotation", "LossyImageCompression",
+    "RescaleIntercept", "RescaleSlope", "RescaleType", "WindowCenter", "WindowWidth", "WindowCenterWidthExplanation",
+    "PresentationLUTShape", "RecommendedDisplayCIELabValue",
+    # how the image was taken, and where it lies in the body
+    "BodyPartExamined", "KVP", "SliceThickness", "SpacingBetweenSlices", "PixelSpacing", "ImagerPixelSpacing",
+    "PatientPosition", "ViewPosition", "PatientOrientation", "ImagePositionPatient", "ImageOrientationPatient",
+    "PositionReferenceIndicator", "SliceLocation", "SpatialLocationsPreserved", "AnatomicRegionSequence",
+    "SeriesNumber", "AcquisitionNumber", "InstanceNumber",
+    # a multi-frame object's frames (the SEG)
+    "SharedFunctionalGroupsSequence", "PerFrameFunctionalGroupsSequence", "PixelMeasuresSequence",
+    "PlanePositionSequence", "PlaneOrientationSequence", "FrameContentSequence", "DimensionIndexValues",
+    "DimensionOrganizationSequence", "DimensionIndexSequence", "DimensionIndexPointer", "FunctionalGroupPointer",
+    "DimensionDescriptionLabel", "DerivationImageSequence", "DerivationCodeSequence",
+    # segments
+    "SegmentSequence", "SegmentNumber", "SegmentLabel", "TrackingID", "SegmentedPropertyCategoryCodeSequence",
+    "SegmentedPropertyTypeCodeSequence", "SegmentsOverlap", "SegmentIdentificationSequence", "ReferencedSegmentNumber",
+    # references to other objects (the UIDs in them are replaced)
+    "ReferencedSeriesSequence", "ReferencedInstanceSequence", "ReferencedSOPSequence", "ReferencedSOPClassUID",
+    "CurrentRequestedProcedureEvidenceSequence",
+    # codes
+    "CodeValue", "CodingSchemeDesignator", "CodeMeaning", "MappingResource",
+    # a report's content tree (Clean Structured Content applies inside it)
+    "ContentTemplateSequence", "TemplateIdentifier", "CompletionFlag", "VerificationFlag", "PreliminaryFlag",
+    "PerformedProcedureCodeSequence", "RelationshipType", "ValueType", "ConceptNameCodeSequence",
+    "ConceptCodeSequence", "ContinuityOfContent", "TextValue", "MeasuredValueSequence", "NumericValue",
+    "FloatingPointValue", "MeasurementUnitsCodeSequence",
+}
 # Clean Structured Content: free text in a report's content tree is replaced, except for text
-# items whose concept is known to hold no personal information.
-SAFE_TEXT_CONCEPTS = {("DCM", "121013"),   # Device Observer Name: the software that made the report
-                      ("DCM", "112039")}   # Tracking Identifier: a label such as "Nodule 1"
+# items whose concept is known to hold no personal information in the lab's own reports.
+SAFE_TEXT_CONCEPTS = {("DCM", "112039")}   # Tracking Identifier: a label such as "Nodule 1"
+# Content items that PS3.15 Table E.3.4-1 removes under the Basic Profile and the options this
+# tool uses, and that the rules by type below would otherwise keep (names, dates, UIDs and text
+# are handled by type wherever they are).
+REMOVED_CONCEPTS = {("DCM", "121031"),     # Subject Birth Date: removed, not moved
+                    ("NCIt", "C54627"),    # Experience
+                    ("DCM", "121000")}     # Unique Device Identifiers: kept only with Retain Device Identity
 # The few attributes this tool treats more strictly than the table, or fills itself.
 OVERRIDES = {
     "PatientName": "pseudonym",
     "PatientID": "pseudonym",
     "PatientBirthDate": "Z",         # emptied: age is kept instead
+    "ContentDescription": "Z",       # free text a person may type, but a SEG needs it (Type 2): emptied
 }
 # UIDs that name a standard thing (a SOP class, a transfer syntax, a coding scheme) are kept:
 # every UID under the DICOM root, and these attributes whatever their root, because a vendor's
@@ -74,6 +128,9 @@ KEEP_UIDS = {"SOPClassUID", "ReferencedSOPClassUID", "MediaStorageSOPClassUID", 
 # Where the table allows a dummy value (D among its choices), use one for attributes that some
 # IODs require (Type 1): an empty Device Serial Number makes a Segmentation invalid.
 DUMMY_WHERE_ALLOWED = {"DeviceSerialNumber"}
+# The dummy values: text only. For any other VR (a PDF in Encapsulated Document, a URL, bytes) the
+# tool knows no safe dummy, and an attribute whose action is D is removed instead.
+DUMMIES = {vr: "ANONYMIZED" for vr in ("PN", "LO", "SH", "ST", "LT", "UT", "UC", "CS", "AE")}
 SEGMENTATION = "1.2.840.10008.5.1.4.1.1.66.4"
 
 # Where burned-in text is, for images we know: (SOP Class UID, rows, columns) -> rows to blank.
@@ -130,8 +187,11 @@ class Deidentifier:
             return
         seen.add(id(ds))
         for element in list(ds):
-            if element.tag.is_private or element.tag.group == 0x0002:
-                continue                     # private elements go later; file meta is handled apart
+            if element.tag.is_private:
+                continue                     # private elements go later, all of them
+            if element.tag.group == 0x0002:
+                del ds[element.tag]          # file meta belongs in the file meta, which is rebuilt
+                continue
             what = self._decide(element)
             if what == "remove":
                 del ds[element.tag]
@@ -140,8 +200,7 @@ class Deidentifier:
             elif what == "pseudonym":
                 element.value = pseudonym
             elif what == "dummy":
-                element.value = {"PN": "ANONYMIZED", "DA": "", "DT": "", "TM": ""}.get(element.VR, "ANONYMIZED" if
-                                 element.VR in ("LO", "SH", "ST", "LT", "UT", "UC", "CS", "AE") else element.value)
+                element.value = DUMMIES[element.VR]
             elif what == "shift":
                 values = element.value if element.VM > 1 else [element.value]
                 shifted = [self.shift(str(v), days) for v in values]
@@ -149,22 +208,28 @@ class Deidentifier:
             if element.tag in ds and element.VR == "SQ":
                 for item in element.value:
                     self._apply_actions(item, pseudonym, days, seen)
-        if ds.get("ValueType") == "TEXT" and "TextValue" in ds:
-            concept = ds.ConceptNameCodeSequence[0] if ds.get("ConceptNameCodeSequence") else None
-            if not concept or (concept.CodingSchemeDesignator, concept.CodeValue) not in SAFE_TEXT_CONCEPTS:
-                ds.TextValue = "REMOVED"     # TextValue is required in a TEXT item, so it cannot just go
+        if "TextValue" in ds and self._concept(ds) not in SAFE_TEXT_CONCEPTS:
+            ds.TextValue = "REMOVED"         # TextValue is required in a TEXT item, so it cannot just go
+        if "ContentSequence" in ds:
+            ds.ContentSequence = [item for item in ds.ContentSequence if self._concept(item) not in REMOVED_CONCEPTS]
+
+    @staticmethod
+    def _concept(item: Dataset) -> tuple[str, str] | None:
+        """A content item's concept name, as (coding scheme, code value)."""
+        if not item.get("ConceptNameCodeSequence"):
+            return None
+        code = item.ConceptNameCodeSequence[0]
+        return (str(code.get("CodingSchemeDesignator", "")), str(code.get("CodeValue", "")))
 
     def _decide(self, element) -> str:
         if element.keyword in OVERRIDES:
             return {"Z": "empty"}.get(OVERRIDES[element.keyword], OVERRIDES[element.keyword])
         entry = self.action_for(element.tag)
-        if entry is None:                    # not in the table: fail closed for dates and names
-            if element.VR in ("DA", "DT"):
-                return "shift"
-            return "empty" if element.VR == "PN" else "keep"
+        if entry is None:                    # not in the table: keep only what is known to be safe
+            return "keep" if element.keyword in SAFE_OUTSIDE_TABLE else "remove"
         basic, patient_characteristics, modified_dates = entry
         if "D" in basic.split("/") and element.keyword in DUMMY_WHERE_ALLOWED:
-            return "dummy"
+            return self._dummy_or_remove(element)
         if patient_characteristics == "K":
             return "keep"                    # Retain Patient Characteristics
         if modified_dates == "C" and element.VR in ("DA", "DT"):
@@ -178,10 +243,22 @@ class Deidentifier:
         if basic == "K":
             return "keep"
         if basic == "D":
+            return self._dummy_or_remove(element)    # a dummy for text; a document, URL or bytes is removed
+        if basic in ("X", "C", "X/D") or element.VR == "SQ":
+            return "remove"                  # X/D: remove, since a dummy is used only where listed above
+        return "empty"                       # Z, and X/Z, Z/D, X/Z/D: an empty value is among the choices
+
+    @staticmethod
+    def _dummy_or_remove(element) -> str:
+        """D asks for a dummy value of the right VR. The tool has one only for text; a document,
+        a URL, binary data or a number cannot be given one known to be safe, so it is removed,
+        never kept. A sequence is kept and the same rules clean its items; a UID is kept here
+        and replaced with a new one in the second pass."""
+        if element.VR in DUMMIES:
             return "dummy"
-        if basic in ("X", "C") or element.VR == "SQ":
-            return "remove"
-        return "empty"                       # Z, and X/Z, Z/D, X/D, X/Z/D: empty is always allowed
+        if element.VR in ("SQ", "UI"):
+            return "keep"
+        return "remove"
 
     def _replace_uids(self, ds: Dataset, seen: set[int]) -> None:
         # A nested item can appear in more than one place (the same object, shared). Replace
@@ -221,7 +298,18 @@ class Deidentifier:
         self._apply_actions(ds, self.pseudonym(patient_id), self.date_shift(patient_id), set())
         ds.remove_private_tags()
         self._replace_uids(ds, set())
+
+        # The file meta can hold AE titles, addresses, the sending program and private information,
+        # and the preamble anything at all (PS3.15 E.1.1): rebuild one, and zero the other. pydicom
+        # adds its own implementation UID and version name when it writes the file.
+        transfer_syntax = getattr(getattr(original, "file_meta", None), "TransferSyntaxUID", None)
+        if not transfer_syntax:
+            raise Refused(f"{ds.SOPInstanceUID}: no transfer syntax in the file meta")
+        ds.file_meta = FileMetaDataset()
+        ds.file_meta.MediaStorageSOPClassUID = ds.SOPClassUID
         ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+        ds.file_meta.TransferSyntaxUID = transfer_syntax
+        ds.preamble = bytes(128)
 
         # Say what was done, in the attributes PS3.15 defines for it.
         ds.PatientIdentityRemoved = "YES"
