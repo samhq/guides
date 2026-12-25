@@ -73,4 +73,5 @@ certificate.
 
 | Date | Commit | Scope | Findings (critical / major / minor) | Fixed in |
 |---|---|---|---|---|
-| 24 December 2026 | 68521f1 | All nine guides: 9 experts, 9 learners, cross-guide expert | 12 / 118 / 220 | In progress |
+| 24 December 2026 | 68521f1 | All nine guides: 9 experts, 9 learners, cross-guide expert | 12 / 118 / 220 | Commits after 68521f1, up to 8401793 |
+| 25 December 2026 | 8401793 | All nine guides: 9 experts, 9 learners, cross-guide expert | 6 / 69 / 216 | In progress: correctness round (fix, cut or rule change only; new content to a backlog) |

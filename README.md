@@ -90,6 +90,8 @@ workbench/             the Docker image with every tool, and compose.yaml with o
 grammars/              CQL syntax highlighting
 plugins/               build-time Mermaid rendering, link marks and legacy redirects
 review/                how the guides are reviewed, and the log of reviews
+scripts/               page checks run in CI: part links, code fences, checked outputs, unsafe
+                       patterns in example code, one HAPI FHIR version; and site statistics
 .github/workflows/     build, verify every guide's examples, deploy to GitHub Pages
 AUTHORING.md           how guides and parts are written
 ```

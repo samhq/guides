@@ -17,12 +17,12 @@ Contents: [Principles](#principles) · [Structure of a guide](#structure-of-a-gu
 ## Principles
 
 1. **Nothing wrong or misleading.** A guide that is right but incomplete can be fixed later; a
-   guide that teaches something wrong does harm. When unsure, check the primary source, or say
-   plainly that something is unverified.
-2. **Hands-on.** Readers learn by building. Every guide has labs that run, and every lab part has
-   something the reader writes, not only something they run.
+   guide that teaches something wrong does harm. When unsure, check the primary source. What cannot
+   be checked is left out or, only where the reader needs to know of it, marked "unverified".
+2. **Hands-on.** Readers learn by building. Every guide has labs that run, and at least one step
+   where the reader writes code themselves, not only runs it.
 3. **Everything tested.** Every command, output and result shown on a page comes from a real run,
-   and CI runs it again on every push.
+   and CI runs it again on every push (see [Checked outputs](#checked-outputs)).
 4. **Standalone.** Each guide can be read on its own. It explains, in place, the little it needs
    from other subjects, and links to the guide that covers them fully.
 5. **Not tied to a product, organisation or country.** Name products as examples, compare
@@ -31,6 +31,9 @@ Contents: [Principles](#principles) · [Structure of a guide](#structure-of-a-gu
    so, with the version, and link the one place on the site that records it.
 7. **The examples follow the guide's own advice.** Readers copy example code. A security, privacy
    or licensing rule stated in the text must hold in the code (see [Example code](#example-code)).
+8. **Correct before complete.** Fix or cut what is wrong before adding anything new. A correction
+   is never a guess: if a run or a primary source cannot confirm it, the claim is cut (or marked
+   as in principle 1).
 
 ## Structure of a guide
 
@@ -38,14 +41,15 @@ A guide is a folder in `src/content/docs/<guide>/` and a group in `sidebar.confi
 examples live in `examples/<guide>/`, its servers in a workbench profile, and its checks in a CI
 job.
 
-Every guide has these pages, in this order in the sidebar:
+Every guide has these pages, in this order in the sidebar (the "In production" page is optional,
+and the capstone may come earlier; see its row):
 
 | Page | File | Contents |
 |---|---|---|
 | Index | `index.md` | What the guide is for, who it is for and what they need first; "How the guide is organised"; "The running example"; "Setting up"; "Conventions"; "Where this guide fits" (learning paths it belongs to, what to read next) |
 | Parts | one file per part, named by topic | See [A part](#a-part) |
-| Capstone | `capstone.md` | One project that uses most of the guide, with every command, its output, and "Extend it" tasks that have a starting point and a definition of done |
-| In production | `in-production.md` | What changes outside the lab: security, operations, scale, governance, choosing products |
+| Capstone | `capstone.md` | One project that uses most of the guide, with every command and its output. Usually the last part; a capstone that later parts build on may sit mid-guide under another file name (the CQL guide's `worked-example.md`), and the index says where it is. "Extend it" tasks are optional; each one has a starting point and a definition of done |
+| In production | `in-production.md` | Optional. What changes outside the lab: security, operations, scale, governance, choosing products |
 | Cheat sheet | `cheat-sheet.md` | Commands, requests and patterns from the guide only (nothing it does not teach) |
 | Glossary | `glossary.md` | Every term the guide uses, in alphabetical order |
 | Where to learn more | `where-to-learn-more.md` | Outside resources, and an "On this site" list naming **every** other guide with a clause on how it relates |
@@ -55,9 +59,8 @@ The **Conventions** block on the index says, as bullets: the versions everything
 against and when; how examples are written (curl, Python, which shell); identifiers the reader
 will meet; which other guides' subjects it explains in place; where the sources are.
 
-Sidebar groups use the same names everywhere: "Start here", then the guide's own groups, then
-"Capstone", then "Reference" (cheat sheet, glossary, where to learn more, sources). The
-"Reference" group does not count towards reading progress.
+Sidebar groups are named by each guide, with "Reference" last everywhere (cheat sheet, glossary,
+where to learn more, sources). The "Reference" group does not count towards reading progress.
 
 ## A part
 
@@ -108,7 +111,9 @@ Opening paragraph: what this part does and why it matters, in two to four senten
   the workbench.
 - **Outputs are real**, copied from a run, trimmed only with a visible `...`. Paths in output are
   relative to the folder the reader is in. If a value changes between runs (ids, times, keys,
-  timings, anything random), say so next to the output.
+  timings, anything random), say so next to the output. As each guide is fixed in the
+  correctness round, every output block that CI can produce becomes a
+  [checked output](#checked-outputs).
 - **CI runs the page's commands**, not a different script that happens to do the same. If a page
   shows a command, CI runs that command. If a part cannot be tested in CI (a public server, a
   browser step), the page says so in one sentence.
@@ -121,15 +126,49 @@ Opening paragraph: what this part does and why it matters, in two to four senten
   delete, and the `docker compose ... down -v` command for the profile.
 - **Long waits are stated** ("loading takes about two minutes"), with the memory a step needs if
   it is more than the profile's stated minimum.
-- **Something to write.** Every lab part has at least one step where the reader writes 10 to 30
-  lines themselves, with the expected output; the repository holds the full script as the answer.
+- **Something to write.** Every guide has at least one step where the reader writes 10 to 30 lines
+  themselves, with the expected output; the repository holds the full script as the answer. More
+  are welcome where they fit.
+
+### Checked outputs
+
+An output block is checked when the line just before its fence names the command that prints it:
+
+```markdown
+<!-- check-output dir=examples/analytics/ml run="python3 train.py" -->
+```
+
+`scripts/check-outputs.py` runs the command with bash from `dir` (relative to the repository root),
+stderr included, and compares the result with the block line by line:
+
+- a line holding only `...` matches any number of lines (so a real output line that is just `...`
+  cannot be checked);
+- `mask="REGEX"` (repeatable, always quoted) hides values that change between runs, which the page
+  also says in words;
+- `exit=N` expects another exit status (`exit=any` accepts any); `timeout=SECONDS` (default 600).
+
+The comment must be alone on its line; `lint-pages.py` reports one it would skip. Each guide's CI
+job runs the check at its end, after the labs have run, taking the pages in sidebar order: a block
+must show what a rerun prints, or mask what differs. The shared pages are checked in the FHIR job;
+the DHIS2 guide's blocks under `examples/dhis2/capstone` and `examples/dhis2/setup` run in one job,
+the rest on the demo copy. Use markers in `.md` pages (an HTML comment is not valid in `.mdx`).
+`--list` counts the text blocks on each page that have no check yet.
+
+A block that CI cannot produce (a public server whose data changes, a browser step) has no check,
+and the page says so in one sentence.
+
+`check-outputs.py`, `lint-pages.py` and `scan-safety.py` fail CI only for guides listed in
+`scripts/strict-guides.txt`; for the others they report. (`check-part-links.py` and
+`check-pins.py` always fail on a finding.) A guide goes on the list when its review fixes have
+landed and every check passes for it, and stays there.
 
 ## Exercises
 
 The section is always called **Things to try** and comes just before "Sources".
 
 - Each exercise has a **"What you should see"** block (a collapsed `<details>`), with the result
-  and the reason. An exercise without a checkable answer is not finished.
+  (from a real run, where there is one) and the reason. An exercise without a checkable answer is
+  not finished.
 - Exercises that edit files say "work on a copy" or "undo the change with `git checkout <file>`
   afterwards", and never leave a later part broken.
 - If doing an exercise correctly makes a check print `FAIL`, the exercise says so.
@@ -177,8 +216,14 @@ The section is always called **Things to try** and comes just before "Sources".
   linked from the others ("Known limits of HAPI 9.0.0").
 - When a newer, fixed version of a pinned tool is released, upgrade **every** guide to it in one
   change and rerun all checks. Until then, document the bug.
-- Laws: name the law, the country and the year; say "this is not legal advice"; cover the EU,
-  the US and at least a few low- and middle-income countries where a section is about law.
+- **Pages do not track releases.** No "the newest version", "a newer version exists" or "X
+  followed on (date)" lines: they go stale within weeks. A pinned version carries the date it was
+  checked, and upgrades happen as above. A recorded tool bug may name the version that fixes it.
+- **Laws:** state only what the issuer's own page says (the official journal, the regulator, the
+  ministry), naming the law, the country and the year, and say "this is not legal advice". No
+  bill progress and no proposals still being negotiated: they date too fast. The analytics guide
+  holds the site's law sections, covering the EU, the US and at least a few low- and middle-income
+  countries; other guides keep one dated sentence and link there.
 
 ## Licences
 
@@ -189,13 +234,21 @@ non-open licences such as MongoDB's SSPL). Reuse the shared wording in other gui
 
 Fixed rules:
 
-- **SNOMED CT.** The site quotes only Global Patient Set content (concept identifiers, fully
-  specified names, preferred terms, under CC BY-ND 4.0), as single facts in running text. It does
-  not quote synonyms or relationships, does not publish or commit lists of codes worked out from
-  the hierarchy (generate them at run time instead), and does not describe any use as
-  "evaluation" or otherwise free. Readers outside member countries are pointed to SNOMED
-  International's own browser and told that using the hierarchy in a system needs an Affiliate
-  Licence. The site does not ask SNOMED International for permissions.
+- **SNOMED CT.** The site quotes only Global Patient Set content (a concept identifier with its
+  fully specified name or preferred term, and its status, under CC BY-ND 4.0), as single facts.
+  It does not quote synonyms, relationships or attribute values, and does not print or commit
+  lists of codes worked out from the hierarchy; code that needs such a list builds it at run time.
+  Labs teach hierarchy, subsumption, relationships and roll-up on the teaching code system below.
+  A lab may still run a hierarchy query (ECL) on SNOMED CT through a public server; the page then
+  prints only the number of concepts and the edition, never the codes. The site does not describe any use as exempt from the licence (evaluation,
+  learning, teaching). Readers outside member countries are pointed to SNOMED International's own
+  browser and told that using the hierarchy in a system needs an Affiliate Licence. The site does
+  not ask SNOMED International for permissions.
+- **The teaching code system.** Invented codes that show what a clinical hierarchy looks like.
+  Every page that uses them says they are invented and are not SNOMED CT. Their ids (such as
+  `T-1001`) cannot be mistaken for SNOMED CT ids, and their system URI is the site's own. They run
+  on the workbench's HAPI server, so their labs run for real; anything HAPI cannot do with them is
+  left out, not imitated.
 - **ICD-11.** Never accept WHO's licence on the reader's behalf (`ICD_ACCEPT_LICENSE`). Link the
   licence text where the reader accepts it.
 - **WHO SMART Guidelines content** is CC BY-NC-SA 3.0 IGO. Anything adapted from it (CQL, FSH,
@@ -216,6 +269,9 @@ Code that teaches a security, privacy or safety pattern must be safe to copy:
   it (for example: no user identity, no audit storage, no certificate revocation).
 - **Negative tests.** Tests show the attack failing, not only the happy path: a token sent to the
   wrong audience, a batch request that tries to bypass consent, a file with an unknown attribute.
+  Examples run the standard ones that apply to them: code that reads decimal values shows `1.10`
+  coming back as `1.10`; code that uses clinical results shows an `entered-in-error` record left
+  out; logic given an input it cannot evaluate refuses instead of answering.
 - **Secrets** come from the environment or a gitignored file, never from the repository or a
   Compose file. Demo keys are named as demo keys, and code refuses to fall back to them silently.
   Generated passwords, private keys and certificates are gitignored.
@@ -223,6 +279,12 @@ Code that teaches a security, privacy or safety pattern must be safe to copy:
   check the origin first.
 - **No real orders or irreversible actions from a suggestion**: drafts, not active orders.
 - **Exact numbers.** Decimal values from health data are never parsed into binary floats.
+- **Status filters.** Searches and summaries of clinical results say which statuses they keep
+  (`final`, `amended`, `corrected`), and never include `entered-in-error`.
+- `scripts/scan-safety.py` flags `float(`, `parseFloat(` and `Number(`, and `Observation?` searches
+  with no `status`. It does not see floats made by a JSON parser or search parameters passed
+  separately, so passing it is not proof. A flagged line that is safe for another reason says why,
+  on the same line or in a comment line just above: `# safety-ok: a count, not a value from health data`.
 - **Match the specification's semantics** in teaching code, or say where and why it departs.
 
 ## The workbench
@@ -233,7 +295,8 @@ Code that teaches a security, privacy or safety pattern must be safe to copy:
   version that has arm64 builds.
 - **Every published port is bound to localhost**: `"127.0.0.1:8080:8080"`. The lab servers have
   no real access control.
-- One HAPI FHIR version across the site, set in one place. HAPI with clinical reasoning always runs with the CQL compiler's date range optimisation off, wherever a page or Compose file starts it; the CQL guide's [Known limits of HAPI 9.0.0](src/content/docs/cql/worked-example.md#known-limits-of-hapi-900) says why.
+- One HAPI FHIR version across the site: the same image tag wherever the image is named, in
+  Compose files, examples and pages (`scripts/check-pins.py` checks it in CI). HAPI with clinical reasoning always runs with the CQL compiler's date range optimisation off, wherever a page or Compose file starts it; the CQL guide's [Known limits of HAPI 9.0.0](src/content/docs/cql/worked-example.md#known-limits-of-hapi-900) says why.
 - A guide that teaches against a shared public server offers a local copy for writes and for when the public one is down, as the DHIS2 guide's `dhis2-demo` profile does, and CI tests against the copy.
 - A CI job per guide runs every lab twice from empty servers (`.github/workflows/deploy.yml`).
 - A Codespaces dev container per profile (`.devcontainer/<guide>/`), without prebuilds.
@@ -281,7 +344,7 @@ synthetic. Check a page's details against this table before adding to it.
 
 1. Share the outline, colour and scenario with Samiul before starting.
 2. `src/content/docs/<guide>/` with every page in [Structure of a guide](#structure-of-a-guide).
-3. `sidebar.config.mjs`: a topic with the standard groups; `src/components/Sidebar.astro`: colour
+3. `sidebar.config.mjs`: a topic with its own groups and "Reference" last; `src/components/Sidebar.astro`: colour
    and icon.
 4. Home page card (`src/content/docs/index.mdx`), cover art (`src/assets/guide-<guide>.svg`, no SVG
    filters), social image (`design/social/render.py`, `src/routeData.ts`).
@@ -299,15 +362,25 @@ synthetic. Check a page's details against this table before adding to it.
 ### Adding or changing a part
 
 1. Follow [A part](#a-part); check facts against primary sources.
-2. Commands run in the workbench as written; outputs from a real run; CI runs them.
-3. "Things to try" with answers; at least one thing for the reader to write.
+2. Commands run in the workbench as written; outputs from a real run, marked as
+   [checked outputs](#checked-outputs); CI runs them.
+3. "Things to try" with answers.
 4. New terms in the glossary; new commands in the cheat sheet; new sources in the part and on the
    sources page; new external resources in the licence table.
 5. Cross-links both ways; learning path notes if parts that others rely on moved.
 
+### Fixing review findings
+
+1. Change only what the approved fix plan lists. Anything new goes to the plan's backlog.
+2. Run the guide's CI job locally, with its checked outputs, `lint-pages.py` and `scan-safety.py`.
+   When every check passes, add the guide to `scripts/strict-guides.txt`.
+3. A fresh learner agent reruns the changed parts and reports what failed.
+4. Samples or screenshots to Samiul, then commit; ask before pushing.
+
 ### Before every push
 
-1. `npm run build` succeeds; the link and anchor checks report nothing broken.
+1. `npm run build` succeeds; the link and anchor checks report nothing broken;
+   `scripts/lint-pages.py`, `scripts/scan-safety.py` and `scripts/check-pins.py` pass.
 2. Every CI job affected passes locally (`.github/scripts/wb ...`).
 3. Screenshots of changed pages, light and dark, shown to Samiul.
 4. Ask before pushing. Never commit secrets, keys, generated passwords or local proxy

@@ -5,12 +5,16 @@
 # Some checks use the terminology server tx.fhir.org and the FHIR package registry, which now and
 # then drop out for a few minutes. A failure whose output shows one of those network errors is tried
 # again after 1 minute, then after 3 more, so three tries in all. Any other failure fails at once.
+# tx.fhir.org sometimes answers a search with an empty result for a minute instead of failing; a
+# check that sees an empty answer where the page expects results prints "EMPTY ANSWER FROM PUBLIC
+# SERVER", and that is tried again in the same way.
 set -uo pipefail
 
 network_errors='UnknownHostException|NameResolutionError|Failed to resolve|Temporary failure in name resolution'
 network_errors+='|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|ConnectException|SocketTimeoutException'
 network_errors+='|Max retries exceeded|Failed to load automatically-provided'
 network_errors+='|No address associated with hostname|Name or service not known'
+network_errors+='|EMPTY ANSWER FROM PUBLIC SERVER'
 
 waits=(60 180)
 log=$(mktemp)
@@ -24,6 +28,6 @@ for try in 1 2 3; do
     exit "$status"
   fi
   wait=${waits[$((try - 1))]}
-  echo "::warning::Try $try failed because an HL7 server could not be reached; trying again in $wait seconds."
+  echo "::warning::Try $try failed because an HL7 server could not be reached or gave an empty answer; trying again in $wait seconds."
   sleep "$wait"
 done

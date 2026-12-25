@@ -157,6 +157,8 @@ jobs:
       - name: Wait for the FHIR server
         run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
       - run: .github/scripts/wb 'cd examples/cql && python3 server/run.py && python3 server/run.py >/dev/null && echo "second run ok" && python3 tooling/evaluate.py'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide cql'
 
   verify-dhis2:
     name: Verify DHIS2 capstone and set-up
@@ -173,6 +175,8 @@ jobs:
       # An empty DHIS2 2.43.3, configured from metadata.json and checked end to end (Part 15).
       - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 setup.py http://localhost:8080'
       - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 integration_user.py && python3 integration_user.py > /dev/null && echo "second run ok"'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide dhis2 --dir examples/dhis2/capstone --dir examples/dhis2/setup'
 
   verify-dhis2-demo:
     name: Verify the DHIS2 guide's requests on a copy of the demo
@@ -192,6 +196,8 @@ jobs:
       - run: .github/scripts/wb 'cd examples/dhis2 && DHIS2=http://localhost:8080 AUTH=admin:district NO_PROXY="*" python3 dryruns/run.py'
       # Part 14: the capstone's send, analytics and the predicted 42.54, then delete.
       - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/capstone_on_copy.py'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide dhis2 --not-dir examples/dhis2/capstone --not-dir examples/dhis2/setup'
 
   verify-smart:
     name: Verify SMART Guidelines capstone and adaptation
@@ -227,6 +233,8 @@ jobs:
         run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
       - run: .github/scripts/wb 'cd examples/smart/capstone && node hapi.mjs'
       - run: .github/scripts/wb 'cd examples/smart/adaptation && node hapi.mjs'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'python3 scripts/check-outputs.py --guide smart'
 
   verify-cds:
     name: Verify CDS Hooks service and client
@@ -246,6 +254,8 @@ jobs:
       # Seeds the patients and the PlanDefinition, starts the service, and runs the end-to-end checks twice
       # (the second run shows the example can be run again on the same server).
       - run: .github/scripts/wb 'cd examples/cds/client && python3 run.py && python3 run.py'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide cds-hooks'
 
   verify-dicom:
     name: Verify DICOM examples
@@ -261,6 +271,8 @@ jobs:
       # Generates the synthetic studies, then runs every lab against Orthanc and HAPI FHIR and
       # checks the results. Twice: the second run shows the examples can be run again.
       - run: .github/scripts/wb 'cd examples/dicom && python3 run.py && python3 run.py'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide dicom'
 
   verify-hie:
     name: Verify HIE examples
@@ -277,6 +289,8 @@ jobs:
       # mediator, then runs every lab against OpenHIM and the two FHIR servers and checks the results.
       # Twice: the second run shows the examples can be run again on the same servers.
       - run: .github/scripts/wb 'cd examples/hie && python3 run.py && python3 run.py'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide hie'
 
   verify-terminology:
     name: Verify terminology capstone
@@ -298,6 +312,8 @@ jobs:
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/terminology/capstone && python3 verify.py --online && python3 practice.py valueset valuesets/preeclampsia-conditions.json && python3 map.py'
       - run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/terminology && python3 check_pages.py --hapi'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'python3 scripts/check-outputs.py --guide terminology'
 
   verify-analytics:
     name: Verify analytics capstone
@@ -326,6 +342,8 @@ jobs:
       - run: .github/scripts/wb 'cd examples/analytics && python3 tests/test_models.py && python3 tests/test_viewrun.py && python3 tests/compare_runners.py'
       # The OMOP queries, an ETL from the views above into OMOP, and the quality checks.
       - run: .github/scripts/wb 'cd examples/analytics && python3 omop/run.py && python3 omop/verify.py'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide analytics'
 
   verify-fhir:
     name: Verify the FHIR labs, IGs and capstone
@@ -394,6 +412,9 @@ jobs:
             && python3 consent/run.py >/dev/null && sh try/rest.sh >/dev/null && sh try/exercises.sh >/dev/null \
             && python3 try/medications.py >/dev/null && python3 gateway/run.py >/dev/null && python3 offline/run.py >/dev/null \
             && echo "second run ok"'
+      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      # The shared pages (FHIR primer, setup page) are checked here too, since this job has a FHIR server.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'python3 scripts/check-outputs.py --guide fhir --guide site'
 
   build:
     name: Build site
@@ -407,6 +428,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: python3 scripts/check-part-links.py
+      # Broken code fences on the pages, floats and missing status filters in the example code
+      # (both report only until a guide is in scripts/strict-guides.txt), and one HAPI FHIR version.
+      - run: python3 scripts/lint-pages.py
+      - run: python3 scripts/scan-safety.py
+      - run: python3 scripts/check-pins.py
       - run: npm ci
       # Diagrams are drawn to SVG during the build, in a headless Chromium.
       - run: npx playwright install --with-deps chromium
