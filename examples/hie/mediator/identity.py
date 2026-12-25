@@ -9,13 +9,14 @@ This module answers:
   person()   Patient/<EUID>, with every facility's identifier for that person
   pix()      IHE PIXm: "what are this patient's identifiers elsewhere?"   (ITI-83)
   pdq()      IHE PDQm: "find patients by name, birth date and so on"     (ITI-78)
+  match()    IHE PDQm: "who might this be?", scored                       (ITI-119)
 """
 from __future__ import annotations
 
 import copy
 import re
 
-from common import CR, EUID, GOLDEN_TAG, HIM
+from common import CR, EUID, GOLDEN_TAG, HIM, LOCAL_SYSTEM, NATIONAL_ID
 from exchange import Exchange, Problem
 
 NOT_GOLDEN = {"_tag:not": GOLDEN_TAG}
@@ -64,7 +65,13 @@ def golden_by_euid(ex: Exchange, euid: str) -> dict | None:
 
 
 def euid_of(golden: dict) -> str:
+    """The person's EUID. After a steward merges two golden records, HAPI copies the merged one's
+    EUID onto the survivor, after its own: the first EUID is the one to use, the others are old."""
     return next(i["value"] for i in golden.get("identifier", []) if i.get("system") == EUID)
+
+
+def old_euids(golden: dict) -> list[str]:
+    return [i["value"] for i in golden.get("identifier", []) if i.get("system") == EUID][1:]
 
 
 def members(ex: Exchange, golden_id: str) -> list[dict]:
@@ -86,6 +93,7 @@ def person(ex: Exchange, golden: dict) -> dict:
     shown["id"] = euid
     shown.pop("meta", None)
     identifiers = [{"use": "official", "system": EUID, "value": euid}]
+    identifiers += [{"use": "old", "system": EUID, "value": e} for e in old_euids(golden)]
     seen = set()
     for record in members(ex, golden["id"]):
         for ident in record.get("identifier", []):
@@ -125,9 +133,12 @@ def resolve(ex: Exchange, reference: dict | str) -> str:
         return euid_of(golden)
     match = re.fullmatch(r"(?:.*/)?Patient/([^/]+)", ref)
     if match and UUID.match(match.group(1)):
-        if golden_by_euid(ex, match.group(1)) is None:
+        golden = golden_by_euid(ex, match.group(1))
+        if golden is None:
             raise Problem(422, f"There is no person {match.group(1)} in the client registry.", code="not-found")
-        return match.group(1)
+        # An EUID from before a merge finds the surviving person: use that person's EUID, so the
+        # shared record keeps everything under one id.
+        return euid_of(golden)
     raise Problem(422, f"Cannot tell which patient {ref or reference} is. Use Patient/<EUID> or an identifier.",
                   code="invalid")
 
@@ -145,10 +156,20 @@ def pix(ex: Exchange, params: dict) -> tuple[int, dict, dict]:
     system, _, value = source_identifier.partition("|")
     if not system or not value:
         raise Problem(400, "sourceIdentifier must be system|value.", code="required")
-    euid = resolve(ex, {"identifier": {"system": system, "value": value}})
-    shown = person(ex, golden_by_euid(ex, euid))
+    known = set(LOCAL_SYSTEM.values()) | {NATIONAL_ID, EUID}
+    if system not in known:     # ITI-83's error cases: 400, 404 and 403
+        raise Problem(400, "sourceIdentifier Assigning Authority not found", code="code-invalid")
     targets = params.get("targetSystem", [])
     targets = targets if isinstance(targets, list) else [targets]
+    if any(t not in known for t in targets):
+        raise Problem(403, "targetSystem not found", code="code-invalid")
+    try:
+        euid = resolve(ex, {"identifier": {"system": system, "value": value}})
+    except Problem as p:
+        if p.status == 409:     # registered, not linked to a person yet: no cross-references to give
+            return 200, {"resourceType": "Parameters"}, {}
+        raise Problem(404, "sourceIdentifier Patient Identifier not found", code="not-found") from p
+    shown = person(ex, golden_by_euid(ex, euid))
     answer = [{"name": "targetIdentifier", "valueIdentifier": i} for i in shown["identifier"]
               if (i["system"], i["value"]) != (system, value) and (not targets or i["system"] in targets)]
     answer.append({"name": "targetId", "valueReference": {"reference": f"Patient/{euid}"}})
@@ -179,3 +200,51 @@ def pdq(ex: Exchange, params: dict) -> tuple[int, dict, dict]:
     found = [person(ex, g) for g in people]
     return 200, {"resourceType": "Bundle", "type": "searchset", "total": len(found),
                  "entry": [{"fullUrl": f"{HIM}/fhir/Patient/{p['id']}", "resource": p, "search": {"mode": "match"}} for p in found]}, {}
+
+
+def match(ex: Exchange, body: dict) -> tuple[int, dict, dict]:
+    """PDQm Patient Demographics Match (ITI-119): score a patient's details against everyone, and
+    answer with people, best first. The registration desk's question before it creates a record.
+
+    HAPI's $mdm-match scores the details with the client registry's own MDM rules. Those rules
+    match on the copy of the name made for matching, and on phone numbers in +880 form (feed.py), so
+    the details get the same treatment."""
+    from feed import for_matching, phone_e164   # feed imports this module: import here, not at the top
+
+    if body.get("resourceType") != "Parameters":
+        raise Problem(400, "Send a Parameters resource with a 'resource' parameter (ITI-119).", code="invalid")
+    params = {p.get("name"): p for p in body.get("parameter", [])}
+    patient = copy.deepcopy(params.get("resource", {}).get("resource") or {})
+    if patient.get("resourceType") != "Patient":
+        raise Problem(400, "The 'resource' parameter must be a Patient.", code="invalid")
+    count = int(params.get("count", {}).get("valueInteger", 10))
+    only_certain = params.get("onlyCertainMatches", {}).get("valueBoolean", False)
+    if patient.get("name"):
+        patient["name"] = patient["name"][:1] + [for_matching(patient["name"][0])]
+    for telecom in patient.get("telecom", []):          # written the registry's way, as registrations are
+        if telecom.get("system") == "phone":
+            telecom["value"] = phone_e164(telecom["value"])
+    r = ex.call("Client registry: score the details against every record", "POST", f"{CR}/$mdm-match",
+                json={"resourceType": "Parameters", "parameter": [
+                    {"name": "resource", "resource": patient}, {"name": "resourceType", "valueString": "Patient"}]})
+    r.raise_for_status()
+    best: dict[str, tuple[float, str, dict]] = {}
+    for entry in r.json().get("entry", []):
+        record, search = entry["resource"], entry.get("search", {})
+        grade = next((e["valueCode"] for e in search.get("extension", [])
+                      if e["url"] == "http://hl7.org/fhir/StructureDefinition/match-grade"), "possible")
+        golden_tag = GOLDEN_TAG.split("|")[1]
+        golden = record if any(t.get("code") == golden_tag for t in record.get("meta", {}).get("tag", [])) \
+            else golden_for_source(ex, record["id"])
+        if golden is None or (only_certain and grade != "certain"):
+            continue
+        score = search.get("score", 0)
+        if golden["id"] not in best or score > best[golden["id"]][0]:
+            best[golden["id"]] = (score, grade, golden)
+    ranked = sorted(best.values(), key=lambda b: (-b[0], euid_of(b[2])))[:count]
+    found = [(score, grade, person(ex, golden)) for score, grade, golden in ranked]
+    return 200, {"resourceType": "Bundle", "type": "searchset", "total": len(found), "entry": [
+        {"fullUrl": f"{HIM}/fhir/Patient/{p['id']}", "resource": p,
+         "search": {"mode": "match", "score": score, "extension": [
+             {"url": "http://hl7.org/fhir/StructureDefinition/match-grade", "valueCode": grade}]}}
+        for score, grade, p in found]}, {}

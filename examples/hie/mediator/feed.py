@@ -1,16 +1,22 @@
-"""Patient registrations from facilities: checked, tidied, then sent to the client registry.
+"""Patient registrations from facilities: checked, given a matching form, then sent to the client registry.
 
-A facility registers a patient with POST /fhir/Patient through the exchange. Before the record
-reaches the client registry, the mediator:
-  - checks the record carries the facility's own patient number (a facility can only register
-    patients under its own numbers);
-  - moves honorifics such as "Md." out of the given names, where they would make every
-    "Md." look like every other "Md." to the matching rules;
+A facility registers a patient with IHE PIXm's Patient Identity Feed (ITI-104): a conditional
+update, PUT /fhir/Patient?identifier=<its system>|<its number>, through the exchange. (The
+exchange also accepts POST /fhir/Patient, for systems that cannot send a conditional update, and
+treats it the same way.) Before the record reaches the client registry, the mediator:
+  - checks the record carries the facility's own patient number, and that a PUT names that same
+    number (a facility can only register patients under its own numbers);
+  - keeps the name exactly as the facility sent it, and adds a second copy for matching, with
+    name prefixes such as "Md." moved out of the given names: "Md." is part of many legal names,
+    but to the matching rules it would make every "Md." look like every other "Md.";
   - writes phone numbers one way (+880...);
   - records which facility sent the record, from OpenHIM's client ID, not from the record itself.
 Then it creates or updates the facility's record with a conditional update, so sending the same
 registration twice changes nothing, and waits briefly for the client registry to link it. With
 "Prefer: return=minimal" it answers as soon as the record is stored, for loading many at once.
+
+ITI-104 can also merge two records (a link of type replaced-by) and delete one; this mediator
+does neither. Part 9 of the HIE guide says what it leaves out.
 """
 from __future__ import annotations
 
@@ -18,11 +24,11 @@ import copy
 import re
 import time
 
-from common import CR, HIM, LOCAL_SYSTEM, ORG_SYSTEM
+from common import CR, HIM, LOCAL_SYSTEM, MATCHING_NAME, ORG_SYSTEM
 from exchange import Exchange, Problem
 from identity import euid_of, golden_for_source, person
 
-HONORIFICS = {"md", "md.", "mohammad", "mohammed", "muhammad", "mohd", "mohd.", "mst", "mst.", "mosammat"}
+NAME_PREFIXES = {"md", "md.", "mohammad", "mohammed", "muhammad", "mohd", "mohd.", "mst", "mst.", "mosammat"}
 FACILITY = {"riverside-clinic": ("RIVERSIDE", "Riverside Clinic"),
             "northbrook-dh": ("NORTHBROOK-DH", "Northbrook District Hospital"),
             "southfield-gh": ("SOUTHFIELD-GH", "Southfield General Hospital")}
@@ -37,7 +43,22 @@ def phone_e164(number: str) -> str:
     return f"+880{digits}" if len(digits) == 10 else number
 
 
-def tidy(patient: dict, client_id: str) -> tuple[dict, dict]:
+def for_matching(name: dict) -> dict:
+    """A copy of a name for the matching rules: prefixes moved out of the given names. If the
+    prefixes are all the given names there are (a man named only Mohammad), they stay."""
+    given = name.get("given", [])
+    kept = [g for g in given if g.lower() not in NAME_PREFIXES]
+    copy_ = {"extension": [{"url": MATCHING_NAME, "valueBoolean": True}]}
+    if name.get("family"):
+        copy_["family"] = name["family"]
+    copy_["given"] = kept or given
+    prefixes = [g for g in given if g not in copy_["given"]]
+    if name.get("prefix") or prefixes:
+        copy_["prefix"] = name.get("prefix", []) + prefixes
+    return copy_
+
+
+def tidy(patient: dict, client_id: str, put_identifier: str | None = None) -> tuple[dict, dict]:
     """The record as the client registry should keep it, and the facility's own identifier."""
     if client_id not in FACILITY:
         raise Problem(403, f"{client_id} is not a facility and cannot register patients.", code="forbidden")
@@ -48,15 +69,14 @@ def tidy(patient: dict, client_id: str) -> tuple[dict, dict]:
     if len(own) != 1:
         raise Problem(422, f"A registration from {client_id} needs exactly one identifier in {own_system}.",
                       code="required")
+    if put_identifier is not None and put_identifier != f"{own[0]['system']}|{own[0]['value']}":
+        raise Problem(422, f"The PUT names {put_identifier}, but the record's own identifier is "
+                           f"{own[0]['system']}|{own[0]['value']}.", code="invalid")
     clean = copy.deepcopy(patient)
     clean.pop("id", None)
     clean.pop("meta", None)
-    for name in clean.get("name", []):
-        given = name.get("given", [])
-        prefixes = [g for g in given if g.lower() in HONORIFICS]
-        if prefixes:
-            name["given"] = [g for g in given if g.lower() not in HONORIFICS]
-            name["prefix"] = name.get("prefix", []) + prefixes
+    sent = [n for n in clean.get("name", []) if not any(e.get("url") == MATCHING_NAME for e in n.get("extension", []))]
+    clean["name"] = sent + [for_matching(n) for n in sent[:1]]   # as sent, then one copy for matching
     for telecom in clean.get("telecom", []):
         if telecom.get("system") == "phone":
             telecom["value"] = phone_e164(telecom["value"])
@@ -65,8 +85,8 @@ def tidy(patient: dict, client_id: str) -> tuple[dict, dict]:
     return clean, own[0]
 
 
-def register(ex: Exchange, patient: dict, wait: bool = True) -> tuple[int, dict, dict]:
-    clean, own = tidy(patient, ex.client_id)
+def register(ex: Exchange, patient: dict, wait: bool = True, put_identifier: str | None = None) -> tuple[int, dict, dict]:
+    clean, own = tidy(patient, ex.client_id, put_identifier)
     ex.properties["registered"] = f"{own['system']}|{own['value']}"
     r = ex.call("Client registry: create or update the facility's record", "PUT", f"{CR}/Patient",
                 params={"identifier": f"{own['system']}|{own['value']}"}, json=clean)

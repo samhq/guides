@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “what is a health information exchange?” to “I can build one.” It assumes you know a little Python and can send an HTTP request. It explains the FHIR it needs as it goes, and the [FHIR guide](../fhir/) has the rest.
+This guide takes you from “what is a health information exchange?” to “I can build one.” No health knowledge assumed. It assumes you know a little Python and can send an HTTP request. From [Part 5](./mediators/) on, the labs send and read FHIR resources: if you have not met FHIR, read the site's [FHIR primer](../fhir-primer/) first (about fifteen minutes), and for Parts [11](./the-shared-health-record/) to [16](./consent/), Parts 1 to 9 of the [FHIR guide](../fhir/) help a lot. This guide explains what is specific to an exchange as it goes.
 
 A **health information exchange (HIE)** lets the separate systems of a health system share information: a clinic, a district hospital, a laboratory, a national registry. Each keeps running its own software. The exchange sits between them and does the jobs no single system can do alone. It works out that two records from two places are the same person. It keeps a shared record that each facility can add to and read. It sends results and referrals where they need to go. And it checks, for every request, who is asking and whether they may see the answer.
 
@@ -41,7 +41,7 @@ If you only have an afternoon, read Parts 1, 4, 6 and 9, then do the capstone.
 
 ## The running example
 
-The **Northbrook district** is imaginary. About 2,000 people live there, and they get care at three places: **Riverside Clinic**, a primary care clinic you may know from the FHIR and DICOM guides; **Northbrook District Hospital**; and **Southfield General Hospital**. A district laboratory runs tests for all of them. Each facility has its own software and gives its patients its own numbers.
+The **Northbrook district** is imaginary. About 2,000 people live there, and they get care at three places: **Riverside Clinic**, a primary care clinic you may know from the FHIR, terminologies, CDS Hooks and DICOM guides; **Northbrook District Hospital**; and **Southfield General Hospital**. A district laboratory runs tests for all of them. Each facility has its own software and gives its patients its own numbers.
 
 The guide follows **Nasrin Akter**, 32, who has high blood pressure. Riverside Clinic registered her years ago as Nasrin Akter, CN-000512. In November she was admitted to the district hospital with dangerously high blood pressure, and a clerk there registered her as **Nasreen Akhter**, DH-80431. Same woman, two spellings, two numbers. Getting her clinic and her hospital to see one record is the work of this guide.
 
@@ -67,8 +67,19 @@ The tools, all free and open source:
 | [HAPI FHIR](https://hapifhir.io/) | a FHIR server; here both the shared health record and the client registry, with its MDM module | Apache-2.0 |
 | [Splink](https://moj-analytical-services.github.io/splink/) | a record-linkage library, from the UK Ministry of Justice | MIT |
 | [DuckDB](https://duckdb.org/) | an in-process database that Splink runs its SQL on | MIT |
+| [pyca/cryptography](https://cryptography.io/) | certificates for [Part 15](./security/) and signed user tokens for [Part 16](./consent/) | Apache-2.0 or BSD |
 
 All the code is in [`examples/hie`](https://github.com/samhq/guides/tree/main/examples/hie) in the guide's repository. Every lab is checked on each change, end to end, against the same servers.
+
+## Conventions
+
+- **Versions.** Everything here was run on 25 December 2026, with OpenHIM 8.5.0, HAPI FHIR 9.0.0 (twice: the shared health record and the client registry, with MDM), MongoDB 7.0, Splink 5.0.0 and DuckDB 2.0.1, on FHIR R4. The IHE profiles are the versions published then; [Part 2](./the-openhie-architecture/#what-the-labs-were-tested-against) says which were described and where the labs depart from them. The [sources page](./sources/) lists every version.
+- **Examples** are Python scripts in `examples/hie`, run from that folder in the workbench's `bash` shell, plus a few `curl` commands. Every script prints what it did; the outputs on these pages are copied from a real run, and `run.py` checks them on every change.
+- **Values that change between runs.** Enterprise IDs (EUIDs), FHIR resource ids, OpenHIM transaction ids and times are different on your run; names, numbers and counts are not, because the data comes from a fixed seed.
+- **Identifiers you will meet.** Riverside's patient numbers (`CN-...`), the district hospital's (`DH-...`), Southfield's (`SG-...`), the national ID, and the EUID the client registry gives each person. Facilities are named by codes such as `RIVERSIDE` and `NORTHBROOK-DH`, defined in the facility registry.
+- **"Transaction"** means three things here: a FHIR transaction Bundle, an OpenHIM log entry, and an IHE transaction such as ITI-83. The text says which; [Words that change meaning](../words/) lists them.
+- **Other guides' subjects explained in place**: just enough FHIR, record linkage, consent and security labels, and IHE profiles. HL7 version 2, patient summaries and terminologies are left to their own guides, with links.
+- **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all, with a table of licences and terms.
 
 ## Where this guide fits
 

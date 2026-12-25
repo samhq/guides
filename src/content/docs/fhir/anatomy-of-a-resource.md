@@ -74,7 +74,7 @@ This is one of the most important distinctions in FHIR, and a common source of b
 - The **`id`** is assigned by a server. It is technical, local and can differ between servers.
 - An **`identifier`** is a business identifier from the real world: a national ID, a hospital medical record number, a passport number. It has a `system` (a URI naming who issued it) and a `value`.
 
-When you need to find “the same patient” across systems, match on identifiers, never on ids. When you design a system, always store the identifiers you receive.
+When you need to find “the same patient” across systems, match on identifiers, never on ids. When you design a system, always store the identifiers you receive. And when two systems have no identifier in common, which is most of the time, matching becomes a problem of its own: the HIE guide's [patient identity part](../../hie/patient-identity/) starts there.
 
 ## The resource family tree
 

@@ -40,8 +40,10 @@ class Exchange:
         self.client_id = client_id                 # which OpenHIM client sent the request
         self.transaction_id = transaction_id
         self.config = config                       # the mediator's settings, from OpenHIM
-        self.purpose = ""                          # X-Purpose-Of-Use, e.g. ETREAT to break the glass
+        self.user = None                           # the signed user token's claims, if one came (userauth.py)
+        self.purpose = ""                          # the token's purpose of use, e.g. ETREAT to break the glass
         self.purpose_reason = None
+        self.patient_scoped = False                # set by records.read: is this one patient's records?
         self.orchestrations: list[dict] = []
         self.properties: dict[str, str] = {}
 

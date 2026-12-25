@@ -29,7 +29,7 @@ Without the workbench, use `docker compose -f examples/hie/docker-compose.yml` i
 
 ## Nasrin, from clinic to hospital and back
 
-**1. The clinic registers her.** Riverside Clinic has known Nasrin Akter for two years. Its system registers her with the exchange; the mediator tidies the record, the client registry gives her an enterprise ID, and Riverside learns it in the answer ([Part 5](../mediators/)).
+**1. The clinic registers her.** Riverside Clinic has known Nasrin Akter for two years. Its system registers her with the exchange (an ITI-104 feed); the mediator checks the record and adds a copy of the name for matching, the client registry gives her an enterprise ID, and Riverside learns it in the answer ([Part 5](../mediators/)).
 
 ```bash
 python3 register.py
@@ -41,7 +41,10 @@ python3 register.py
 python3 registry/load.py
 python3 registry/steward.py --apply && python3 registry/steward.py --apply
 python3 registry/measure.py
+python3 registry/merged.py
 ```
+
+Loading takes about ten minutes in all: two or three to send the registrations, and the rest while the client registry links them.
 
 **3. The facilities are listed.** The ministry's steward loads the facility registry: where everything is, who works there, what each offers, where the laboratory takes orders ([Part 10](../the-facility-registry/)).
 
@@ -49,7 +52,7 @@ python3 registry/measure.py
 python3 facilities.py
 ```
 
-**4. She is admitted to the hospital.** A clerk registers "Nasreen Akhter". The client registry recognises her; PIXm and PDQm find her from anywhere ([Part 9](../the-client-registry/)).
+**4. She is admitted to the hospital.** A clerk registers "Nasreen Akhter". The client registry recognises her; PIXm and PDQm find her from anywhere, and a registration desk can ask "who might this be?" before creating a record ([Part 9](../the-client-registry/)).
 
 ```bash
 python3 registry/pix_pdq.py
@@ -85,10 +88,11 @@ python3 orders.py
 python3 security.py
 ```
 
-**10. Her choices are respected.** Her mental-health record is shared only where she allows; an emergency department can still see everything, and that access is recorded ([Part 16](../consent/)).
+**10. Her choices are respected.** Her mental-health record is shared only where she allows; a doctor in an emergency department can still see everything, with a signed user token, and that access is recorded. Then Southfield tries every way around the rules it can, and fails ([Part 16](../consent/)).
 
 ```bash
 python3 privacy.py
+python3 enforcement.py
 ```
 
 Open the console at <http://localhost:9010> and read the transaction log from the top: every step above is there, with every call the mediator made.
@@ -102,7 +106,6 @@ python3 run.py
 `run.py` does all of the above from wherever the servers are (generating the records, running both linkage labs, configuring OpenHIM, starting the mediator and the inbox if they are not running), and checks what each step printed:
 
 ```text
-
 data/generate.py
   ok    2,000 people and 3177 registrations
 
@@ -127,7 +130,7 @@ iol.py
 
 register.py
   ok    Nasrin's registration answers with Patient/<EUID>
-  ok    the mediator moves 'Md.' to the prefix and writes the phone as +880...
+  ok    the mediator keeps the name as sent, adds a matching copy with 'Md.' as a prefix, and writes the phone as +880...
   ok    registering again creates nothing new
   ok    a facility cannot register under another's numbers
   ok    the transaction log has the mediator's orchestrations
@@ -136,7 +139,7 @@ registry/load.py
   ok    the district's registrations are accepted (all but DH-80431)
 
 registry/measure.py
-  ok    MDM's automatic matches are precise (precision 0.994 >= 0.98)
+  ok    MDM's automatic matches are precise (precision 1.0 >= 0.98)
 
 registry/steward.py --apply
 
@@ -144,13 +147,19 @@ registry/steward.py --apply
   ok    the steward helper leaves cases for review
 
 registry/measure.py
-  ok    after the steward: precision 0.994 >= 0.98 and recall 0.902 >= 0.75
+  ok    after the steward: precision 0.994 >= 0.98 and recall 0.886 >= 0.75
 
 registry/pix_pdq.py
   ok    the hospital's record joins Nasrin's person
   ok    PIXm returns her hospital number
   ok    PDQm by name finds more than one Nasrin Akter
   ok    PDQm with her birth date finds one person
+  ok    PIXm: an unknown number gives 404 and an unknown system 403
+  ok    PDQm match finds Nasrin's person, certain, with both her records
+  ok    PDQm match finds nobody for a stranger
+
+registry/merged.py
+  ok    an EUID from before a merge finds the surviving person, and is kept as old
 
 facilities.py
   ok    facilities in Riverside Upazila
@@ -192,10 +201,14 @@ privacy.py
   ok    with consent, Riverside sees it
   ok    with consent, Southfield sees nothing
   ok    Southfield's summary has its sections withheld
-  ok    breaking the glass shows everything and writes an AuditEvent
+  ok    breaking the glass with a header alone is refused
+  ok    a doctor's signed token breaks the glass, and the AuditEvent names the doctor
   ok    the mediator follows its setting from OpenHIM
 
-54 passed, 0 failed
+enforcement.py
+  ok    23 attempts to get around enforcement all fail
+
+60 passed, 0 failed
 ```
 
 Run it again: it passes again. Registrations are conditional updates, clinical records are created conditionally on their own identifiers, and the steward's decisions stick. CI runs it twice on every change, against the same servers.
@@ -204,13 +217,35 @@ Run it again: it passes again. Registrations are conditional updates, clinical r
 
 Each of these is a change of a few dozen lines, and each teaches something the guide only described:
 
-1. **A fourth facility.** Add Kalibari Community Clinic as a client of the exchange: a client in `common.py` and `setup.py`, its patient-number system in `common.py` and `mediator/feed.py`, a notification channel. It is already in the facility registry. Register a patient there who is also at Riverside, and check that the client registry links them.
-2. **Tune the matching rules.** Add `"given,family,phone,village,gender": "MATCH"` to `registry/mdm-rules.json`, restart the client registry with an empty database, reload, and measure. Recall rises; which false matches appear, and who are they? (Part 6's hard cases will tell you.)
-3. **Notifications without data.** Change `records.subscription` to drop the payload, and make `receiver.py` fetch the resource through the exchange when notified. Then repeat Part 16 with a subscription from Southfield, and check that consent now applies.
-4. **Validate at the door.** Before `records.write` stores anything, call the shared record's `$validate` and refuse resources with errors, with the OperationOutcome as the answer. Try a blood pressure with no unit.
+Work on a branch (`git switch -c my-extension`) so that `git checkout .` or switching back undoes everything. Each extension ends with a check you can run: that is how you know it is done.
+
+1. **A fourth facility.** Add Kalibari Community Clinic (facility code `KALIBARI-CC`, already in the facility registry) as a client of the exchange. You need: a client in `CLIENTS` and its patient-number system in `LOCAL_SYSTEM`, both in `common.py`; its code and name in `FACILITY` in `mediator/feed.py`; its code in `ORG_OF_CLIENT` in `mediator/consent.py`; and, for notifications, an inbox port in `RECEIVERS` in `setup.py`. Run `setup.py` again (it gives the new client a password in `.secrets.json`) and restart the mediator.
+   **Done when** a patient you register at Kalibari with the same name, birth date, sex and phone as a Riverside patient answers with the Riverside patient's EUID, and PIXm for the Riverside number lists the Kalibari number.
+2. **Tune the matching rules.** Add `"given,family,phone,village,gender": "MATCH"` to `registry/mdm-rules.json`, then give the client registry an empty database with the new rules: in the workbench folder, `docker compose --profile hie up -d --force-recreate --no-deps client-registry` (its data is inside the container, so a new container starts empty). Then run `registry/load.py` and `registry/measure.py`.
+   **Done when** `measure.py` shows the new recall and precision, and you can name the false matches it added, using `truth.csv` and [Part 6](../patient-identity/)'s hard cases (look for the fathers and sons). The shared record still names the old EUIDs, so run the capstone from the start afterwards.
+3. **Notifications without data.** Change `records.subscription` to remove `channel.payload`, and make `receiver.py` fetch the resource through the exchange, with the facility's own credentials, when notified.
+   **Done when** a subscription from Southfield for Nasrin's results, with her consent denying Southfield everything, delivers a notification, and the inbox's fetch comes back `403` or empty.
+4. **Validate at the door.** Before `records.write` stores a resource, send it to the shared record's `$validate` and refuse it, with the OperationOutcome as the answer, if any issue is an error. A plain `$validate` checks only the base resource: a blood pressure Observation whose components have a value but no unit passes with warnings. Validate against the profile the resource claims in `meta.profile`, or a profile the exchange requires, with `Observation/$validate?profile=http://hl7.org/fhir/StructureDefinition/bp`.
+   **Done when** a blood pressure with `meta.profile` set to the FHIR blood pressure profile and no units is refused with an error that mentions the unit, and the same Observation with units (`mm[Hg]`) is stored.
 5. **Provenance for every write.** Have `records.write` add a Provenance to each transaction, naming the facility from OpenHIM's client ID and the OpenHIM transaction ID ([FHIR Part 30](../../fhir/consent-and-provenance/)).
+   **Done when** `Provenance?target=<a new Observation>` through the exchange returns one Provenance whose `agent.who` is the sending facility and whose `entity` or `signature` carries the OpenHIM transaction ID.
 6. **Tell facilities about merges.** When `steward.py` merges two golden records, every facility with a record linked to the losing one should hear about it. Send each a notification through its notification channel, as PMIR's subscriptions would.
+   **Done when** after `steward.py --apply`, Riverside's inbox file has a line for each merge that involved one of its patients, naming the old and the surviving EUID (compare with `registry/merged.py`).
 7. **Version 2 at the edge.** Write a channel and mediator route that accept an HL7 version 2 ORU result over HTTP, turn it into FHIR with [FHIR Part 28](../../fhir/hl7-v2/)'s code, and store it like any other result.
-8. **Splink as the steward's model.** Replace the Fellegi-Sunter model in `steward.py` with the trained Splink model from Part 8 (`out/linkage/splink_model.json`), scoring the registry's records with `linker.inference.score_pairs`. Compare the decisions.
+   **Done when** an ORU message with Nasrin's hospital number in PID-3 and a creatinine in OBX produces an Observation that Riverside finds by CN-000512, tagged with the sending facility.
+8. **Splink as the steward's model.** Replace the Fellegi-Sunter model in `steward.py` with the trained Splink model from Part 8 (`out/linkage/splink_model.json`), scoring the registry's records with `linker.inference.score_pairs` (it exists in Splink 5.0.0).
+   **Done when** `steward.py` (without `--apply`) prints its accepted, rejected and review counts from the Splink model, and you can say which decisions differ from the hand-built model's and why.
+
+## Cleaning up
+
+`out/`, `data/out/` and `.secrets.json` in `examples/hie` are all made by the scripts, and Git ignores them; delete them to start again, but delete `.secrets.json` only together with OpenHIM's data. To stop the mediator and the inbox, `pkill -f mediator/server.py; pkill -f receiver.py`. To remove the servers and all their data, in the workbench folder:
+
+```bash
+docker compose --profile hie down -v
+```
 
 [Part 18](../in-production/) covers what changes when the district is a country.
+
+## Sources
+
+- The guide's own runs of `examples/hie/run.py`, twice, from empty servers, 25 December 2026; [Sources](../sources/) lists the versions and every specification the labs follow.

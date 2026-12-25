@@ -59,7 +59,7 @@ The images stay in the archive for years: how long depends on local law, often s
 
 ## Who standardises the connections
 
-DICOM covers the images and the conversations with the modality and the PACS. HL7 v2 and FHIR cover orders and reports. **IHE** (Integrating the Healthcare Enterprise) writes **profiles** that say which standards to use, and how, for each step: the flow above is IHE's **Scheduled Workflow** profile. When a hospital buys a scanner or a PACS, it asks which IHE profiles it supports. [Part 14](../workflow-integration/) has the main ones.
+DICOM covers the images and the conversations with the modality and the PACS. HL7 v2 and FHIR cover orders and reports: the FHIR guide translates v2 messages ([FHIR Part 28](../../fhir/hl7-v2/)), and the HIE guide tracks orders between facilities with FHIR Task ([HIE Part 14](../../hie/orders-and-referrals/)). **IHE** (Integrating the Healthcare Enterprise) writes **profiles** that say which standards to use, and how, for each step: the flow above is IHE's **Scheduled Workflow** profile. When a hospital buys a scanner or a PACS, it asks which IHE profiles it supports. [Part 14](../workflow-integration/) has the main ones.
 
 ## Where the examples fit
 

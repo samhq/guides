@@ -2,8 +2,9 @@
 
     python3 registry/load.py
 
-Sends every registration in data/out/patients/ to POST /fhir/Patient, as the facility that holds
-it (riverside-clinic, northbrook-dh or southfield-gh), with "Prefer: return=minimal" so the
+Sends every registration in data/out/patients/ as an IHE ITI-104 Patient Identity Feed,
+PUT /fhir/Patient?identifier=<system>|<number>, as the facility that holds it (riverside-clinic,
+northbrook-dh or southfield-gh), with "Prefer: return=minimal" so the
 mediator does not wait for each link. Leaves out Nasrin Akter's hospital record, DH-80431: the
 guide registers that one by hand. Then waits until the client registry has linked everything.
 Safe to run again: registrations are conditional updates.
@@ -40,7 +41,9 @@ def main() -> None:
     def send(path: Path) -> int:
         patient = json.loads(path.read_text())
         name = CLIENT_OF[patient["managingOrganization"]["identifier"]["value"]]
-        r = sessions[name].post(f"{HIM}/fhir/Patient", json=patient, headers={"Prefer": "return=minimal"})
+        own = patient["identifier"][0]
+        r = sessions[name].put(f"{HIM}/fhir/Patient", params={"identifier": f"{own['system']}|{own['value']}"},
+                               json=patient, headers={"Prefer": "return=minimal"})
         return r.status_code
 
     started = time.time()

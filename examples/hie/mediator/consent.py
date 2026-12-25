@@ -9,10 +9,21 @@ The exchange's policy, before any patient has said anything:
     facility that wrote them (a Consent also to the facilities it names as its recorders).
 A patient's active Consent in the SHR can narrow or widen that (FHIR Part 27 explains the
 Consent resource). If the patient has several active Consents, recorded at different facilities,
-a record is shown only if all of them allow it. In an emergency a clinician can "break the glass": the request carries
-X-Purpose-Of-Use: ETREAT, everything is shown, and the mediator writes an AuditEvent.
+a record is shown only if all of them allow it.
 
-The mediator's "enforceConsent" setting, changed in OpenHIM's console, turns this off and on.
+In an emergency a doctor can "break the glass": the request carries a signed user token
+(userauth.py) whose role is one allowed to break the glass and whose purpose of use is ETREAT.
+Then one patient's records are shown in full, and the mediator writes an AuditEvent naming the
+user, the facility and the reason. Breaking the glass is refused for a search across patients,
+for a role that may not, and without a token.
+
+The mediator's "enforceConsent" setting, changed in OpenHIM's console, turns this off and on. It
+is there to show how a mediator takes settings from OpenHIM; a real mediator would not offer
+a switch that turns patients' privacy off.
+
+What this example does not do: no time limit on an emergency grant, no alert sent to the
+patient's facility or a privacy officer (they can search the AuditEvents), no review workflow,
+and demographics are shared with every facility whatever the consent says (identity.py).
 """
 from __future__ import annotations
 
@@ -21,6 +32,7 @@ from exchange import Exchange, Problem, now
 
 SOURCE_TAG = "https://healthdataguides.com/hie/sid/source-facility"
 SENSITIVE = {"PSY", "HIV", "ETH", "SUD"}           # v3 ActCode sensitivity labels used here
+BREAK_GLASS_ROLES = {"doctor"}                     # roles (userauth.ROLE_SYSTEM) that may break the glass
 ORG_OF_CLIENT = {"riverside-clinic": "RIVERSIDE", "northbrook-dh": "NORTHBROOK-DH",
                  "southfield-gh": "SOUTHFIELD-GH", "northbrook-lab": "NORTHBROOK-LAB"}
 
@@ -121,14 +133,17 @@ def allowed_by_all(resource: dict, consents: list[dict] | None, org: str, has_pa
 
 
 def audit_break_glass(ex: Exchange, euids: set[str], reason: str) -> None:
+    iua = ex.user["extensions"]["ihe_iua"]
     event = {
         "resourceType": "AuditEvent",
         "type": {"system": "http://dicom.nema.org/resources/ontology/DCM", "code": "110110", "display": "Patient Record"},
         "action": "R", "recorded": now(), "outcome": "0",
         "purposeOfEvent": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ActReason", "code": "ETREAT",
                                         "display": "Emergency Treatment"}], "text": reason}],
-        "agent": [{"who": {"identifier": {"system": ORG_SYSTEM, "value": ORG_OF_CLIENT.get(ex.client_id, ex.client_id)}},
-                   "requestor": True, "altId": ex.client_id}],
+        "agent": [{"who": {"identifier": {"system": ex.user["iss"], "value": ex.user["sub"]}, "display": iua["subject_name"]},
+                   "role": [{"coding": [iua["subject_role"]]}], "requestor": True},
+                  {"who": {"identifier": {"system": ORG_SYSTEM, "value": ORG_OF_CLIENT.get(ex.client_id, ex.client_id)}},
+                   "requestor": False, "altId": ex.client_id}],
         "source": {"observer": {"display": "Northbrook HIE mediator"}},
         "entity": [{"what": {"reference": f"Patient/{e}"}} for e in sorted(euids)]
                   + [{"what": {"identifier": {"value": ex.transaction_id}}, "description": "OpenHIM transaction"}],
@@ -146,6 +161,11 @@ def enforce(ex: Exchange, body: dict) -> dict:
     resources = [e["resource"] for e in body.get("entry", []) if "resource" in e] if body.get("resourceType") == "Bundle" else [body]
     euids = {p for p in map(patient_of, resources) if p}
     if ex.purpose == "ETREAT":
+        role = ex.user["extensions"]["ihe_iua"]["subject_role"]["code"] if ex.user else None
+        if role not in BREAK_GLASS_ROLES:
+            raise Problem(403, f"A {role or 'request without a user'} may not break the glass.", code="forbidden")
+        if not ex.patient_scoped or len(euids) > 1:
+            raise Problem(403, "Breaking the glass is for one patient's records at a time.", code="forbidden")
         audit_break_glass(ex, euids, ex.purpose_reason or "emergency")
         ex.properties["consent"] = "break the glass: everything shown, AuditEvent written"
         return body

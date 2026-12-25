@@ -119,9 +119,9 @@ Export levels: `[base]/$export` exports everything, `[base]/Patient/$export` exp
 
 Instead of polling, a client can ask the server to **notify** it when data changes.
 
-- **R4 Subscriptions** use a search string as the criterion, for example `Observation?code=http://loinc.org|4548-4`. They also give a channel, usually `rest-hook`, which POSTs to your URL.
+- **R4 Subscriptions** use a search string as the criterion, for example `Observation?code=http://loinc.org|4548-4`. They also give a channel, usually `rest-hook`, which makes an HTTP request to your URL: with the resource as payload, HAPI sends a `PUT` to the URL followed by the resource's type and id ([Part 20](../subscriptions-and-bulk-data/) shows one).
 - **R5 Subscriptions** were redesigned around **SubscriptionTopic**: the server publishes named topics such as “new lab result,” and clients subscribe to them with filters. Notifications are Bundles with clear status information.
-- The **Subscriptions R5 Backport IG** (version 1.1.0 at the time of writing) brings the topic-based model to R4 servers. New R4 work should prefer it where the server supports it.
+- The **Subscriptions R5 Backport IG** (version 1.1.0 at the time of writing) brings the topic-based model to R4 servers. New R4 work should prefer it where the server supports it. HAPI FHIR 9's R4 server supports it only in part: it does not evaluate SubscriptionTopic resources itself, which is why the HIE guide's exchange uses a criteria subscription ([HIE Part 13](../../hie/notifications/)).
 
 Support varies widely between servers, so confirm what yours offers. HAPI FHIR 9.0.0 supports R4 criteria subscriptions out of the box; [Part 20](../subscriptions-and-bulk-data/) runs one, and the [HIE guide](../../hie/notifications/) builds its notifications on one. Always design for missed notifications: periodically reconcile with a `_lastUpdated` search.
 
@@ -129,11 +129,11 @@ Support varies widely between servers, so confirm what yours offers. HAPI FHIR 9
 
 A FHIR **document** is a Bundle of type `document`. Its first entry is a **Composition**, which acts as a table of contents with sections. Every resource it references follows in the same Bundle. A document is a snapshot: it is attested, stays the same once issued and can be signed.
 
-Use documents when you need a complete, self-contained record of a moment, such as a discharge summary, a referral or a patient summary. The International Patient Summary (IPS) is a document.
+Use documents when you need a complete, self-contained record of a moment, such as a discharge summary, a referral or a patient summary. The International Patient Summary (IPS) is a document; [Part 29](../patient-summaries/) builds one. Sharing documents between organisations, including PDFs and CDA documents, is IHE MHD's job, which the HIE guide runs ([HIE Part 12](../../hie/documents/)).
 
 ## Messaging
 
-FHIR **messaging** sends a Bundle of type `message`, with a **MessageHeader** first that names the event, such as “admit patient.” It suits event-driven systems similar to HL7 v2, and is sometimes used where systems are not always online. Messages are POSTed to `[base]/$process-message`. REST is much more common for new work.
+FHIR **messaging** sends a Bundle of type `message`, with a **MessageHeader** first that names the event, such as “admit patient.” It suits event-driven systems similar to HL7 v2 ([Part 28](../hl7-v2/) translates v2 itself), and is sometimes used where systems are not always online. Messages are POSTed to `[base]/$process-message`. REST is much more common for new work.
 
 ## CDS Hooks: decision support inside the workflow
 

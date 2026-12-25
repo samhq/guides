@@ -85,7 +85,7 @@ def main() -> None:
 
     actual = true_pairs(truth())
     scored = con.execute(f"select record_id_l, record_id_r, match_probability from {pairs.physical_name}").fetchall()
-    print(f"Splink scored {len(scored)} candidate pairs")
+    print(f"Splink kept {len(scored)} pairs above probability 0.01")
     for t in (0.1, 0.5, 0.8, 0.95, 0.99):
         found = {tuple(sorted((a, b))) for a, b, p in scored if p >= t}
         report(f"  probability >= {t}", scores(found, actual))

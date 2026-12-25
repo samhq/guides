@@ -35,6 +35,8 @@ doc = {"clientID": "riverside-clinic", "name": "Riverside Clinic", "roles": ["fa
 requests.post(f"{HIM_API}/clients", json=doc, auth=(ROOT_USER, root_password))
 ```
 
+One round of salted SHA-512 is enough for these passwords because they are long and random (18 random bytes each): nobody can guess them from the hash. It would be a poor way to store passwords that people choose, which need a deliberately slow hash such as bcrypt or Argon2. If your exchange's clients are run by people who pick their own passwords, check what your OpenHIM version accepts before relying on it, or use certificates ([Part 15](../security/)).
+
 ## Channels and routes
 
 A **channel** says which requests it handles, who may send them, and where they go:
@@ -78,7 +80,7 @@ channels, in the order OpenHIM tries them:
 Read it from the bottom up. Everything under `/fhir` goes to the mediator on port 8500, which resolves patients before anything reaches the shared record ([Part 5](../mediators/)). Two kinds of path are carved out with higher priority:
 
 - **Patients** (`/fhir/Patient` and `/fhir/Patient/<id>`) go to the mediator too, but on their own channel, so the log separates identity traffic from clinical traffic, and so a different set of roles could be allowed. `/fhir/Patient/<id>/$summary` has three segments and falls through to the shared record channel, where it belongs.
-- **The facility registry** goes straight to its FHIR server, with no mediator: there is nothing to resolve. Reading it and changing it are separate channels with different roles, so the exchange itself enforces that only the steward edits the registry. The FHIR server never has to know about roles.
+- **The facility registry** goes straight to its FHIR server, with no mediator: there is nothing to resolve. Reading it and changing it are separate channels with different roles, so the exchange itself enforces that only the steward edits the registry. The FHIR server never has to know about roles. Because the registry shares a server with the shared record, a facility could try the back way: a transaction Bundle, sent to the shared record's channel, that writes an Organization. The mediator refuses registry resources in any write, so that fails too ([Part 16](../consent/#trying-to-get-around-it)).
 
 The steward's channel reaches the client registry's FHIR operations directly, and each facility's notifications have a channel that only the shared record's notifier may use.
 
@@ -91,9 +93,9 @@ Riverside reads the facility registry: HTTP 200, found nothing yet (run faciliti
   a facility changes the registry    HTTP 401
   a path no channel matches          HTTP 404
 
-OpenHIM's record of Riverside's request (transaction 6b2c0f8589ea048cb4c900fe):
+OpenHIM's record of Riverside's request (transaction 6b2d88a39febaddbf4535a3e):
   request   GET /fhir/Organization?identifier=https%3A%2F%2Fhealthdataguides.com%2Fig%2Fclinic%2Fsid%2Forganization%7CNORTHBROOK-DH
-  response  200, 378 characters, 94 ms; status Successful
+  response  200, 378 characters, 241 ms; status Successful
 ```
 
 Notice that OpenHIM answers 401 both to a bad password and to a good client on a channel it may not use. It does not tell a caller which channels exist for other roles.
@@ -112,7 +114,7 @@ Every request that passes authentication becomes a **transaction** in OpenHIM's 
 
 The log is the exchange's memory. When a clinic says "we sent that result yesterday", the log shows whether it arrived, what the shared record answered, and how long it took. From the console you can open any transaction and re-run it: useful after fixing a service that was down.
 
-The log is also a copy of every clinical record that crossed the exchange, if the channels keep bodies (all the Northbrook channels do, so you can see them while learning). A real exchange decides deliberately: keep bodies on channels where they help support staff, drop or shorten them where they do not, and delete them after a set time. OpenHIM truncates very large bodies, and can remove old bodies on a schedule while keeping the rest of each transaction. Who may read the log is part of the same decision: the console's users can see everything in it.
+The log is also a copy of every clinical record that crossed the exchange, if the channels keep bodies (all the Northbrook channels do, so you can see them while learning). A copy is as sensitive as the record itself; the analytics guide's [privacy principles](../../analytics/privacy-principles/) apply to it as much as to any dataset. A real exchange decides deliberately: keep bodies on channels where they help support staff, drop or shorten them where they do not, and delete them after a set time. OpenHIM truncates very large bodies, and can remove old bodies on a schedule while keeping the rest of each transaction. Who may read the log is part of the same decision: the console's users can see everything in it.
 
 ## Reading the log from code
 
@@ -133,5 +135,52 @@ Not used in this guide, but worth knowing:
 - **Other channel types.** Besides HTTP, OpenHIM can listen on raw TCP or TLS ports, for systems that send HL7 version 2 messages over MLLP (FHIR [Part 28](../../fhir/hl7-v2/) explains MLLP), and can poll a service on a schedule.
 - **Alerts.** It can email or text a group of users when a channel's transactions fail or return particular status codes.
 - **Reports and metrics.** Daily and weekly summaries, and per-channel counts and response times in the console.
+- **Re-running.** Any logged transaction can be sent again, from the console or through the API (`POST /tasks` with the transaction IDs); OpenHIM records the re-run as a new transaction that points at the original. That is OpenHIM's answer to a service that was down. It does not queue requests by itself: if the mediator is down, the facility gets an error and the transaction is marked Failed until someone re-runs it. Exchanges that must accept work while a service is down put a queue between them (a message broker such as Kafka or RabbitMQ), so the sender's request is stored and delivered later; [Part 18](../in-production/#facilities-that-go-offline) comes back to this.
 
 [Part 5](../mediators/) builds the piece OpenHIM leaves to you: the logic that makes a request mean the same thing everywhere.
+
+## Things to try
+
+1. Write a short script that asks OpenHIM's log for every transaction Southfield General Hospital sent that did not succeed, and prints each one's method, path, response status and channel. Use `admin()` and the `filters` parameter above. Two things to know: a transaction's `clientID` and `channelID` are OpenHIM's internal `_id`s, not names (get them from `/clients` and `/channels`), and `filters` accepts MongoDB operators such as `{"$ne": "Successful"}`.
+
+   <details><summary>What you should see</summary>
+
+   For example:
+
+```python
+import json
+from common import HIM_API, admin
+
+s = admin()
+client_id = {c["clientID"]: c["_id"] for c in s.get(f"{HIM_API}/clients").json()}["southfield-gh"]
+channel = {c["_id"]: c["name"] for c in s.get(f"{HIM_API}/channels").json()}
+log = s.get(f"{HIM_API}/transactions", params={"filterLimit": 100, "filters": json.dumps(
+    {"clientID": client_id, "status": {"$ne": "Successful"}})}).json()
+for t in log:
+    print(t["status"], t["request"]["method"], t["request"]["path"], t["response"]["status"], channel[t["channelID"]])
+```
+
+At this point in the guide, nothing: Southfield has not sent anything yet. After [Part 16](../consent/) there are about twenty, all `Completed` with `401`, `403` or `400`: Southfield's attempts to get around consent, each one logged. Asking with the client's name instead of its `_id` fails with a 500 and a "Cast to ObjectId failed" message.
+
+   </details>
+
+2. Re-run a failed transaction. Stop the mediator, send `curl -s -u "riverside-clinic:$PASS" "localhost:5001/fhir/Patient?family=Akter" -o /dev/null -w "%{http_code}\n"`, start the mediator again, then re-run the failed transaction with `admin().post(f"{HIM_API}/tasks", json={"tids": [<its _id>], "batchSize": 1, "paused": False})`.
+
+   <details><summary>What you should see</summary>
+
+   The request while the mediator is down gets `500`, and its transaction is **Failed**. `POST /tasks` answers `201` ("created task with id ..."). A few seconds later the log has a new transaction for the same request, **Successful**, whose `parentID` is the failed one; the failed transaction stays Failed, with the new one in its `childIDs`. Nothing reaches Riverside: the answer to a re-run goes into the log, not back to whoever sent the original, so re-running suits writes that must arrive, and Riverside's system would have retried a read itself.
+
+   </details>
+
+3. A fourth hospital joins the district. Without running anything, list what you would add or change in OpenHIM, and what you would not.
+
+   <details><summary>What you should see</summary>
+
+   One client, with the role `facility` and its own password or certificate, and, if it wants notifications, one notification channel and an inbox address ([Part 13](../notifications/)). No other channel changes, because channels allow roles, not clients. Outside OpenHIM, the mediator needs to know the hospital's patient number system and its facility code (`common.py` and `mediator/consent.py`), as the capstone's first extension shows.
+
+   </details>
+
+## Sources
+
+- OpenHIM, [documentation](https://openhim.org/docs/introduction/about): clients, channels, the transaction log and tasks, checked 24 December 2026.
+- The guide's own runs of `examples/hie/iol.py`, 25 December 2026.

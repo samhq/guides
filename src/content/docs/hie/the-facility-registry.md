@@ -33,10 +33,10 @@ A **facility** in mCSD is a pair: a Location (the place, with its position) and 
 | Jurisdictions | Northbrook District; Riverside and Southfield sub-districts (upazilas) |
 | Facilities | Riverside Clinic, Northbrook District Hospital, Southfield General Hospital, the district laboratory, two community clinics, each with a position |
 | Services | laboratories, two emergency departments, psychiatry outpatients, primary care |
-| Health workers | four, with their roles and workplaces |
+| Health workers | four, with their roles and workplaces; no qualifications, licences or registration numbers, which a real health worker registry would hold and check against the professional councils' records |
 | Endpoint | where the laboratory takes orders |
 
-Each resource carries an identifier, and the script loads it with a conditional update on that identifier, so running it again changes nothing. The Organization identifiers are the same codes the rest of the exchange uses (`RIVERSIDE`, `NORTHBROOK-DH`, `NORTHBROOK-LAB`): the mediator stamps them on records it stores, and consent rules name them ([Part 16](../consent/)). The registry is where those codes are defined.
+Each resource carries an identifier, and the script loads it with a conditional update on that identifier, so running it again changes nothing. A source sending facilities to a registry this way is what mCSD 4.0.0 calls the **Care Services Feed** (ITI-130): the steward's script is the feed's source, and the registry its receiver. The Organization identifiers are the same codes the rest of the exchange uses (`RIVERSIDE`, `NORTHBROOK-DH`, `NORTHBROOK-LAB`): the mediator stamps them on records it stores, and consent rules name them ([Part 16](../consent/)). The registry is where those codes are defined.
 
 A facility, as the script writes it:
 
@@ -53,7 +53,15 @@ A facility, as the script writes it:
  "partOf": {"reference": "Location/<Northbrook District>"}}
 ```
 
-The second `type` says what kind of facility it is, from HL7's RoleCode system (`HOSP` hospital, `PC` primary care clinic, `COMM` community location, `MBL` medical laboratory). Services are coded with HL7's service-type code system: `159` is "Pathology - General", `117` is "Emergency Medical". The positions are imaginary.
+Read it from the top:
+
+- `meta.profile` claims the mCSD facility Location profile, so a validator knows which rules to check.
+- `identifier` is the facility's code in the ministry's list, the code every other system uses for it.
+- `type` has two codings: the first, from mCSD's own code system, says "this Location is a facility" (rather than a jurisdiction or a ward); the second says what kind.
+- `physicalType` `bu` means a building, from HL7's location physical type codes.
+- `position` is where it is; `managingOrganization` points to the Organization that runs it, and `partOf` to the jurisdiction it sits in.
+
+The second `type` comes from HL7's RoleCode system (`HOSP` hospital, `PC` primary care clinic, `COMM` community location, `MBL` medical laboratory). Services are coded with HL7's service-type code system: `159` is "Pathology - General", `117` is "Emergency Medical". The positions are imaginary.
 
 ## Run it
 
@@ -96,6 +104,44 @@ Loading a list is easy; keeping it true is the real work, and it is mostly not t
 - **Changes flow out.** Facilities' systems keep local copies of the registry, and need to hear about changes. mCSD's **Request Care Services Updates** (ITI-91) is a `_history` query: "everything that changed since last Tuesday". A system runs it on a schedule and applies the changes.
 - **Other lists feed in.** The health worker registry may come from a professional council's records, and facility data from a census of facilities. Synchronising them is a job of its own.
 
-The [DHIS2 guide](../../dhis2/org-units/) has the same problem in another form: DHIS2's organisation units are a facility hierarchy too, and a country usually wants the two lists to agree. Each mCSD facility can carry its DHIS2 organisation unit ID as an extra identifier.
+The [DHIS2 guide](../../dhis2/org-units/) has the same problem in another form: DHIS2's organisation units are a facility hierarchy too, and a country usually wants the two lists to agree. Each mCSD facility can carry its DHIS2 organisation unit ID as an extra identifier; the DHIS2 guide's [org units and mCSD locations](../../dhis2/dhis2-and-fhir/#org-units-and-mcsd-locations) shows one, and which way the trust should run.
 
 [Part 11](../the-shared-health-record/) puts the registries to work: clinical records from several facilities, kept by person.
+
+## Things to try
+
+1. Ask the registry what changed since you loaded it, as a facility's system would on a schedule (ITI-91): `GET /fhir/Location/_history?_since=<a time before you ran facilities.py>`, as Riverside, through the exchange.
+
+   <details><summary>What you should see</summary>
+
+   A Bundle of type `history` with 9 entries: the three jurisdictions and six facilities, each with `request.method` `POST`, because each was created in that window. Run `facilities.py` again and ask again: still 9, because a conditional update that changes nothing makes no new version. Change one facility (as the steward) and only that one appears with a new version. A facility's system that runs this query every night, with `_since` set to its last run, keeps its copy of the registry current without downloading the whole list. The query reaches the registry through the facility registry's read channel, like any other read.
+
+   </details>
+
+2. Write the search, and run it, that answers "which facilities in Southfield Upazila offer primary care?" Use the searches in the table above as a pattern.
+
+   <details><summary>What you should see</summary>
+
+   One search does it, with a **chained** parameter (`location.partof` follows each service's `location` reference and searches on that Location's `partOf`):
+
+```http
+GET /fhir/HealthcareService?service-type=http://terminology.hl7.org/CodeSystem/service-type|124&location.partof=Location/<Southfield Upazila>&_include=HealthcareService:location
+```
+
+It returns one service, "Primary care and antenatal visits", and its Location, **Shibpur Community Clinic**. Southfield General Hospital is in the same upazila but offers no service coded `124` "General Practice". Find the upazila's id first with `Location?name=Southfield Upazila`.
+
+   </details>
+
+3. Why does mCSD make a facility two resources, a Location and an Organization, rather than one?
+
+   <details><summary>What you should see</summary>
+
+   Because they answer different questions and change separately. The Location is the place: its position, its building, what is physically there, and it is what distance searches and "where did care happen" use. The Organization is who runs it: who is accountable, who signs contracts, which endpoint takes its orders, and which code consent rules name. A hospital can move to a new building (new Location, same Organization), or one organisation can run several sites.
+
+   </details>
+
+## Sources
+
+- IHE ITI, [mCSD 4.0.0](https://profiles.ihe.net/ITI/mCSD/) (21 May 2025): ITI-90, ITI-91 and ITI-130, and the facility Location and Organization profiles, checked 24 December 2026.
+- HL7 Terminology, [service type](https://terminology.hl7.org/7.0.0/CodeSystem-service-type.html), [RoleCode](https://terminology.hl7.org/CodeSystem-v3-RoleCode.html) and [location physical type](https://terminology.hl7.org/CodeSystem-location-physical-type.html), checked 24 December 2026.
+- The guide's own runs of `examples/hie/facilities.py`, 25 December 2026.

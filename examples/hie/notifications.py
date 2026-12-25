@@ -51,6 +51,9 @@ def main() -> None:
     r = clinic.post(f"{HIM}/fhir/Subscription", json=subscription, headers=headers)
     created = r.json()
     print(f"Riverside subscribes: HTTP {r.status_code}")
+    print(f"  Riverside asked for criteria {subscription['criteria']}")
+    print(f"                    endpoint {subscription['channel']['endpoint']}")
+    print(f"  the exchange stored:")
     print(f"  criteria  {created['criteria']}")
     print(f"  endpoint  {created['channel']['endpoint']}  (set by the exchange, not by Riverside)")
 

@@ -94,3 +94,56 @@ Each run places a new order and a new referral, with new identifiers: orders are
 Whatever the format, the questions are the ones Task answers: who should do it, where it stands, and what came of it.
 
 [Part 15](../security/) turns to the exchange's defences.
+
+## Things to try
+
+1. Write a short script, as the laboratory, that lists its worklist: every Task it owns with status `requested`, with the test asked for (follow `focus` to the ServiceRequest) and the patient. `orders.py` completes its own orders, so place one that stays open first: `from orders import place, organization, LOINC`, then `place(clinic, {"code": {"coding": [{"system": LOINC, "code": "2160-0"}]}}, organization(clinic, "NORTHBROOK-LAB"), "my-order-1")` as Riverside.
+
+   <details><summary>What you should see</summary>
+
+   For example:
+
+```python
+from common import HIM, client
+from orders import organization
+
+lab = client("northbrook-lab")
+owner = organization(lab, "NORTHBROOK-LAB")
+b = lab.get(f"{HIM}/fhir/Task", params={"owner": owner, "status": "requested", "_include": "Task:focus"}).json()
+requests = {f"ServiceRequest/{e['resource']['id']}": e["resource"] for e in b.get("entry", [])
+            if e["resource"]["resourceType"] == "ServiceRequest"}
+for e in b.get("entry", []):
+    t = e["resource"]
+    if t["resourceType"] == "Task":
+        print(f"Task/{t['id']}", requests[t["focus"]["reference"]]["code"]["coding"][0]["display"], t["for"]["reference"])
+```
+
+```text
+Task/2776 Creatinine [Mass/volume] in Serum or Plasma Patient/e684cd20-e272-4bc6-9db6-f971b2fd5849
+```
+
+`_include=Task:focus` brings each Task's ServiceRequest in the same answer, so one request fills the worklist. The patient is `Patient/<EUID>`: to show a name, the laboratory reads the person from the exchange, or asks PIXm for the patient's number in its own system. Ids differ on your run.
+
+   </details>
+
+2. As Southfield General Hospital, try to mark Riverside's laboratory Task `completed`. What happens, and which rule in the mediator decides?
+
+   <details><summary>What you should see</summary>
+
+   `403`, "Task/<id> was written by another facility." `policy.may_change` lets a resource be changed only by the facility that wrote it, and a Task also by the facility that owns it (the laboratory). Southfield is neither, so its update never reaches the shared record. The rule is the difference between a worklist and a free-for-all: anyone who can see a Task could otherwise close someone else's order.
+
+   </details>
+
+3. The laboratory cannot do the test: the sample was haemolysed (its red cells broke open, which spoils many tests). Which Task fields would it set, and what should Riverside see?
+
+   <details><summary>What you should see</summary>
+
+   `status` set to `rejected` if it never accepted the Task, or `failed` if it had (accepted, then could not finish), with `statusReason` saying why ("sample haemolysed") and `businessStatus` for the detail people use ("new sample needed"). The ServiceRequest stays as Riverside wrote it. Riverside, reading the Task or notified of the change, sees that the order did not succeed and why, and can place a new one; nothing is left waiting silently.
+
+   </details>
+
+## Sources
+
+- HL7, [FHIR R4 Task](https://hl7.org/fhir/R4/task.html), [ServiceRequest](https://hl7.org/fhir/R4/servicerequest.html) and the [workflow module](https://hl7.org/fhir/R4/workflow.html), checked 24 December 2026.
+- IHE PCC, [360 Exchange Closed Loop Referral (360X)](https://profiles.ihe.net/PCC/360X/), checked 24 December 2026.
+- The guide's own runs of `examples/hie/orders.py`, 25 December 2026.

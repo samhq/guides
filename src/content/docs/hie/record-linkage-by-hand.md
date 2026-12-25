@@ -6,7 +6,7 @@ sidebar:
   label: "7. Record linkage by hand"
 ---
 
-This part matches the district's 3,160 registrations with nothing but Python's standard library, so that every step of probabilistic record linkage is in front of you. [Part 8](../record-linkage-with-splink/) then does the same with a library, and [Part 9](../the-client-registry/) runs it inside a live client registry.
+This part matches the district's 3,177 registrations with nothing but Python's standard library, so that every step of probabilistic record linkage is in front of you. [Part 8](../record-linkage-with-splink/) then does the same with a library, and [Part 9](../the-client-registry/) runs it inside a live client registry.
 
 The method is **Fellegi-Sunter**, named after the two statisticians who set it out in 1969, and still the basis of most record-linkage software. The code is in `examples/hie/linkage/`:
 
@@ -31,7 +31,7 @@ def fold(word: str) -> str:
     return re.sub(r"(.)\1", r"\1", word)        # doubled letters: "uddin" and "udin" are one name
 ```
 
-Each registration gets a lower-case **first** name (the first word that is not an honorific), a **last** name (the last word of the whole name, whichever box it was typed in: Arif Rahman typed in one box still gets `rahman`), a phone number without its leading zero, and a folded village name:
+Each registration gets a lower-case **first** name (the first word that is not a name prefix such as "Md."), a **last** name (the last word of the whole name, whichever box it was typed in: Arif Rahman typed in one box still gets `rahman`), a phone number without its leading zero, and a folded village name:
 
 ```bash
 python3 linkage/standardise.py
@@ -170,7 +170,13 @@ A score says how much more likely the evidence is for a match than for a non-mat
 prior: about 0.000299 (-11.7 bits); a pair is more likely a match than not above 11.7 bits
 ```
 
-So a pair needs about 11.7 bits of evidence just to reach even odds. Then pick a **threshold**. The script shows what each choice would give, measured against `truth.csv`:
+So a pair needs about 11.7 bits of evidence just to reach even odds. A score and the prior together give the match probability:
+
+```text
+probability = 1 / (1 + 2^-(score + prior bits))
+```
+
+With the prior at −11.7 bits, a score of 14 bits gives 1 / (1 + 2^−2.3), about 0.83. Then pick a **threshold**. The script shows what each choice would give, measured against `truth.csv`:
 
 ```text
 threshold (bits)  probability
@@ -188,7 +194,7 @@ This table is the whole trade-off in five lines. Raise the threshold and false m
 The script picks 13.7 bits, a match probability of about 0.8:
 
 ```text
-chosen threshold 13.7 bits (match probability about 0.8)
+chosen threshold 13.7 bits (match probability 0.80)
 accepted pairs                     precision 0.981  recall 0.968  (1372 right, 27 wrong, 46 missed)
 accepted pairs, after the vetoes   precision 0.986  recall 0.955  (1354 right, 19 wrong, 64 missed)
 ```
@@ -204,7 +210,7 @@ def vetoed(vector: dict) -> bool:
     return vector["dob"] == 0 or vector["sex"] == 0 or vector["nid"] == 0
 ```
 
-Birth dates more than two years apart, different sexes, or two different national IDs, and the pair is not joined, whatever its score. Precision rises from 0.981 to 0.986, at the cost of some true pairs whose birth dates were badly wrong. A veto is a hard rule inside a soft model, so keep them few, and check each against data.
+Birth dates more than two years apart, different sexes, or two different national IDs, and the pair is not joined, whatever its score. The vetoes remove 26 accepted pairs: 8 wrong ones, and 18 true pairs whose birth date or sex a clerk got badly wrong. Precision rises from 0.981 to 0.986. A veto is a hard rule inside a soft model, so keep them few, and check each against data.
 
 ## 7. Clusters
 
@@ -215,7 +221,17 @@ after clustering                   precision 0.979  recall 0.968  (1372 right, 2
 clusters: 2028 for 2000 real people; sizes {1: 1113, 2: 696, 3: 206, 4: 12, 6: 1}
 ```
 
-Recall rises, because clustering finds pairs through a third record. Precision falls a little, because one wrong pair now drags whole groups together: this is **chaining**, and in a large population it can grow clusters of dozens of people. Registries guard against it with stricter thresholds for joining two existing clusters than for adding one record to a cluster, which is roughly what [Part 9](../the-client-registry/) does.
+Recall rises, because clustering finds pairs through a third record. Precision falls a little, because one wrong pair now drags whole groups together: this is **chaining**, and in a large population it can grow clusters of dozens of people.
+
+Compare the numbers with the vetoes': 19 wrong pairs before clustering, 29 after. Did clustering undo the vetoes? Partly, and not in the way you might fear. The script counts the pairs inside a cluster that veto each other:
+
+```text
+pairs inside a cluster that veto each other: 7
+clusters that respect the vetoes   precision 0.979  recall 0.958  (1358 right, 29 wrong, 60 missed)
+joins refused because they would break a veto: 7
+```
+
+All 7 are the same person: records with a mistyped birth year or sex, which a third record ties back together. Here clustering repairs the vetoes' collateral damage. The 10 extra wrong pairs come from chaining between records that do not veto each other, and none of the vetoed fathers and sons ends up in one cluster. The second line is clustering that refuses any join that would put two vetoing records together (joining the strongest pairs first): it keeps those 7 true pairs apart, loses 14 true pairs, and saves no false one. On other data the balance can tip the other way, which is why some systems check vetoes at cluster level. Against chaining itself, registries use a stricter bar for joining two existing clusters than for adding one record to a cluster, which is roughly what [Part 9](../the-client-registry/) does.
 
 ## Nasrin's pair
 
@@ -235,3 +251,75 @@ CN-000512 'Nasrin Akter' and DH-80431 'Nasreen Akhter': +39.5 bits
 ## What you have built
 
 A complete probabilistic linkage, trained without labels: precision 0.98 and recall 0.97 after clustering, on data with the mistakes real registrations have. Two things it lacks are what libraries add: a principled way to estimate m without hand-picked anchors, and speed at millions of records. [Part 8](../record-linkage-with-splink/) brings both.
+
+## Things to try
+
+1. In `linkage/by_hand.py`, change the chosen threshold from `-prior_bits + 2` to `18` and run it again. Predict first: will precision after clustering rise or fall, and recall? Undo the change with `git checkout examples/hie/linkage/by_hand.py` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   ```text
+chosen threshold 18.0 bits (match probability 0.99)
+accepted pairs                     precision 0.989  recall 0.925  (1312 right, 14 wrong, 106 missed)
+accepted pairs, after the vetoes   precision 0.992  recall 0.915  (1297 right, 10 wrong, 121 missed)
+after clustering                   precision 0.990  recall 0.932  (1321 right, 13 wrong, 97 missed)
+```
+
+Precision rises (13 wrong pairs after clustering instead of 29) and recall falls (97 missed instead of 46). Clustering still recovers some true pairs through a third record, which is why recall after clustering (0.932) is above the accepted pairs' (0.915). A registry would join automatically above a threshold like this one, and send the pairs between 13.7 and 18 bits to a person.
+
+   </details>
+
+2. Write a function that prints the waterfall for any two registrations, given their local IDs, using `compare()` and the model's weights, as the script does for Nasrin. Use it on the father and son, CN-317907 and DH-56813.
+
+   <details><summary>What you should see</summary>
+
+   For example, in `linkage/`, next to `by_hand.py`:
+
+```python
+import by_hand as b
+from compare import FIELDS, compare
+from standardise import load
+
+records = load()
+by_id = {r["record_id"]: r for r in records}
+by_local = {r["local_id"]: r for r in records}
+vectors = {p: compare(by_id[p[0]], by_id[p[1]]) for p in b.block(records)}
+model = b.train(records, vectors, len(records) * (len(records) - 1) // 2)
+
+def waterfall(a: str, c: str) -> None:
+    v = compare(by_local[a], by_local[c])
+    print(f"{a} and {c}: {b.score(model, v):+.1f} bits{'  (vetoed)' if b.vetoed(v) else ''}")
+    for f in FIELDS:
+        print(f"  {f:8} level {v[f]!s:4}  {'' if v[f] is None else f'{model['weights'][f][v[f]]:+.2f}'}")
+
+waterfall("CN-317907", "DH-56813")
+```
+
+```text
+CN-317907 and DH-56813: +19.8 bits  (vetoed)
+  first    level 3     +6.37
+  last     level 1     +3.92
+  dob      level 0     -7.57
+  sex      level 1     +0.99
+  phone    level 1     +11.93
+  nid      level None
+  village  level 1     +4.19
+```
+
+The waterfall shows the problem at a glance: the shared phone (+11.9) alone outweighs a birth date 24 years out (−7.6), and only the veto keeps father and son apart.
+
+   </details>
+
+3. Why does a swapped day and month (`dob` level 3) score slightly higher than an exact birth date (level 4)? Would you keep that in a real registry?
+
+   <details><summary>What you should see</summary>
+
+   Because both levels are very rare between random records, so their u-probabilities are tiny and noisy (0.00001 against 0.00021): one or two chance agreements more or less moves the weight by a few bits. It does not mean a swapped date is better evidence. A real model would merge the two levels, or cap the weights of rare levels, so that a handful of pairs cannot set them.
+
+   </details>
+
+## Sources
+
+- Fellegi, I. P. and Sunter, A. B., "A Theory for Record Linkage", *Journal of the American Statistical Association* 64 (1969), 1183–1210.
+- Christen, P., *Data Matching* (Springer, 2012), for blocking, comparison levels and clustering.
+- The guide's own runs of `examples/hie/linkage/by_hand.py`, 25 December 2026.

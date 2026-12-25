@@ -67,7 +67,6 @@ def provide_bundle(letter: bytes) -> dict:
             "masterIdentifier": {"system": "urn:ietf:rfc:3986", "value": LETTER_ID},
             "status": "current",
             "type": {"coding": [{"system": "http://loinc.org", "code": "18842-5", "display": "Discharge Summary"}]},
-            "category": [{"coding": [{"system": "http://loinc.org", "code": "11488-4", "display": "Consult Note"}]}],
             "subject": dict(nasreen), "date": "2026-11-22T11:30:00+06:00", "author": [dict(hospital)],
             "description": "Discharge letter, hypertensive urgency",
             "content": [{"attachment": {"contentType": "application/pdf", "language": "en", "url": binary,
@@ -86,7 +85,7 @@ def main() -> None:
     letter = pdf(LINES)
     hospital = client("northbrook-dh")
     headers = {"Content-Type": "application/fhir+json"}
-    existing = hospital.get(f"{HIM}/fhir/DocumentReference", params={"identifier": LETTER_ID}).json()
+    existing = hospital.get(f"{HIM}/fhir/DocumentReference", params={"identifier": f"urn:ietf:rfc:3986|{LETTER_ID}"}).json()
     if existing.get("total", len(existing.get("entry", []))):
         print("Northbrook DH: the SHR already has the discharge letter, not sending it again")
     else:

@@ -29,6 +29,9 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def lab(script: str, *args: str, timeout: int = 1200) -> str:
     print(f"\n{script} {' '.join(args)}".rstrip(), flush=True)
     result = subprocess.run([sys.executable, script, *args], cwd=HERE, capture_output=True, text=True, timeout=timeout)
+    (HERE / "out" / "labs").mkdir(parents=True, exist_ok=True)       # each lab's output, to compare with the guide
+    (HERE / "out" / "labs" / f"{script.replace('/', '-')}{'-' + '-'.join(args) if args else ''}.txt").open("a").write(
+        f"===== {time.strftime('%Y-%m-%dT%H:%M:%S')}\n{result.stdout}{result.stderr}")
     if result.returncode != 0:
         check(f"{script} runs", False, (result.stdout[-800:] + result.stderr[-1500:]))
         return ""
@@ -90,8 +93,9 @@ def main() -> None:
 
     out = lab("register.py")
     check("Nasrin's registration answers with Patient/<EUID>", re.search(r"CN-000512: HTTP 20[01], http://\S+/Patient/[0-9a-f-]{36}", out) is not None, out[:300])
-    check("the mediator moves 'Md.' to the prefix and writes the phone as +880...",
-          '"given": ["Kamal"], "prefix": ["Md."]' in out and "+8801711223344" in out, out)
+    check("the mediator keeps the name as sent, adds a matching copy with 'Md.' as a prefix, and writes the phone as +880...",
+          'name as sent {"family": "Hossain", "given": ["Md.", "Kamal"]}' in out and '"given": ["Kamal"], "prefix": ["Md."]' in out
+          and "+8801711223344" in out, out)
     check("registering again creates nothing new", "still version 1" in out, out)
     check("a facility cannot register under another's numbers", "hospital's numbers: HTTP 422" in out, out)
     check("the transaction log has the mediator's orchestrations", "create or update the facility's record" in out, out)
@@ -115,6 +119,16 @@ def main() -> None:
     check("PIXm returns her hospital number", "targetSystem=https://northbrook-dh.example/sid/mrn: DH-80431" in out, out)
     check("PDQm by name finds more than one Nasrin Akter", number(r"finds (\d+) people", out) >= 2, out)
     check("PDQm with her birth date finds one person", "finds 1 person" in out, out)
+    check("PIXm: an unknown number gives 404 and an unknown system 403",
+          "nobody registered: HTTP 404" in out and "does not know: HTTP 403" in out, out)
+    check("PDQm match finds Nasrin's person, certain, with both her records",
+          re.search(r"born 1994-03-12: Patient/\S+, certain, score [\d.]+, records CN-000512, DH-80431", out) is not None, out)
+    check("PDQm match finds nobody for a stranger", "Rumana Chowdhury, born 1971-08-30: 0 matches" in out, out)
+
+    out = lab("registry/merged.py")
+    check("an EUID from before a merge finds the surviving person, and is kept as old",
+          "tagged REDIRECTED" in out and "the old EUID is kept as an old identifier: True" in out
+          and "PDQm by the old EUID finds Patient/" in out, out)
 
     out = lab("facilities.py")
     check("facilities in Riverside Upazila", "Kalibari Community Clinic, Riverside Clinic" in out, out)
@@ -160,14 +174,16 @@ def main() -> None:
     check("with consent, Riverside sees it", "Riverside sees     ['Depressive disorder'" in after, out)
     check("with consent, Southfield sees nothing", "Southfield sees    []" in after, out)
     check("Southfield's summary has its sections withheld", "sections withheld: Allergies" in out, out)
-    check("breaking the glass shows everything and writes an AuditEvent", "Southfield sees    ['Depressive disorder'" in out
-          and "purpose ETREAT" in out, out)
+    check("breaking the glass with a header alone is refused", "with a header only: HTTP 403" in out, out)
+    check("a doctor's signed token breaks the glass, and the AuditEvent names the doctor",
+          "(doctor, ETREAT): Southfield sees ['Depressive disorder'" in out
+          and "Dr Farhan Kabir (doctor) at southfield-gh read her record" in out and "purpose ETREAT" in out, out)
     check("the mediator follows its setting from OpenHIM", "switched off in OpenHIM: Southfield sees ['Depressive" in out
           and "and on again: Southfield sees []" in out, out)
 
     out = lab("enforcement.py")
     attempts = re.findall(r"^  (ok  |FAIL)  (.+?)(?::|$)", out, re.M)
-    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 14
+    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 23
           and all(a[0] == "ok  " for a in attempts), out)
 
     print(f"\n{passed} passed, {failed} failed")

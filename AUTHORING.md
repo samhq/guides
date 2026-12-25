@@ -250,6 +250,9 @@ people and places here before using them.
 | Riverside Clinic | A primary care clinic; in the HIE guide it is in Northbrook district | FHIR (forms, patient summaries), CDS Hooks, terminologies, DICOM, DHIS2, HIE |
 | Northbrook district | The HIE guide's district, with Northbrook District Hospital, the district lab and Southfield General Hospital | HIE |
 | Nasrin Akter | Patient registered twice (once as "Nasreen Akhter", on purpose, for record linkage) | HIE |
+| Dr Farhan Kabir, Lubna Sen, Dr Imtiaz Rahman | A Southfield doctor and nurse, and a Riverside doctor, who hold signed user tokens (Part 16) | HIE |
+| Moni Das, Tahmina Rahman, Arif Hasan, Shila Ghosh | Health workers in the facility registry (Riverside, the district hospital, the laboratory, Southfield) | HIE |
+| Rumana Chowdhury | A woman the district has never registered, used for a registration desk's `$match` | HIE |
 | Farah Ahmed (RV-1001) | Imaging patient | DICOM |
 | Sierra Leone demo | DHIS2's demo database (a real country, demo data) | DHIS2 |
 | Massachusetts | Synthea's default geography for the analytics data | Analytics |

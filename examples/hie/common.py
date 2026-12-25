@@ -28,6 +28,11 @@ CR = os.environ.get("HIE_CR", "http://localhost:8084/fhir")
 # they share localhost with OpenHIM; with docker-compose.yml they run on your computer.
 CALLBACK_HOST = os.environ.get("HIE_CALLBACK_HOST", "localhost")
 MEDIATOR_PORT = 8500
+# The address the mediator and the inboxes listen on. They believe whatever client ID OpenHIM's
+# header says, so only OpenHIM should reach them: localhost in the workbench. Without the
+# workbench, OpenHIM runs in Docker and reaches them from outside, so they listen everywhere and
+# your computer's firewall must keep everyone else out (Part 15).
+BIND = "127.0.0.1" if CALLBACK_HOST == "localhost" else "0.0.0.0"
 
 ROOT_USER = "root@openhim.org"
 OPENHIM_DEFAULT_PASSWORD = "openhim-password"   # OpenHIM's documented first-run password: setup.py replaces it
@@ -40,6 +45,8 @@ ORG_SYSTEM = "https://healthdataguides.com/ig/clinic/sid/organization"
 FACILITY_CODE = "https://facilities.example/sid/facility-code"
 EUID = "http://hapifhir.io/fhir/NamingSystem/mdm-golden-resource-enterprise-id"
 GOLDEN_TAG = "http://hapifhir.io/fhir/NamingSystem/mdm-record-status|GOLDEN_RECORD"
+# Marks the copy of a patient's name that the mediator adds for the matching rules (Part 5).
+MATCHING_NAME = "https://healthdataguides.com/hie/StructureDefinition/name-for-matching"
 
 # The systems that connect to the exchange, each an OpenHIM client with a role.
 CLIENTS = {
@@ -55,11 +62,13 @@ LOCAL_SYSTEM = {"riverside-clinic": CLINIC_NUMBER, "northbrook-dh": DH_MRN, "sou
 
 def load_secrets() -> dict:
     """The passwords setup.py made for this copy of the exchange. Never committed (.gitignore)."""
-    if SECRETS.exists():
-        return json.loads(SECRETS.read_text())
-    made = {"root": secrets.token_urlsafe(18), "clients": {c: secrets.token_urlsafe(18) for c in CLIENTS}}
-    SECRETS.write_text(json.dumps(made, indent=2) + "\n")
-    SECRETS.chmod(0o600)
+    made = json.loads(SECRETS.read_text()) if SECRETS.exists() else {"root": secrets.token_urlsafe(18), "clients": {}}
+    missing = [c for c in CLIENTS if c not in made["clients"]]
+    if missing or not SECRETS.exists():
+        for c in missing:                   # a client added to CLIENTS since: give it a password too
+            made["clients"][c] = secrets.token_urlsafe(18)
+        SECRETS.write_text(json.dumps(made, indent=2) + "\n")
+        SECRETS.chmod(0o600)
     return made
 
 

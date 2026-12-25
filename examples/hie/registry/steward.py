@@ -57,7 +57,7 @@ def patients(s, ids: set[str]) -> dict[str, dict]:
 
 def as_row(ref: str, p: dict) -> dict:
     """A client-registry Patient in the form the linkage code reads (data/out/records.csv)."""
-    name = (p.get("name") or [{}])[0]
+    name = (p.get("name") or [{}])[0]               # the name as the facility sent it
     local = next((i["value"] for i in p.get("identifier", []) if i.get("system") != NATIONAL_ID), "")
     return standardise({
         "record_id": ref, "facility": p.get("managingOrganization", {}).get("identifier", {}).get("value", ""),
@@ -88,7 +88,9 @@ def main(apply: bool) -> None:
     all_links = links(s)
     sources = {l["sourceResourceId"] for l in all_links if l["matchResult"] in ("MATCH", "POSSIBLE_MATCH")}
     rows = {ref: as_row(ref, p) for ref, p in patients(s, sources).items()}
-    records = list(rows.values())
+    # Train on the records in a fixed order (by facility and number), not in the order the server
+    # stored them, which depends on how background linking went: the same registry, the same model.
+    records = sorted(rows.values(), key=lambda r: (r["facility"], r["local_id"]))
     n = len(records)
     candidates = block(records)
     vectors = {pair: compare(rows[pair[0]], rows[pair[1]]) for pair in candidates}

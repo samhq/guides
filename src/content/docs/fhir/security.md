@@ -117,7 +117,7 @@ FHIR also has resources that support security and trust:
 - **Consent** records a patient’s choices about data sharing or treatment.
 - **Security labels** in `meta.security`, such as confidentiality codes, mark sensitive data so servers can filter it.
 
-[Part 30](../consent-and-provenance/) works with Consent, AuditEvent and Provenance hands-on. Services that the EHR calls, rather than apps that call the EHR, authenticate differently: the [CDS Hooks guide](../../cds-hooks/security/) has the EHR sign each call with a JWT and publish its keys.
+[Part 30](../consent-and-provenance/) works with Consent, AuditEvent and Provenance hands-on. The HIE guide enforces consent at an exchange, with signed user tokens for emergency access ([HIE Part 16](../../hie/consent/)), and keeps audit at the exchange's front door ([HIE Part 15](../../hie/security/#audit)). Services that the EHR calls, rather than apps that call the EHR, authenticate differently: the [CDS Hooks guide](../../cds-hooks/security/) has the EHR sign each call with a JWT and publish its keys.
 
 FHIR provides the *data structures*. Your server and policies decide how they are enforced. Ask your FHIR server vendor exactly which parts of access control they implement, because this varies more than any other area. For the principles behind them (purpose, consent, minimisation and governance) and for de-identifying data before it is shared, see the [analytics and privacy guide](../../analytics/privacy-principles/).
 

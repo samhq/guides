@@ -70,7 +70,7 @@ Patients move, and their images should follow:
 
 - **CDs and USB media** (IHE PDI) are still common, and a well-known source of viruses, unreadable discs and lost studies.
 - **Image exchange networks**, in many countries now, move studies between hospitals over the internet.
-- **IHE XDS-I.b** and its successors register imaging in a regional or national document-sharing system, with retrieval over DICOM or DICOMweb.
+- **IHE XDS-I.b** and its successors register imaging in a regional or national document-sharing system, with retrieval over DICOM or DICOMweb. The document registry is the same one that carries discharge letters; the HIE guide's [documents part](../../hie/documents/) shares one through MHD.
 - **FHIR**, as in [Part 12](../dicom-and-fhir/): an ImagingStudy and an Endpoint let any authorised app find and open a study. Patients' own access to their images (in patient portals, or through apps using FHIR) is growing, and in some countries a legal right.
 
 When images arrive from elsewhere, the receiving system usually **reconciles** them: matches the patient to its own record, replaces the patient ID with its own (keeping the other as an "other patient ID"), and sometimes changes accession numbers (IHE's [Import Reconciliation Workflow](../workflow-integration/#ihe-profiles), IRWF.b). Never change UIDs when importing, or references and later comparisons break.

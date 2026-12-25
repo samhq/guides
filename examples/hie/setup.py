@@ -20,6 +20,7 @@ import requests
 
 from common import (API_VERIFY, CALLBACK_HOST, CLIENTS, CR, HIM_API, MEDIATOR_PORT, OPENHIM_DEFAULT_PASSWORD, ROOT_USER,
                     SHR, load_secrets, wait)
+from userauth import signing_key
 
 MEDIATOR = {"host": CALLBACK_HOST, "port": MEDIATOR_PORT, "type": "http", "primary": True}
 SHR_SERVER = {"host": "localhost", "port": 8080, "type": "http", "primary": True}
@@ -103,7 +104,9 @@ def main() -> None:
         doc = {"type": "http", "authType": "private", "status": "enabled", "requestBody": True, "responseBody": True,
                **channel}
         print(f"channel {channel['name']:38} {upsert(s, 'channels', 'name', doc)}")
-    print("\nThe exchange is at http://localhost:5001/fhir; the console at http://localhost:9010")
+    signing_key()     # the labs' stand-in for the district's identity provider (Part 16)
+    print(f"\nidentity provider: signs user tokens with out/idp/signing-key.pem; the exchange trusts out/idp/public-key.pem")
+    print("The exchange is at http://localhost:5001/fhir; the console at http://localhost:9010")
 
 
 if __name__ == "__main__":

@@ -8,9 +8,10 @@ console. OpenHIM sends it the requests of the channels that route to it (setup.p
 and it answers each one in OpenHIM's mediator format, with the calls it made on the way.
 
 Routes, all under /fhir:
-  POST, PUT  Patient                  register a patient (feed.py)
+  PUT        Patient?identifier=...   register a patient: ITI-104 (feed.py); POST Patient is treated the same
   GET        Patient/$ihe-pix         PIXm: identifiers in other systems (identity.py)
   GET        Patient?...              PDQm: find people (identity.py)
+  POST       Patient/$match           PDQm: who might this be, scored (identity.py)
   GET        Patient/<EUID>           the person (identity.py)
   anything else                       the shared health record, with patients resolved (records.py),
                                       after the checks in policy.py
@@ -34,7 +35,8 @@ import feed  # noqa: E402
 import identity  # noqa: E402
 import policy  # noqa: E402
 import records  # noqa: E402
-from common import API_VERIFY, CALLBACK_HOST, HIM_API, MEDIATOR_PORT, ROOT_USER, load_secrets  # noqa: E402
+import userauth  # noqa: E402
+from common import API_VERIFY, BIND, CALLBACK_HOST, HIM_API, MEDIATOR_PORT, ROOT_USER, load_secrets  # noqa: E402
 from exchange import URN, Exchange, Problem  # noqa: E402
 
 CONFIG = {
@@ -91,8 +93,19 @@ def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None,
     fhir_path = path[len("/fhir"):]
     parts = [p for p in fhir_path.split("/") if p]
     if parts[:1] == ["Patient"] and (len(parts) == 1 or parts[1] != "$summary") and (len(parts) < 3):
+        if parts[1:] == ["$match"] and method == "POST":
+            return identity.match(ex, body or {})
         if method in ("POST", "PUT"):
-            return feed.register(ex, body or {}, wait="return=minimal" not in (prefer or ""))
+            if len(parts) != 1:
+                raise Problem(405, "Register a patient with PUT /fhir/Patient?identifier=<system>|<value> (ITI-104).",
+                              code="not-supported")
+            put_identifier = None
+            if method == "PUT":
+                put_identifier = params.get("identifier")
+                if not isinstance(put_identifier, str) or "|" not in put_identifier:
+                    raise Problem(400, "A PUT registration names the patient: PUT /fhir/Patient?identifier=<system>|<value>.",
+                                  code="required")
+            return feed.register(ex, body or {}, wait="return=minimal" not in (prefer or ""), put_identifier=put_identifier)
         if method != "GET":
             raise Problem(405, "Patients are changed by registering them again (PUT) or by the data steward.",
                           code="not-supported")
@@ -114,6 +127,22 @@ def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None,
     raise Problem(405, f"{method} is not supported.", code="not-supported")
 
 
+def identify_user(ex: Exchange, token: str | None, asked_purpose: str | None) -> None:
+    """Who at the facility is asking, from a signed user token (Part 16). Without one the request is
+    still the facility's, as before, but nothing in it can claim a person, a role or a purpose."""
+    ex.user, ex.purpose = None, ""
+    if token:
+        try:
+            ex.user = userauth.verify(token, ex.client_id)
+        except userauth.TokenError as e:
+            raise Problem(401, str(e), code="security")
+        ex.purpose = ex.user["extensions"]["ihe_iua"].get("purpose_of_use", {}).get("code", "")
+        ex.properties["user"] = f"{ex.user['sub']} ({ex.user['extensions']['ihe_iua']['subject_role']['code']})"
+    if asked_purpose and asked_purpose.upper() != ex.purpose:
+        raise Problem(403, "A purpose of use counts only inside a signed user token (X-User-Token), "
+                           "not as a header of its own.", code="security")
+
+
 class Handler(BaseHTTPRequestHandler):
     def handle_any(self):
         url = urlsplit(self.path)
@@ -125,9 +154,9 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b""
         ex = Exchange(self.headers.get("X-OpenHIM-ClientID", ""), self.headers.get("X-OpenHIM-TransactionID", ""),
                       SETTINGS)
-        ex.purpose = (self.headers.get("X-Purpose-Of-Use") or "").upper()
         ex.purpose_reason = self.headers.get("X-Purpose-Reason")
         try:
+            identify_user(ex, self.headers.get("X-User-Token"), self.headers.get("X-Purpose-Of-Use"))
             body = json.loads(raw) if raw else None
             status, answer, headers = route(ex, self.command, url.path, params, body, self.headers.get("Prefer"))
             reply = ex.reply(status, answer, headers)
@@ -154,7 +183,9 @@ def main() -> None:
     register()
     threading.Thread(target=heartbeat, daemon=True).start()
     print(f"listening on port {MEDIATOR_PORT}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", MEDIATOR_PORT), Handler).serve_forever()
+    # The mediator trusts X-OpenHIM-ClientID, so only OpenHIM may reach it. In the workbench OpenHIM
+    # shares localhost with it; without the workbench, OpenHIM runs in Docker and needs another address.
+    ThreadingHTTPServer((BIND, MEDIATOR_PORT), Handler).serve_forever()
 
 
 if __name__ == "__main__":

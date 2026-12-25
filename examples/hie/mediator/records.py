@@ -128,7 +128,13 @@ def read(ex: Exchange, path: str, params: dict) -> tuple[int, str, dict]:
     if path.endswith("/$summary") and path.startswith("/Patient/"):
         euid = resolve(ex, f"Patient/{path.split('/')[2]}")
         ensure_patients(ex, {euid})
-    r = ex.call("Shared health record: read", "GET", f"{SHR}{path}", params=search_params(ex, params))
+    parts = [p for p in path.split("/") if p]
+    rewritten = search_params(ex, params)
+    # One patient's records: a search with a patient parameter, Patient/<id>/..., or one resource by
+    # its id. Breaking the glass is allowed only for these (consent.py), never for a search of everyone.
+    ex.patient_scoped = any(k.split(":")[0].split(".")[0] in PATIENT_PARAMS for k in rewritten) or \
+        (parts[:1] == ["Patient"] and len(parts) >= 2) or len(parts) == 2
+    r = ex.call("Shared health record: read", "GET", f"{SHR}{path}", params=rewritten)
     if r.status_code >= 400:
         return r.status_code, r.text, {}
     if "json" not in r.headers.get("Content-Type", ""):

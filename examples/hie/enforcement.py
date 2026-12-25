@@ -12,6 +12,8 @@ from __future__ import annotations
 from common import CLINIC_NUMBER, HIM, ORG_SYSTEM, client
 from documents import LETTER_ID
 from privacy import RECORD, consent
+from cryptography.hazmat.primitives.asymmetric import ec
+from userauth import issue
 
 JSON = {"Content-Type": "application/fhir+json"}
 failures = 0
@@ -46,7 +48,7 @@ def main() -> None:
     tasks = southfield.get(f"{HIM}/fhir/Task", params={"patient": f"Patient/{euid}"}).json()
     expect("her orders and referrals (Tasks name her in 'for') are withheld", not tasks.get("entry"),
            f"{len(tasks.get('entry', []))} entries")
-    letter = clinic.get(f"{HIM}/fhir/DocumentReference", params={"identifier": LETTER_ID}).json()["entry"][0]["resource"]
+    letter = clinic.get(f"{HIM}/fhir/DocumentReference", params={"identifier": f"urn:ietf:rfc:3986|{LETTER_ID}"}).json()["entry"][0]["resource"]
     binary = letter["content"][0]["attachment"]["url"]
     r = southfield.get(f"{HIM}/fhir/{binary}")
     expect("the discharge letter itself (a Binary) is withheld", r.status_code == 403, f"{binary}: HTTP {r.status_code}")
@@ -91,6 +93,29 @@ def main() -> None:
         {"resource": {"resourceType": "Organization", "name": "A hospital of my own"}, "request": {"method": "POST", "url": "Organization"}}]}
     r = southfield.post(f"{HIM}/fhir", json=registry, headers=JSON)
     expect("adding to the facility registry inside a transaction is refused", r.status_code == 403, f"HTTP {r.status_code}")
+
+    print("\nbreaking the glass without the right to")
+    def glass(token: str | None = None, params: dict | None = None, purpose: str | None = None) -> int:
+        headers = {**({"X-User-Token": token} if token else {}), **({"X-Purpose-Of-Use": purpose} if purpose else {})}
+        r = southfield.get(f"{HIM}/fhir/Condition", params=params or nasrin, headers=headers)
+        shown = r.json().get("entry", []) if r.ok else []
+        return r.status_code if not shown else 200
+    doctor = issue("sg-dr-farhan", "Dr Farhan Kabir", "southfield-gh", "doctor", purpose="ETREAT")
+    status = glass(purpose="ETREAT")
+    expect("an X-Purpose-Of-Use header without a signed user token is refused", status == 403, f"HTTP {status}")
+    status = glass(issue("sg-nurse-lubna", "Lubna Sen", "southfield-gh", "nurse", purpose="ETREAT"))
+    expect("a nurse's token may not break the glass", status == 403, f"HTTP {status}")
+    status = glass(issue("rv-dr-imtiaz", "Dr Imtiaz Rahman", "riverside-clinic", "doctor", purpose="ETREAT"))
+    expect("a token issued to another facility's system is refused", status == 401, f"HTTP {status}")
+    status = glass(issue("sg-dr-farhan", "Dr Farhan Kabir", "southfield-gh", "doctor", purpose="ETREAT", minutes=-10))
+    expect("an expired token is refused", status == 401, f"HTTP {status}")
+    status = glass(issue("sg-dr-farhan", "Dr Farhan Kabir", "southfield-gh", "doctor", purpose="ETREAT",
+                         key=ec.generate_private_key(ec.SECP256R1())))
+    expect("a token signed by anyone but the identity provider is refused", status == 401, f"HTTP {status}")
+    status = glass(issue("sg-dr-farhan", "Dr Farhan Kabir", "southfield-gh", "doctor", purpose="ETREAT", audience="urn:another-service"))
+    expect("a token for another service is refused", status == 401, f"HTTP {status}")
+    status = glass(doctor, params={"code": "http://snomed.info/sct|35489007"})
+    expect("a doctor breaking the glass on a search across every patient is refused", status == 403, f"HTTP {status}")
 
     clinic.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|rv-consent-nasrin"}, json=consent("inactive"), headers=JSON)
     print(f"\n{'every attempt failed, as it should' if not failures else f'{failures} attempt(s) got through'}; "

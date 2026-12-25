@@ -17,6 +17,8 @@ Use a shared national service if your country runs one: many do, or are building
 - you need guaranteed performance, for example type-ahead search in a busy clinic;
 - you need to control exactly which versions are in use, and when they change.
 
+In a health information exchange built on the OpenHIE architecture, the terminology service is one of the shared registry services every facility's system calls ([HIE Part 2](../../hie/the-openhie-architecture/)); IHE's SVCM profile describes its FHIR operations.
+
 Never point a production system at tx.fhir.org or another public demonstration server. They change without notice, carry no service guarantees, and do not license their content to you.
 
 ## The options

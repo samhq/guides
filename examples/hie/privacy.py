@@ -8,8 +8,9 @@
    Hospital may see nothing at all.
 4. Riverside now sees the diagnosis. Southfield sees none of her records, and her summary from
    Southfield has every section marked "withheld".
-5. Southfield's emergency department breaks the glass: everything is shown, and an AuditEvent
-   records who looked, when and why.
+5. Southfield's emergency department breaks the glass. A header alone is refused; a doctor's
+   signed user token with the purpose ETREAT (userauth.py) shows everything about Nasrin, and an
+   AuditEvent records who looked, from where, when and why.
 6. The mediator's "enforceConsent" setting, changed through OpenHIM's API, switches enforcement off
    and on again: the mediator picks it up from its next heartbeat.
 7. Nasrin withdraws her consent, and the default policy applies again.
@@ -19,6 +20,7 @@ from __future__ import annotations
 import time
 
 from common import CLINIC_NUMBER, DH_MRN, HIM, HIM_API, ORG_SYSTEM, admin, client
+from userauth import issue
 
 RECORD = "https://healthdataguides.com/hie/sid/record"
 JSON = {"Content-Type": "application/fhir+json"}
@@ -81,13 +83,19 @@ def main() -> None:
     withheld = [s["title"] for s in sections if s.get("emptyReason", {}).get("coding", [{}])[0].get("code") == "withheld"]
     print(f"  her summary, asked for by Southfield: {len(doc['entry'])} entries; sections withheld: {', '.join(withheld)}")
 
-    glass = {"X-Purpose-Of-Use": "ETREAT", "X-Purpose-Reason": "Unconscious on arrival at the emergency department"}
+    reason = {"X-Purpose-Reason": "Unconscious on arrival at the emergency department"}
     print(f"\nSouthfield's emergency department breaks the glass:")
-    print(f"  Southfield sees    {conditions(southfield, glass)}")
+    r = southfield.get(f"{HIM}/fhir/Condition", params={"patient.identifier": f"{CLINIC_NUMBER}|CN-000512"},
+                       headers={"X-Purpose-Of-Use": "ETREAT", **reason})
+    print(f"  with a header only: HTTP {r.status_code}, {r.json()['issue'][0]['diagnostics']}")
+    token = issue("sg-dr-farhan", "Dr Farhan Kabir", "southfield-gh", "doctor", purpose="ETREAT")
+    print(f"  with Dr Farhan Kabir's token (doctor, ETREAT): Southfield sees {conditions(southfield, {'X-User-Token': token, **reason})}")
     audit = clinic.get(f"{HIM}/fhir/AuditEvent", params={"entity": f"Patient/{euid}", "_sort": "-date", "_count": 1}).json()
     event = audit["entry"][0]["resource"]
-    print(f"  AuditEvent {event['id']}: {event['agent'][0]['altId']} read her record at {event['recorded'][:19]}, "
-          f"purpose {event['purposeOfEvent'][0]['coding'][0]['code']}: {event['purposeOfEvent'][0]['text']}")
+    user, facility = event["agent"][0], event["agent"][1]
+    print(f"  AuditEvent {event['id']}: {user['who']['display']} ({user['role'][0]['coding'][0]['code']}) at "
+          f"{facility['altId']} read her record at {event['recorded'][:19]},")
+    print(f"    purpose {event['purposeOfEvent'][0]['coding'][0]['code']}: {event['purposeOfEvent'][0]['text']}")
 
     set_enforcement(False)
     for _ in range(30):                      # the mediator hears of it at its next heartbeat

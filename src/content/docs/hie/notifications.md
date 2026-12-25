@@ -16,7 +16,7 @@ A FHIR **Subscription** resource holds three things:
 - **`channel`**: how to notify. Here `rest-hook`: the server sends an HTTP request to an `endpoint`, with any `header` lines given (for example credentials), and with the resource itself if `payload` is set.
 - **`status`**: `requested` when created; the server sets it to `active` once it has checked the subscription, or to `error` if notifications keep failing.
 
-This is the FHIR R4 way, and the one HAPI 9.0.0 supports out of the box. FHIR R5 redesigned subscriptions around named **topics** (SubscriptionTopic), and the Subscriptions R5 Backport implementation guide brings topics to R4 servers. The idea is the same; the topics make it easier to say exactly what a subscriber may subscribe to.
+This is the FHIR R4 way. FHIR R5 redesigned subscriptions around named **topics** (SubscriptionTopic), and the Subscriptions R5 Backport implementation guide brings topics to R4 servers. The idea is the same; the topics make it easier to say exactly what a subscriber may subscribe to, and add event numbers so a subscriber can notice what it missed. The FHIR guide's [beyond basic REST](../../fhir/beyond-basic-rest/) suggests new R4 work prefer the backport where the server supports it. HAPI 9.0.0 does so only in part: its documentation says that in the R4 backport the SubscriptionTopic resource is not supported, and an R4 server sends topic notifications only when its own code raises them. Criteria subscriptions are what HAPI's R4 server evaluates by itself, so this exchange uses them. The FHIR guide's [Part 20](../../fhir/subscriptions-and-bulk-data/) builds one against a plain FHIR server.
 
 ## Where notifications go
 
@@ -50,7 +50,10 @@ python3 notifications.py
 
 ```text
 Riverside subscribes: HTTP 201
-  criteria  DiagnosticReport?patient=Patient/35bf944c-d04f-4249-bc65-576ffd7ad3a9&status=final
+  Riverside asked for criteria DiagnosticReport?patient.identifier=https://healthdataguides.com/ig/clinic/sid/clinic-number|CN-000512&status=final
+                    endpoint https://wherever-i-like.example/
+  the exchange stored:
+  criteria  DiagnosticReport?patient=Patient/41acc47c-b034-4ec2-bafb-cc0624195e39&status=final
   endpoint  http://localhost:5001/notify/riverside-clinic  (set by the exchange, not by Riverside)
   status    active; header shown to Riverside: False
 
@@ -62,10 +65,10 @@ OpenHIM logged the delivery: PUT /notify/riverside-clinic/DiagnosticReport/2752 
 
 Follow the notification:
 
-1. Riverside asked to be told about final DiagnosticReports for CN-000512, and to have them sent to an address of its own choosing. The SHR received criteria by EUID and the exchange's endpoint instead.
+1. Riverside asked to be told about final DiagnosticReports for CN-000512, and to have them sent to an address of its own choosing (the first two lines). The SHR received criteria by EUID and the exchange's endpoint instead.
 2. The SHR checked the subscription and made it `active`. The copy Riverside reads back has no `header`.
 3. The hospital reported an HbA1c, naming the patient by DH-80431.
-4. The SHR matched the report against the subscription and sent it with `PUT /notify/riverside-clinic/DiagnosticReport/<id>`. HAPI adds the resource's type and id to the endpoint, which is why the channel's pattern accepts anything after `/notify/riverside-clinic`.
+4. The SHR matched the report against the subscription and sent it with `PUT /notify/riverside-clinic/DiagnosticReport/<id>`. With a payload, HAPI adds the resource's type and id to the endpoint and sends a `PUT`, which is why the channel's pattern accepts anything after `/notify/riverside-clinic` and allows both `POST` and `PUT`. (FHIR only says a rest-hook makes an HTTP request to the endpoint; servers differ in the details.)
 5. OpenHIM logged the delivery as a transaction of the `shr-notifier` client.
 
 The script starts the inbox if it is not running. Leave it running: [Part 14](../orders-and-referrals/) sends Riverside another notification.
@@ -77,3 +80,42 @@ The script starts the inbox if it is not running. Leave it running: [Part 14](..
 - **Missed notifications.** A rest-hook notification is sent once. If the subscriber missed some, it needs a way to catch up: a search with `_lastUpdated=gt<last time it heard>`. The R5-style topic subscriptions add event numbers so that a subscriber can detect gaps.
 
 [Part 14](../orders-and-referrals/) uses the same machinery for work that crosses facilities: a laboratory order and a referral.
+
+## Things to try
+
+1. Subscribe, as Riverside, with no `payload` in the channel, and send another result for Nasrin from the hospital. What arrives in the inbox, and what must Riverside do next?
+
+   <details><summary>What you should see</summary>
+
+   A `POST` to `/notify/riverside-clinic` itself, with an empty body: the inbox records `"resource": null`. HAPI sends no type or id in the path either, so the notification says only "something matching your subscription changed". Riverside must then ask the exchange, with its own credentials, for what is new: the catch-up search in exercise 3. That read goes through consent, which a notification with a payload skips. Run `notifications.py` afterwards to put Riverside's usual subscription back (it removes the old ones first).
+
+   </details>
+
+2. Stop Riverside's inbox (`pkill -f "receiver.py riverside-clinic"`), have the hospital send another result, and look at OpenHIM's log. Then start the inbox again (`python3 receiver.py riverside-clinic > out/receiver.log 2>&1 &`) and re-run the failed transaction as in [Part 4](../the-interoperability-layer/).
+
+   <details><summary>What you should see</summary>
+
+   The hospital's write still succeeds (`201`): the shared record stores the report whatever happens to notifications. In OpenHIM's log, the delivery from `shr-notifier` is **Failed**, with status `500` (you may see it more than once). Once the inbox is back, re-running the failed transaction delivers it: the inbox gets the `PUT /notify/riverside-clinic/DiagnosticReport/<id>`, and the log has a new Successful transaction whose `parentID` is the failed one. One catch: if the subscription had no payload (exercise 1), the failed delivery has no body, OpenHIM marks it `canRerun: false`, and the re-run task completes without sending anything. That is another reason to keep a catch-up search.
+
+   </details>
+
+3. Write the catch-up search Riverside would run after its inbox was down for an hour: final DiagnosticReports for Nasrin, updated since a given time. Run it through the exchange.
+
+   <details><summary>What you should see</summary>
+
+   For example, with `since` the time the inbox went down, in ISO form:
+
+```python
+r = client("riverside-clinic").get(f"{HIM}/fhir/DiagnosticReport", params={
+    "patient.identifier": f"{CLINIC_NUMBER}|CN-000512", "status": "final", "_lastUpdated": f"gt{since}"})
+```
+
+It returns the reports for Nasrin updated after that time, from any facility, through the exchange, so consent applies. `_lastUpdated` is the shared record's own time of storage, not the report's `issued` time, which is what a catch-up needs: a report issued yesterday but sent today is still news.
+
+   </details>
+
+## Sources
+
+- HL7, [FHIR R4 Subscription](https://hl7.org/fhir/R4/subscription.html) and [Subscriptions R5 Backport](https://hl7.org/fhir/uv/subscriptions-backport/), checked 24 December 2026.
+- HAPI FHIR, [SubscriptionTopicDispatcher](https://hapifhir.io/hapi-fhir/apidocs/hapi-fhir-jpaserver-subscription/ca/uhn/fhir/jpa/topic/SubscriptionTopicDispatcher.html) (on R4 topic support), checked 25 December 2026.
+- The guide's own runs of `examples/hie/notifications.py`, 25 December 2026.

@@ -2,13 +2,15 @@
 
     python3 linkage/by_hand.py
 
-1. Blocking: only compare records that share something, or 3,160 records make 5 million pairs.
+1. Blocking: only compare records that share something, or 3,177 records make 5 million pairs.
 2. Comparison: how closely each field agrees (compare.py).
 3. u-probabilities: how often each level happens between two random records.
 4. m-probabilities: how often it happens between two records of the same person, measured on
    "anchor" pairs we are sure of without labels.
 5. Weights: log2(m/u) per field, added up into one score per pair.
 6. A threshold, then clusters, then a check against truth.csv.
+7. Clusters again, this time refusing any join that would put two records that veto each other
+   in one cluster.
 
 Writes out/linkage/hand_pairs.csv (every scored pair) and out/linkage/hand_clusters.csv.
 """
@@ -128,7 +130,7 @@ def main() -> None:
         report(f"  {threshold:3}             {p:6.3f}", scores({k for k, s in scored.items() if s >= threshold}, actual))
     threshold = -prior_bits + 2                                 # a little above even odds
     accepted = {k for k, s in scored.items() if s >= threshold}
-    print(f"\nchosen threshold {threshold:.1f} bits (match probability about 0.8)")
+    print(f"\nchosen threshold {threshold:.1f} bits (match probability {1 / (1 + 2 ** -(threshold + prior_bits)):.2f})")
     report("accepted pairs", scores(accepted, actual))
     accepted = {k for k in accepted if not vetoed(vectors[k])}
     report("accepted pairs, after the vetoes", scores(accepted, actual))
@@ -140,6 +142,27 @@ def main() -> None:
     report("after clustering", scores(clusters_to_pairs(assignment), actual))
     sizes = Counter(Counter(assignment.values()).values())
     print(f"clusters: {len(set(assignment.values()))} for {len(set(truth().values()))} real people; sizes {dict(sorted(sizes.items()))}")
+    broken = sum(1 for a, b in clusters_to_pairs(assignment) if vetoed(compare(by_id[a], by_id[b])))
+    print(f"pairs inside a cluster that veto each other: {broken}")
+
+    # Clustering joins records through a third one, so it can undo a veto: A and B are vetoed, but
+    # A matches C and C matches B. Join the strongest pairs first, and refuse a join that would put
+    # two records that veto each other in one cluster.
+    careful = Clusters(ids)
+    members = {i: [i] for i in ids}
+    refused = 0
+    for a, b in sorted(accepted, key=lambda k: (-scored[k], k)):
+        ra, rb = careful.find(a), careful.find(b)
+        if ra == rb:
+            continue
+        if any(vetoed(compare(by_id[x], by_id[y])) for x in members[ra] for y in members[rb]):
+            refused += 1
+            continue
+        careful.join(a, b)
+        members[careful.find(a)] = members.pop(ra) + members.pop(rb)
+    assignment = careful.assignment()
+    report("clusters that respect the vetoes", scores(clusters_to_pairs(assignment), actual))
+    print(f"joins refused because they would break a veto: {refused}")
 
     nasrin = next(r["record_id"] for r in records if r["local_id"] == "CN-000512")
     hospital = next(r["record_id"] for r in records if r["local_id"] == "DH-80431")

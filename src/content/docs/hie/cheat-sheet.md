@@ -52,7 +52,10 @@ s.put(f"{API}/users/root@openhim.org", json={"password": new})            # chan
 s.post(f"{API}/keystore/key", json={"key": pem}); s.post(f"{API}/keystore/cert", json={"cert": pem})
 s.post(f"{API}/keystore/ca/cert", json={"cert": pem}); s.post(f"{API}/restart")
 s.put(f"{API}/mediators/{urn}/config", json={"enforceConsent": False})    # a mediator's settings
+s.post(f"{API}/tasks", json={"tids": [transaction_id], "batchSize": 1, "paused": False})   # re-run
 ```
+
+In transaction filters, `clientID` and `channelID` are OpenHIM's internal `_id`s; MongoDB operators such as `{"$ne": "Successful"}` work. A re-run is a new transaction whose `parentID` is the original; transactions with no request body have `canRerun: false`.
 
 Client password hash: `sha512(password + salt)` as hex. Mutual TLS: the client's `certFingerprint`, SHA-1, upper case with colons; its CA in `keystore/ca`. Server keys must be RSA.
 
@@ -104,8 +107,13 @@ Link source: `AUTO` or `MANUAL`; manual links are never changed by MDM.
 | `POST $mdm-create-link` | `goldenResourceId`, `resourceId`, `matchResult` |
 | `POST $mdm-merge-golden-resources` | `fromGoldenResourceId`, `toGoldenResourceId` |
 | `POST $mdm-not-duplicate` | `goldenResourceId`, `resourceId` (two golden records) |
+| `GET $mdm-link-history` | `goldenResourceId` and/or `resourceId`: every change to those links |
+| `GET $mdm-duplicate-golden-resources` | golden records MDM suspects are one person |
+| `POST $mdm-match` | `resource` (a Patient), `resourceType`: candidates with `search.score` (share of fields that agreed) and a match grade |
 
-Rules file keys: `mdmTypes`, `candidateSearchParams` (blocking, as FHIR searches), `candidateFilterSearchParams`, `matchFields` (`matcher` for exact or phonetic, `similarity` with `matchThreshold`), `matchResultMap` (agreeing fields → `MATCH` or `POSSIBLE_MATCH`). Matchers include `STRING`, `DATE`, `IDENTIFIER`, `SOUNDEX`, `METAPHONE`, `DOUBLE_METAPHONE`, `NYSIIS`, `COLOGNE`, `NICKNAME`, `NAME_ANY_ORDER`; similarities `JARO_WINKLER`, `COSINE`, `JACCARD`, `LEVENSCHTEIN` (sic). Golden records: `Patient?_tag=http://hapifhir.io/fhir/NamingSystem/mdm-record-status|GOLDEN_RECORD`; source records: `_tag:not=` the same.
+No unmerge operation: set the wrong links to `NO_MATCH` instead. After a merge, the survivor holds the merged record's EUID as a second EUID; the merged record is tagged `REDIRECTED`.
+
+Rules file keys: `mdmTypes`, `candidateSearchParams` (blocking, as FHIR searches), `candidateFilterSearchParams`, `matchFields` (`resourcePath` or `fhirPath`; `matcher` for exact or phonetic, `similarity` with `matchThreshold`), `matchResultMap` (agreeing fields → `MATCH` or `POSSIBLE_MATCH`). Matchers include `STRING`, `DATE`, `IDENTIFIER`, `SOUNDEX`, `METAPHONE`, `DOUBLE_METAPHONE`, `NYSIIS`, `COLOGNE`, `NICKNAME`, `NAME_ANY_ORDER`; similarities `JARO_WINKLER`, `COSINE`, `JACCARD`, `LEVENSCHTEIN` (sic). Golden records: `Patient?_tag=http://hapifhir.io/fhir/NamingSystem/mdm-record-status|GOLDEN_RECORD`; source records: `_tag:not=` the same.
 
 ## Record linkage
 
@@ -126,13 +134,16 @@ Splink 5: `db = DuckDBAPI(connection=con)`, `Linker(db.register("table"), settin
 
 | Transaction | Request |
 |---|---|
-| PIXm Query (ITI-83) | `GET /fhir/Patient/$ihe-pix?sourceIdentifier=<system>\|<value>&targetSystem=<system>` → Parameters with `targetIdentifier`, `targetId` |
+| PIXm Patient Identity Feed (ITI-104) | `PUT /fhir/Patient?identifier=<system>\|<value>` with the Patient |
+| PIXm Query (ITI-83) | `GET /fhir/Patient/$ihe-pix?sourceIdentifier=<system>\|<value>&targetSystem=<system>` → Parameters with `targetIdentifier`, `targetId`; unknown number `404`, unknown source system `400`, unknown target system `403` |
 | PDQm Query (ITI-78) | `GET /fhir/Patient?family=..&given=..&birthdate=..&gender=..&identifier=..` |
+| PDQm Match (ITI-119) | `POST /fhir/Patient/$match` with Parameters `resource` (a Patient), `count`, `onlyCertainMatches` → Bundle with `search.score` and the `match-grade` extension |
 | mCSD Find Matching Care Services (ITI-90) | `GET /fhir/Location?partof=..&type=..`, `HealthcareService?service-type=..&_include=HealthcareService:organization`, `Location?near=lat\|long\|10\|km` |
 | mCSD Request Care Services Updates (ITI-91) | `GET /fhir/Location/_history?_since=<time>` |
 | MHD Provide Document Bundle (ITI-65) | `POST /fhir` transaction: List (`submissionset`), DocumentReference, Binary |
 | MHD Find Document References (ITI-67) | `GET /fhir/DocumentReference?patient.identifier=..&status=current` |
-| MHD Retrieve Document (ITI-68) | `GET` the attachment's `url` |
+| MHD Retrieve Document (ITI-68) | `GET` the attachment's `url` (here a FHIR Binary in JSON, not the raw document) |
+| mCSD Care Services Feed (ITI-130) | conditional `PUT` of each Organization, Location, HealthcareService... by the registry's source (`facilities.py`) |
 | IPS | `GET /fhir/Patient/<EUID>/$summary` |
 
 ## Subscriptions, tasks, consent
@@ -145,7 +156,9 @@ Splink 5: `db = DuckDBAPI(connection=con)`, `Linker(db.register("table"), settin
 
 Task status: `requested` → `accepted` → `in-progress` → `completed` (or `rejected`, `cancelled`, `failed`); `businessStatus` for details; `focus` → the ServiceRequest; `owner` → the performer's Organization; `output` → the result.
 
-Security labels (`meta.security`, system `http://terminology.hl7.org/CodeSystem/v3-ActCode`): `PSY`, `HIV`, `ETH`, `SUD`. Break the glass: headers `X-Purpose-Of-Use: ETREAT` and `X-Purpose-Reason: <why>`; the mediator writes an AuditEvent.
+Security labels (`meta.security`, system `http://terminology.hl7.org/CodeSystem/v3-ActCode`): `PSY`, `HIV`, `ETH`, `SUD`.
+
+User tokens: `issue(user, name, client_id, role, purpose="TREAT")` from `userauth.py`, sent as `X-User-Token`. The mediator checks `iss`, `aud`, `exp`, the signature (ES256) and that `client_id` is the calling facility; claims in `extensions.ihe_iua`: `subject_name`, `subject_organization_id`, `subject_role`, `purpose_of_use`. Break the glass: a token with role `doctor` and purpose `ETREAT`, one patient's records only, plus `X-Purpose-Reason: <why>`; the mediator writes an AuditEvent naming the user. A purpose header without a token is refused.
 
 ## Commands
 
@@ -153,21 +166,22 @@ Security labels (`meta.security`, system `http://terminology.hl7.org/CodeSystem/
 docker compose --profile hie up -d                 # in workbench/
 python3 setup.py                                   # in examples/hie/
 python3 data/generate.py
-python3 mediator/server.py &
+mkdir -p out && python3 mediator/server.py > out/mediator.log 2>&1 &
 python3 iol.py                                     # Part 4
 python3 register.py                                # Part 5
 python3 data/explore.py                            # Part 6
 python3 linkage/by_hand.py                         # Part 7
 python3 linkage/with_splink.py                     # Part 8
 python3 registry/load.py && python3 registry/measure.py
-python3 registry/steward.py --apply && python3 registry/pix_pdq.py      # Part 9
+python3 registry/steward.py --apply && python3 registry/steward.py --apply      # Part 9: twice
+python3 registry/measure.py && python3 registry/merged.py && python3 registry/pix_pdq.py
 python3 facilities.py                              # Part 10
 python3 shared_record.py                           # Part 11
 python3 documents.py                               # Part 12
 python3 notifications.py                           # Part 13
 python3 orders.py                                  # Part 14
 python3 security.py                                # Part 15
-python3 privacy.py                                 # Part 16
+python3 privacy.py && python3 enforcement.py       # Part 16
 python3 run.py                                     # Part 17: everything, checked
 docker compose --profile hie down -v && rm -f ../examples/hie/.secrets.json    # start again
 ```

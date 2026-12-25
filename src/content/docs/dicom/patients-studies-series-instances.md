@@ -88,7 +88,7 @@ Orthanc gives each patient, study, series and instance its own id as well, a has
 
 Most real-world DICOM problems are identifier problems:
 
-- **The same patient under two IDs**, because two hospitals each gave her a number, or a scanner had a typo. The images exist but cannot be found together. Worklists ([Part 14](../workflow-integration/)) prevent the typo; a master patient index links the rest.
+- **The same patient under two IDs**, because two hospitals each gave her a number, or a scanner had a typo. The images exist but cannot be found together. Worklists ([Part 14](../workflow-integration/)) prevent the typo; a master patient index links the rest, and the HIE guide builds one, from record linkage by hand to a running client registry ([HIE Part 6](../../hie/patient-identity/) to [Part 9](../../hie/the-client-registry/)).
 - **Two patients under one ID**, which is worse: one patient's images shown as another's.
 - **A UID changed in a copy**, so a report or segmentation no longer points at its images. De-identification must change UIDs consistently for this reason ([Part 13](../de-identification/)).
 - **A UID reused**, so two different images claim to be the same instance, and an archive keeps one and silently drops the other.

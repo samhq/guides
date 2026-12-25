@@ -149,7 +149,7 @@ The hardest org unit problem in an integration is not technical. Your source sys
 
 Whichever you use, check each matched org unit is a facility (the right level), is open for the period you are reporting, and is assigned to the data set you report on.
 
-DHIS2 often *is* the country's master facility list. In that case other systems should take their facility list from DHIS2. FHIR has a standard way to publish such a list, the mCSD profile, which maps org units to FHIR `Location` and `Organization` resources. [Part 12](../dhis2-and-fhir/) covers it.
+DHIS2 often *is* the country's master facility list. In that case other systems should take their facility list from DHIS2. FHIR has a standard way to publish such a list, the mCSD profile, which maps org units to FHIR `Location` and `Organization` resources. [Part 12](../dhis2-and-fhir/) covers it, and the HIE guide builds a whole facility registry that way ([HIE Part 10](../../hie/the-facility-registry/)).
 
 ## Things to try
 

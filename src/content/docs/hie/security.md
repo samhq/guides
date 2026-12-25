@@ -51,6 +51,8 @@ web.get(url, verify="out/tls/ca.pem", cert=("out/tls/northbrook-lab.pem", "out/t
 
 `verify` is the other half: the laboratory checks the exchange's certificate against the exchange's CA, so it knows it is talking to the real exchange.
 
+OpenHIM identifies a client by its certificate's fingerprint, not by checking a revocation list: it does not consult a CRL or OCSP. To revoke a client's certificate, delete or change the fingerprint on the client in OpenHIM, and if the certificate's key may have leaked, stop trusting that CA for clients until it has reissued its certificates.
+
 ## Run it
 
 ```bash
@@ -61,7 +63,7 @@ python3 security.py
 certificates in out/tls/: CA, server (localhost), client (northbrook-lab)
 gave OpenHIM the server key and certificate
 OpenHIM now trusts the exchange's CA for client certificates
-northbrook-lab's certificate fingerprint (SHA-1): 05:55:5E:DD:23:77:E7:CF...
+northbrook-lab's certificate fingerprint (SHA-1): 37:53:19:CE:14:C3:EF:32...
 restarted OpenHIM's servers
 
 the HTTPS port now shows: subject CN=localhost,O=Northbrook HIE, issuer Northbrook HIE test CA
@@ -71,11 +73,11 @@ Riverside, with its password over HTTPS:               HTTP 200
 a client that trusts only the public CAs: refuses the connection (it does not know our CA)
 
 OpenHIM's transaction log, newest first:
-  2026-12-23T18:23:28  riverside-clinic  GET  /fhir/Organization                 -> 200 [Facility registry: read]
-  2026-12-23T18:23:28  northbrook-lab    GET  /fhir/Organization                 -> 200 [Facility registry: read]
-  2026-12-23T18:23:24  shr-notifier      PUT  /notify/riverside-clinic/Diagnosti -> 200 [Notifications: riverside-clinic]
-  2026-12-23T18:23:22  riverside-clinic  GET  /fhir/Task/2758                    -> 200 [Shared health record]
-  2026-12-23T18:23:22  northbrook-dh     PUT  /fhir/Task/2758                    -> 200 [Shared health record]
+  2026-12-24T21:14:45  riverside-clinic  GET  /fhir/Organization                 -> 200 [Facility registry: read]
+  2026-12-24T21:14:45  northbrook-lab    GET  /fhir/Organization                 -> 200 [Facility registry: read]
+  2026-12-24T21:14:41  shr-notifier      PUT  /notify/riverside-clinic/Diagnosti -> 200 [Notifications: riverside-clinic]
+  2026-12-24T21:14:39  riverside-clinic  GET  /fhir/Task/2758                    -> 200 [Shared health record]
+  2026-12-24T21:14:39  northbrook-dh     PUT  /fhir/Task/2758                    -> 200 [Shared health record]
 ```
 
 The laboratory got in with its certificate alone; a caller with neither certificate nor password was refused; Riverside still uses its password, now over TLS; and a client that trusts only the public CAs refused to connect, because it has never heard of the Northbrook CA. The keys are in `out/tls/`, which Git ignores. Never commit private keys, even test ones.
@@ -95,7 +97,7 @@ Knowing who is calling is half the job; deciding what they may do is the other h
    - no operations such as `$meta-delete`, which would remove a sensitivity label.
 3. **Consent**, by patient and record: what this facility may see of this patient's record ([Part 16](../consent/)).
 
-A fourth place, outside this guide, is the facility's own system, which decides which of its users may ask the exchange for what. The exchange sees "Riverside Clinic", not the nurse at the desk. Profiles such as IHE **IUA** (Internet User Authorization) carry the user's identity and purpose to the exchange in an OAuth 2.0 token, so that the exchange can log and check them too. The [FHIR guide's security part](../../fhir/security/) describes OAuth 2.0 and SMART on FHIR, which IUA builds on.
+A fourth place is the facility's own system, which decides which of its users may ask the exchange for what. On its own, the exchange sees "Riverside Clinic", not the nurse at the desk. Profiles such as IHE **IUA** (Internet User Authorization) carry the user's identity, role and purpose to the exchange in an OAuth 2.0 token, so that the exchange can log and check them too. [Part 16](../consent/#who-is-asking-signed-user-tokens) adds a simplified version, and uses it to decide who may break the glass. The [FHIR guide's security part](../../fhir/security/) describes OAuth 2.0, and its [SMART App Launch part](../../fhir/smart-app-launch/) runs the token flow IUA builds on.
 
 ## Audit
 
@@ -104,7 +106,7 @@ The exchange keeps two kinds of audit record:
 - **OpenHIM's transaction log**: every request through the front door, with the client, channel, timing and result, and the mediator's orchestrations. It answers "what crossed the exchange?"
 - **AuditEvent resources** in the shared record: FHIR's audit record. The mediator writes one when someone breaks the glass ([Part 16](../consent/)). Facilities cannot write, change or delete AuditEvents through the exchange. In production, keep audit in a store the facilities cannot reach at all: here it shares a server with the records, and only the network design keeps facilities away from that server. IHE's **BALP** profile (Basic Audit Log Patterns) says how to fill AuditEvent for common operations, so that audit records from different systems can be read together.
 
-IHE's **ATNA** profile (Audit Trail and Node Authentication) is the older foundation of both ideas: every node authenticates the others with TLS certificates, and sends audit messages to an audit record repository. OpenHIM can act as such a repository, receiving audit messages over syslog.
+IHE's **ATNA** profile (Audit Trail and Node Authentication) is the older foundation of both ideas: every node authenticates the others with TLS certificates, and sends audit messages to an audit record repository. OpenHIM can act as such a repository, receiving audit messages over **syslog** (the standard way programs send log lines to a log server). Imaging systems audit the same way; the DICOM guide's [security part](../../dicom/security/#audit) covers what a PACS logs.
 
 Audit records are only useful if someone reads them. A national exchange typically lets patients see who accessed their record, and runs automatic checks for unusual patterns: one user reading hundreds of records, access at odd hours, records of colleagues or famous people.
 
@@ -116,10 +118,69 @@ The workbench is built for learning on your own computer. These are deliberate, 
 |---|---|
 | plain HTTP on port 5001; OpenHIM's API with its built-in certificate until Part 15, accepted without checking; the console page over HTTP | HTTPS only, with real certificates, checked |
 | the shared record and client registry published on ports 8080 and 8084 | reachable only from OpenHIM and the mediator, on a private network |
-| Docker publishes ports on every network interface of your computer | bind to `localhost`, or put a firewall in front |
+| every port is published on `127.0.0.1` only, so only your own computer reaches them; without the workbench, the mediator and the inboxes listen on every interface, so that OpenHIM in Docker can reach them | in production, services listen only where their callers are, behind a firewall; the mediator, which believes OpenHIM's `X-OpenHIM-ClientID` header, must be reachable from OpenHIM alone |
 | MongoDB with no password (reachable only inside the exchange's network) | authentication and encryption |
 | OpenHIM keeps request and response bodies on every channel | bodies only where needed, deleted after a set time |
 | the notifier's password stored in each Subscription in the shared record | a token that can be rotated, or mutual TLS between the record and OpenHIM |
 | one root user for everything | named users with the least access they need, and their own audit |
 
 [Part 16](../consent/) adds the patient's own say over who sees their record.
+
+## Things to try
+
+1. Look at the server certificate the exchange now presents: `openssl s_client -connect localhost:5443 -CAfile out/tls/ca.pem </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates`. How long is it valid, and what does `Verify return code` say if you leave out `-CAfile`?
+
+   <details><summary>What you should see</summary>
+
+   ```text
+subject=O = Northbrook HIE, CN = localhost
+issuer=O = Northbrook HIE, CN = Northbrook HIE test CA
+notBefore=...
+notAfter=...
+```
+
+The server certificate is valid for 825 days from when `security.py` made it (the CA for ten years), and with `-CAfile` the check ends `Verify return code: 0 (ok)`. Without it, `Verify return code: 19 (self-signed certificate in certificate chain)`: your system does not know the Northbrook CA, exactly like the client in the lab that trusts only the public CAs. Public CAs now issue server certificates for much shorter periods than 825 days, and an exchange should renew its own as often, automatically.
+
+   </details>
+
+2. Revoke the laboratory's certificate the way OpenHIM allows: remove its fingerprint (`admin().put(f"{HIM_API}/clients/{lab_id}", json={"certFingerprint": ""})`), then try the certificate-only request from `security.py`. Run `security.py` again to put things back.
+
+   <details><summary>What you should see</summary>
+
+   Removing the fingerprint answers `200` ("Successfully updated client."), and the laboratory's next request with its certificate and no password gets `401`: OpenHIM can no longer tie the certificate to a client. The TLS handshake itself still succeeds, because OpenHIM still trusts the CA that signed the certificate; only the client lookup fails. Running `security.py` again makes new certificates and sets the new fingerprint, and the laboratory gets `200` again.
+
+   </details>
+
+3. Write a few lines that read the last ten transactions from OpenHIM's log and print, for each, the client, the method, the path and the response status: the audit question "who asked for what?".
+
+   <details><summary>What you should see</summary>
+
+   For example:
+
+```python
+from common import HIM_API, admin
+
+s = admin()
+names = {c["_id"]: c["clientID"] for c in s.get(f"{HIM_API}/clients").json()}
+for t in s.get(f"{HIM_API}/transactions", params={"filterLimit": 10}).json():
+    print(t["request"]["timestamp"][:19], f"{names.get(t.get('clientID'), '?'):16}", t["request"]["method"],
+          t["request"]["path"][:40], t.get("response", {}).get("status"))
+```
+
+```text
+2026-12-24T20:54:35 riverside-clinic GET /fhir/Organization 200
+2026-12-24T20:54:34 northbrook-lab   GET /fhir/Organization 200
+2026-12-24T20:53:59 southfield-gh    PUT /fhir/Task/2770 403
+...
+```
+
+Newest first. The log stores the client's internal `_id`, so the script maps it to the name. Times and ids differ on your run. This answers "which system asked for what"; "which person" needs the user token of [Part 16](../consent/#who-is-asking-signed-user-tokens).
+
+   </details>
+
+## Sources
+
+- OpenHIM, [documentation](https://openhim.org/docs/introduction/about) (keystore, client certificates, the transaction log), checked 24 December 2026.
+- IHE ITI, [ATNA](https://profiles.ihe.net/ITI/TF/Volume1/ch-9.html), [BALP 1.1.4](https://profiles.ihe.net/ITI/BALP/) and [IUA](https://profiles.ihe.net/ITI/IUA/), checked 24 December 2026.
+- [pyca/cryptography](https://cryptography.io/) 51.0.1, for the certificates.
+- The guide's own runs of `examples/hie/security.py`, 25 December 2026.

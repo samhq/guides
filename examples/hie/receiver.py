@@ -13,7 +13,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from common import OUT
+from common import BIND, OUT
 from setup import RECEIVERS
 
 
@@ -40,7 +40,7 @@ def main(facility: str) -> None:
             print(f"{facility}: {self.command} {self.path}", flush=True)
 
     print(f"{facility}'s inbox listening on port {RECEIVERS[facility]}, writing {path.relative_to(OUT.parent)}", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", RECEIVERS[facility]), Handler).serve_forever()
+    ThreadingHTTPServer((BIND, RECEIVERS[facility]), Handler).serve_forever()
 
 
 if __name__ == "__main__":

@@ -62,6 +62,8 @@ meta["tag"].append({"system": "https://healthdataguides.com/hie/sid/source-facil
 
 Reads get the same treatment. Riverside asks for `Observation?patient.identifier=<clinic-number>|CN-000512`; the mediator resolves CN-000512 to the person and asks the SHR for `Observation?patient=Patient/<EUID>`. The answer holds every facility's observations for her.
 
+Searches like these, for a patient's problems, medicines, allergies, results and visits, are what IHE's **QEDm** profile (Query for Existing Data for Mobile) describes for a clinical data repository; the SHR answers them as plain FHIR searches.
+
 The SHR's links (the `next` page of a search, the `Location` of a new resource) point at the exchange's front door, not at the server, because the server is configured with `hapi.fhir.server_address: http://localhost:5001/fhir/`. A facility following a link goes back through OpenHIM, with its own credentials, and gets the same checks.
 
 ## Run it
@@ -75,10 +77,10 @@ Riverside Clinic sends 4 resources: HTTP 200, entries 201 Created, 201 Created, 
 Northbrook DH sends 3 resources: HTTP 200, entries 200 OK, 201 Created, 201 Created, 201 Created
 
 Riverside asks for the observations of CN-000512:
-  2026-11-02  Blood pressure panel with all children optio 148/94 mmHg   from RIVERSIDE, subject Patient/35bf944c-d04...
-  2026-11-21  Creatinine [Mass/volume] in Serum or Plasma  1.3 mg/dL  from NORTHBROOK-DH, subject Patient/35bf944c-d04...
+  2026-11-02  Blood pressure panel with all children optio 148/94 mmHg   from RIVERSIDE, subject Patient/41acc47c-b03...
+  2026-11-21  Creatinine [Mass/volume] in Serum or Plasma  1.3 mg/dL  from NORTHBROOK-DH, subject Patient/41acc47c-b03...
 
-in the SHR she is Patient/35bf944c-d04f-4249-bc65-576ffd7ad3a9, with identifiers CN-000512, DH-80431, 9301457726
+in the SHR she is Patient/41acc47c-b034-4ec2-bafb-cc0624195e39, with identifiers CN-000512, DH-80431, 9301457726
 
 International Patient Summary: HTTP 200, 9 entries
   Allergies and Intolerances               1 entries
@@ -110,9 +112,59 @@ For an exchange, the IPS is the answer to the doctor at 11 pm: one request, and 
 Building the SHR was the easy part. Running one raises questions the code does not answer:
 
 - **What goes in.** Everything, or a defined set (problems, medicines, allergies, results, encounters)? A defined set is easier to keep clean and to protect.
+- **What comes out for analysis.** The shared record is the obvious source for a district's statistics, and the most dangerous one to copy wholesale. The analytics guide turns FHIR records into tables with privacy built in ([from records to tables](../../analytics/from-records-to-tables/)).
 - **Checking what comes in.** The mediator could validate each resource against a national profile before storing it, with the FHIR server's `$validate` or the validator (FHIR [Part 11](../../fhir/validation-and-fhirpath/)), and check codes against a terminology server ([terminologies guide](../../terminology/)). Bad data refused at the door is far cheaper than bad data found later.
 - **Two facilities disagreeing.** The clinic's medicine list says amlodipine 5 mg, the hospital's discharge says 10 mg. The SHR keeps both, each with its source and date; deciding which is current is a clinical job, not the exchange's.
 - **Corrections and deletions.** A facility that sent a wrong result must be able to correct it, and readers must see the correction. FHIR's versioning keeps the history; Provenance records who changed what.
-- **Merges in the client registry.** When the steward merges two people, their records in the SHR sit under two EUIDs. [Part 18](../in-production/) covers what to do about it.
+- **Merges in the client registry.** When the steward merges two people, records written before the merge sit under two EUIDs in the SHR. The mediator writes new records under the surviving EUID, even when a facility sends the old one ([Part 9](../the-client-registry/#after-a-merge)), but it does not move the old records. [Part 18](../in-production/) covers what to do about them.
 
 [Part 12](../documents/) adds documents to the record: the hospital's discharge letter.
+
+## Things to try
+
+1. Write a short script that asks the exchange, as Northbrook District Hospital, for Nasrin's conditions by the hospital's own number, DH-80431, and prints each one's display and source tag.
+
+   <details><summary>What you should see</summary>
+
+   For example:
+
+```python
+from common import DH_MRN, HIM, client
+
+SOURCE = "https://healthdataguides.com/hie/sid/source-facility"
+r = client("northbrook-dh").get(f"{HIM}/fhir/Condition", params={"patient.identifier": f"{DH_MRN}|DH-80431"})
+for e in r.json().get("entry", []):
+    c = e["resource"]
+    print(c["code"]["coding"][0]["display"], next(t["code"] for t in c["meta"]["tag"] if t["system"] == SOURCE))
+```
+
+```text
+Essential hypertension RIVERSIDE
+Hypertensive disorder NORTHBROOK-DH
+```
+
+The clinic's diagnosis and the hospital's, found by the hospital's own number. After [Part 16](../consent/) there is a third, the hospital's `Depressive disorder`, which the hospital sees because it wrote it.
+
+   </details>
+
+2. Send one more Observation from Riverside that names Nasrin by her EUID (`"subject": {"reference": "Patient/<EUID>"}`), with an identifier of your own so you can send it twice. Then search as the hospital. What do you see, and what changes the second time you send it?
+
+   <details><summary>What you should see</summary>
+
+   Send it with a conditional update on your identifier, `PUT /fhir/Observation?identifier=<system>|<value>`. The first time: `201`, version 1. The second time: `200`, still version 1, because nothing changed. The hospital, searching by DH-80431, sees your Observation, with `subject` `Patient/<EUID>`: the mediator checked that the EUID is a person in the client registry and kept it. Naming a patient by EUID is the cheapest way to write, once a facility has learned the EUID from its registration.
+
+   </details>
+
+3. A facility sends a transaction with a Condition for a patient whose identity is under review. What happens to the other entries in the same transaction, and why is that right?
+
+   <details><summary>What you should see</summary>
+
+   The whole transaction is refused with `409`, and nothing in it is stored, not even the entries for patients the registry knows. The mediator resolves every patient in the Bundle before sending anything to the shared record, and stops at the first it cannot resolve. That is what a FHIR transaction promises (all or nothing), and it is right here: a facility that sends a visit with its observations wants them stored together or not at all, and can resend the whole Bundle once the steward has decided. (Try it with a patient whose identity is still under review; `shared_record.py` prints one, such as CN-618637.)
+
+   </details>
+
+## Sources
+
+- HL7, [International Patient Summary 2.0.1](https://hl7.org/fhir/uv/ips/) and HAPI FHIR's `$summary` operation, checked 24 December 2026.
+- IHE PCC, [QEDm 3.0.0](https://profiles.ihe.net/PCC/QEDm/), checked 25 December 2026.
+- The guide's own runs of `examples/hie/shared_record.py`, 25 December 2026.

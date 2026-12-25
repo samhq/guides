@@ -52,7 +52,7 @@ flowchart LR
 
 A FHIR **Location** is a physical place (a clinic, a ward, a village health post); an **Organization** is a body that does things (a ministry, a district health office). Both can sit in a hierarchy through `partOf`. The IHE profile **mCSD** (Mobile Care Services Discovery) uses them to describe facility registries: which facilities exist, where they are, and how they nest.
 
-That is a near match for the DHIS2 org unit tree. A Ngelehun CHC org unit could be published as an mCSD-style facility like this:
+That is a near match for the DHIS2 org unit tree. A Ngelehun CHC org unit could be published as an mCSD facility Location like this:
 
 ```json
 {
@@ -63,9 +63,15 @@ That is a near match for the DHIS2 org unit tree. A Ngelehun CHC org unit could 
   ],
   "status": "active",
   "name": "Ngelehun CHC",
+  "type": [
+    { "coding": [{ "system": "https://profiles.ihe.net/ITI/mCSD/CodeSystem/IHE.mCSD.Organization.Location.Types", "code": "facility" }] }
+  ],
+  "physicalType": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/location-physical-type", "code": "bu" }] },
   "partOf": { "display": "Badjia" }
 }
 ```
+
+The `type` coded `facility` from mCSD's own code system and a `physicalType` are what mCSD expects of a facility Location; a full mCSD facility also has an Organization that runs it, through `managingOrganization`. The HIE guide's [Part 10](../../hie/the-facility-registry/) builds a whole facility registry this way, with jurisdictions, services and health workers.
 
 The DHIS2 team has built transformations that express org units as mCSD-compatible resources, and option sets as FHIR **ValueSets** (a ValueSet is a list of allowed codes; see the [terminology part](../../fhir/terminology/)). They are part of the DHIS2 Integration Toolkit, not of DHIS2 core.
 

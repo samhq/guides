@@ -40,7 +40,7 @@ flowchart TB
     iol --> dom
 ```
 
-**Point-of-service systems** are where care happens: a clinic's electronic medical record, a hospital information system, a laboratory information system, a community health worker's phone app. They are not part of the exchange; they connect to it.
+**Point-of-service systems** are where care happens: a clinic's electronic medical record, a hospital information system, a laboratory information system, a community health worker's phone app. They are not part of the exchange; they connect to it. In low- and middle-income countries many are open source: **OpenMRS** and **Bahmni** (built on OpenMRS) for clinics and hospitals, **OpenSRP** and **CommCare** for community health workers' phones. Each speaks FHIR to some degree, and each is where the data in every guide on this site starts. The SMART Guidelines guide shows how such apps carry WHO's recommendations ([its software part](../../smart/implementing-l3-in-software/)).
 
 The **interoperability layer** (IOL) is the exchange's single front door. Every request from a point-of-service system goes through it. It checks who is calling, routes the request to the right service, translates and orchestrates where needed, and keeps an audit log of everything. Systems behind it never talk to point-of-service systems directly.
 
@@ -72,19 +72,44 @@ The specification also describes **workflows**: the exchanges between components
 
 ## The standards for each piece
 
-OpenHIE points at **IHE profiles** for most exchanges. A profile names **actors** (the roles systems play) and **transactions** (the exchanges between them), each with a number such as ITI-83, and says exactly which FHIR resources, searches and rules to use. "ITI" is IHE's IT Infrastructure domain. Profiles that end in "m" ("mobile") are the FHIR ones.
+OpenHIE points at **IHE profiles** for most exchanges. A profile names **actors** (the roles systems play) and **transactions** (the exchanges between them), each with a number such as ITI-83, and says exactly which FHIR resources, searches and rules to use. "ITI" is IHE's IT Infrastructure domain. An IHE transaction is one exchange between two actors; it is not a FHIR transaction Bundle, and not an OpenHIM transaction (one logged request). [Words that change meaning](../../words/) lists the three. A small "m" at the end of a name, as in PIXm and PDQm, marks the FHIR version of an older IHE profile (PIX, PDQ); the profiles written for FHIR from the start, such as mCSD, MHD, PMIR and BALP, are FHIR too.
 
-| Piece | Profile | Transactions | Version used here |
+| Piece | Profile | Transactions | Version described |
 |---|---|---|---|
-| Client registry | **PIXm**, Patient Identifier Cross-referencing for Mobile | ITI-83 Query, ITI-104 Patient Identity Feed | 3.1.0 |
+| Client registry | **PIXm**, Patient Identifier Cross-referencing for Mobile | ITI-83 Query; ITI-104 Patient Identity Feed, which is how the facilities here register patients | 3.1.0 |
 | Client registry | **PDQm**, Patient Demographics Query for Mobile | ITI-78 Query, ITI-119 Match | 3.2.0 |
 | Client registry | **PMIR**, Patient Master Identity Registry | ITI-93 Feed, ITI-94 Subscribe | 1.6.0 (discussed, not built) |
-| Facility and health worker registries | **mCSD**, Mobile Care Services Discovery | ITI-90 Find Matching Care Services, ITI-91 Request Care Services Updates | 4.0.0 |
+| Facility and health worker registries | **mCSD**, Mobile Care Services Discovery | ITI-90 Find Matching Care Services, ITI-91 Request Care Services Updates, ITI-130 Care Services Feed | 4.0.0 |
 | Documents | **MHD**, Mobile access to Health Documents | ITI-65 Provide Document Bundle, ITI-67 Find Document References, ITI-68 Retrieve Document, and others | 4.2.5 |
 | Shared record content | **IPS**, the International Patient Summary (HL7) | `$summary` on Patient | 2.0.1 |
 | Audit | **ATNA** and **BALP**, audit trails and basic audit log patterns | AuditEvent | BALP 1.1.4 |
 
 The versions are the ones published when this guide was checked, in December 2026. IHE profiles are free to read and use. Most are labelled "Trial Implementation": stable enough to build on, still open to change after testing.
+
+### What the labs were tested against
+
+The table names the version each part **describes**. The labs follow those profiles' requests and answers, but nothing in them is validated against the IHE profiles' own definitions: the shared health record loads only the IPS package, and no IHE package. These are the places where the labs knowingly depart from a profile:
+
+- **ITI-68 Retrieve Document** should return the document's own bytes (a PDF, here). The labs read the Binary as a FHIR resource and decode it, because the mediator answers in FHIR JSON only, so that consent can be checked ([Part 12](../documents/)).
+- **ITI-78 PDQm Query**: the mediator accepts a short list of search parameters and does not page its answers ([Part 9](../the-client-registry/)).
+- **ITI-104 Patient Identity Feed**: the labs create and update patients; they do not merge (a `link` of type `replaced-by`) or delete through the feed ([Part 9](../the-client-registry/)).
+- **ITI-91 Request Care Services Updates** is described in [Part 10](../the-facility-registry/), not run.
+- **BALP**: the emergency-access AuditEvent in [Part 16](../consent/) is valid FHIR R4 but does not follow a BALP pattern exactly (its type is DICOM's `110110` "Patient Record", with no subtype).
+
+A real exchange would load each profile's package into its FHIR servers and validate against it, and would test at an IHE Connectathon or with IHE's Gazelle test tools.
+
+### What IHE calls what you build
+
+IHE also has profiles that put several of these together. You will meet their names in tenders and national specifications:
+
+| Profile | What it describes | In this guide |
+|---|---|---|
+| **MHDS**, Mobile Health Document Sharing (2.3.1) | a whole document-sharing exchange: MHD for documents, a patient registry (PMIR or PIXm and PDQm), mCSD, IUA for authorisation, BALP for audit, and a consent check | Parts [9](../the-client-registry/) to [16](../consent/), taken together |
+| **PCF**, Privacy Consent on FHIR (1.1.0) | recording consents as FHIR Consent resources and enforcing them where data is shared | [Part 16](../consent/) |
+| **QEDm**, Query for Existing Data for Mobile (3.0.0, from IHE's Patient Care Coordination domain) | searching a clinical data repository for problems, medicines, allergies, results | [Part 11](../the-shared-health-record/) |
+| **mXDE**, Mobile Cross-Enterprise Document Data Element Extraction | pulling data elements out of shared documents, and linking each element back to its document | not built; [Part 12](../documents/) shares documents and data separately |
+| **SVCM**, Sharing Valuesets, Codes, and Maps (1.5.1) | a terminology service's FHIR operations | not built; the [terminologies guide](../../terminology/terminology-server-operations/) runs one |
+| **IUA**, Internet User Authorization | OAuth 2.0 tokens that say which user is asking, in what role, for what purpose | [Part 16](../consent/), in a simplified form |
 
 ## Software for each piece
 
@@ -93,14 +118,14 @@ Because OpenHIE describes components rather than products, each has several impl
 | Component | Examples |
 |---|---|
 | Interoperability layer | **OpenHIM**, which this guide uses |
-| Client registry | **OpenCR** (IntraHealth; built on HAPI FHIR), **SanteMPI** (SanteSuite), **HAPI FHIR's MDM module**, which this guide uses |
+| Client registry | **OpenCR** (IntraHealth; built on HAPI FHIR), **SanteMPI** (SanteSuite), **JeMPI** (Jembi, the makers of OpenHIM), **HAPI FHIR's MDM module**, which this guide uses |
 | Facility registry | **GOFR** (IntraHealth), or any FHIR server holding mCSD resources, as here |
-| Health worker registry | **iHRIS** |
+| Health worker registry | **iHRIS**; this guide keeps only a few practitioners in the facility registry ([Part 10](../the-facility-registry/)) and does not check qualifications or licences |
 | Terminology service | **Open Concept Lab** (OCL), or any FHIR terminology server; the [terminologies guide](../../terminology/terminology-server-operations/) runs one |
 | Shared health record | any FHIR server; here HAPI FHIR |
 | HMIS | **DHIS2**, with [its own guide](../../dhis2/) |
 
-This guide uses HAPI FHIR for the client registry because it is a plain FHIR server you may already know from the FHIR guide, and its matching rules are small enough to read in full. [Part 18](../in-production/) compares the client registries on the things that matter when choosing one.
+This guide uses HAPI FHIR for the client registry because it is a plain FHIR server you may already know from the FHIR guide, and its matching rules are small enough to read in full. [Part 18](../in-production/) compares the client registries on the things that matter when choosing one, including how actively each is still maintained.
 
 ## The Northbrook exchange, mapped
 
@@ -115,3 +140,36 @@ This guide uses HAPI FHIR for the client registry because it is a plain FHIR ser
 The facility registry shares a server with the shared record to keep the workbench small. In production they would be separate services, run by different people: the facility list belongs to whoever is responsible for it in the ministry, not to the team that runs clinical data. Facilities still reach each through its own channel, so moving one to its own server later changes nothing for them.
 
 In [Part 3](../your-exchange/) you start it all.
+
+## Things to try
+
+1. A hospital's system sends a patient's new address to the client registry. Which IHE transaction is that, and which actor sends it?
+
+   <details><summary>What you should see</summary>
+
+   ITI-104, Patient Identity Feed, from PIXm. The hospital's system is the **Patient Identity Source** actor and the client registry the **Patient Identifier Cross-reference Manager**. In FHIR it is a conditional update, `PUT [base]/Patient?identifier=<system>|<value>`, the same request that registered the patient. [Part 5](../mediators/) sends one.
+
+   </details>
+
+2. Draw the Northbrook exchange as a table of who calls whom: for each of the four point-of-service systems, which OpenHIE components it reaches, and through what.
+
+   <details><summary>What you should see</summary>
+
+   Every one of them reaches everything through OpenHIM, and nothing else: the client registry and the shared health record behind the mediator, the facility registry directly through its own channel. Riverside Clinic, the two hospitals and the laboratory never call a registry or the shared record themselves. That single front door is what lets [Part 4](../the-interoperability-layer/) log and check every request.
+
+   </details>
+
+3. Find the version change log of the OpenHIE Architecture Specification, and the date of its latest version.
+
+   <details><summary>What you should see</summary>
+
+   Version 5.2, August 2024, at the specification's GitBook site (linked under Sources). The log also shows that version 5.1 (June 2024) added a section of vaccine workflows. Older releases, up to 3.0, were PDF documents; cite the version you used, as a national plan should.
+
+   </details>
+
+## Sources
+
+- OpenHIE, [Architecture Specification](https://guides.ohie.org/arch-spec/), version 5.2 (August 2024), and its [change log](https://guides.ohie.org/arch-spec/readme/change-log-and-versioning), checked 24 December 2026.
+- IHE ITI, [PIXm 3.1.0](https://profiles.ihe.net/ITI/PIXm/), [PDQm 3.2.0](https://profiles.ihe.net/ITI/PDQm/), [PMIR 1.6.0](https://profiles.ihe.net/ITI/PMIR/), [mCSD 4.0.0](https://profiles.ihe.net/ITI/mCSD/), [MHD 4.2.5](https://profiles.ihe.net/ITI/MHD/), [BALP 1.1.4](https://profiles.ihe.net/ITI/BALP/), [MHDS 2.3.1](https://profiles.ihe.net/ITI/MHDS/), [PCF 1.1.0](https://profiles.ihe.net/ITI/PCF/), [SVCM 1.5.1](https://profiles.ihe.net/ITI/SVCM/), checked 24 December 2026.
+- IHE PCC, [QEDm 3.0.0](https://profiles.ihe.net/PCC/QEDm/), checked 25 December 2026.
+- Jembi, [JeMPI](https://github.com/jembi/JeMPI) (MPL-2.0), checked 25 December 2026.
