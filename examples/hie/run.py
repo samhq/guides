@@ -183,8 +183,14 @@ def main() -> None:
 
     out = lab("enforcement.py")
     attempts = re.findall(r"^  (ok  |FAIL)  (.+?)(?::|$)", out, re.M)
-    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 23
+    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 51
           and all(a[0] == "ok  " for a in attempts), out)
+    check("the facility registry's channel refuses _revinclude and _has",
+          "_revinclude, which would bring back" in out and "_has, which would say" in out, out)
+
+    out = lab("consent_tests.py")
+    cases = re.findall(r"^  (ok  |FAIL)  ", out, re.M)
+    check(f"the consent evaluator's {len(cases)} cases pass", len(cases) >= 33 and all(c == "ok  " for c in cases), out)
 
     print(f"\n{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)

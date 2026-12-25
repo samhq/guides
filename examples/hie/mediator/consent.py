@@ -11,6 +11,20 @@ A patient's active Consent in the SHR can narrow or widen that (FHIR guide, Part
 Consent resource). If the patient has several active Consents, recorded at different facilities,
 a record is shown only if all of them allow it.
 
+The evaluator is small on purpose, and it denies what it cannot evaluate (HIE guide, Part 16):
+  - it reads a Consent only if its scope is patient-privacy and nothing else, its policyRule (if
+    any) is OPTIN and nothing else, and it has no policy documents, no implicit rules and no
+    modifier extensions. Any other Consent withholds every record the facility did not write itself;
+  - in a provision it reads type, period, actor, securityLabel, class and the nested provisions.
+    An actor must be only an information recipient (IRCP), with nothing but a role and a
+    reference, naming an Organization in the facility registry by its facility code or by a
+    literal reference. A provision with anything else (a
+    purpose, an action, a code, data, an actor it cannot find in the registry) is unclear: an
+    unclear deny applies, and an unclear permit opens nothing, though the denies nested under it
+    still count;
+  - a permit opens a sensitive record only if it names every sensitive label the record carries;
+  - among nested provisions that apply side by side, a deny wins over a permit.
+
 In an emergency a doctor can "break the glass": the request carries a signed user token
 (userauth.py) whose role is one allowed to break the glass and whose purpose of use is ETREAT.
 Then one patient's records are shown in full, and the mediator writes an AuditEvent naming the
@@ -21,11 +35,17 @@ The mediator's "enforceConsent" setting, changed in OpenHIM's console, turns thi
 is there to show how a mediator takes settings from OpenHIM; a real mediator would not offer
 a switch that turns patients' privacy off.
 
-What this example does not do: no time limit on an emergency grant, no alert sent to the
-patient's facility or a privacy officer (they can search the AuditEvents), no review workflow,
-and demographics are shared with every facility whatever the consent says (identity.py).
+What this example does not do: no purposes of use, actions, codes or data references in
+provisions (a provision that has them is unclear, as above); no Consent scope but
+patient-privacy (policy.py refuses to record another); no policy documents; no time limit on an
+emergency grant, no alert sent to the patient's facility or a privacy officer (they can search
+the AuditEvents), no review workflow; and demographics are shared with every facility whatever
+the consent says (identity.py).
 """
 from __future__ import annotations
+
+import re
+from datetime import datetime, timedelta, timezone
 
 from common import ORG_SYSTEM, SHR
 from exchange import Exchange, Problem, now
@@ -36,19 +56,45 @@ BREAK_GLASS_ROLES = {"doctor"}                     # roles (userauth.ROLE_SYSTEM
 ORG_OF_CLIENT = {"riverside-clinic": "RIVERSIDE", "northbrook-dh": "NORTHBROOK-DH",
                  "southfield-gh": "SOUTHFIELD-GH", "northbrook-lab": "NORTHBROOK-LAB"}
 
+PRIVACY = ("http://terminology.hl7.org/CodeSystem/consentscope", "patient-privacy")
+OPTIN = ("http://terminology.hl7.org/CodeSystem/v3-ActCode", "OPTIN")
+IRCP = ("http://terminology.hl7.org/CodeSystem/v3-ParticipationType", "IRCP")
+ACT_CODE = "http://terminology.hl7.org/CodeSystem/v3-ActCode"
+RESOURCE_TYPES = "http://hl7.org/fhir/resource-types"
+READ_IN_PROVISION = {"id", "type", "period", "actor", "securityLabel", "class", "provision"}
+LITERAL_ORG = re.compile(r"Organization/[A-Za-z0-9\-.]{1,64}")
+
+
+class Unclear(Exception):
+    """A provision with something this evaluator cannot evaluate."""
+
+
+def facility(ex: Exchange) -> str:
+    """The facility code of the client asking. A client without one is refused: the exchange
+    could not tell what it may see, or whose name to put on what it writes."""
+    org = ORG_OF_CLIENT.get(ex.client_id)
+    if org is None:
+        raise Problem(403, f"The client {ex.client_id or '(none)'} has no facility code at the exchange "
+                           "(consent.ORG_OF_CLIENT), so it may not use the shared record.", code="forbidden")
+    return org
+
 
 def labels(resource: dict) -> set[str]:
     return {s.get("code") for s in resource.get("meta", {}).get("security", [])}
 
 
 def source_of(resource: dict) -> str | None:
-    return next((t["code"] for t in resource.get("meta", {}).get("tag", []) if t.get("system") == SOURCE_TAG), None)
+    """The facility that wrote the resource. None if it carries no source tag, or more than one
+    (HAPI keeps old tags on an update): then nobody owns it, and nobody may change it."""
+    found = {t.get("code") for t in resource.get("meta", {}).get("tag", []) if t.get("system") == SOURCE_TAG}
+    return found.pop() if len(found) == 1 else None
 
 
 # Where each kind of resource names its patient. A resource whose patient cannot be found is
 # shown only to the facility that wrote it (decide), so a missing entry here fails closed.
 PATIENT_PATHS = ("subject", "patient", "for", "beneficiary", "securityContext")
-DIRECTORY = {"Organization", "Location", "HealthcareService", "Endpoint", "Practitioner", "PractitionerRole"}
+DIRECTORY = {"Organization", "Location", "HealthcareService", "Endpoint", "Practitioner", "PractitionerRole",
+             "OrganizationAffiliation"}
 
 
 def patient_of(resource: dict) -> str | None:
@@ -63,29 +109,135 @@ def patient_of(resource: dict) -> str | None:
     return None
 
 
-def actors(provision: dict) -> set[str]:
+def has_coding(concept, wanted: tuple[str, str]) -> bool:
+    return isinstance(concept, dict) and any((c.get("system"), c.get("code")) == wanted for c in concept.get("coding", []))
+
+
+def only_coding(concept, wanted: tuple[str, str]) -> bool:
+    """The concept has this one coding and no other: a second coding could change what it means."""
+    return isinstance(concept, dict) and [(c.get("system"), c.get("code")) for c in concept.get("coding", [])] == [wanted]
+
+
+def readable(consent: dict) -> bool:
+    """Can the evaluator read this Consent at all?"""
+    rule = consent.get("policyRule")
+    return (consent.get("status") == "active" and only_coding(consent.get("scope"), PRIVACY)
+            and (rule is None or only_coding(rule, OPTIN))
+            and not consent.get("policy") and not consent.get("implicitRules") and not consent.get("modifierExtension"))
+
+
+def bound(value, end: bool) -> datetime:
+    """A period's start, or the first instant after its end (in FHIR, an end of 2020-12-31
+    includes that whole day). Dates without a time are read in UTC."""
+    if not isinstance(value, str):
+        raise Unclear("a period that is not a date")
+    date = re.fullmatch(r"(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?", value)
+    try:
+        if date:
+            year, month, day = int(date[1]), int(date[2] or 1), int(date[3] or 1)
+            first = datetime(year, month, day, tzinfo=timezone.utc)
+            if not end:
+                return first
+            if date[3]:
+                return first + timedelta(days=1)
+            if date[2]:
+                return datetime(year + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
+            return datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise Unclear(f"a period it cannot read: {value}")
+    if instant.tzinfo is None:
+        raise Unclear(f"a time without a time zone: {value}")
+    return instant + timedelta(microseconds=1) if end else instant
+
+
+def in_period(period, at: datetime | None = None) -> bool:
+    if not isinstance(period, dict) or set(period) - {"id", "start", "end"}:
+        raise Unclear("a period with more than a start and an end")
+    at = at or datetime.now(timezone.utc)
+    return ("start" not in period or bound(period["start"], end=False) <= at) and \
+           ("end" not in period or at < bound(period["end"], end=True))
+
+
+def facility_code(ref: dict, names: dict) -> str | None:
+    """An Organization reference's facility code, by identifier or by literal reference, if
+    names_of() found that Organization in the facility registry. None if it cannot tell: a code
+    with a typo names nobody, so its provision is unclear."""
+    ident, literal = ref.get("identifier"), ref.get("reference")
+    code = ident.get("value") if isinstance(ident, dict) and ident.get("system") == ORG_SYSTEM else None
+    by_identifier = code if code and names.get(f"{ORG_SYSTEM}|{code}") == code else None
+    by_reference = names.get(literal) if isinstance(literal, str) else None
+    if ident is not None and literal is not None:
+        return by_identifier if by_identifier == by_reference else None
+    return by_identifier if ident is not None else by_reference
+
+
+def actors(provision: dict, names: dict) -> set[str]:
     found = set()
     for actor in provision.get("actor", []):
-        ident = actor.get("reference", {}).get("identifier", {})
-        if ident.get("system") == ORG_SYSTEM:
-            found.add(ident.get("value"))
+        if not isinstance(actor, dict) or set(actor) - {"id", "role", "reference"}:
+            raise Unclear("an actor with more than a role and a reference")
+        if not only_coding(actor.get("role"), IRCP):
+            raise Unclear("an actor that is not only an information recipient (IRCP)")
+        ref = actor.get("reference") or {}
+        if not isinstance(ref, dict) or set(ref) - {"reference", "identifier", "display", "type"} \
+                or ref.get("type", "Organization") != "Organization":
+            raise Unclear("an actor that is not plainly an Organization")
+        code = facility_code(ref, names)
+        if not code:
+            raise Unclear(f"an actor it cannot resolve: {actor.get('reference')}")
+        found.add(code)
     return found
 
 
-def applies(provision: dict, org: str, resource: dict) -> bool:
-    who = actors(provision)
+def codes(codings: list[dict], system: str) -> set[str]:
+    if any(c.get("system") != system or not c.get("code") for c in codings):
+        raise Unclear(f"a code from a system other than {system}")
+    return {c["code"] for c in codings}
+
+
+def applies(provision: dict, org: str, resource: dict, names: dict) -> bool:
+    """Does this provision cover this facility and this record? Raises Unclear if it cannot tell."""
+    other = set(provision) - READ_IN_PROVISION
+    if other:
+        raise Unclear(f"a provision with {', '.join(sorted(other))}")
+    if "period" in provision and not in_period(provision["period"]):
+        return False
+    who = actors(provision, names)
     if who and org not in who:
         return False
-    wanted = {s.get("code") for s in provision.get("securityLabel", [])}
+    wanted = codes(provision.get("securityLabel", []), ACT_CODE)
     if wanted and not wanted & labels(resource):
         return False
-    classes = {c.get("code") for c in provision.get("class", [])}
+    classes = codes(provision.get("class", []), RESOURCE_TYPES)
     if classes and resource.get("resourceType") not in classes:
         return False
     return True
 
 
-def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = True) -> bool:
+def outcome(provision: dict, org: str, resource: dict, names: dict) -> bool | None:
+    """True (shown) or False (withheld) if the provision applies, None if it does not."""
+    if not isinstance(provision, dict) or not isinstance(provision.get("provision", []), list):
+        return False                                   # not a provision it can read: deny on doubt
+    kind = provision.get("type")
+    try:
+        if kind not in ("permit", "deny"):
+            raise Unclear(f"a provision of type {kind}")
+        if not applies(provision, org, resource, names):
+            return None
+    except Unclear:
+        if kind != "permit":
+            return False                               # deny on doubt
+        # An unclear permit opens nothing, but every deny nested under it still counts.
+        nested = [outcome(p, org, resource, names) for p in provision.get("provision", [])]
+        return False if False in nested else None
+    named = {s.get("code") for s in provision.get("securityLabel", [])}
+    decision = kind == "permit" and not (labels(resource) & SENSITIVE) - named
+    inner = [o for o in (outcome(p, org, resource, names) for p in provision.get("provision", [])) if o is not None]
+    return all(inner) if inner else decision           # nested provisions that apply have the last word
+
+
+def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = True, names: dict | None = None) -> bool:
     """True if this facility may see this resource."""
     rtype = resource.get("resourceType")
     if source_of(resource) == org:
@@ -96,20 +248,13 @@ def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = T
         return org in {o.get("identifier", {}).get("value") for o in resource.get("organization", [])}
     if rtype == "Subscription" or not has_patient:
         return False          # someone else's, or no patient to judge it by: fail closed
+    default = not labels(resource) & SENSITIVE
     if consent is None:
-        return not labels(resource) & SENSITIVE
-    # The most specific provision that applies wins: the base, then nested exceptions.
-    decision = consent.get("provision", {}).get("type", "permit") == "permit" and not labels(resource) & SENSITIVE
-
-    def walk(provision: dict, depth: int) -> None:
-        nonlocal decision
-        for inner in provision.get("provision", []):
-            if applies(inner, org, resource):
-                decision = inner.get("type") == "permit"
-                walk(inner, depth + 1)
-
-    walk(consent.get("provision", {}), 0)
-    return decision
+        return default
+    if not readable(consent):
+        return False          # a Consent it cannot read withholds the record
+    found = outcome(consent["provision"], org, resource, names or {}) if "provision" in consent else None
+    return default if found is None else found
 
 
 def consents_for(ex: Exchange, euid: str, cache: dict) -> list[dict] | None:
@@ -118,18 +263,52 @@ def consents_for(ex: Exchange, euid: str, cache: dict) -> list[dict] | None:
     if euid not in cache:
         r = ex.call("Shared health record: the patient's consents", "GET", f"{SHR}/Consent",
                     params={"patient": f"Patient/{euid}", "status": "active", "_count": 100})
-        if not r.ok:
-            raise Problem(502, "The exchange could not read the patient's consent, so it shows nothing.")
-        cache[euid] = [e["resource"] for e in r.json().get("entry", [])] or None
+        body = r.json() if r.ok else {}
+        if not r.ok or any(link.get("relation") == "next" for link in body.get("link", [])):
+            # Not every Consent was read (or none could be): a deny on a page not read would be missed.
+            raise Problem(502, "The exchange could not read all of the patient's consents, so it shows nothing.")
+        cache[euid] = [e["resource"] for e in body.get("entry", [])] or None
     return cache[euid]
 
 
-def allowed_by_all(resource: dict, consents: list[dict] | None, org: str, has_patient: bool) -> bool:
-    """With more than one active Consent, a record is shown only if every one of them allows it:
-    a facility cannot widen what it sees by recording a Consent of its own."""
+def names_of(ex: Exchange, consents: list[dict] | None, names: dict) -> dict:
+    """Look up, in the facility registry, each Organization a Consent names: by a literal reference
+    (Organization/<id>) or by its facility code. One it cannot find stays None, and its provision is
+    unclear. Only relative references are looked up: an address found in data is never followed."""
+    def walk(provision: dict):
+        for actor in provision.get("actor", []):
+            ref = actor.get("reference") or {}
+            ident = ref.get("identifier") or {}
+            if isinstance(ref.get("reference"), str) and LITERAL_ORG.fullmatch(ref["reference"]):
+                yield ref["reference"], {}
+            if isinstance(ident, dict) and ident.get("system") == ORG_SYSTEM and isinstance(ident.get("value"), str):
+                yield f"{ORG_SYSTEM}|{ident['value']}", {"identifier": f"{ORG_SYSTEM}|{ident['value']}"}
+        for inner in provision.get("provision", []):
+            yield from walk(inner)
+    for c in consents or []:
+        for key, params in walk(c.get("provision") or {}):
+            if key in names:
+                continue
+            path = "Organization" if params else key
+            r = ex.call("Facility registry: who does the consent name?", "GET", f"{SHR}/{path}", params=params or None)
+            found = (r.json() if r.ok else {})
+            if params:     # a search: exactly one Organization with that code
+                hits = [e["resource"] for e in found.get("entry", []) if "resource" in e]
+                found = hits[0] if len(hits) == 1 else {}
+            names[key] = next((i.get("value") for i in found.get("identifier", [])
+                               if i.get("system") == ORG_SYSTEM and found.get("resourceType") == "Organization"), None)
+    return names
+
+
+def allowed_by_all(resource: dict, consents: list[dict] | None, org: str, has_patient: bool,
+                   names: dict | None = None) -> bool:
+    """With more than one active Consent, a record is shown only if every one of them allows it: a
+    Consent a facility records for itself cannot undo another facility's deny. (It can still open
+    a patient's sensitive records to itself when no other Consent says no: the exchange takes the
+    recording facility's word that the patient agreed. Part 16 says so.)"""
     if not consents:
         return decide(resource, None, org, has_patient)
-    return all(decide(resource, c, org, has_patient) for c in consents)
+    return all(decide(resource, c, org, has_patient, names) for c in consents)
 
 
 def audit_break_glass(ex: Exchange, euids: set[str], reason: str) -> None:
@@ -152,11 +331,9 @@ def audit_break_glass(ex: Exchange, euids: set[str], reason: str) -> None:
 
 
 def enforce(ex: Exchange, body: dict) -> dict:
+    org = facility(ex)        # a client with no facility code gets 403, never the body unfiltered
     if not ex.config.get("enforceConsent", True):
         ex.properties["consent"] = "not enforced (mediator setting)"
-        return body
-    org = ORG_OF_CLIENT.get(ex.client_id)
-    if org is None:
         return body
     resources = [e["resource"] for e in body.get("entry", []) if "resource" in e] if body.get("resourceType") == "Bundle" else [body]
     euids = {p for p in map(patient_of, resources) if p}
@@ -164,12 +341,15 @@ def enforce(ex: Exchange, body: dict) -> dict:
         role = ex.user["extensions"]["ihe_iua"]["subject_role"]["code"] if ex.user else None
         if role not in BREAK_GLASS_ROLES:
             raise Problem(403, f"A {role or 'request without a user'} may not break the glass.", code="forbidden")
-        if not ex.patient_scoped or len(euids) > 1:
+        others = [r for r in resources if r.get("resourceType") not in DIRECTORY | {"OperationOutcome"}
+                  and patient_of(r) not in euids]
+        if not ex.patient_scoped or len(euids) != 1 or others or (ex.scoped_euid and euids != {ex.scoped_euid}):
             raise Problem(403, "Breaking the glass is for one patient's records at a time.", code="forbidden")
         audit_break_glass(ex, euids, ex.purpose_reason or "emergency")
         ex.properties["consent"] = "break the glass: everything shown, AuditEvent written"
         return body
     cache: dict = {}
+    names: dict = {}
     allowed = []
     withheld = 0
     document = body.get("resourceType") == "Bundle" and body.get("type") == "document"
@@ -178,7 +358,8 @@ def enforce(ex: Exchange, body: dict) -> dict:
         if document and i == 0 and resource.get("resourceType") == "Composition":
             ok = True         # a document's header stays; tidy_document fixes its sections
         else:
-            ok = allowed_by_all(resource, consents_for(ex, euid, cache) if euid else None, org, bool(euid))
+            consents = consents_for(ex, euid, cache) if euid else None
+            ok = allowed_by_all(resource, consents, org, bool(euid), names_of(ex, consents, names))
         allowed.append(ok)
         withheld += not ok
     ex.properties["consent"] = f"{withheld} withheld" if withheld else "all shown"

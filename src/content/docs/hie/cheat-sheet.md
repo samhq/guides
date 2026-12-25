@@ -34,8 +34,8 @@ Checked against the versions on the [sources](../sources/) page, in December 202
 | 1 | Client registry: patients | `^/fhir/Patient(/[^/]+)?$` | GET, POST, PUT | facility, lab, steward | mediator |
 | 1 | Client registry: data steward | `^/registry/.*$` | GET, POST | steward | client registry (`/registry` → `/fhir`) |
 | 1 | Notifications: *facility* | `^/notify/<facility>(/.*)?$` | POST, PUT | notifier | the facility's inbox |
-| 2 | Facility registry: read | `^/fhir/(Organization\|Location\|...)(/.*)?$` | GET | facility, lab, steward | facility registry |
-| 2 | Facility registry: changes | same | POST, PUT, DELETE | steward | facility registry |
+| 2 | Facility registry: read | `^/fhir/(Organization\|Location\|...)(/.*)?$` | GET | facility, lab, steward | mediator (searches that stay inside the registry) |
+| 2 | Facility registry: changes | `^/fhir/(Organization\|Location\|...)(/<id>)?$` | POST, PUT, DELETE | steward | facility registry |
 | 3 | Shared health record | `^/fhir(/.*)?$` | GET, POST, PUT, DELETE | facility, lab | mediator |
 
 OpenHIM answers 401 to a bad password and to a client on a channel it may not use, and 404 to a path no channel matches.
@@ -182,6 +182,7 @@ python3 notifications.py                           # Part 13
 python3 orders.py                                  # Part 14
 python3 security.py                                # Part 15
 python3 privacy.py && python3 enforcement.py       # Part 16
+python3 consent_tests.py                           # Part 16, no servers needed
 python3 run.py                                     # Part 17: everything, checked
 docker compose --profile hie down -v && rm -f ../examples/hie/.secrets.json    # start again
 ```

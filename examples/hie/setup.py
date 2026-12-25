@@ -39,9 +39,11 @@ CHANNELS = [
      "routes": [{"name": "Client registry (HAPI MDM)", **CR_SERVER, "pathTransform": r"s/\/registry/\/fhir/"}]},
     {"name": "Facility registry: read", "priority": 2, "urlPattern": rf"^/fhir/({REGISTRY_TYPES})(/.*)?$",
      "methods": ["GET"], "allow": ["facility", "lab", "steward"],
-     "description": "mCSD: facilities, services and health workers.",
-     "routes": [{"name": "Facility registry", **SHR_SERVER}]},
-    {"name": "Facility registry: changes", "priority": 2, "urlPattern": rf"^/fhir/({REGISTRY_TYPES})(/.*)?$",
+     "description": "mCSD: facilities, services and health workers. Through the mediator, which passes only searches "
+                    "that stay inside the registry: it shares a server with the shared health record.",
+     "routes": [{"name": "Northbrook HIE mediator", **MEDIATOR}]},
+    # Type or Type/<id> only: HAPI also searches on POST Type/_search, which would skip the mediator.
+    {"name": "Facility registry: changes", "priority": 2, "urlPattern": rf"^/fhir/({REGISTRY_TYPES})(/[A-Za-z0-9\-.]{{1,64}})?$",
      "methods": ["POST", "PUT", "DELETE"], "allow": ["steward"],
      "description": "Only the registry's steward changes the facility registry.",
      "routes": [{"name": "Facility registry", **SHR_SERVER}]},

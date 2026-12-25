@@ -87,6 +87,8 @@ sidebar:
 | REDIRECT | In HAPI MDM, the link from a golden record merged away to the one that survived; the old EUID is copied to the survivor ([Part 9](../the-client-registry/#after-a-merge)) |
 | reference | How one FHIR resource points at another: `Patient/<id>`, a conditional `Patient?identifier=...`, or an `identifier` alone ([Part 11](../the-shared-health-record/#one-patient-many-names)) |
 | resource | FHIR's unit of data, such as a Patient or an Observation, with a type, an id and elements ([FHIR primer](../../fhir-primer/#resources)) |
+| reverse chaining (`_has`) | A FHIR search for resources that others point at, such as the Organizations that own a Task for one patient; refused on the facility registry's channel ([Part 16](../consent/#trying-to-get-around-it)) |
+| reverse include (`_revinclude`) | A FHIR search parameter that adds the resources pointing at each match, such as every Task whose owner is a matching Organization; refused on the facility registry's channel ([Part 4](../the-interoperability-layer/#the-northbrook-channels)) |
 | route | In OpenHIM, where a channel sends a request: host, port, and optionally a path transform |
 | security label | A code in `meta.security` saying how sensitive a resource is, such as `PSY` for psychiatry disorder information ([Part 16](../consent/#the-exchanges-default-policy)) |
 | shared health record (SHR) | The repository of clinical records that several facilities need, kept by person ([Part 11](../the-shared-health-record/)) |

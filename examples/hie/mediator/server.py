@@ -13,12 +13,15 @@ Routes, all under /fhir:
   GET        Patient?...              PDQm: find people (identity.py)
   POST       Patient/$match           PDQm: who might this be, scored (identity.py)
   GET        Patient/<EUID>           the person (identity.py)
+  GET        Organization, Location,  the facility registry: only searches that stay inside it
+             HealthcareService...     (records.registry_read, policy.check_registry_read)
   anything else                       the shared health record, with patients resolved (records.py),
-                                      after the checks in policy.py
+                                      after the checks in policy.py, for clients with a facility code
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 import time
@@ -31,6 +34,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))   # common.py, one 
 
 import requests  # noqa: E402
 
+import consent  # noqa: E402
 import feed  # noqa: E402
 import identity  # noqa: E402
 import policy  # noqa: E402
@@ -88,6 +92,12 @@ def heartbeat() -> None:
 
 def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None, prefer: str | None):
     """Returns (status, body, extra headers)."""
+    # The path is checked as it arrives, and the same path is what reaches the shared record. A
+    # percent-encoded letter or a . or .. segment could be read one way here and another way there
+    # (requests decodes and resolves them before sending), so they are refused, not decoded.
+    if not re.fullmatch(r"[A-Za-z0-9\-._$/]*", path) or any(p in (".", "..") for p in path.split("/")):
+        raise Problem(400, "A path with percent-encoded characters, or with . or .. segments, is refused: "
+                           "it could point somewhere its channel does not.", code="not-supported")
     if not path.startswith("/fhir"):
         raise Problem(404, f"No route for {path}", code="not-found")
     fhir_path = path[len("/fhir"):]
@@ -114,6 +124,9 @@ def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None,
         if len(parts) == 2:
             return identity.read(ex, identity.resolve(ex, f"Patient/{parts[1]}"))
         return identity.pdq(ex, {k: v if isinstance(v, str) else v[0] for k, v in params.items()})
+    if method == "GET" and parts[:1] and parts[0] in policy.REGISTRY:
+        return records.registry_read(ex, fhir_path, params)
+    consent.facility(ex)    # the shared record: refused with 403 to a client that has no facility code
     if method == "GET":
         flat = {k: v[0] if isinstance(v, list) and len(v) == 1 else v for k, v in params.items()}
         return records.read(ex, fhir_path, flat)
@@ -157,7 +170,10 @@ class Handler(BaseHTTPRequestHandler):
         ex.purpose_reason = self.headers.get("X-Purpose-Reason")
         try:
             identify_user(ex, self.headers.get("X-User-Token"), self.headers.get("X-Purpose-Of-Use"))
-            body = json.loads(raw) if raw else None
+            try:
+                body = json.loads(raw) if raw else None
+            except ValueError:
+                raise Problem(400, "The exchange accepts FHIR JSON bodies only.", code="not-supported")
             status, answer, headers = route(ex, self.command, url.path, params, body, self.headers.get("Prefer"))
             reply = ex.reply(status, answer, headers)
         except Problem as p:

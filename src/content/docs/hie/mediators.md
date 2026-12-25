@@ -101,7 +101,8 @@ OpenHIM sends the mediator every request from its channels. The mediator routes 
 | `GET /fhir/Patient?...` | `identity.pdq`: PDQm |
 | `POST /fhir/Patient/$match` | `identity.match`: PDQm's scored match |
 | `GET /fhir/Patient/<EUID>` | `identity.read`: the person |
-| anything else under `/fhir` | `records.read` or `records.write`: the shared health record |
+| `GET /fhir/Organization`, `/fhir/Location` and the other registry types | `records.registry_read`: the facility registry, only searches that stay inside it ([Part 16](../consent/#trying-to-get-around-it)) |
+| anything else under `/fhir` | `records.read` or `records.write`: the shared health record, for clients with a facility code |
 
 It also reads two headers that OpenHIM adds: **`X-OpenHIM-ClientID`**, the client that sent the request, and **`X-OpenHIM-TransactionID`**, the log entry it belongs to. The client ID is the mediator's only source for "who is asking". It never believes what a request body says about who sent it. A third header, `X-User-Token`, can name the person at the facility; [Part 16](../consent/) adds it.
 

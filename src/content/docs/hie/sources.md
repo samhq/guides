@@ -70,7 +70,7 @@ All published by IHE International at [profiles.ihe.net](https://profiles.ihe.ne
 
 ## The test runs
 
-Every lab was run in order, from empty servers, in the workbench image on amd64, on 25 December 2026, and the outputs in the guide are from that run. `run.py` then ran every lab again against the same servers, with all checks passing: 60 checks, including 23 attempts to get around consent and the break-the-glass rules. CI runs `run.py` twice on every change, on fresh servers. The exercises under "Things to try" were run by hand against the same servers, and their answers come from those runs.
+Every lab was run in order, from empty servers, in the workbench image on amd64, on 25 December 2026, and the outputs in the guide are from that run. `run.py` then ran every lab again against the same servers, with all checks passing: 62 checks, including 51 attempts to get around consent, the facility registry's channel, the write rules and the break-the-glass rules, and the consent evaluator's 33 cases. CI runs `run.py` twice on every change, on fresh servers. The exercises under "Things to try" were run by hand against the same servers, and their answers come from those runs.
 
 ## Licences and terms of use
 

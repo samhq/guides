@@ -137,7 +137,7 @@ This guide uses HAPI FHIR for the client registry because it is a plain FHIR ser
 | Facility and health worker registry | mCSD resources on the shared record's FHIR server | `http://localhost:8080/fhir` |
 | Shared health record | HAPI FHIR 9.0.0 | `http://localhost:8080/fhir` |
 
-The facility registry shares a server with the shared record to keep the workbench small. In production they would be separate services, run by different people: the facility list belongs to whoever is responsible for it in the ministry, not to the team that runs clinical data. Facilities still reach each through its own channel, so moving one to its own server later changes nothing for them.
+The facility registry shares a server with the shared record to keep the workbench small. In production they would be separate services, run by different people: the facility list belongs to whoever is responsible for it in the ministry, not to the team that runs clinical data. Facilities still reach each through its own channel, so moving one to its own server later changes nothing for them. Sharing a server has a cost, though: a FHIR search can follow references from one resource to another, so a channel that went straight to the registry could also reach clinical records. The registry's reads go through the mediator, which passes only searches that stay inside the registry ([Part 4](../the-interoperability-layer/#the-northbrook-channels)).
 
 In [Part 3](../your-exchange/) you start it all.
 
@@ -155,7 +155,7 @@ In [Part 3](../your-exchange/) you start it all.
 
    <details><summary>What you should see</summary>
 
-   Every one of them reaches everything through OpenHIM, and nothing else: the client registry and the shared health record behind the mediator, the facility registry directly through its own channel. Riverside Clinic, the two hospitals and the laboratory never call a registry or the shared record themselves. That single front door is what lets [Part 4](../the-interoperability-layer/) log and check every request.
+   Every one of them reaches everything through OpenHIM, and nothing else: the client registry, the shared health record and reads of the facility registry behind the mediator, and changes to the facility registry (the steward's alone) through a channel of their own. Riverside Clinic, the two hospitals and the laboratory never call a registry or the shared record themselves. That single front door is what lets [Part 4](../the-interoperability-layer/) log and check every request.
 
    </details>
 

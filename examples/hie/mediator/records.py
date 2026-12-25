@@ -81,7 +81,9 @@ def ensure_patients(ex: Exchange, euids: set[str]) -> None:
 
 
 def write(ex: Exchange, method: str, path: str, body: dict, prefer: str | None, params: dict | None = None) -> tuple[int, str, dict]:
-    headers = {"Prefer": prefer} if prefer else {}
+    # A Bundle's answer is never asked to carry resources (Prefer: return=representation): a
+    # conditional create that matches would hand back whatever record it matched.
+    headers = {"Prefer": prefer} if prefer and body.get("resourceType") != "Bundle" else {}
     policy.check_write(ex, method, path, body, params)   # refuses with 403 before anything is written
     if body.get("resourceType") == "Bundle":
         euids = set()
@@ -99,6 +101,9 @@ def write(ex: Exchange, method: str, path: str, body: dict, prefer: str | None, 
     r = ex.call("Shared health record: write", method, f"{SHR}{path}", json=body, headers=headers,
                 params=search_params(ex, params or {}))
     out = {k: v for k, v in r.headers.items() if k.lower() in ("location", "etag", "last-modified")}
+    answer = r.json() if r.text and "json" in r.headers.get("Content-Type", "") else {}
+    if answer.get("resourceType") == "Bundle" and answer.get("type") not in ("transaction-response", "batch-response"):
+        raise Problem(502, "The shared health record answered a write with a search result; the exchange shows nothing.")
     if body.get("resourceType") == "Subscription" and r.ok and r.text:
         shown = r.json()
         hide_secret(shown)
@@ -123,17 +128,22 @@ def search_params(ex: Exchange, params: dict) -> dict:
 
 
 def read(ex: Exchange, path: str, params: dict) -> tuple[int, str, dict]:
-    policy.check_read(params)
+    policy.check_shared_read(path, params)    # the allow-list: anything else is refused with 400
     params = {k: v for k, v in params.items() if k != "_format"}   # always ask for JSON (Accept header)
     if path.endswith("/$summary") and path.startswith("/Patient/"):
         euid = resolve(ex, f"Patient/{path.split('/')[2]}")
         ensure_patients(ex, {euid})
     parts = [p for p in path.split("/") if p]
     rewritten = search_params(ex, params)
-    # One patient's records: a search with a patient parameter, Patient/<id>/..., or one resource by
-    # its id. Breaking the glass is allowed only for these (consent.py), never for a search of everyone.
-    ex.patient_scoped = any(k.split(":")[0].split(".")[0] in PATIENT_PARAMS for k in rewritten) or \
-        (parts[:1] == ["Patient"] and len(parts) >= 2) or len(parts) == 2
+    # One patient's records: a search whose patient parameter names one person, Patient/<EUID>/$summary,
+    # or one resource by its id. Breaking the glass is allowed only for these, and consent.enforce
+    # also checks that everything that came back is about that one person.
+    named = {v.split("/")[-1] for k, v in rewritten.items() if k in ("patient", "subject")}
+    if parts[:1] == ["Patient"] and len(parts) == 3:
+        ex.scoped_euid = resolve(ex, f"Patient/{parts[1]}")
+    elif len(parts) == 1 and len(named) == 1:
+        ex.scoped_euid = named.pop()
+    ex.patient_scoped = ex.scoped_euid is not None or len(parts) == 2
     r = ex.call("Shared health record: read", "GET", f"{SHR}{path}", params=rewritten)
     if r.status_code >= 400:
         return r.status_code, r.text, {}
@@ -150,6 +160,25 @@ def read(ex: Exchange, path: str, params: dict) -> tuple[int, str, dict]:
     shown = consent.enforce(ex, body)
     status = 403 if shown.get("resourceType") == "OperationOutcome" and body.get("resourceType") != "OperationOutcome" else r.status_code
     return status, json.dumps(shown), {}
+
+
+def registry_read(ex: Exchange, path: str, params: dict) -> tuple[int, str, dict]:
+    """A read of the facility registry. It shares a server with the shared record, so the mediator
+    passes only searches that stay inside the registry (policy.check_registry_read), and refuses an
+    answer that holds anything else. The registry is public: no consent applies to it."""
+    policy.check_registry_read(path, params)
+    r = ex.call("Facility registry: read", "GET", f"{SHR}{path}", params=params)
+    if r.status_code >= 400:
+        return r.status_code, r.text, {}
+    if "json" not in r.headers.get("Content-Type", ""):
+        raise Problem(502, "The facility registry answered in a format the exchange cannot check.")
+    body = r.json()
+    found = [e["resource"] for e in body.get("entry", []) if "resource" in e] if body.get("resourceType") == "Bundle" else [body]
+    others = {x.get("resourceType") for x in found} - policy.REGISTRY - {"OperationOutcome"}
+    if others:
+        raise Problem(502, f"The facility registry's answer held {', '.join(sorted(map(str, others)))}, "
+                           "which is not part of the registry, so the exchange shows nothing.")
+    return r.status_code, r.text, {}
 
 
 def subscription(ex: Exchange, sub: dict) -> None:

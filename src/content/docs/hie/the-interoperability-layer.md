@@ -45,7 +45,7 @@ A **channel** says which requests it handles, who may send them, and where they 
 {"name": "Facility registry: read", "priority": 2,
  "urlPattern": r"^/fhir/(Organization|Location|HealthcareService|Practitioner|PractitionerRole|Endpoint|OrganizationAffiliation)(/.*)?$",
  "methods": ["GET"], "allow": ["facility", "lab", "steward"],
- "routes": [{"name": "Facility registry", "host": "localhost", "port": 8080, "type": "http", "primary": True}]}
+ "routes": [{"name": "Northbrook HIE mediator", "host": "localhost", "port": 8500, "type": "http", "primary": True}]}
 ```
 
 - **`urlPattern`** is a regular expression matched against the request's path (not its query string).
@@ -73,14 +73,14 @@ channels, in the order OpenHIM tries them:
   1  Notifications: riverside-clinic    ^/notify/riverside-clinic(/.*)?$             POST,PUT        roles notifier                 -> localhost:8601
   1  Notifications: southfield-gh       ^/notify/southfield-gh(/.*)?$                POST,PUT        roles notifier                 -> localhost:8603
   2  Facility registry: changes         ^/fhir/(Organization|Location|HealthcareServ POST,PUT,DELETE roles steward                  -> localhost:8080
-  2  Facility registry: read            ^/fhir/(Organization|Location|HealthcareServ GET             roles facility,lab,steward     -> localhost:8080
+  2  Facility registry: read            ^/fhir/(Organization|Location|HealthcareServ GET             roles facility,lab,steward     -> localhost:8500
   3  Shared health record               ^/fhir(/.*)?$                                GET,POST,PUT,DELETE roles facility,lab             -> localhost:8500
 ```
 
 Read it from the bottom up. Everything under `/fhir` goes to the mediator on port 8500, which resolves patients before anything reaches the shared record ([Part 5](../mediators/)). Two kinds of path are carved out with higher priority:
 
 - **Patients** (`/fhir/Patient` and `/fhir/Patient/<id>`) go to the mediator too, but on their own channel, so the log separates identity traffic from clinical traffic, and so a different set of roles could be allowed. `/fhir/Patient/<id>/$summary` has three segments and falls through to the shared record channel, where it belongs.
-- **The facility registry** goes straight to its FHIR server, with no mediator: there is nothing to resolve. Reading it and changing it are separate channels with different roles, so the exchange itself enforces that only the steward edits the registry. The FHIR server never has to know about roles. Because the registry shares a server with the shared record, a facility could try the back way: a transaction Bundle, sent to the shared record's channel, that writes an Organization. The mediator refuses registry resources in any write, so that fails too ([Part 16](../consent/#trying-to-get-around-it)).
+- **The facility registry** has two channels: reading it and changing it, with different roles, so the exchange itself enforces that only the steward edits the registry. The FHIR server never has to know about roles. Reads go to the mediator, although there is no patient to resolve, because the registry shares a server with the shared record and FHIR searches can follow references. `GET /fhir/Organization?_revinclude=Task:owner` asks for the organisations and every Task that names one as its owner; sent straight to the server, it would hand any facility the orders of patients whose consent denies it everything. The mediator passes only searches that stay inside the registry ([Part 16](../consent/#trying-to-get-around-it)). Changes go straight to the server, but only to a resource type or one resource (`/fhir/Organization` or `/fhir/Organization/<id>`): HAPI also answers searches sent as `POST /fhir/Organization/_search`, which must not get round the mediator either. A facility could also try a transaction Bundle, sent to the shared record's channel, that writes an Organization. The mediator refuses registry resources in any write, so that fails too.
 
 The steward's channel reaches the client registry's FHIR operations directly, and each facility's notifications have a channel that only the shared record's notifier may use.
 
@@ -93,12 +93,12 @@ Riverside reads the facility registry: HTTP 200, found nothing yet (run faciliti
   a facility changes the registry    HTTP 401
   a path no channel matches          HTTP 404
 
-OpenHIM's record of Riverside's request (transaction 6b2d88a39febaddbf4535a3e):
+OpenHIM's record of Riverside's request (transaction 6b2e6474ae90b5b9bf7de481):
   request   GET /fhir/Organization?identifier=https%3A%2F%2Fhealthdataguides.com%2Fig%2Fclinic%2Fsid%2Forganization%7CNORTHBROOK-DH
-  response  200, 378 characters, 241 ms; status Successful
+  response  200, 378 characters, 68 ms; status Successful
 ```
 
-Notice that OpenHIM answers 401 both to a bad password and to a good client on a channel it may not use. It does not tell a caller which channels exist for other roles.
+The transaction ID and the timing differ on every run. Notice that OpenHIM answers 401 both to a bad password and to a good client on a channel it may not use. It does not tell a caller which channels exist for other roles.
 
 ## The transaction log
 
@@ -160,7 +160,7 @@ for t in log:
     print(t["status"], t["request"]["method"], t["request"]["path"], t["response"]["status"], channel[t["channelID"]])
 ```
 
-At this point in the guide, nothing: Southfield has not sent anything yet. After [Part 16](../consent/) there are about twenty, all `Completed` with `401`, `403` or `400`: Southfield's attempts to get around consent, each one logged. Asking with the client's name instead of its `_id` fails with a 500 and a "Cast to ObjectId failed" message.
+At this point in the guide, nothing: Southfield has not sent anything yet. After [Part 16](../consent/) there are 40, all `Completed` with `401`, `403` or `400`: Southfield's attempts to get around consent, each one logged. Each further run of the labs adds as many again. Asking with the client's name instead of its `_id` fails with a 500 and a "Cast to ObjectId failed" message.
 
    </details>
 

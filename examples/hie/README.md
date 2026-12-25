@@ -22,7 +22,8 @@ facilities and its 2,000 people are imaginary; every record is made by `data/gen
 | `userauth.py` | 16 | signed user tokens (JWT, ES256) with IUA's claims: the labs' stand-in identity provider |
 | `privacy.py` | 16 | consent enforced at the exchange, breaking the glass with a doctor's token, and the mediator's settings |
 | `enforcement.py` | 16 | a facility tries to get around consent and the write rules (`mediator/policy.py`); every attempt must fail |
-| `run.py` | 17 | runs every lab and checks the results (60 checks); each lab's output goes to `out/labs/` |
+| `consent_tests.py` | 16 | the consent evaluator's negative tests, with no servers: Consents it cannot fully evaluate are denied |
+| `run.py` | 17 | runs every lab and checks the results (62 checks); each lab's output goes to `out/labs/` |
 
 ## Run them
 

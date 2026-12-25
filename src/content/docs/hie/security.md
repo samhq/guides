@@ -89,12 +89,14 @@ The last lines are OpenHIM's log again: who called what, through which channel, 
 Knowing who is calling is half the job; deciding what they may do is the other half. The exchange decides in three places, each for what it can see:
 
 1. **OpenHIM's channels**, by role and method: only the steward changes the facility registry; only the notifier delivers notifications; a laboratory cannot use the steward's channel. Cheap, and applied before anything else runs.
-2. **The mediator**, by what the request means: a facility may register patients only under its own numbers; notifications go only to the facility that asked; the sender's identity comes from OpenHIM, never from the request. `mediator/policy.py` adds the write rules, and refuses anything they do not allow:
+2. **The mediator**, by what the request means: a facility may register patients only under its own numbers; notifications go only to the facility that asked; the sender's identity comes from OpenHIM, never from the request. `mediator/policy.py` adds the rules below, and refuses anything they do not allow:
    - facilities write only clinical resource types, never the facility registry, AuditEvent or Provenance, whether alone or inside a Bundle;
    - a Bundle may only create and update (POST and PUT), so it cannot read or delete around the other checks;
    - a facility changes or deletes only what it wrote (a Task also by the facility that owns it, which is how the laboratory completes Riverside's order);
    - a Consent can be recorded only in the recording facility's own name, and not changed by another facility; Consents and AuditEvents cannot be deleted;
-   - no operations such as `$meta-delete`, which would remove a sensitivity label.
+   - no operations such as `$meta-delete`, which would remove a sensitivity label;
+   - reads of the facility registry pass only searches that stay inside it: no `_revinclude`, no `_has`, and chains and `_include` only between registry resources (the [glossary](../glossary/) explains them; [Part 16](../consent/#trying-to-get-around-it) shows why);
+   - reads and writes have only the shapes the labs and exercises use, listed in [Part 16](../consent/#what-the-exchange-forwards): a conditional write names exactly one identifier, a `POST .../_search` cannot read around the read checks, and a conditional create in a Bundle may match only the sender's own records.
 3. **Consent**, by patient and record: what this facility may see of this patient's record ([Part 16](../consent/)).
 
 A fourth place is the facility's own system, which decides which of its users may ask the exchange for what. On its own, the exchange sees "Riverside Clinic", not the nurse at the desk. Profiles such as IHE **IUA** (Internet User Authorization) carry the user's identity, role and purpose to the exchange in an OAuth 2.0 token, so that the exchange can log and check them too. [Part 16](../consent/#who-is-asking-signed-user-tokens) adds a simplified version, and uses it to decide who may break the glass. The [FHIR guide's security part](../../fhir/security/) describes OAuth 2.0, and its [SMART App Launch part](../../fhir/smart-app-launch/) runs the token flow IUA builds on.

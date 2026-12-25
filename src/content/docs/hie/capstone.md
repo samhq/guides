@@ -206,9 +206,13 @@ privacy.py
   ok    the mediator follows its setting from OpenHIM
 
 enforcement.py
-  ok    23 attempts to get around enforcement all fail
+  ok    51 attempts to get around enforcement all fail
+  ok    the facility registry's channel refuses _revinclude and _has
 
-60 passed, 0 failed
+consent_tests.py
+  ok    the consent evaluator's 33 cases pass
+
+62 passed, 0 failed
 ```
 
 Run it again: it passes again. Registrations are conditional updates, clinical records are created conditionally on their own identifiers, and the steward's decisions stick. CI runs it twice on every change, against the same servers.

@@ -3,7 +3,7 @@
     python3 iol.py
 
 1. Lists the channels setup.py made: which paths go where, and who may use them.
-2. Riverside Clinic reads the facility registry through the front door (a channel with no mediator).
+2. Riverside Clinic reads the facility registry through the front door.
 3. Four requests OpenHIM refuses: a wrong password, no password, a facility changing the facility
    registry, and a path no channel matches.
 4. Reads OpenHIM's transaction log for Riverside's request: request, response, timing.

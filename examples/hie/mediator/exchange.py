@@ -44,6 +44,7 @@ class Exchange:
         self.purpose = ""                          # the token's purpose of use, e.g. ETREAT to break the glass
         self.purpose_reason = None
         self.patient_scoped = False                # set by records.read: is this one patient's records?
+        self.scoped_euid = None                    # and if it names the patient, which one
         self.orchestrations: list[dict] = []
         self.properties: dict[str, str] = {}
 

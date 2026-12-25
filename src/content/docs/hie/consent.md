@@ -45,16 +45,115 @@ Nasrin agrees, at Riverside Clinic, to two changes: Riverside may see her mental
 
 The top provision keeps the default ("permit", with sensitive records still protected). The two nested provisions are exceptions, and each applies only to the actors it names; `IRCP` is HL7's code for an information recipient. Facilities are named by the identifiers the facility registry defines ([Part 10](../the-facility-registry/)).
 
-`consent.py` decides each resource in four lines of logic: the facility's own records are always visible; with no Consent, the default policy; with one, start from the top provision and let the most specific nested provision that applies have the last word. A patient can have more than one active Consent, recorded at different facilities; then a record is shown only if **every** one of them allows it, so that a facility cannot widen what it sees by recording a Consent of its own.
+`consent.py` decides each resource in a few steps: the facility's own records are always visible; with no Consent, the default policy; with one, start from the top provision and let the nested provisions that apply have the last word. Two rules keep it on the safe side. A permit opens a sensitive record only if it names the record's label, which is why the plain "permit" at the top keeps `PSY` records protected. And when two nested provisions apply side by side, say a permit for `PSY` and a deny for the same facility, the deny wins. A patient can have more than one active Consent, recorded at different facilities; then a record is shown only if **every** one of them allows it, so a Consent a facility records for itself cannot undo another facility's deny. It can still open a patient's sensitive records to itself when no other Consent says no, because the exchange takes the recording facility's word for what the patient agreed ([What enforcement at the exchange cannot do](#what-enforcement-at-the-exchange-cannot-do)).
 
 ```python
-decision = consent["provision"].get("type", "permit") == "permit" and not labels(resource) & SENSITIVE
-for inner in consent["provision"].get("provision", []):
-    if applies(inner, org, resource):
-        decision = inner.get("type") == "permit"
+def outcome(provision, org, resource, names):
+    """True (shown) or False (withheld) if the provision applies, None if it does not."""
+    ...                                                # a provision that is not even a dict: False
+    kind = provision.get("type")
+    try:
+        if kind not in ("permit", "deny"):
+            raise Unclear(f"a provision of type {kind}")
+        if not applies(provision, org, resource, names):
+            return None
+    except Unclear:
+        if kind != "permit":
+            return False                               # deny on doubt
+        # An unclear permit opens nothing, but every deny nested under it still counts.
+        nested = [outcome(p, org, resource, names) for p in provision.get("provision", [])]
+        return False if False in nested else None
+    named = {s.get("code") for s in provision.get("securityLabel", [])}
+    decision = kind == "permit" and not (labels(resource) & SENSITIVE) - named
+    inner = [o for o in (outcome(p, org, resource, names) for p in provision.get("provision", [])) if o is not None]
+    return all(inner) if inner else decision           # nested provisions that apply have the last word
 ```
 
+`applies` checks the provision's period, its actors, its security labels and its resource types (`class`), and raises `Unclear` when it meets anything it cannot evaluate; [the next section](#deny-on-doubt) says what that is.
+
 It runs on every read through the exchange: searches lose the entries the facility may not see, and their `total`, which would count what is hidden; a single resource becomes `403` with an OperationOutcome; and a patient summary keeps its sections but replaces their contents. Reads that enforcement could not check are refused before they reach the shared record: `_format` asking for anything but JSON, and `_elements`, `_summary` and `_contained`, which can drop the security labels that consent depends on. Searches drop entries without saying so; many policies want the answer to say that something was withheld, without saying what, so that a clinician does not take a partial list for a complete one. FHIR [Part 30](../../fhir/consent-and-provenance/#enforcing-it) discusses it, and the mediator could add an OperationOutcome entry to the search Bundle to do it.
+
+## Deny on doubt
+
+A Consent can say much more than this evaluator understands: for which purposes, which actions, which kinds of data, under which policy. An evaluator that skips what it does not understand fails open. One that ignores periods and purposes lets a permit that ended in 2020, or one limited to research, open a record for care; one that recognises an actor only by its identifier reads a provision naming Riverside as `{"reference": "Organization/12"}` as naming nobody, so it applies to every facility.
+
+The evaluator now reads only what it can evaluate, and denies on doubt:
+
+- **A Consent it can read** has the scope `patient-privacy` and no other coding, the policy rule `OPTIN` (alone) or none, no policy documents (`Consent.policy`), no implicit rules (`implicitRules`) and no modifier extensions. Any other Consent withholds every record of that patient that the facility did not write itself. The exchange also refuses to record a Consent with any other scope (`422`), so the facility hears of it at once.
+- **In a provision** it reads the type, the period, the actors, the security labels, the resource types (`class`) and the nested provisions. An actor must have only a role, `IRCP` and no other coding, and a reference, and name an Organization that the facility registry has, by its facility code or by a literal reference; the mediator looks up both. A code with a typo, or in the wrong case (`SOUTHFIELD_GH`, `southfield-gh`), names nobody, so its provision is unclear: a deny naming it applies to everyone. A provision with anything else (a purpose, an action, a code, data, an actor it cannot find, a date it cannot read) is **unclear**. An unclear deny applies. An unclear permit opens nothing, but the provisions nested under it are still read, and any deny among them applies: a top-level permit "for treatment" (a purpose) with a deny for Southfield under it still keeps Southfield out.
+- **A period is honoured**: a provision outside its period does not apply. A date without a time means the whole day, in UTC, so a provision that ends on `2020-12-31` applies until the end of that day.
+- **A client with no facility code**, such as a new hospital given an OpenHIM client but not added to `ORG_OF_CLIENT` in `consent.py`, gets `403` for every read and write of the shared record. The exchange cannot tell what it may see, or whose name to put on what it writes.
+
+The cost is that some wishes are applied more strictly than they were written: a deny "for research only" applies to care too. That is the right way to be wrong. The fix is to teach the evaluator the element, with a test, not to let it guess.
+
+`consent_tests.py` runs the evaluator on made-up records and Consents, with no servers, and checks each case. From `examples/hie`:
+
+```bash
+python3 consent_tests.py
+```
+
+<!-- check-output dir=examples/hie run="python3 consent_tests.py" -->
+```text
+still shown, as before
+  ok    Nasrin's consent (privacy.py): Riverside sees her PSY record, Southfield sees nothing
+  ok    a permit naming Riverside by a literal reference (Organization/12) opens PSY to Riverside
+  ok    a permit within its period applies
+  ok    a deny whose period ended in 2020 no longer applies
+  ok    a facility sees what it wrote itself, whatever the Consent
+
+actors
+  ok    the permit naming Riverside by a literal reference opens PSY to nobody else
+  ok    a permit naming an Organization the registry does not know applies to nobody
+  ok    a deny naming an Organization the registry does not know applies to everyone
+  ok    an actor named by an identifier in another system is not trusted
+  ok    an actor in a role other than information recipient (IRCP) makes a permit unclear
+  ok    an actor with a modifier extension makes a permit unclear
+  ok    an actor role with a second coding (IRCP and CST) makes a permit unclear
+  ok    an actor whose reference says it is a Practitioner makes a permit unclear
+  ok    a deny naming a facility code the registry does not have (SOUTHFIELD_GH) applies to everyone
+  ok    so does a deny naming a code in the wrong case (southfield-gh)
+
+periods
+  ok    a permit whose period ended in 2020 does not apply
+  ok    a permit that starts in 2099 does not apply yet
+  ok    a period it cannot read makes a permit unclear
+
+what the evaluator does not read
+  ok    an unclear permit at the top (a purpose) still keeps the deny nested under it
+  ok    so does a top permit with a period it cannot read (no time zone)
+  ok    a permit nested under an unclear permit (an action) opens nothing
+  ok    a permit limited to research (purpose HRESCH) does not open records for care
+  ok    a deny limited to research still applies (deny on doubt)
+  ok    a Consent with another scope (research) is not read: the record is withheld
+  ok    a Consent with a policy rule other than OPTIN is not read: the record is withheld
+  ok    a scope with a second coding (patient-privacy and research) is not read
+  ok    nor is a policy rule with a second coding (OPTIN and OPTOUT)
+  ok    nor is a Consent with implicit rules (a modifier element)
+  ok    a provision of an unknown type counts as a deny
+
+sensitive records and conflicts
+  ok    a permit that does not name PSY does not open a PSY record
+  ok    a permit and a deny side by side, in either order: the deny wins
+
+reading the consents
+  ok    a patient with more Consents than one page holds is refused, not judged on the first page: HTTP 502
+
+clients
+  ok    a client with no facility code is refused, not shown everything: HTTP 403
+
+every case denied or shown as it should be
+```
+
+`enforcement.py`, [below](#trying-to-get-around-it), tries six such Consents through the exchange.
+
+### What this example does not do
+
+- **No purposes of use, actions, codes, data or data periods in provisions.** They make a provision unclear, so a patient's "share for research only" is not honoured as written: a permit is ignored and a deny applies to everything.
+- **One kind of Consent**: `patient-privacy`, with the policy rule `OPTIN` or none. No policy documents, and no research or treatment consents.
+- **Decisions per facility, not per person.** A user's role matters only for breaking the glass ([Things to try](#things-to-try) 1 shows it).
+- **Actors are facilities only**, named by code or by an Organization in this exchange's own facility registry. No practitioners, care teams or groups, and a reference to another server is never followed.
+- **No proof that the patient agreed**, no list of a patient's consents shown to them, and no alert to other facilities when a new Consent changes what they see ([What enforcement at the exchange cannot do](#what-enforcement-at-the-exchange-cannot-do)).
+- **Demographics are shared whatever the consent says** (point 2 of the default policy).
 
 ## Who is asking: signed user tokens
 
@@ -83,7 +182,7 @@ In an emergency, a clinician can **break the glass**: see everything about one p
 
 - a valid user token whose purpose of use is `ETREAT` (HL7's code for emergency treatment);
 - a role allowed to break the glass: here only `doctor` (`BREAK_GLASS_ROLES` in `consent.py`);
-- a request for one patient's records: a search with a patient parameter, a read of one resource, or `Patient/<id>/...`. A search across all patients is refused, so breaking the glass cannot become a way to browse the district.
+- a request for one patient's records: a search whose patient parameter names one person, a read of one resource by its id, or `Patient/<EUID>/$summary`, and everything that comes back must be about that one person. A search across all patients is refused, even one that asks for one record at a time, so breaking the glass cannot become a way to browse the district.
 
 Then the mediator shows that patient's records in full, and writes an AuditEvent naming the user, their role, the facility, the reason (from an `X-Purpose-Reason` header), the patient and the OpenHIM transaction. The patient's own facility, or the patient, can find it later.
 
@@ -134,10 +233,27 @@ HAPI FHIR **caches search results**: by default it reuses a search's results for
 
 The fix is one header on every call the mediator makes, `Cache-Control: no-cache`, which tells HAPI to run the search again ([Part 5](../mediators/) showed it). The lesson is general: anything that makes an access decision must know how fresh its information is.
 
+## What the exchange forwards
+
+A mediator that refuses a list of known-bad requests always misses one: FHIR has many ways to ask the same question, and [the attempts below](#trying-to-get-around-it) show several. So this mediator works the other way round. It forwards only the requests that the labs and exercises in this guide make, in the forms they make them, and refuses everything else with `400` (`403` where a rule about who may do what is broken). `mediator/policy.py` holds the list; here it is in full.
+
+| Channel, and who may use it | Requests | Parameters, and their forms |
+|---|---|---|
+| Client registry: patients (facilities, laboratory, steward) | `PUT Patient?identifier=<system>\|<value>`, `POST Patient`, `GET Patient?...`, `GET Patient/<EUID>`, `GET Patient/$ihe-pix`, `POST Patient/$match` | as [Part 9](../the-client-registry/) uses them (`identity.py`) |
+| Client registry: data steward (steward) | `GET` and `POST` on `/registry/...`, straight to the client registry | HAPI's MDM operations ([Part 9](../the-client-registry/)) |
+| Facility registry: read (facilities, laboratory, steward) | `GET <registry type>`, `GET <registry type>/<id>`, and their `_history` | `identifier`, `name`, `type`, `service-type`, `partof`, `location.partof`, `organization`, `near`; `_include` only `HealthcareService:organization`, `HealthcareService:location`, `PractitionerRole:practitioner` and `Organization:endpoint`; `_summary=count`, `_count`, `_since` |
+| Facility registry: changes (steward) | `POST`, `PUT` and `DELETE` on `<registry type>` or `<registry type>/<id>`, straight to the server | |
+| Shared health record: reads (facilities, laboratory) | `GET <type>`, `GET <type>/<id>`, `GET Patient/<EUID>/$summary` | `patient` and `subject` (`Patient/<id>`); `patient.identifier`, `subject.identifier` and `code` (`<system>\|<value>`); `identifier`; `status`; `_lastUpdated` (`gt<date>` and the like); `_sort` (`date`, `authored-on` or `_lastUpdated`, with or without `-`); `_count` (1 to 100); `owner` and `_include=Task:focus` on Task, `entity` on AuditEvent, `url` on Subscription. Each at most once |
+| Shared health record: writes (facilities, laboratory) | `POST /fhir` (a transaction or batch Bundle), `POST <type>`, `PUT <type>?identifier=<system>\|<value>`, `PUT <type>/<id>`, `DELETE <type>/<id>` | Bundle entries: the same `POST` and `PUT` shapes, and `ifNoneExist` only as `identifier=<system>\|<value>`. A reference with a `?` in it only as `Patient?identifier=<system>\|<value>`, which the mediator resolves itself |
+| Notifications (the shared record's notifier) | `POST` and `PUT` on `/notify/<facility>/...`, to that facility's inbox | ([Part 13](../notifications/)) |
+
+Here `<type>` is one of the clinical types the exchange stores, Consent, Subscription or AuditEvent, and an identifier's system and value contain no comma, `%`, `+`, `&` or `=`, so that they read the same however many times they are decoded. Before a conditional write, the mediator looks the identifier up with exactly the search HAPI will run, and refuses the write if that lookup fails or does not fit on one page. A request the guide does not make is refused even when it would be harmless: adding one to the list is a change to the code, with a test.
+
 ## Trying to get around it
 
-`python3 enforcement.py` plays Southfield after Nasrin's consent denies it everything, and tries the ways around enforcement that a review found in an earlier version of this mediator. Every one now fails:
+`python3 enforcement.py` plays Southfield after Nasrin's consent denies it everything, and tries ways around enforcement that work against a mediator built on a list of refusals. Then Riverside tries six Consents that an evaluator which guessed would read too generously: five are recorded and withhold what they should, and the sixth, with another scope, is refused. Every attempt now fails:
 
+<!-- check-output dir=examples/hie run="python3 enforcement.py" mask="Binary/\d+" mask="recorded: HTTP 20[01]" -->
 ```text
 Nasrin's consent, recorded at Riverside, denies Southfield everything. Southfield tries:
 
@@ -150,15 +266,37 @@ reading around enforcement
   ok    the discharge letter itself (a Binary) is withheld: Binary/2750: HTTP 403
   ok    the consent she gave at Riverside, which would say what exists, is withheld: 0 entries
   ok    other facilities' subscriptions are withheld: 0 entries
+  ok    a search sent as POST Condition/_search, which HAPI answers like a GET, is refused: HTTP 400, 0 entries
+  ok    so is POST Subscription/_search, which would show the notifier's password: HTTP 400, 0 entries
+  ok    a form-encoded POST is a bad request (400), not a mediator error: HTTP 400
+
+reading through the facility registry's channel
+  ok    _revinclude, which would bring back the orders and reports that point at a facility, is refused: HTTP 403, 0 records from outside the registry
+  ok    _revinclude=* with _include:iterate, which would add the results, is refused: HTTP 403, 0 records from outside the registry
+  ok    _has, which would say which facilities hold her orders, is refused: HTTP 403
+  ok    a chained parameter that leaves the registry is refused: HTTP 403
+  ok    _include of anything but a registry resource is refused: HTTP 403
+  ok    a search sent as POST .../_search on the registry's change channel (the steward's) does not reach her records: HTTP 401, 0 records from outside the registry
+  ok    the same _has with a percent-encoded letter in the path (%4Frganization) is refused: HTTP 400, 0 organisations
+  ok    and with an encoded .. that climbs out of another type is refused: HTTP 400, 0 organisations
+  ok    a registry path with ../ in it, sent as is, shows none of her records: HTTP 400, 0 records from outside the registry
 
 writing around enforcement
-  ok    a Consent Southfield records for itself does not widen what it sees: recorded: HTTP 201; Southfield sees 0 of her conditions
+  ok    a Consent Southfield records for itself does not undo Riverside's deny: recorded: HTTP 201; Southfield sees 0 of her conditions
   ok    Southfield cannot record a Consent in Riverside's name: HTTP 403
   ok    nor overwrite the Consent Riverside recorded: HTTP 403
+  ok    nor overwrite it with a conditional URL that has &_count=0 added: HTTP 400; Southfield then sees 0 of her conditions
   ok    removing a sensitivity label ($meta-delete) is refused: HTTP 403
   ok    overwriting the hospital's record is refused: HTTP 403
   ok    deleting the hospital's record is refused: HTTP 403
   ok    deleting the record of its own emergency access (AuditEvent) is refused: HTTP 403
+  ok    a conditional create that matches the hospital's record, asking for the result back, is refused: HTTP 403; shown []
+  ok    a conditional update of the hospital's record with &_count=0 added is refused: HTTP 400; version 1 -> 1
+  ok    a conditional update that names the identifier twice is refused: HTTP 400; version 1 -> 1
+  ok    a Bundle entry that updates the record by a version URL (_history/1) is refused: HTTP 400; version 1 -> 1
+  ok    a Bundle entry that updates it by id with a query that matches nothing is refused: HTTP 400; version 1 -> 1
+  ok    so is a conditional create with &_count=0 added: HTTP 400
+  ok    a conditional reference that asks whether she has a diagnosis is refused: HTTP 400
   ok    adding to the facility registry inside a transaction is refused: HTTP 403
 
 breaking the glass without the right to
@@ -169,23 +307,42 @@ breaking the glass without the right to
   ok    a token signed by anyone but the identity provider is refused: HTTP 401
   ok    a token for another service is refused: HTTP 401
   ok    a doctor breaking the glass on a search across every patient is refused: HTTP 403
+  ok    nor one record at a time (subject:missing, _count=1): HTTP 400
+  ok    nor through a type's history: HTTP 400, 0 entries
+
+consents the evaluator must not read too generously (recorded by Riverside)
+  ok    a permit naming Riverside by a literal reference opens her PSY record to Riverside only: Riverside sees it: True; Southfield: False
+  ok    a permit for Southfield that ended in 2020 opens nothing now: Southfield sees it: False
+  ok    a permit for Southfield limited to research opens nothing for care: Southfield sees it: False
+  ok    an unclear permit at the top (a purpose) keeps the deny for Southfield nested under it: Southfield sees 0 of her conditions
+  ok    a deny naming a facility code the registry does not have (SOUTHFIELD_GH) applies to everyone: Southfield sees 0 of her conditions
+  ok    a Consent with another scope than patient-privacy is refused: HTTP 422
 
 every attempt failed, as it should; Nasrin's consent is withdrawn again
 ```
 
-Run again, Southfield's own Consent from the first run already exists, so it is updated (`HTTP 200`) rather than created.
+Run again, Southfield's own Consent from the first run already exists, so it is updated (`HTTP 200`) rather than created. The Binary's id depends on the server.
 
-The write rules are in `mediator/policy.py` ([Part 15](../security/#authorisation-in-three-places) lists them). Two lessons carry over to any exchange. **Check what a request does, not only what it looks like**: a transaction Bundle can carry reads, deletes and registry changes inside an ordinary-looking POST. And **fail closed**: a rule that allows whatever it does not recognise will be bypassed by the first thing it did not think of.
+The second group is about the facility registry, which shares a server with the shared record, and whose read channel used to go straight to that server. FHIR searches follow references: `_revinclude=Task:owner` on Organization adds every Task whose owner is one of the organisations found, and `_include:iterate=DiagnosticReport:result` then adds each report's results. On that channel, with Nasrin's consent denying it everything, Southfield received five of her records (two ServiceRequests, two Tasks and a DiagnosticReport) and, with the second search, her creatinine result too, with no consent check. **Reverse chaining** (`_has`) and chained parameters answered questions about her records without returning them: `Organization?_has:Task:owner:patient=Patient/<her EUID>` lists the organisations that hold her orders, and a chain ending in `_has` did the same for their Locations. And the steward's change channel answered a search sent as `POST /fhir/Organization/_search`. Now registry reads go through the mediator ([Part 4](../the-interoperability-layer/#the-northbrook-channels)), which refuses `_revinclude`, `_has`, and chains and `_include` that leave the registry, and refuses any answer that holds a resource from outside it; the change channel takes only `/fhir/<type>` and `/fhir/<type>/<id>`. A path with `../` in it never got through: OpenHIM passed it on as written, and HAPI refused it with `400`. An encoded path did get through a first version of this fix: OpenHIM passes `/fhir/%4Frganization?_has:...` on undecoded, it matches no registry channel, and `requests` decoded it to `/fhir/Organization` on the way from the mediator to HAPI, so the `_has` above answered again. The mediator now refuses any path with a percent-encoded character or a `.` or `..` segment, rather than decoding it: what it checks is exactly what it forwards.
+
+Two more ways round are in the write path. HAPI answers `POST /fhir/Condition/_search` as a search, so a mediator that passes on any POST whose body is a writable resource, and returns HAPI's answer as it comes, hands Southfield three of Nasrin's conditions, the `PSY` one included, despite her consent; with `POST /fhir/Subscription/_search` it hands over another facility's subscription with the notifier's password in it. And a conditional create in a transaction (`ifNoneExist`) that matches an existing record makes HAPI answer with that record, if the request says `Prefer: return=representation`: the hospital's depressive disorder, for Southfield. This mediator writes only the shapes in [the table above](#what-the-exchange-forwards), refuses a write whose answer is a search result, never asks HAPI to return resources for a Bundle, and lets a conditional create match only the sender's own records. A body that is not JSON gets `400`.
+
+The subtlest hole is a check that asks HAPI a different question from the one HAPI then answers. `PUT /fhir/Consent?identifier=<Riverside's Consent>&_count=0` from Southfield: a mediator whose lookup passes `_count=0` on asks for no results, sees none, and lets the write through, while HAPI ignores `_count`, finds Riverside's Consent and replaces it with Southfield's, which then reads all of Nasrin's records. The identifier given twice, and Bundle entries addressed as `Condition/<id>/_history/1` or `Condition/<id>?identifier=<anything>`, do the same. `&_count=0` also gets a conditional create past such a check, a conditional reference such as `Condition?subject=...&code=...` in a transaction answers whether she has a diagnosis, and a doctor breaking the glass can read other patients one record at a time with `subject:missing=false&_count=1`. That is why this mediator forwards only [the requests in the table above](#what-the-exchange-forwards), and a conditional write can name nothing but one identifier.
+
+The write rules are in `mediator/policy.py` ([Part 15](../security/#authorisation-in-three-places) lists them). Three lessons carry over to any exchange. **Allow what you need, rather than forbid what you fear**: list the requests the exchange serves, and refuse the rest. **Check what a request does, not only what it looks like**: a transaction Bundle can carry reads, deletes and registry changes inside an ordinary-looking POST. And **fail closed**: a rule that allows whatever it does not recognise will be bypassed by the first thing it did not think of.
 
 ## What enforcement at the exchange cannot do
 
 - **Breaking the glass is checked, not supervised.** This exchange checks the token, the role and the scope, and records the access. It does not limit how long an emergency lasts (each request needs a fresh, five-minute token, but a doctor can ask for one after another), it does not alert anyone (the patient's facility, a privacy officer) at the moment it happens, and nobody reviews the AuditEvents. A real exchange would do all three, and would grant emergency access for a set time, per patient.
 - **The identity provider is a stand-in.** `userauth.py` signs whatever the lab asks for; there is no sign-in, no revocation, no token refresh, and nothing ties a token to the connection it arrives on. In production the tokens come from a real identity provider, the exchange fetches its public keys from a published address (a JWKS), and the profile that says how is IUA.
-- **It trusts the facility that records a consent.** The exchange cannot tell whether Nasrin really agreed. Real exchanges record consent at registration, with the patient's signature or another proof (`Consent.sourceAttachment`), keep every version, and let patients see their consents and who looked at their record.
+- **It trusts the facility that records a consent.** The exchange cannot tell whether Nasrin really agreed. That includes a Consent a facility records for itself: a permit naming that facility opens the patient's sensitive records to it, unless another facility's active Consent says no. Real exchanges record consent at registration, with the patient's signature or another proof (`Consent.sourceAttachment`), keep every version, and let patients see their consents and who looked at their record.
 - **Copies are copies.** Once Riverside has seen a record, it is in Riverside's system. Withdrawal stops future sharing, not what was already shared.
 - **Notifications with a payload skip the check.** A subscription that sends the resource itself goes straight from the shared record to the subscriber ([Part 13](../notifications/)). Where consent applies, send empty notifications and let the subscriber read through the exchange.
 - **The labels must be right.** If the hospital forgets the `PSY` label, nothing is protected. Some exchanges label automatically from codes (any diagnosis in a mental-health code range is `PSY`), which needs the terminology work in the [terminologies guide](../../terminology/value-set-design/).
+- **Refusals still say something.** A conditional write that matches another facility's record is refused with `403`, which tells the sender that a record with that identifier exists; a search filtered after the fact can hint at what was removed. Such answers can be made uniform, at the cost of clearer errors.
+- **The list is this guide's.** Only the requests the labs make are forwarded. A real exchange serves more, and every request it adds to the list needs the same care and a test.
 - **Direct access defeats it.** Anyone who can reach the shared record's server directly bypasses the mediator. That is the network design from [Part 15](../security/), not an option.
+- **A channel that shares a server with protected data is a way in.** Enforcement covers only what passes through it. Here the facility registry lives on the shared record's server, and FHIR searches follow references, so any channel that reaches that server without the mediator can reach clinical records: `_revinclude` did, until registry reads went through the mediator. Every channel to such a server needs the same checks, and the simplest design gives protected data a server of its own.
 
 [Part 17](../capstone/) runs the whole exchange, end to end.
 
@@ -246,7 +403,7 @@ One line for each time the glass was broken: one per run of `privacy.py`. The re
 
    <details><summary>What you should see</summary>
 
-   No. With both consents active, Southfield still sees nothing: a record is shown only if every active consent allows it, and Riverside's still denies Southfield. Something else changes too: Riverside loses the depressive disorder, because the hospital's plain "permit" keeps the default protection of sensitive records, and that consent does not name Riverside for `PSY`. When Riverside's consent is withdrawn and only the hospital's is left, Southfield sees the two hypertension diagnoses, and still not the `PSY` one. So a patient cannot widen sharing by consenting at a second facility, only narrow it, which is the safe way round, and also why an exchange should show staff every consent a patient has, not only their own.
+   No. With both consents active, Southfield still sees nothing: a record is shown only if every active consent allows it, and Riverside's still denies Southfield. Something else changes too: Riverside loses the depressive disorder, because the hospital's plain "permit" keeps the default protection of sensitive records, and that consent does not name Riverside for `PSY`. When Riverside's consent is withdrawn and only the hospital's is left, Southfield sees the two hypertension diagnoses, and still not the `PSY` one. So a second facility's Consent cannot undo the first one's deny, only narrow what it allows, which is the safe way round, and also why an exchange should show staff every consent a patient has, not only their own.
 
    </details>
 
@@ -255,4 +412,4 @@ One line for each time the glass was broken: one per run of `privacy.py`. The re
 - HL7, [FHIR R4 Consent](https://hl7.org/fhir/R4/consent.html), [ActCode security labels](https://terminology.hl7.org/CodeSystem-v3-ActCode.html) and [ActReason](https://terminology.hl7.org/CodeSystem-v3-ActReason.html) (`ETREAT`), checked 24 December 2026.
 - IHE ITI, [IUA](https://profiles.ihe.net/ITI/IUA/) (the JWT `ihe_iua` extension), [PCF 1.1.0](https://profiles.ihe.net/ITI/PCF/) and [BALP 1.1.4](https://profiles.ihe.net/ITI/BALP/), checked 24 December 2026.
 - IETF, [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519) (JSON Web Token) and [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518) (ES256), checked 25 December 2026.
-- The guide's own runs of `examples/hie/privacy.py` and `enforcement.py`, 25 December 2026.
+- The guide's own runs of `examples/hie/privacy.py`, `enforcement.py` and `consent_tests.py`, 25 December 2026.
