@@ -157,14 +157,36 @@ Change the measles value to `"yes please"` and validate again:
 
 One bad event value, three objects ignored: the tracked entity, the enrollment and the event. That is the default **atomicMode** `ALL`, everything or nothing, the same idea you met for aggregate data in Part 8.
 
-A few defaults differ from the aggregate API, and they catch people out:
+A few defaults catch people out:
 
 | Parameter | Tracker default | Meaning |
 |---|---|---|
 | `async` | `true` | the import runs as a background job unless you say `async=false` |
-| `importStrategy` | `CREATE` | updates are refused unless you choose `CREATE_AND_UPDATE` or `UPDATE` |
+| `importStrategy` | `CREATE_AND_UPDATE` | creates new objects and updates existing ones; choose `CREATE` to refuse updates |
 | `atomicMode` | `ALL` | one error rejects the whole payload; `OBJECT` rejects only the bad objects |
 | `importMode` | `COMMIT` | `VALIDATE` checks without saving |
+
+The 2.43 documentation gives `CREATE` as the default `importStrategy`; 2.43.3 does not behave that way. Without the parameter, a plain `POST /api/tracker` can change a person's record that already exists. Two validate-only requests show it. They store nothing, so they are safe on the public demo. The payload, `examples/dhis2/dryruns/p9-existing-entity.json`, names the tracked entity read in "Reading tracker data" above (`PQfMcpmXeFE`), which already exists. From the root of the guides repository:
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" \
+  -d @examples/dhis2/dryruns/p9-existing-entity.json "$DHIS2/api/tracker?importMode=VALIDATE&async=false"
+```
+
+```json
+{"status":"OK","validationReport":{"errorReports":[],"warningReports":[]},"stats":{"created":0,"updated":0,"deleted":0,"ignored":0,"total":0},"bundleReport":{"typeReportMap":{}}}
+```
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" \
+  -d @examples/dhis2/dryruns/p9-existing-entity.json "$DHIS2/api/tracker?importMode=VALIDATE&async=false&importStrategy=CREATE"
+```
+
+```json
+{"status":"ERROR","validationReport":{"errorReports":[{"message":"TrackedEntity: `PQfMcpmXeFE`, already exists.","errorCode":"E1002","trackerType":"TRACKED_ENTITY","uid":"PQfMcpmXeFE","args":["PQfMcpmXeFE"]}],"warningReports":[]},"stats":{"created":0,"updated":0,"deleted":0,"ignored":1,"total":1}}
+```
+
+With no `importStrategy` the existing tracked entity is accepted: it would be updated. With `importStrategy=CREATE` the same payload is refused with `E1002`, "already exists" (HTTP 409). The new child above was accepted with no `importStrategy` too, so the default both creates and updates. Send `importStrategy=CREATE` when a request must never change records that already exist. `python3 examples/dhis2/dryruns/run.py` sends both requests and checks these answers; CI runs it against a copy of the demo.
 
 ## From tracker to aggregate
 
@@ -214,4 +236,4 @@ If the goal is an indicator in the HMIS, aggregate data is usually the right ans
 
 - DHIS2 release notes: deprecated features, and 2.42 breaking changes (old tracker endpoints removed) ([dhis2-releases](https://github.com/dhis2/dhis2-releases/blob/master/releases/2.42/README.md)).
 - DHIS2 2.43 Web API documentation, *Tracker*: tracker objects, import parameters, import summary, error codes, export endpoints and access control ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/tracker.html)).
-- Tracker metadata, records and validation responses recorded on the public demo, DHIS2 2.43.3, December 2026.
+- Tracker metadata, records and validation responses recorded on the public demo, DHIS2 2.43.3, December 2026; the `importStrategy` pair rechecked there on 25 December 2026.
