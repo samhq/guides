@@ -1,4 +1,4 @@
-"""Deciding access from FHIR R4 Consent resources (FHIR guide, Part 27).
+"""Deciding access from FHIR R4 Consent resources (FHIR guide, Part 30).
 
 FHIR records consent; it does not enforce it. Something has to read the Consent and decide,
 for each request, whether to share. This is a small version of that decision:

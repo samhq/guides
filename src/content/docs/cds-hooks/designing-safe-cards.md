@@ -34,7 +34,7 @@ Write down the rule's exact conditions, and then ask, for each one, "what happen
 
 - **Fire only when there is something to do.** The blood pressure rule does not fire for Ben, whose readings are high but who is already on treatment: he is being looked after. It does not fire for Eli, who has one high reading: one reading is not a diagnosis.
 - **Use recent, trustworthy data.** Both rules ignore results older than a year, and readings entered in error. The NSAID card shows the eGFR's date, so the clinician can judge whether it is out of date, and offers "the eGFR result is out of date" as a reason to dismiss it.
-- **Do not repeat yourself.** The blood pressure card appears every time Amina's chart is opened, until something changes. That is a weakness of the example: [Part 8](../suggestions-actions-and-links/#things-to-try) asks how to stop it once a review is booked. Real services suppress a card for a while after it was dismissed, or after its suggestion was accepted. Two ways to do it without the service keeping patient data:
+- **Do not repeat yourself.** The blood pressure card appears every time Asha's chart is opened, until something changes. That is a weakness of the example: [Part 8](../suggestions-actions-and-links/#things-to-try) asks how to stop it once a review is booked. Real services suppress a card for a while after it was dismissed, or after its suggestion was accepted. Two ways to do it without the service keeping patient data:
   - **Read the answer from the record.** If accepting the card creates something (a review order, a note), the rule can look for it and stay quiet while it exists. This keeps the state in the EHR, where it belongs, and is the approach to prefer.
   - **Keep a short-lived note keyed on ids.** For a dismissal, which leaves nothing in the record, the service can store the service id, a hash of the patient id and the card's topic, with an expiry date, in a store shared by its instances, and check it before answering. Hash the patient id with a key, as the [analytics guide](../../analytics/de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) explains, so the store holds nothing that identifies anyone.
 - **Count before you launch.** Run the rule over a copy of last month's data. If it would fire for a quarter of all patients, it is not decision support, it is noise.
@@ -57,11 +57,12 @@ A CDS service is called in the middle of clinical work. When it fails, the work 
 - **The client must not wait forever.** The specification asks services to answer in about 500 milliseconds. Clients set a timeout and carry on without the cards if it passes. The guide's client calls each service separately, and one failing does not stop the others.
 - **No card is not the same as "all clear".** Clinicians should never be taught that silence means safety. If a service is down, the EHR cannot show that a check was missed. That is a reason to keep the most important safety checks in more than one place.
 - **When unsure, say nothing, or say less.** A service that cannot get the data it needs answers 412 rather than guessing ([Part 6](../prefetch/)). A rule missing a value returns no card rather than a card based on half the facts.
+- **Know which data your rule can see.** A rule that looks for medicine orders by code sees nothing when the record system stores the medicine as a reference to a `Medication` resource. Then the blood pressure rule warns about a treated patient, and the NSAID rule stays silent. The guide's rules follow the reference, and test patient Fay's order uses one ([Part 6](../prefetch/)).
 - **Log for operations, not for surveillance.** Log ids, counts and timings, so you can see failures and slow calls; never tokens, and no more patient data than you need.
 
 ## Governance
 
-A rule that reaches clinicians' screens is a clinical intervention. Treat it like one:
+A rule that reaches clinicians' screens is a clinical intervention. Treat it like one. (Governance of the data itself, who may use which records and for what, is in the analytics guide's [privacy principles](../../analytics/privacy-principles/#governance) and, for an exchange, the HIE guide's [in production](../../hie/in-production/#governance) part.)
 
 - **Clinical ownership.** Every rule has a named clinician who answers for its content, and a review date.
 - **A record of the evidence.** Which guideline, which version, and what the rule leaves out. The `source.url` of a card can point at this.
@@ -101,7 +102,7 @@ Then act on what you find: tighten a rule that fires too often, fix a suggestion
 
    <details><summary>What you should see</summary>
 
-   Only Amina, with two cards, one from each blood pressure service. Ben and Fay are treated, and Chen, Dara and Eli have only one recent reading. A rule that fires for one patient in six on this data could fire far more often in a real clinic: count before launch.
+   Only Asha, with two cards, one from each blood pressure service. Ben and Fay are treated, and Chen, Dara and Eli have only one recent reading. A rule that fires for one patient in six on this data could fire far more often in a real clinic: count before launch.
 
    </details>
 

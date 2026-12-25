@@ -24,7 +24,7 @@ The client replaces each placeholder, runs the query against its FHIR server, an
 
 ```json
 "prefetch": {
-  "patient": { "resourceType": "Patient", "id": "cds-amina", "...": "..." },
+  "patient": { "resourceType": "Patient", "id": "cds-asha", "...": "..." },
   "bloodPressure": { "resourceType": "Bundle", "type": "searchset", "entry": ["..."] },
   "medications": { "resourceType": "Bundle", "type": "searchset", "total": 0 }
 }
@@ -113,16 +113,16 @@ Two things about search that a template's author should know. `_count` is a **pa
 
 ## See it work
 
-The service logs which keys it had to fetch. Send Amina's request from [Part 5](../hooks-and-context/#patient-view) with no prefetch: the log shows `fetched=[patient,bloodPressure,medications]`. Now let the guide's client fill the prefetch. It is a Python script; [Part 13](../building-the-client/) explains it.
+The service logs which keys it had to fetch. Send Asha's request from [Part 5](../hooks-and-context/#patient-view) with no prefetch: the log shows `fetched=[patient,bloodPressure,medications]`. Now let the guide's client fill the prefetch. It is a Python script; [Part 13](../building-the-client/) explains it.
 
 ```bash
 cd examples/cds/client
-python3 ehr.py view cds-amina
+python3 ehr.py view cds-asha
 ```
 
 The service's log now shows `fetched=[]`: the client sent everything. Add `--no-prefetch`, and it fetches all three again. (The client signs its calls with a token, which the service checks even while it accepts calls without one; [Part 10](../security/) explains the token.)
 
-Remove `fhirServer` from `/tmp/cds/amina.json` and send it with `curl`, with no prefetch either:
+Remove `fhirServer` from `/tmp/cds/asha.json` and send it with `curl`, with no prefetch either:
 
 ```json
 {"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"incomplete","diagnostics":"No prefetch for \"patient\" and no FHIR server to fetch it from"}]}
@@ -154,7 +154,7 @@ Three more things to check against the records you will really get:
 
 ## Things to try
 
-1. In a copy of `/tmp/cds/amina.json`, add a `prefetch` with only the `patient` key (copy the patient from `curl -s http://localhost:8080/fhir/Patient/cds-amina`), and send it. Which keys does the service fetch?
+1. In a copy of `/tmp/cds/asha.json`, add a `prefetch` with only the `patient` key (copy the patient from `curl -s http://localhost:8080/fhir/Patient/cds-asha`), and send it. Which keys does the service fetch?
 
    <details><summary>What you should see</summary>
 

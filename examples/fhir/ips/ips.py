@@ -1,4 +1,4 @@
-"""Helpers for International Patient Summary documents (FHIR guide, Part 26).
+"""Helpers for International Patient Summary documents (FHIR guide, Part 29).
 
     portable(bundle)    a copy whose entries refer to each other by urn:uuid, not server URLs
     to_ips2(bundle)     a copy that says "no information" and "none known" the IPS 2.0 way

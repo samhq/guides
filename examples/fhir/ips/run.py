@@ -1,4 +1,4 @@
-"""The FHIR guide's Part 26: a patient summary for a referral.
+"""The FHIR guide's Part 29: a patient summary for a referral.
 
     python3 ips/run.py [FHIR base URL, default http://localhost:8080/fhir]
 

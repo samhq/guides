@@ -117,7 +117,7 @@
             {
               "system": "http://loinc.org",
               "code": "85354-9",
-              "display": "Blood pressure panel"
+              "display": "Blood pressure panel with all children optional"
             }
           ]
         },
@@ -188,7 +188,7 @@
             {
               "system": "http://loinc.org",
               "code": "85354-9",
-              "display": "Blood pressure panel"
+              "display": "Blood pressure panel with all children optional"
             }
           ]
         },
@@ -259,7 +259,7 @@
             {
               "system": "http://loinc.org",
               "code": "85354-9",
-              "display": "Blood pressure panel"
+              "display": "Blood pressure panel with all children optional"
             }
           ]
         },
@@ -330,7 +330,7 @@
             {
               "system": "http://loinc.org",
               "code": "85354-9",
-              "display": "Blood pressure panel"
+              "display": "Blood pressure panel with all children optional"
             }
           ]
         },
@@ -401,7 +401,7 @@
             {
               "system": "http://loinc.org",
               "code": "85354-9",
-              "display": "Blood pressure panel"
+              "display": "Blood pressure panel with all children optional"
             }
           ]
         },

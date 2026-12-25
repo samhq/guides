@@ -19,7 +19,7 @@
   "title": "Hypertension follow-up",
   "status": "active",
   "subjectType": ["Patient"],
-  "description": "The form a nurse at the Riverside clinic fills in at each hypertension follow-up visit. Example for the Health Data Guides FHIR guide, Part 24.",
+  "description": "The form a nurse at the Riverside clinic fills in at each hypertension follow-up visit. Example for the Health Data Guides FHIR guide, Part 27.",
   "item": [
     {
       "linkId": "patient",

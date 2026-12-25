@@ -92,7 +92,7 @@ Discovery
   ok    hooks are as expected
 
 patient-view
-  ok    Amina gets one warning card
+  ok    Asha gets one warning card
   ...
   ok    both patient-view services saw the same hookInstance
   ok    Ben (treated) gets no card

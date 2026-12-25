@@ -1,4 +1,4 @@
-"""The FHIR guide's Part 25: lab results and registrations from the district hospital, in HL7 v2.
+"""The FHIR guide's Part 28: lab results and registrations from the district hospital, in HL7 v2.
 
     python3 v2/run.py [FHIR base URL, default http://localhost:8080/fhir]
 

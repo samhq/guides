@@ -19,12 +19,12 @@ Most people who use CDS Hooks build services, and EHR companies build clients. B
 
 ```bash
 cd examples/cds/client
-python3 ehr.py view cds-amina                     # open a chart: patient-view
-python3 ehr.py view cds-amina --accept 1          # and accept suggestion 1
-python3 ehr.py view cds-amina --dismiss home-readings-normal
+python3 ehr.py view cds-asha                     # open a chart: patient-view
+python3 ehr.py view cds-asha --accept 1          # and accept suggestion 1
+python3 ehr.py view cds-asha --dismiss home-readings-normal
 python3 ehr.py order cds-chen naproxen            # draft an order and sign it: order-sign
 python3 ehr.py order cds-chen naproxen --accept 1 --sign
-python3 ehr.py view cds-amina --no-prefetch       # make the service fetch the data itself
+python3 ehr.py view cds-asha --no-prefetch       # make the service fetch the data itself
 ```
 
 It reads three settings: `CDS_BASE` (default `http://localhost:3300`), `FHIR_BASE` (default `http://localhost:8080/fhir`) and `CLIENT_PORT` (default `8093`, where it publishes its public key).
@@ -153,7 +153,7 @@ def sign(self) -> list[str]:
 
 `ehr.py` applies system actions as soon as the response arrives, before the clinician sees the cards. A real EHR would apply them only for services it has agreed may do so.
 
-Note what a `create` with status `draft` means for the blood pressure card's review order: it joins the drafts like a medicine, and nothing reaches the FHIR server until the clinician signs (`python3 ehr.py view cds-amina --accept 1 --sign`). Signing an order is itself an `order-sign`, so `ehr.py` fires that hook before it signs.
+Note what a `create` with status `draft` means for the blood pressure card's review order: it joins the drafts like a medicine, and nothing reaches the FHIR server until the clinician signs (`python3 ehr.py view cds-asha --accept 1 --sign`). Signing an order is itself an `order-sign`, so `ehr.py` fires that hook before it signs.
 
 Two things this client does not do, and a real one must:
 
@@ -180,7 +180,7 @@ def feedback(self, service, card, *, accepted=None, override=None, comment=None)
 
 ## Things to try
 
-1. Run `python3 ehr.py view cds-amina` twice and read `request_body` and `token` in `cds_client.py`. Which parts of the request change each time?
+1. Run `python3 ehr.py view cds-asha` twice and read `request_body` and `token` in `cds_client.py`. Which parts of the request change each time?
 
    <details><summary>What you should see</summary>
 

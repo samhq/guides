@@ -1,4 +1,4 @@
-"""SMART App Launch, written out by hand, for the FHIR guide (Part 21).
+"""SMART App Launch, written out by hand, for the FHIR guide (Part 22).
 
 Every step of the flow is a small function here, so you can read what a SMART
 client library does for you: discovery, PKCE, the authorize URL, the code

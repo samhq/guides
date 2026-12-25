@@ -22,7 +22,7 @@ LOINC, UCUM, RXNORM = "http://loinc.org", "http://unitsofmeasure.org", "http://w
 HEADERS = {"Content-Type": "application/fhir+json", "Accept": "application/fhir+json", "Cache-Control": "no-cache"}
 
 PATIENTS = {
-    "cds-amina": ("Rahman", "Amina", "female", "1968-04-12"),   # raised twice, no treatment: bp card
+    "cds-asha": ("Pillai", "Asha", "female", "1968-04-12"),   # raised twice, no treatment: bp card
     "cds-ben": ("Okafor", "Ben", "male", "1959-09-30"),         # raised twice, on amlodipine: no card
     "cds-chen": ("Wei", "Chen", "female", "1951-02-03"),        # eGFR 24: critical NSAID card
     "cds-dara": ("Islam", "Dara", "male", "1972-11-21"),        # eGFR 45: warning NSAID card
@@ -42,7 +42,7 @@ def bp(pid: str, n: int, days_ago: int, systolic: int, diastolic: int) -> dict:
     return {
         "resourceType": "Observation", "id": f"{pid}-bp-{n}", "status": "final",
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs"}]}],
-        "code": {"coding": [{"system": LOINC, "code": "85354-9", "display": "Blood pressure panel"}]},
+        "code": {"coding": [{"system": LOINC, "code": "85354-9", "display": "Blood pressure panel with all children optional"}]},
         "subject": {"reference": f"Patient/{pid}"}, "effectiveDateTime": when(days_ago),
         "component": [part("8480-6", "Systolic blood pressure", systolic), part("8462-4", "Diastolic blood pressure", diastolic)],
     }
@@ -63,7 +63,7 @@ def resources() -> list[dict]:
     for pid, (family, given, gender, birth) in PATIENTS.items():
         out.append({"resourceType": "Patient", "id": pid, "name": [{"family": family, "given": [given]}],
                     "gender": gender, "birthDate": birth})
-    out += [bp("cds-amina", 1, 200, 128, 80), bp("cds-amina", 2, 40, 152, 94), bp("cds-amina", 3, 10, 148, 91)]
+    out += [bp("cds-asha", 1, 200, 128, 80), bp("cds-asha", 2, 40, 152, 94), bp("cds-asha", 3, 10, 148, 91)]
     out += [bp("cds-ben", 1, 60, 150, 92), bp("cds-ben", 2, 20, 146, 88),
             {"resourceType": "MedicationRequest", "id": "cds-ben-amlodipine", "status": "active", "intent": "order",
              "medicationCodeableConcept": {"coding": [{"system": RXNORM, "code": "197361", "display": "amlodipine 5 MG Oral Tablet"}]},

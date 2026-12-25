@@ -22,10 +22,10 @@ test("hello: discovery and one card", async (t) => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ hook: "patient-view", hookInstance: "d1577c69-dfbe-44ad-ba6d-3e05e953b2ea",
-      context: { userId: "Practitioner/example", patientId: "cds-amina" } }),
+      context: { userId: "Practitioner/example", patientId: "cds-asha" } }),
   });
   assert.equal(response.status, 200);
   const { cards } = await response.json();
-  assert.equal(cards[0].summary, "Hello! You opened the chart of patient cds-amina.");
+  assert.equal(cards[0].summary, "Hello! You opened the chart of patient cds-asha.");
   assert.equal(cards[0].indicator, "info");
 });

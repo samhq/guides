@@ -57,12 +57,14 @@ sidebar:
 | HELLP syndrome | A severe form of pre-eclampsia: haemolysis, elevated liver enzymes and low platelets |
 | Hierarchy | The structure of *is a* relationships that places each concept under more general ones |
 | History supplement | An ECL filter, such as `{{ +HISTORY-MIN }}`, that adds inactive concepts associated with the results |
+| HL7 version 2 (HL7 v2) | The older, pipe-delimited messaging standard still used inside most hospitals for admissions, orders and results |
 | ICD-10 | The tenth revision of WHO's International Classification of Diseases, still the most used for statistics |
 | ICD-11 | The eleventh revision, in effect since 1 January 2022 |
 | ICD-API | WHO's web API for ICD-11 (and ICD-10), also available as a container to run yourself ([Part 6](../icd-10-and-icd-11/#the-who-icd-11-api)) |
 | ICPC | WONCA's International Classification of Primary Care (ICPC-2, ICPC-3) |
 | IgG | The antibody that lasts after infection or vaccination; it shows immunity and does not confirm a current case |
 | IgM | The antibody that appears early in an infection; measles IgM in serum confirms a recent measles infection |
+| IHE (Integrating the Healthcare Enterprise) | An organisation that writes profiles: specifications of how to use standards such as HL7, FHIR and DICOM together for one job, such as sharing documents or finding a patient's records |
 | Immunoassay | A laboratory method that detects a substance, such as an antibody, by its binding to another; abbreviated IA in LOINC names |
 | Implicit value set | A value set defined by a URL pattern rather than a resource, such as `http://snomed.info/sct?fhir_vs=ecl/…` |
 | Inactive concept | A concept withdrawn from active use; it keeps its code, so old records stay readable ([Part 4](../snomed-ct-in-practice/#inactive-concepts)) |

@@ -50,8 +50,10 @@ sidebar:
 | HMIS | Health management information system, a country's aggregate reporting system, often DHIS2 |
 | IG | Implementation guide: a published set of FHIR resources and pages for a purpose |
 | IG Publisher | HL7's Java tool that validates and builds an IG into a website and package |
+| IHE (Integrating the Healthcare Enterprise) | An organisation that writes profiles: specifications of how to use standards such as HL7, FHIR and DICOM together for one job, such as sharing documents or finding a patient's records |
 | Immunization | The FHIR resource for one vaccine dose given (or not given): which vaccine, when, and which dose in which series |
 | Indicator | A DAK measure of performance with a numerator, a denominator and disaggregations, such as IMMZ.IND.12 |
+| IPS (International Patient Summary) | An HL7 standard for a short summary of a patient's health (problems, medicines, allergies, immunisations) as a FHIR document, for care across borders and organisations |
 | ISCO | The International Standard Classification of Occupations; the DAK's personas carry ISCO codes so countries can match them to job titles |
 | Karate | A test framework the immunizations IG uses to state the expected `$apply` result for each test patient |
 | Knowledge capability | An extension that states what a knowledge artifact is fit for: `computable`, `shareable`, `publishable`, `executable`. The current one is `cqf-knowledgeCapability`; WHO's plans use the older `cpg-knowledgeCapability` |
@@ -86,4 +88,5 @@ sidebar:
 | Subpotent | A dose that does not count, for instance because it was given too early or the vaccine was spoiled |
 | SUSHI | The compiler from FSH to FHIR JSON |
 | Test scenario | A DAK case with input data and the expected result, the ninth DAK component |
+| TLS (Transport Layer Security) | The encryption behind HTTPS. It protects data on the network and, with certificates, proves who the server (and, with mutual TLS, the client) is |
 | Value set | A selection of codes for a purpose, such as *Measles-containing vaccines*; CQL tests codes against value sets |

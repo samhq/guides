@@ -49,16 +49,16 @@ cd examples/cds/client
 
 Dr Lee sees five patients. Run each step in terminal 3, and watch the service's log in terminal 2.
 
-**1. Amina** comes in for a check-up. Dr Lee opens her chart.
+**1. Asha** comes in for a check-up. Dr Lee opens her chart.
 
 ```bash
-python3 ehr.py view cds-amina
+python3 ehr.py view cds-asha
 ```
 
 Two cards, one from each blood pressure service ([Part 15](../plandefinition-and-apply/)): her last two readings were high and she has no treatment. Dr Lee books a review, and signs the order:
 
 ```bash
-python3 ehr.py view cds-amina --accept 1 --sign
+python3 ehr.py view cds-asha --accept 1 --sign
 ```
 
 ```text
@@ -120,7 +120,7 @@ At the end of the morning, look at what the service learned:
 cat ../service/feedback.jsonl
 ```
 
-Three lines, one for each card Dr Lee acted on: two accepted suggestions (Amina's review and Chen's paracetamol) and one override (Dara, `short-course`), each with ids and codes, and no patient data ([Part 9](../feedback-and-override-reasons/#keep-ids-not-patients)). Cards she only looked at, such as Chen's on the first try, send no feedback. To start the morning again, run `python3 seed.py`.
+Three lines, one for each card Dr Lee acted on: two accepted suggestions (Asha's review and Chen's paracetamol) and one override (Dara, `short-course`), each with ids and codes, and no patient data ([Part 9](../feedback-and-override-reasons/#keep-ids-not-patients)). Cards she only looked at, such as Chen's on the first try, send no feedback. To start the morning again, run `python3 seed.py`.
 
 ## Check everything
 
@@ -137,7 +137,7 @@ The first runs 45 tests of the rules and the protocol pieces in a few seconds. T
 
 Each of these builds on a part of the guide, and is a few hours' work, not a quick exercise; the rough size is in brackets. There is no answer to copy: each says what done looks like. Write the tests first.
 
-1. **Stop repeating the blood pressure card** (two hours). Once a review is booked, the card should not appear again until the review date has passed. You need another prefetch template, for the patient's `ServiceRequest`s, and a change to the CQL. Done when a test with an active review order dated in the future gives no card, one dated in the past gives the card, and `ehr.py view cds-amina` shows no card after `--accept 1 --sign`. ([Parts 6](../prefetch/) and [12](../building-the-service/).)
+1. **Stop repeating the blood pressure card** (two hours). Once a review is booked, the card should not appear again until the review date has passed. You need another prefetch template, for the patient's `ServiceRequest`s, and a change to the CQL. Done when a test with an active review order dated in the future gives no card, one dated in the past gives the card, and `ehr.py view cds-asha` shows no card after `--accept 1 --sign`. ([Parts 6](../prefetch/) and [12](../building-the-service/).)
 2. **Add the potassium rule** (two to three hours) from [Part 12](../building-the-service/#add-a-service-of-your-own), with its tests. Done as that part's last exercise describes.
 3. **Use `order-select` as well** (half a day). Add a service for `order-select` that runs the NSAID rule only on the newly selected orders (`context.selections`), and change `ehr.py` to fire it when a medicine is drafted. Does the clinician now see the card twice? How would you prevent that? Done when drafting naproxen for Chen shows the card once, and signing it does not show it again. ([Part 5](../hooks-and-context/#order-sign).)
 4. **Report on feedback** (an hour). Write a script that reads `feedback.jsonl` and prints, for each service, how many cards were accepted and overridden, and the most common override reason. After the morning above it prints one accepted card for each service and one override, `short-course`. ([Part 9](../feedback-and-override-reasons/#what-to-measure).)
@@ -163,7 +163,7 @@ It is available at [sandbox.cds-hooks.org](https://sandbox.cds-hooks.org), and i
 
 3. **Add the service.** Use *Add CDS Services* and enter `http://localhost:3300/cds-services`. The sandbox reads discovery and lists the services.
 
-4. **Choose a patient and a hook.** Change the patient to `cds-amina` to see the blood pressure card on the patient view. On the order screen, the sandbox drafts orders from its own medicine list, which may not include the guide's naproxen code.
+4. **Choose a patient and a hook.** Change the patient to `cds-asha` to see the blood pressure card on the patient view. On the order screen, the sandbox drafts orders from its own medicine list, which may not include the guide's naproxen code.
 
 The sandbox page is served over HTTPS and calls your service on `localhost` from your browser. Chrome (version 142 and later) asks you first whether the site may connect to devices on your local network, and `localhost` counts ([Part 10](../security/#cors)): allow it, or the calls are blocked. If you dismissed the prompt, or your browser still blocks the calls, change the site's permission in the browser's site settings, or run the sandbox yourself: clone its repository, run `npm install` and `npm run dev`, and open `http://localhost:8080`. That is the port the FHIR server uses too, so stop the FHIR server, or start the sandbox on another port with `npm run dev -- --port 8085`.
 
@@ -187,7 +187,7 @@ Watch the service's log while you use the sandbox: each call shows which prefetc
 
    </details>
 
-3. Stop the FHIR server while the service is running (`docker compose -f examples/cds/docker-compose.yml stop`, or in the workbench `docker compose stop smart-fhir`), and open Amina's chart. Start the FHIR server again afterwards, wait for it, and run `seed.py`: it may come back empty.
+3. Stop the FHIR server while the service is running (`docker compose -f examples/cds/docker-compose.yml stop`, or in the workbench `docker compose stop smart-fhir`), and open Asha's chart. Start the FHIR server again afterwards, wait for it, and run `seed.py`: it may come back empty.
 
    <details><summary>What you should see</summary>
 

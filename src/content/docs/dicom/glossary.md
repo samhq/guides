@@ -31,6 +31,7 @@ sidebar:
 | DICOMweb | DICOM's web services over HTTP: STOW-RS, QIDO-RS, WADO-RS and others ([Part 9](../dicomweb/)) |
 | DIMSE | DICOM Message Service Element: the commands of classic DICOM networking (C-ECHO, C-STORE, N-CREATE and the rest) |
 | DIMSE-N | The N- commands (N-CREATE, N-SET, N-ACTION, N-EVENT-REPORT and others), which manage an object held by the receiver; MPPS and storage commitment use them ([Part 14](../workflow-integration/)) |
+| EHR (electronic health record) | The system in which clinicians record and look up a patient's care. EMR (electronic medical record) means the same thing on this site |
 | Endpoint | The FHIR resource that says where and how a study's images can be fetched, such as a DICOMweb root ([Part 12](../dicom-and-fhir/#endpoint-where-the-images-are)) |
 | FHIR | HL7's standard for health data as web resources; [Part 12](../dicom-and-fhir/) describes imaging in it |
 | file meta information | Group 0002 at the start of a DICOM file: the transfer syntax, the SOP class and instance, the program that wrote it ([Part 5](../data-elements/#the-file-meta-information)) |
@@ -82,6 +83,7 @@ sidebar:
 | tag | A data element's number, written (group,element) in hex, such as (0010,0010) for Patient's Name |
 | template (TID) | A pattern for an SR's content tree, such as TID 1500 for measurement reports ([Part 11](../structured-reports-and-segmentations/)) |
 | TID 1500 | The measurement report template for SR, used for measurements from people and AI tools |
+| TLS (Transport Layer Security) | The encryption behind HTTPS. It protects data on the network and, with certificates, proves who the server (and, with mutual TLS, the client) is |
 | tracking UID | The UID that marks the same finding, such as a nodule, across reports ([Part 11](../structured-reports-and-segmentations/)) |
 | transfer syntax | How a dataset is encoded: byte order, implicit or explicit VR, and the pixel compression ([Part 5](../data-elements/#transfer-syntaxes)) |
 | UCUM | The code system for units of measure, such as `mm` and `[hnsf'U]` (Hounsfield unit) |

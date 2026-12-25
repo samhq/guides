@@ -10,7 +10,7 @@ A CDS Hooks call carries FHIR data in and suggests FHIR data out. This part give
 
 ## FHIR in one page
 
-**FHIR** (Fast Healthcare Interoperability Resources) is HL7's standard for health data on the web. Data comes in **resources**: small JSON documents, each with a `resourceType` and an `id`. A FHIR server keeps them and offers a REST API: `GET /Patient/cds-amina` reads one, `POST /Observation` creates one. The [FHIR guide](../../fhir/) explains all of it; here is what this guide uses.
+**FHIR** (Fast Healthcare Interoperability Resources) is HL7's standard for health data on the web. Data comes in **resources**: small JSON documents, each with a `resourceType` and an `id`. A FHIR server keeps them and offers a REST API: `GET /Patient/cds-asha` reads one, `POST /Observation` creates one. The [FHIR guide](../../fhir/) explains all of it; here is what this guide uses.
 
 | Resource | What it holds | Where it appears here |
 |---|---|---|
@@ -27,10 +27,10 @@ A blood pressure is an `Observation` with two **components**, systolic and diast
 ```json
 {
   "resourceType": "Observation",
-  "id": "cds-amina-bp-3",
+  "id": "cds-asha-bp-3",
   "status": "final",
-  "code": { "coding": [{ "system": "http://loinc.org", "code": "85354-9", "display": "Blood pressure panel" }] },
-  "subject": { "reference": "Patient/cds-amina" },
+  "code": { "coding": [{ "system": "http://loinc.org", "code": "85354-9", "display": "Blood pressure panel with all children optional" }] },
+  "subject": { "reference": "Patient/cds-asha" },
   "effectiveDateTime": "2026-12-12T19:05:22+00:00",
   "component": [
     { "code": { "coding": [{ "system": "http://loinc.org", "code": "8480-6" }] },
@@ -45,11 +45,11 @@ Four ideas carry you through the rest of the guide.
 
 **Codes.** Clinical meaning is carried by codes from standard code systems: `85354-9` from **LOINC** means "blood pressure panel"; `197361` from **RxNorm** means "amlodipine 5 MG Oral Tablet". A code is always paired with its system's URL. A **value set** is a named list of codes, such as "the blood pressure medicines". The [terminologies guide](../../terminology/) explains code systems and value sets in depth.
 
-**References.** One resource points at another with a reference such as `"subject": { "reference": "Patient/cds-amina" }`. In CDS Hooks, the context carries bare ids (`"patientId": "cds-amina"`) and the resources carry references.
+**References.** One resource points at another with a reference such as `"subject": { "reference": "Patient/cds-asha" }`. In CDS Hooks, the context carries bare ids (`"patientId": "cds-asha"`) and the resources carry references.
 
 **Status.** Most resources have a `status`. A `MedicationRequest` with status `draft` is an order the clinician is still writing; `active` is a signed, current order. The rules check status: a stopped order is not treatment, and a reading entered in error is not a reading.
 
-**Search.** `GET /Observation?subject=Patient/cds-amina&code=http://loinc.org|85354-9&_sort=-date` finds Amina's blood pressures, newest first, and returns a `Bundle` of type `searchset`. In a search, a code is written `system|code`; a comma means "or" (`code=http://loinc.org|98979-8,http://loinc.org|62238-1` finds either eGFR code); `_sort=-date` asks for newest first; `_count` sets the size of each page of results. Prefetch templates, in [Part 6](../prefetch/), are searches like this one. The [FHIR guide's search part](../../fhir/search/) has the details.
+**Search.** `GET /Observation?subject=Patient/cds-asha&code=http://loinc.org|85354-9&_sort=-date` finds Asha's blood pressures, newest first, and returns a `Bundle` of type `searchset`. In a search, a code is written `system|code`; a comma means "or" (`code=http://loinc.org|98979-8,http://loinc.org|62238-1` finds either eGFR code); `_sort=-date` asks for newest first; `_count` sets the size of each page of results. Prefetch templates, in [Part 6](../prefetch/), are searches like this one. The [FHIR guide's search part](../../fhir/search/) has the details.
 
 A few more pieces appear in the examples:
 
@@ -99,7 +99,7 @@ The service evaluates the library with the same JavaScript CQL engine the CQL gu
 
 | Code | System | Meaning |
 |---|---|---|
-| `85354-9` | LOINC | Blood pressure panel |
+| `85354-9` | LOINC | Blood pressure panel with all children optional (the CQL calls it "Blood pressure panel") |
 | `8480-6`, `8462-4` | LOINC | Systolic, diastolic blood pressure |
 | `98979-8` | LOINC | eGFR, CKD-EPI 2021 formula |
 | `62238-1` | LOINC | eGFR, older CKD-EPI formula |

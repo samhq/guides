@@ -81,13 +81,13 @@ A card the clinician never acts on, because they closed the chart, produces no f
 
 ## See it work
 
-Run `seed.py` first: it empties the feedback log, so you see only these two lines. Then dismiss Dara's card with a reason, accept Amina's first suggestion, and read the log:
+Run `seed.py` first: it empties the feedback log, so you see only these two lines. Then dismiss Dara's card with a reason, accept Asha's first suggestion, and read the log:
 
 ```bash
 cd examples/cds/client
 python3 seed.py
 python3 ehr.py order cds-dara naproxen --dismiss short-course
-python3 ehr.py view cds-amina --accept 1
+python3 ehr.py view cds-asha --accept 1
 cat ../service/feedback.jsonl
 ```
 

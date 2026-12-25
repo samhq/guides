@@ -1,4 +1,4 @@
-"""A small implementation of the parts of Structured Data Capture (SDC) the FHIR guide's Part 24 teaches.
+"""A small implementation of the parts of Structured Data Capture (SDC) the FHIR guide's Part 27 teaches.
 
     populate(questionnaire, patient, find_latest)  ->  a QuestionnaireResponse with answers filled in
     recalculate(questionnaire, response)            ->  updates calculated answers (calculatedExpression)

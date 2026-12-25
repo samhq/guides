@@ -1,6 +1,6 @@
 # FHIR guide capstone: the clinic app
 
-The capstone of the [FHIR guide](https://healthdataguides.com/fhir/capstone/) (Part 20): a client
+The capstone of the [FHIR guide](https://healthdataguides.com/fhir/capstone/) (Part 21): a client
 for the use cases of the Part 13 IG (`../ig-design`), and a run of a day at the clinic against a
 real server.
 

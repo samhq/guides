@@ -195,15 +195,15 @@ The client decides whether to apply system actions at all, and which ones. A rea
 
 ## Things to try
 
-1. Run `python3 ehr.py view cds-amina --accept 2`. Why does nothing reach the FHIR server? Then run it again with `--sign`.
+1. Run `python3 ehr.py view cds-asha --accept 2`. Why does nothing reach the FHIR server? Then run it again with `--sign`.
 
    <details><summary>What you should see</summary>
 
-   The suggestion creates a `MedicationRequest` with status `draft`, which joins the EHR's drafts and goes no further; `ehr.py` exits and the draft is gone. With `--sign`, it fires `order-sign` (no cards: amlodipine is not an NSAID) and prints `Signed: MedicationRequest`. Run `seed.py` afterwards, because Amina is now treated and her card is gone.
+   The suggestion creates a `MedicationRequest` with status `draft`, which joins the EHR's drafts and goes no further; `ehr.py` exits and the draft is gone. With `--sign`, it fires `order-sign` (no cards: amlodipine is not an NSAID) and prints `Signed: MedicationRequest`. Run `seed.py` afterwards, because Asha is now treated and her card is gone.
 
    </details>
 
-2. Run `python3 ehr.py view cds-amina --accept 1 --sign`, then find the review order with `curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/ServiceRequest?subject=Patient/cds-amina"`. Open the chart again: why does the card still appear?
+2. Run `python3 ehr.py view cds-asha --accept 1 --sign`, then find the review order with `curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/ServiceRequest?subject=Patient/cds-asha"`. Open the chart again: why does the card still appear?
 
    <details><summary>What you should see</summary>
 

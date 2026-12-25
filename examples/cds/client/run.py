@@ -137,9 +137,9 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
         return client.fire("patient-view", Chart(client, pid, USER).context("patient-view"), **options)
 
     print("\npatient-view")
-    amina = view("cds-amina")
-    cards = cards_of(amina, "bp-follow-up")
-    check("Amina gets one warning card", len(cards) == 1 and cards[0]["indicator"] == "warning")
+    asha = view("cds-asha")
+    cards = cards_of(asha, "bp-follow-up")
+    check("Asha gets one warning card", len(cards) == 1 and cards[0]["indicator"] == "warning")
     card = cards[0]
     check("the summary is under 140 characters", len(card["summary"]) < 140)
     check("two suggestions, at most one to pick, the first recommended",
@@ -151,19 +151,19 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
     fay = view("cds-fay")
     check("Fay (treated, her medicine by reference) gets no card from either service",
           cards_of(fay, "bp-follow-up") == [] and cards_of(fay, "bp-follow-up-plandefinition") == [])
-    amina_chart = Chart(client, "cds-amina", USER)
-    done = amina_chart.accept(card["suggestions"][0])
+    asha_chart = Chart(client, "cds-asha", USER)
+    done = asha_chart.accept(card["suggestions"][0])
     check("accepting the review drafts a ServiceRequest, held for signing",
-          len(done) == 1 and done[0].startswith("drafted ServiceRequest/") and len(amina_chart.drafts) == 1, str(done))
+          len(done) == 1 and done[0].startswith("drafted ServiceRequest/") and len(asha_chart.drafts) == 1, str(done))
     check("signing it fires order-sign with no card, and saves an active order",
-          client.fire("order-sign", amina_chart.context("order-sign"))[0][1]["cards"] == [] and amina_chart.sign() == ["ServiceRequest"])
-    reviews = requests.get(f"{fhir}/ServiceRequest", params={"subject": "Patient/cds-amina"}, headers={"Cache-Control": "no-cache"}).json()
+          client.fire("order-sign", asha_chart.context("order-sign"))[0][1]["cards"] == [] and asha_chart.sign() == ["ServiceRequest"])
+    reviews = requests.get(f"{fhir}/ServiceRequest", params={"subject": "Patient/cds-asha"}, headers={"Cache-Control": "no-cache"}).json()
     check("the review order is on the FHIR server, active", [e["resource"]["status"] for e in reviews.get("entry", [])] == ["active"])
     check("Eli (one raised reading) gets no card", cards_of(view("cds-eli"), "bp-follow-up") == [])
 
     print("\nPrefetch and fetching")
     bp_service = services["bp-follow-up"]
-    context = Chart(client, "cds-amina", USER).context("patient-view")
+    context = Chart(client, "cds-asha", USER).context("patient-view")
     check("with no prefetch, the service fetches and gives the same card",
           [c["summary"] for c in client.call(bp_service, context, prefetch=False)["cards"]] == [card["summary"]])
     partial = client.request_body(bp_service, context)
@@ -175,7 +175,7 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
     via_proxy = CdsClient(CDS, fhir_server=f"http://localhost:{PROXY_PORT}/fhir", key=client.key, iss=client.iss,
                           fhir_authorization={"access_token": "example-token", "token_type": "Bearer", "expires_in": 300,
                                               "scope": "patient/Patient.read patient/Observation.read patient/MedicationRequest.read",
-                                              "subject": "cds-service", "patient": "cds-amina"})
+                                              "subject": "cds-service", "patient": "cds-asha"})
     proxy_seen.clear()
     via_proxy.call(bp_service, context, prefetch=False)
     check("the service sends the client's token to the FHIR server", proxy_seen and all(a == "Bearer example-token" for a in proxy_seen),
@@ -225,8 +225,8 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
           [x["outcome"] for x in log] == ["accepted", "overridden"] and not any("cds-" in json.dumps(x) for x in log))
 
     print("\nThe PlanDefinition service")
-    check("Amina gets the same card from the PlanDefinition",
-          [c["summary"] for c in cards_of(amina, "bp-follow-up-plandefinition")] == [card["summary"]])
+    check("Asha gets the same card from the PlanDefinition",
+          [c["summary"] for c in cards_of(asha, "bp-follow-up-plandefinition")] == [card["summary"]])
     check("Ben gets none from it either", cards_of(view("cds-ben"), "bp-follow-up-plandefinition") == [])
 
     print("\nRequests the service refuses")

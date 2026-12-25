@@ -44,7 +44,7 @@ The guide follows the Riverside Clinic, an imaginary clinic, and two decision su
 
 **NSAIDs and kidney function** (`order-sign`). When a clinician is about to sign an order for an NSAID (a painkiller such as naproxen), check the latest kidney function result, the eGFR. Below 30, show a critical card and suggest paracetamol instead; from 30 to under 60, show a warning.
 
-Five example patients exercise the rules: Amina, Ben, Chen, Dara and Eli. The examples load them into a local FHIR server.
+Six example patients exercise the rules: Asha, Ben, Chen, Dara, Eli and Fay. Fay's medicine is recorded as a reference to a Medication resource, as many record systems do it, so that the rules are tested on both forms. The examples load them into a local FHIR server.
 
 ## Setting up
 

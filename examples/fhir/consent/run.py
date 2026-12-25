@@ -1,4 +1,4 @@
-"""The FHIR guide's Part 27: consent to share, and the provenance of data.
+"""The FHIR guide's Part 30: consent to share, and the provenance of data.
 
     python3 consent/run.py [FHIR base URL, default http://localhost:8080/fhir]
 

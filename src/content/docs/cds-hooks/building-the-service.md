@@ -200,7 +200,7 @@ The clinical content is for practice only. A real rule would come from your clin
 
 ## Things to try
 
-1. Follow a request for Amina through `server.mjs`: which functions does it pass through, in order, before the CQL runs?
+1. Follow a request for Asha through `server.mjs`: which functions does it pass through, in order, before the CQL runs?
 
    <details><summary>What you should see</summary>
 

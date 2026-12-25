@@ -85,7 +85,7 @@ for _ in range(30):
     time.sleep(2)
 check("the server turns the Subscription from requested to active", status == "active", f"Subscription/{sid}")
 
-bp = reading(pid, "85354-9", "Blood pressure panel", 120, "mm[Hg]")
+bp = reading(pid, "85354-9", "Blood pressure panel with all children optional", 120, "mm[Hg]")
 bp.pop("valueQuantity")
 bp_id = post(bp)
 post(reading(pid, "29463-7", "Body weight", 61.5, "kg"))

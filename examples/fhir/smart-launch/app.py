@@ -1,4 +1,4 @@
-"""Hypertension review: a small SMART on FHIR app for the FHIR guide (Part 21).
+"""Hypertension review: a small SMART on FHIR app for the FHIR guide (Part 22).
 
     python3 app.py            # then launch it from the SMART launcher
 
@@ -170,7 +170,7 @@ class SmartApp(BaseHTTPRequestHandler):
             "status": "final",
             "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category",
                                       "code": "vital-signs"}]}],
-            "code": {"coding": [{"system": LOINC, "code": BP_PANEL, "display": "Blood pressure panel"}]},
+            "code": {"coding": [{"system": LOINC, "code": BP_PANEL, "display": "Blood pressure panel with all children optional"}]},
             "subject": {"reference": f"Patient/{token['patient']}"},
             "effectiveDateTime": datetime.now().astimezone().isoformat(timespec="seconds"),
             "component": [component(SYSTOLIC, "Systolic blood pressure", form["systolic"][0]),

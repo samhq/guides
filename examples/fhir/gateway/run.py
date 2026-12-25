@@ -2,7 +2,7 @@
 
     python3 gateway/run.py [launcher URL, default http://localhost:9000] [FHIR base, default http://localhost:8080/fhir]
 
-Loads Part 21's test patients, starts the gateway, gets patient tokens from the SMART
+Loads Part 22's test patients, starts the gateway, gets patient tokens from the SMART
 launcher, and tries requests that must work and requests that must be refused.
 Exits non-zero if a check fails.
 """
@@ -36,13 +36,13 @@ def check(name, ok, detail=""):
 
 def launch_options(patient):
     """The SMART launcher's own encoding of a patient standalone launch that skips its login
-    and consent pages (Part 21 explains it)."""
+    and consent pages (Part 22 explains it)."""
     values = [3, patient, "", "", 1, 1, 0, "", "", "", "", "", "", "", 0, 1, ""]
     return base64.urlsafe_b64encode(json.dumps(values, separators=(",", ":")).encode()).rstrip(b"=").decode()
 
 
 def token_for(patient, scope):
-    """A standalone launch for one patient: authorize, then exchange the code (Part 21)."""
+    """A standalone launch for one patient: authorize, then exchange the code (Part 22)."""
     iss = f"{LAUNCHER}/v/r4/sim/{launch_options(patient)}/fhir"
     config = smart.discover(iss)
     verifier, challenge = smart.pkce_pair()
@@ -76,14 +76,14 @@ def reading(patient, systolic):
                           {"code": {"coding": [{"system": "http://loinc.org", "code": "8462-4"}]}, "valueQuantity": {"value": 85, **mm}}]}
 
 
-print("== Setup: Part 21's patients on the server, and the gateway in front of it")
+print("== Setup: Part 22's patients on the server, and the gateway in front of it")
 seed = json.loads((HERE.parent / "smart-launch" / "seed.json").read_text())
 r = requests.post(FHIR, json=seed, headers={"Content-Type": "application/fhir+json"}, timeout=120)
 r.raise_for_status()
 
 
 def remove_lab_readings():
-    """Readings this lab adds would change Part 21's counts: remove them before and after."""
+    """Readings this lab adds would change Part 22's counts: remove them before and after."""
     for e in requests.get(f"{FHIR}/Observation?patient=smart-tomas&_tag=gateway-lab&_elements=id",
                           headers={"Cache-Control": "no-cache"}, timeout=60).json().get("entry", []):
         requests.delete(f"{FHIR}/Observation/{e['resource']['id']}", timeout=60)

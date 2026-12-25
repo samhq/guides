@@ -250,7 +250,7 @@ CN-000512 'Nasrin Akter' and DH-80431 'Nasreen Akhter': +39.5 bits
 
 ## What you have built
 
-A complete probabilistic linkage, trained without labels: precision 0.98 and recall 0.97 after clustering, on data with the mistakes real registrations have. Two things it lacks are what libraries add: a principled way to estimate m without hand-picked anchors, and speed at millions of records. [Part 8](../record-linkage-with-splink/) brings both.
+A complete probabilistic linkage, trained without labels: precision 0.98 and recall 0.97 after clustering, on data with the mistakes real registrations have. The analytics guide meets the same duplicates from the other side, when records are turned into tables for analysis ([Why health data is hard](../../analytics/why-health-data-is-hard/)); and when two organisations must link records without showing each other names, they compare keyed hashes of standardised fields instead, as its [de-identification part](../../analytics/de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt) shows. Keyed hashes match only exact values, so the standardising in step 1 matters even more there. Two things it lacks are what libraries add: a principled way to estimate m without hand-picked anchors, and speed at millions of records. [Part 8](../record-linkage-with-splink/) brings both.
 
 ## Things to try
 

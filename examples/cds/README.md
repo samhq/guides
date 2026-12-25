@@ -47,7 +47,7 @@ Then, once `http://localhost:8080/fhir/metadata` answers:
 cd examples/cds/client && python3 seed.py    # the patients, value sets and PlanDefinition
 cd ../service && npm start                   # the service, on http://localhost:3300
 # in a second terminal:
-cd examples/cds/client && python3 ehr.py view cds-amina
+cd examples/cds/client && python3 ehr.py view cds-asha
 python3 ehr.py order cds-chen naproxen --accept 1 --sign
 ```
 
@@ -62,7 +62,7 @@ cd ../client && python3 run.py               # end to end, against the FHIR serv
 
 | Patient | What the data shows | What the services say |
 |---|---|---|
-| `cds-amina` | Last two blood pressures 152/94 and 148/91, no treatment | bp-follow-up: a warning |
+| `cds-asha` | Last two blood pressures 152/94 and 148/91, no treatment | bp-follow-up: a warning |
 | `cds-ben` | Raised readings, on amlodipine | Nothing |
 | `cds-chen` | eGFR 24 | nsaid-kidney, for naproxen: critical, and a system action |
 | `cds-dara` | eGFR 45 | nsaid-kidney, for naproxen: a warning |

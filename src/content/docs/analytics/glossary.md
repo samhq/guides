@@ -34,6 +34,7 @@ sidebar:
 | Domain (OMOP) | The kind of thing a concept describes, such as Condition, Drug or Observation; a record goes to the table of its standard concept's domain ([Part 12](../omop-tables/#one-persons-records)) |
 | DPIA | Data protection impact assessment: a structured look at what could go wrong with a new use of personal data, and how to reduce the risks |
 | DuckDB | An open-source analytical database that runs inside a program, with no server, and reads Parquet, CSV and JSON files directly ([Part 2](../from-records-to-tables/#engines)) |
+| EHR (electronic health record) | The system in which clinicians record and look up a patient's care. EMR (electronic medical record) means the same thing on this site |
 | Eligible population | Everyone a measure applies to before any condition on data being present; the standard hypertension measures use it as the denominator ([Part 6](../indicators/#how-standard-measures-treat-people-without-a-reading)) |
 | ELT | Extract, load, transform: copy data as it is, then reshape it with SQL in the analytical engine ([Part 2](../from-records-to-tables/#extract-load-transform)) |
 | Epsilon (ε) | In differential privacy, the privacy budget: smaller means more noise and stronger protection |
@@ -45,6 +46,7 @@ sidebar:
 | Five Safes | A framework for governed data access: safe projects, people, settings, data and outputs ([Part 8](../privacy-principles/#the-five-safes)) |
 | Generalisation | Replacing a value with a broader one, such as a birth date with a year or a village with a district ([Part 9](../de-identification/#generalisation-and-suppression)) |
 | Governance | The roles, agreements, approvals and controls that decide who may do what with data, and who checks ([Part 8](../privacy-principles/#governance)) |
+| HL7 version 2 (HL7 v2) | The older, pipe-delimited messaging standard still used inside most hospitals for admissions, orders and results |
 | HMAC | A keyed hash: a hash that mixes in a secret key, so only the key holder can compute it (RFC 2104) ([Part 9](../de-identification/#keyed-hashes-pseudonyms-that-cannot-be-rebuilt)) |
 | HMIS | Health management information system, where routine aggregate health data is reported and analysed; DHIS2 is a common one ([Part 6](../indicators/#reporting-to-an-hmis)) |
 | Incidence rate | The number of people with a new outcome divided by the person-time at risk, often per 1,000 person-years ([Part 15](../omop-cohorts/#counting-an-outcome)) |
@@ -85,7 +87,7 @@ sidebar:
 | Safe Harbor | One of HIPAA's two de-identification methods: remove 18 kinds of identifier and have no actual knowledge that the rest identifies anyone ([Part 8](../privacy-principles/#hipaa-united-states)) |
 | Secondary suppression | Hiding extra cells so that suppressed cells cannot be worked out from totals ([Part 10](../releasing-aggregates/#secondary-suppression)) |
 | Secondary use | Using health data for a purpose other than the care it was collected for, such as monitoring or research |
-| Sensitivity | In differential privacy, the most one person can change a result; 1 for a count |
+| Sensitivity | In differential privacy, the most one person can change a result; 1 for a count ([Part 10](../releasing-aggregates/)). |
 | SNOMED CT | A clinical terminology for diagnoses, findings and procedures ([clinical terminologies guide](../../terminology/snomed-ct-the-model/)) |
 | Source value | In OMOP, a code or value as it appeared in the source, kept beside the standard concept for tracing, not for analysis ([Part 12](../omop-tables/#three-columns-for-one-code)) |
 | Special category data | Under GDPR Article 9, data whose processing is prohibited unless a listed condition applies; includes health data |

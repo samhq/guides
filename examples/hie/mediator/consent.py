@@ -7,7 +7,7 @@ The exchange's policy, before any patient has said anything:
     (mental health, HIV, substance use), which are shared only if the patient's Consent permits it;
   - a record whose patient cannot be found, a Subscription, and a Consent are shown only to the
     facility that wrote them (a Consent also to the facilities it names as its recorders).
-A patient's active Consent in the SHR can narrow or widen that (FHIR Part 27 explains the
+A patient's active Consent in the SHR can narrow or widen that (FHIR guide, Part 30, explains the
 Consent resource). If the patient has several active Consents, recorded at different facilities,
 a record is shown only if all of them allow it.
 

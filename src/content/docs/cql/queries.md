@@ -150,7 +150,7 @@ define "Visit And Med Pairs":
   return Tuple { visit: E.id, medication: M.id }
 ```
 
-For Amina: `{ { visit: 'enc-mar', medication: 'metformin' } }`, because metformin was prescribed on the day of the March visit.
+For Amina: `{ { visit: 'enc-mar', medication: 'metformin' } }`, because metformin was prescribed on the day of the March visit. The retrieve finds only orders that carry the medicine's code inline; an order that points to a Medication resource is missed, silently ([Part 11, Pitfall 4](../working-with-fhir-data/#pitfall-4-a-medicine-can-be-a-code-or-a-reference)).
 
 Multi-source queries can be expensive: two lists of 1,000 items make a million combinations. Prefer `with` when you only need to filter.
 

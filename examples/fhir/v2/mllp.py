@@ -1,4 +1,4 @@
-"""An MLLP listener that turns HL7 v2 messages into FHIR (FHIR guide, Part 25).
+"""An MLLP listener that turns HL7 v2 messages into FHIR (FHIR guide, Part 28).
 
     python3 v2/mllp.py [FHIR base URL] [port, default 2575]
 

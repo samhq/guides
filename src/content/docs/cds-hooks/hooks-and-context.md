@@ -84,7 +84,7 @@ Whatever the hook, a call is `POST {baseUrl}/cds-services/{id}` with this body:
 | `patientId` | yes | yes | The patient's FHIR id |
 | `encounterId` | no | yes | The current encounter's FHIR id, if there is one |
 
-Call the blood pressure service for Amina. The request is in `amina.json`:
+Call the blood pressure service for Asha. The request is in `asha.json`:
 
 ```json
 {
@@ -93,16 +93,16 @@ Call the blood pressure service for Amina. The request is in `amina.json`:
   "fhirServer": "http://localhost:8080/fhir",
   "context": {
     "userId": "Practitioner/cds-dr-lee",
-    "patientId": "cds-amina"
+    "patientId": "cds-asha"
   }
 }
 ```
 
-Save it as `/tmp/cds/amina.json` (make the folder first, with `mkdir -p /tmp/cds`; keeping these files outside the repository means git does not see them, and the full path works from any folder). Then send it:
+Save it as `/tmp/cds/asha.json` (make the folder first, with `mkdir -p /tmp/cds`; keeping these files outside the repository means git does not see them, and the full path works from any folder). Then send it:
 
 ```bash
 curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
-  -H "Content-Type: application/json" -d @/tmp/cds/amina.json | python3 -m json.tool | head -8
+  -H "Content-Type: application/json" -d @/tmp/cds/asha.json | python3 -m json.tool | head -8
 ```
 
 ```json
@@ -115,13 +115,13 @@ curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
             "detail": "The last two readings were **148/91** on 2026-12-12 and **152/94** on 2026-11-12. There is no active order for a blood pressure medicine.",
 ```
 
-This request has no prefetch, so the service read Amina's data from the FHIR server named in `fhirServer`. Its log says so:
+This request has no prefetch, so the service read Asha's data from the FHIR server named in `fhirServer`. Its log says so:
 
 ```text
 bp-follow-up hookInstance=d1577c69-dfbe-44ad-ba6d-3e05e953b2ea cards=1 fetched=[patient,bloodPressure,medications] 494ms
 ```
 
-Change `cds-amina` to `cds-ben` and send it again. Ben's readings are high too, but he has an active order for amlodipine, so the answer is `{"cards": []}`: nothing to say.
+Change `cds-asha` to `cds-ben` and send it again. Ben's readings are high too, but he has an active order for amlodipine, so the answer is `{"cards": []}`: nothing to say.
 
 ## order-sign
 
@@ -195,11 +195,11 @@ If the same rule runs on both hooks, the clinician sees its card twice: once whe
 
 ## Requests the service refuses
 
-A service should check the request before acting on it, and say clearly what is wrong. Send Amina's `patient-view` request to the `order-sign` service:
+A service should check the request before acting on it, and say clearly what is wrong. Send Asha's `patient-view` request to the `order-sign` service:
 
 ```bash
 curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
-  -H "Content-Type: application/json" -d @/tmp/cds/amina.json
+  -H "Content-Type: application/json" -d @/tmp/cds/asha.json
 ```
 
 ```json

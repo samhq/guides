@@ -1,4 +1,4 @@
-"""Every launch in Part 21 of the FHIR guide, played without a browser, with checks.
+"""Every launch in Part 22 of the FHIR guide, played without a browser, with checks.
 
     python3 run.py [launcher URL] [FHIR server URL]
     defaults: http://localhost:9000  http://localhost:8090/fhir

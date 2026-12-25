@@ -41,6 +41,7 @@ sidebar:
 | Gateway | A server in front of a FHIR server that checks each request (token, scopes, patient) before passing it on ([Part 23](../securing-a-server/)) |
 | Golden record | A registry's single best record of a person, made from the records that it matched to them ([Part 15](../beyond-basic-rest/#patient-matching-match)) |
 | HL7 v2 | HL7 Version 2, the pipe-delimited message format most hospital systems still use ([Part 28](../hl7-v2/)) |
+| HMIS (health management information system) | A national or district system for aggregate health reporting, such as monthly counts from each facility; DHIS2 is the most widely used |
 | ID token | An OpenID Connect JWT, returned beside the access token, that says who logged in; check its signature before trusting it |
 | Identifier | A business identifier from the real world, with a `system` and `value` |
 | IG (Implementation Guide) | A published, versioned set of profiles, extensions, terminology and guidance |
@@ -49,6 +50,7 @@ sidebar:
 | Invariant | A FHIRPath rule in a profile that every conforming resource must satisfy ([Part 12](../writing-an-ig/#a-profile-built-on-another-profile)) |
 | IPS | International Patient Summary: a document with the essentials about a patient, for care anywhere ([Part 29](../patient-summaries/)) |
 | iss | In a SMART launch, the FHIR server's base URL; apps should launch only against servers they know |
+| JWT (JSON Web Token) | A signed set of claims in three base64-encoded parts (header, claims, signature). SMART uses them for ID tokens and for backend services' authentication |
 | Launch context | What a SMART token response says the app is working on, such as `patient` and `encounter` |
 | Logical id | A resource’s id on one server |
 | Logical model | A StructureDefinition that describes data in the terms of the people who use it, independent of FHIR resources, usually mapped to profiles ([Part 13](../designing-an-ig/#describe-the-data-before-fhir-a-logical-model)) |
@@ -86,6 +88,7 @@ sidebar:
 | StructureMap | A resource that holds a map written in the FHIR Mapping Language ([Part 27](../forms/)) |
 | Subscription | A standing search: the server notifies an endpoint when a resource it would find is created or changed ([Part 20](../subscriptions-and-bulk-data/)) |
 | Terminology server | A FHIR server that answers questions about codes and value sets |
+| TLS (Transport Layer Security) | The encryption behind HTTPS. It protects data on the network and, with certificates, proves who the server (and, with mutual TLS, the client) is |
 | Token introspection | Asking the authorization server whether a token is active and what it allows (RFC 7662) ([Part 23](../securing-a-server/)) |
 | Transaction | A Bundle of changes applied all-or-nothing |
 | UCUM | The code system for units of measure |

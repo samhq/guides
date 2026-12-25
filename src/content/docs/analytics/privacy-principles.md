@@ -48,7 +48,7 @@ Minimisation applies at every layer:
 
 ## Governance
 
-Technical controls work only inside a framework of decisions about who may do what, with which data, and who checks. That framework is **governance**. Its usual parts:
+Technical controls work only inside a framework of decisions about who may do what, with which data, and who checks. That framework is **governance**. Two other guides cover it for their own field: the HIE guide for an [exchange between facilities](../../hie/in-production/#governance), and the CDS Hooks guide for [rules that reach clinicians](../../cds-hooks/designing-safe-cards/#governance). Its usual parts, for analysis:
 
 - **Roles.** Who is responsible for the data (in GDPR terms, the *controller*), who processes it on their behalf (*processors*), and who looks after it day to day (*data stewards*). A data protection officer advises and checks.
 - **Agreements.** A **data sharing agreement** between the organisation that holds the data and the one that receives it: the purpose, the fields, the security required, onward sharing (usually forbidden), publication rules, retention and deletion, and what happens on a breach.

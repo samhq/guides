@@ -1,4 +1,4 @@
-"""SMART Backend Services, written out by hand, for the FHIR guide (Part 21).
+"""SMART Backend Services, written out by hand, for the FHIR guide (Part 22).
 
 A service with no user, such as a nightly report, gets a token with the OAuth
 client credentials grant. It proves who it is by signing a short-lived JWT with

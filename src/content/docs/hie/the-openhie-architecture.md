@@ -54,7 +54,7 @@ The **interoperability layer** (IOL) is the exchange's single front door. Every 
 | **Terminology service** (TS) | code systems, value sets and maps | "what does LOINC 2160-0 mean, and is it a creatinine test?" |
 | **Product catalogue** | medicines and supplies | "which products are these?" |
 
-**Business domain services** hold or use the data itself: the **shared health record** (SHR) with each patient's clinical record, the **health management information system** (HMIS, often DHIS2) for aggregate reporting, a logistics system, and finance and insurance.
+**Business domain services** hold or use the data itself: the **shared health record** (SHR) with each patient's clinical record, the **health management information system** (HMIS, often DHIS2) for aggregate reporting, a logistics system, and finance and insurance. Medical images are the exception to "everything through one record": they are too large, so each hospital's imaging archive (a **PACS**) keeps them, and the exchange shares only a report and a pointer to the study. The DICOM guide explains [imaging and FHIR](../../dicom/dicom-and-fhir/) and how images are [shared between organisations](../../dicom/in-production/).
 
 ## Workflows
 

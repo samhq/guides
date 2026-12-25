@@ -30,7 +30,7 @@ An empty array is the most common answer of all, and the right one whenever the 
 
 ## The blood pressure card
 
-Call the blood pressure service for Amina, as in [Part 5](../hooks-and-context/#patient-view), and read the whole answer:
+Call the blood pressure service for Asha, as in [Part 5](../hooks-and-context/#patient-view), and read the whole answer:
 
 ```json
 {
@@ -63,7 +63,7 @@ Call the blood pressure service for Amina, as in [Part 5](../hooks-and-context/#
                                 "status": "active",
                                 "intent": "order",
                                 "code": { "coding": [{ "system": "http://snomed.info/sct", "code": "46973005", "display": "Blood pressure taking" }] },
-                                "subject": { "reference": "Patient/cds-amina" },
+                                "subject": { "reference": "Patient/cds-asha" },
                                 "occurrenceDateTime": "2027-01-05",
                                 "requester": { "reference": "Practitioner/cds-dr-lee" }
                             }
@@ -85,7 +85,7 @@ Call the blood pressure service for Amina, as in [Part 5](../hooks-and-context/#
                                     "coding": [{ "system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "197361", "display": "amlodipine 5 MG Oral Tablet" }],
                                     "text": "amlodipine 5 MG Oral Tablet"
                                 },
-                                "subject": { "reference": "Patient/cds-amina" },
+                                "subject": { "reference": "Patient/cds-asha" },
                                 "dosageInstruction": [{ "text": "5 mg by mouth once a day" }],
                                 "requester": { "reference": "Practitioner/cds-dr-lee" }
                             }
@@ -171,7 +171,7 @@ A builder like this keeps the rules of the specification in one place: every car
 
 ## Things to try
 
-1. Send Amina's request and count the summary's characters: pipe it through `python3 -c "import json,sys; c=json.load(sys.stdin)['cards'][0]; print(len(c['summary']))"`.
+1. Send Asha's request and count the summary's characters: pipe it through `python3 -c "import json,sys; c=json.load(sys.stdin)['cards'][0]; print(len(c['summary']))"`.
 
    <details><summary>What you should see</summary>
 

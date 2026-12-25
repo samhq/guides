@@ -128,7 +128,7 @@ Only 200 and 412 are defined by the specification; any other 4xx or 5xx is allow
 docker compose -f examples/cds/docker-compose.yml up -d     # the FHIR server (workbench: --profile cds)
 cd examples/cds/client && python3 seed.py                   # the patients and the PlanDefinition
 cd ../service && node server.mjs                            # the service, on port 3300
-cd ../client && python3 ehr.py view cds-amina               # patient-view
+cd ../client && python3 ehr.py view cds-asha               # patient-view
 python3 ehr.py order cds-chen naproxen --accept 1 --sign    # order-sign, accept, sign
 cd ../service && npm test                                   # the service's tests
 cd ../client && python3 run.py                              # end to end (stop your service first)
@@ -136,7 +136,7 @@ cd ../client && python3 run.py                              # end to end (stop y
 
 | Patient | Data | Cards |
 |---|---|---|
-| `cds-amina` | 152/94 and 148/91, no treatment | blood pressure warning |
+| `cds-asha` | 152/94 and 148/91, no treatment | blood pressure warning |
 | `cds-ben` | raised, on amlodipine | none |
 | `cds-chen` | eGFR 24 | NSAID critical, and a system action |
 | `cds-dara` | eGFR 45 | NSAID warning |

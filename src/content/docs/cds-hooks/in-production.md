@@ -77,7 +77,7 @@ None of these changes the shape of what you built in this guide. To move the gui
 
 ## Things to try
 
-1. Start the service, then open Amina's chart three times. Compare the times in the service's log.
+1. Start the service, then open Asha's chart three times. Compare the times in the service's log.
 
    <details><summary>What you should see</summary>
 

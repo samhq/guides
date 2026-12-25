@@ -1,6 +1,6 @@
 # SMART App Launch, hands-on
 
-Code for [Part 21 of the FHIR guide](https://healthdataguides.com/fhir/smart-app-launch/):
+Code for [Part 22 of the FHIR guide](https://healthdataguides.com/fhir/smart-app-launch/):
 a small app that gets its access token with SMART App Launch, written without a
 SMART library so every step is visible.
 
@@ -11,7 +11,7 @@ SMART library so every step is visible.
 | `smart.py` | the SMART steps, one function each: discovery, PKCE, the authorize URL, code exchange, refresh, ID token check, FHIR calls |
 | `app.py` | *Hypertension review*, a small web app that uses them: EHR launch at `/launch`, standalone launch at `/standalone?iss=...` |
 | `backend_service.py` | SMART Backend Services: a key pair, the signed client assertion, a token with `system/` scopes |
-| `run.py` | every launch in Part 21, played without a browser, with checks |
+| `run.py` | every launch in Part 22, played without a browser, with checks |
 
 Requires Docker and Python 3.11+.
 
@@ -32,6 +32,6 @@ python3 app.py
 
 The launcher is a test tool. It accepts any client, any password and requests
 with no token, and it does not limit a token to its scopes. Never put real data
-behind it. Part 21 lists what it does not check.
+behind it. Part 22 lists what it does not check.
 
 `docker compose down` stops both servers.

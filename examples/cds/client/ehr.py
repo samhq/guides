@@ -1,12 +1,12 @@
 """A make-believe EHR on the command line, to try the CDS services by hand.
 
-    python3 ehr.py view cds-amina                      # open a chart: fires patient-view
-    python3 ehr.py view cds-amina --accept 1           # ...and accept suggestion 1 on the first card
-    python3 ehr.py view cds-amina --dismiss home-readings-normal
+    python3 ehr.py view cds-asha                      # open a chart: fires patient-view
+    python3 ehr.py view cds-asha --accept 1           # ...and accept suggestion 1 on the first card
+    python3 ehr.py view cds-asha --dismiss home-readings-normal
     python3 ehr.py order cds-chen naproxen             # draft an order and try to sign it: fires order-sign
     python3 ehr.py order cds-chen naproxen --accept 1 --sign
-    python3 ehr.py view cds-amina --no-prefetch        # make the service fetch the data itself
-    python3 ehr.py view cds-amina --accept 1 --sign    # accept, then sign the drafted order: fires order-sign
+    python3 ehr.py view cds-asha --no-prefetch        # make the service fetch the data itself
+    python3 ehr.py view cds-asha --accept 1 --sign    # accept, then sign the drafted order: fires order-sign
     python3 ehr.py token bp-follow-up                  # print a token for a service, and what is inside it
 
 Settings (environment variables):

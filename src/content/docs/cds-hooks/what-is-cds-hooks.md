@@ -26,7 +26,7 @@ The client and the FHIR server usually belong to the same organisation: a hospit
 
 ## What happens in one call
 
-Here is the blood pressure rule from this guide, from the moment a clinician opens Amina's chart.
+Here is the blood pressure rule from this guide, from the moment a clinician opens Asha's chart.
 
 ```mermaid
 sequenceDiagram
@@ -61,7 +61,7 @@ The whole exchange must be quick. The specification says a service should answer
 
 ## What a card looks like
 
-This is the card the service returns for Amina, shortened (the full one is in [Part 7](../cards/)):
+This is the card the service returns for Asha, shortened (the full one is in [Part 7](../cards/)):
 
 ```json
 {
@@ -123,7 +123,7 @@ By [Part 16](../capstone/) you will have:
 
 ## Things to try
 
-1. When Dr Lee opens Amina's chart, which of the three parties sends a request, which answers it, and which holds Amina's readings?
+1. When Dr Lee opens Asha's chart, which of the three parties sends a request, which answers it, and which holds Asha's readings?
 
    <details><summary>What you should see</summary>
 

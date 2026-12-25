@@ -29,6 +29,7 @@ sidebar:
 | data steward | The person or team who looks after a registry's quality: reviews possible matches, merges and splits people, handles complaints ([Part 9](../the-client-registry/#the-data-steward)) |
 | DocumentReference | The FHIR resource describing a document: type, patient, author, date, format, size, hash and where it is ([Part 12](../documents/)) |
 | Double Metaphone | A phonetic code for names: Nasrin and Nasreen both become `NSRN` ([Part 9](../the-client-registry/#the-matching-rules)) |
+| EMR (electronic medical record) | A clinic's or hospital's system for recording patients' care; the same thing as an EHR (electronic health record) |
 | enterprise ID (EUID) | The lasting identifier a client registry gives a person; in this exchange, the person is `Patient/<EUID>` |
 | expectation maximisation (EM) | A way to estimate m and u from unlabelled pairs by alternating between scoring and re-estimating ([Part 8](../record-linkage-with-splink/#training)) |
 | facility registry (FR) | The agreed list of facilities and the services they offer; also called a master facility list ([Part 10](../the-facility-registry/)) |
@@ -40,6 +41,7 @@ sidebar:
 | health information exchange (HIE) | Shared infrastructure that lets separate health systems share information without replacing them ([Part 1](../what-is-hie/)) |
 | health worker registry (HWR) | The agreed list of health workers, their qualifications and where they work |
 | HL7 | Health Level Seven International, the organisation that publishes FHIR, CDA and HL7 version 2 |
+| HMIS (health management information system) | A national or district system for aggregate health reporting, such as monthly counts from each facility; DHIS2 is the most widely used |
 | identifier | A business number for a resource, written `system\|value`: the system says whose numbering it is (Riverside's, the national ID), the value is the number. Not the same as a resource's server id ([FHIR primer](../../fhir-primer/#identifiers-are-not-ids)) |
 | identity provider | The service that signs users in and issues tokens saying who they are; `userauth.py` plays one ([Part 16](../consent/#who-is-asking-signed-user-tokens)) |
 | IHE | Integrating the Healthcare Enterprise: an international organisation that writes profiles saying exactly how to use standards for common jobs, and tests them at Connectathons |

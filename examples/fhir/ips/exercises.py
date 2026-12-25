@@ -1,4 +1,4 @@
-"""Checks the answer to "Things to try" 1 in the FHIR guide's Part 26: a patient with no known
+"""Checks the answer to "Things to try" 1 in the FHIR guide's Part 29: a patient with no known
 allergies, recorded with SNOMED CT 716186003, keeps that entry through to_ips2(), while the
 sections with no information get an emptyReason.
 

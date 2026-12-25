@@ -80,6 +80,7 @@ sidebar:
 | system action | An action in the response that the client may apply without showing it ([Part 8](../suggestions-actions-and-links/#system-actions)) |
 | `tenant` | An optional JWT claim naming the organisation, when one client serves several |
 | thumbprint | A hash of a public key's fields (RFC 7638), used here as the key's `kid` |
+| TLS (Transport Layer Security) | The encryption behind HTTPS. It protects data on the network and, with certificates, proves who the server (and, with mutual TLS, the client) is |
 | `topic` | A code in a card's source saying what the card is about |
 | `usageRequirements` | Plain-words conditions for using a service, in discovery |
 | value set | A named list of codes, such as "blood pressure medicines" ([terminologies guide](../../terminology/)) |

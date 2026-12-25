@@ -86,7 +86,7 @@ The service sends the call's data with the request, in the `data` parameter, and
 {
   "resourceType": "Parameters",
   "parameter": [
-    { "name": "subject", "valueString": "Patient/cds-amina" },
+    { "name": "subject", "valueString": "Patient/cds-asha" },
     { "name": "data", "resource": { "resourceType": "Bundle", "type": "collection", "entry": ["... the prefetch ..."] } },
     { "name": "useServerData", "valueBoolean": false }
   ]
@@ -103,7 +103,7 @@ The answer, shortened:
       "resourceType": "RequestGroup",
       "status": "active",
       "intent": "proposal",
-      "subject": { "reference": "Patient/cds-amina" },
+      "subject": { "reference": "Patient/cds-asha" },
       "action": [
         {
           "title": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
@@ -147,13 +147,13 @@ return {
 };
 ```
 
-Start the service with it switched on, and open Amina's chart:
+Start the service with it switched on, and open Asha's chart:
 
 ```bash
 cd examples/cds/service
 PLANDEFINITION=on node server.mjs
 # in a second terminal:
-cd examples/cds/client && python3 ehr.py view cds-amina
+cd examples/cds/client && python3 ehr.py view cds-asha
 ```
 
 You get two cards with the same summary, one from each service: the same CQL, run by the JavaScript engine in the Node service and by the Java engine inside HAPI. In practice you would offer one or the other, not both.
@@ -203,7 +203,7 @@ and beside it the reason:
 }
 ```
 
-With that bug, Amina, Ben, Eli and every other patient got the action. A service that turned every action into a card would have shown a warning to every patient, on the strength of an error. So the bridge checks:
+With that bug, Asha, Ben, Eli and every other patient got the action. A service that turned every action into a card would have shown a warning to every patient, on the strength of an error. So the bridge checks:
 
 ```js
 const errors = contained
@@ -215,7 +215,7 @@ if (errors.length) throw new Error(`$apply reported: ${errors.map((i) => i.diagn
 const actions = groups.flatMap((g) => g.action ?? []).filter(conditionsTrue);
 ```
 
-An error fails the call (the client carries on without this service), and an action is kept only if every applicability condition has a result and the result is true. A condition with no result extension at all is treated like an unknown one, and its action is dropped: the bridge fails closed. HAPI writes the result for a true condition, as Amina's answer above shows, so nothing is lost. `test/plandefinition.test.mjs` checks all three cases, with a stand-in knowledge server.
+An error fails the call (the client carries on without this service), and an action is kept only if every applicability condition has a result and the result is true. A condition with no result extension at all is treated like an unknown one, and its action is dropped: the bridge fails closed. HAPI writes the result for a true condition, as Asha's answer above shows, so nothing is lost. `test/plandefinition.test.mjs` checks all three cases, with a stand-in knowledge server.
 
 Why does the SMART Guidelines guide's capstone run `$apply` against HAPI's own data without trouble, when this library trips the bug? It depends on the retrieves. The bug is in how HAPI turns a retrieve with both a code filter and a date filter into a FHIR search: `[Observation: "Blood pressure panel"] O where (O.effective as dateTime) during Interval[...]` can be optimised into one search with a date parameter, and that is where the cast error comes from. Libraries whose retrieves filter by code only, and do the date logic afterwards, do not meet it.
 
@@ -248,7 +248,7 @@ The FHIR server compiles a Library the first time it runs it and keeps the resul
 
 ## Things to try
 
-1. Change `"priority": "urgent"` to `"routine"` in `examples/cds/plandefinition/bp-follow-up.json`, run `seed.py`, and open Amina's chart. Undo the change with `git checkout` and run `seed.py` again afterwards.
+1. Change `"priority": "urgent"` to `"routine"` in `examples/cds/plandefinition/bp-follow-up.json`, run `seed.py`, and open Asha's chart. Undo the change with `git checkout` and run `seed.py` again afterwards.
 
    <details><summary>What you should see</summary>
 
@@ -256,7 +256,7 @@ The FHIR server compiles a Library the first time it runs it and keeps the resul
 
    </details>
 
-2. Run the `curl` [above](#read-the-answer-carefully) for Amina. Is the action there, and why is it not, by itself, evidence that her blood pressure is high?
+2. Run the `curl` [above](#read-the-answer-carefully) for Asha. Is the action there, and why is it not, by itself, evidence that her blood pressure is high?
 
    <details><summary>What you should see</summary>
 
@@ -264,7 +264,7 @@ The FHIR server compiles a Library the first time it runs it and keeps the resul
 
    </details>
 
-3. Add an `action.dynamicValue` that sets the action's description from a CQL definition, so the card shows the readings: `{"path": "description", "expression": {"language": "text/cql-identifier", "expression": "Card detail"}}`, with a definition `"Card detail"` in the CQL that returns text. Raise the library's version as [above](#a-changed-library-and-the-servers-cache), run `seed.py`, and open Amina's chart.
+3. Add an `action.dynamicValue` that sets the action's description from a CQL definition, so the card shows the readings: `{"path": "description", "expression": {"language": "text/cql-identifier", "expression": "Card detail"}}`, with a definition `"Card detail"` in the CQL that returns text. Raise the library's version as [above](#a-changed-library-and-the-servers-cache), run `seed.py`, and open Asha's chart.
 
    <details><summary>What you should see</summary>
 

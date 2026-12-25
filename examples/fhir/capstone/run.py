@@ -1,4 +1,4 @@
-"""The FHIR guide's capstone (Part 20): a day at the clinic, against a real FHIR server.
+"""The FHIR guide's capstone (Part 21): a day at the clinic, against a real FHIR server.
 
 Start a local HAPI FHIR server with the packages the IG builds on (see README.md), compile
 the Part 13 IG (python3 check_ig.py ig-design), then:

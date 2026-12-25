@@ -58,7 +58,7 @@ curl -s -X POST http://localhost:3300/cds-services/hello \
   -d '{
     "hook": "patient-view",
     "hookInstance": "d1577c69-dfbe-44ad-ba6d-3e05e953b2ea",
-    "context": { "userId": "Practitioner/example", "patientId": "cds-amina" }
+    "context": { "userId": "Practitioner/example", "patientId": "cds-asha" }
   }' | python3 -m json.tool
 ```
 
@@ -66,7 +66,7 @@ curl -s -X POST http://localhost:3300/cds-services/hello \
 {
     "cards": [
         {
-            "summary": "Hello! You opened the chart of patient cds-amina.",
+            "summary": "Hello! You opened the chart of patient cds-asha.",
             "indicator": "info",
             "source": {
                 "label": "Hello service"

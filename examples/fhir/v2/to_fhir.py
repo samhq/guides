@@ -1,4 +1,4 @@
-"""Turns HL7 v2 messages into FHIR transaction Bundles (FHIR guide, Part 25).
+"""Turns HL7 v2 messages into FHIR transaction Bundles (FHIR guide, Part 28).
 
     bundle = to_fhir(parse(text))
 

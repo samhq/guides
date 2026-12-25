@@ -1,5 +1,5 @@
 #!/bin/sh
-# Part 24's StructureMap: turn a form's answers into an Observation with the HL7 validator's
+# Part 27's StructureMap: turn a form's answers into an Observation with the HL7 validator's
 # transform command, and check the result.     sh forms/map/run.sh    (from examples/fhir)
 cd "$(dirname "$0")"
 validator transform https://healthdataguides.com/ig/clinic/StructureMap/weight-from-form response.json \

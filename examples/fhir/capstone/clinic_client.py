@@ -1,4 +1,4 @@
-"""A small FHIR client for the clinic app in the FHIR guide's capstone (Part 20).
+"""A small FHIR client for the clinic app in the FHIR guide's capstone (Part 21).
 
 It implements the use cases of the Part 13 IG (examples/fhir/ig-design) against any FHIR
 R4 server that meets the IG's requirements CapabilityStatement:

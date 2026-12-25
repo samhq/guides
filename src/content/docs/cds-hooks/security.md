@@ -143,11 +143,11 @@ Any failure answers 401. The service logs why; the client gets only a short mess
 
 ## See the checks work
 
-With the service running (it still accepts calls without a token, but checks any token it is sent), send Amina's request with no token, and the service answers as before. Restart it without `REQUIRE_AUTH=false` (`node server.mjs`), and the same `curl` gets 401:
+With the service running (it still accepts calls without a token, but checks any token it is sent), send Asha's request with no token, and the service answers as before. Restart it without `REQUIRE_AUTH=false` (`node server.mjs`), and the same `curl` gets 401:
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:3300/cds-services/bp-follow-up \
-  -H "Content-Type: application/json" -d @/tmp/cds/amina.json
+  -H "Content-Type: application/json" -d @/tmp/cds/asha.json
 ```
 
 ```text
@@ -167,7 +167,7 @@ Leave it running, and in another terminal send the token three times: to the ser
 T=eyJhbGciOiJFUzM4NCIs...     # paste the whole token
 for s in bp-follow-up bp-follow-up nsaid-kidney; do
   curl -s -o /dev/null -w "$s %{http_code}\n" -X POST http://localhost:3300/cds-services/$s \
-    -H "Content-Type: application/json" -H "Authorization: Bearer $T" -d @/tmp/cds/amina.json
+    -H "Content-Type: application/json" -H "Authorization: Bearer $T" -d @/tmp/cds/asha.json
 done
 ```
 
@@ -185,7 +185,7 @@ bp-follow-up hookInstance=d1577c69-dfbe-44ad-ba6d-3e05e953b2ea cards=1 fetched=[
 401 /cds-services/nsaid-kidney: Token is for http://localhost:3300/cds-services/bp-follow-up, not http://localhost:3300/cds-services/nsaid-kidney
 ```
 
-The guide's client signs a fresh token for every call, so `python3 ehr.py view cds-amina` still works. The end-to-end check in [Part 14](../testing-a-service/) tries these cases and an issuer the service does not trust; the service's unit tests try every other way a token can be wrong.
+The guide's client signs a fresh token for every call, so `python3 ehr.py view cds-asha` still works. The end-to-end check in [Part 14](../testing-a-service/) tries these cases and an issuer the service does not trust; the service's unit tests try every other way a token can be wrong.
 
 ## How the client signs
 
@@ -222,7 +222,7 @@ When the service needs more data than the prefetch, it reads the client's FHIR s
   "expires_in": 300,
   "scope": "patient/Patient.read patient/Observation.read patient/MedicationRequest.read",
   "subject": "cds-service-riverside",
-  "patient": "cds-amina"
+  "patient": "cds-asha"
 }
 ```
 
