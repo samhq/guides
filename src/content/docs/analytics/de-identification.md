@@ -88,7 +88,7 @@ pseudo_id,sex,birth_date,district,mcv1_given_on
 Know what shifting costs and what it does not protect:
 
 - **Calendar analysis breaks.** Counts by week or month, seasonality, and events shared between patients (an outbreak, a campaign day) all blur, because each patient moves differently. A birth date near the end of a month can move into the next month, or the next year.
-- **A window is still a clue.** Someone who knows a child's true birth date knows the shifted date lies within 15 days of it. That narrows the search a lot.
+- **A window is still a clue.** Someone who knows a child's true birth date knows the shifted date lies within 15 days of it. That narrows the search a lot. The window is a parameter, not part of the method (`--shift-days`): research data sets commonly shift by up to a year, which hides more and breaks more calendar analysis. For a cohort of children aged one to two, a year-wide window would blur the age band itself, which is why this one is narrow.
 - **Intervals are exact, so they are keys too.** Shifting keeps the age at vaccination exactly. Someone who knows both a child's birth date and vaccination date can look for a row with the same interval, which narrows the search further.
 - **It is still a date.** HIPAA's Safe Harbor method removes all elements of dates except the year, so shifted dates on their own do not meet it ([Part 8](../privacy-principles/#hipaa-united-states)).
 
@@ -100,6 +100,8 @@ Pseudonymised extract: 570 rows, data/out/extract_pseudonymised.csv
   singled out, knowing true sex, birth date and district:  74 (13%)  (median 3 candidate rows)
   singled out, knowing the vaccination date too:           90 (16%)
 ```
+
+These two counts depend on the key, because the key decides each child's shift: run it with a key of your own and you get slightly different numbers (with `--demo-key` you get the ones above). The 89% does not change, because it is measured on true dates. To run with your own key without typing it on the command line, read it from a file only you can read, for that one command: `ANALYTICS_PSEUDONYM_KEY="$(cat ~/.secrets/analytics-key)" python3 deidentify.py`.
 
 Without shifting, 89% of the children would be the only one with their sex, birth date and district: anyone who knew those three things would find them. With shifting, someone who knows them finds a single matching row for 74 children (13%), and a short list of two to five rows for most of the others. Knowing the vaccination date too, and matching the exact interval, singles out 90.
 
@@ -128,6 +130,8 @@ Generalised extract: k-anonymity with place, 570 rows (K = 5), true birth dates
 ```
 
 Read the table from the top. Birth month and district leave two in three children in groups smaller than five. Each coarsening helps, but even birth year and one of four regions leave 14 children in groups of two or three. All 14 were born in 2024: the cohort is children aged 12 to 23 months at the end of November 2026, so only those born in December 2024 fall in it (41 of 570), and outside the largest region they are spread thin. Leaving those 14 rows out would reach *k* = 5.
+
+The four regions group the state's fourteen counties: *West* (Berkshire, Franklin, Hampshire, Hampden), *South-east* (Barnstable, Dukes, Nantucket, Plymouth, Bristol), *Central* (Worcester) and *Metro and north-east* (the other four: Essex, Middlesex, Norfolk, Suffolk).
 
 The measurement is a single query, worth keeping in every pipeline that releases records. In general form, for a table `gen` with the quasi-identifiers `sex`, `birth_period` and `area`:
 
@@ -162,7 +166,7 @@ Without place (outcome column: age at MCV1 in bands, or not yet vaccinated)
 Released with sex and the outcome column, 570 rows: data/out/publish/extract_generalised.csv
 ```
 
-Sex and birth year pass *k*: the smallest group has 18 children. But it fails the second test, **l-diversity**: each group of children who share their quasi-identifiers should have at least *l* different outcomes (here *l* = 2). The girls born in 2024, and the boys, were all vaccinated, so knowing a child was born in December 2024 tells you they were vaccinated, whichever row is theirs. Only sex alone passes.
+Sex and birth year pass *k*: the smallest group has 18 children. But it fails the second test, **l-diversity** (in its simplest form, *distinct* l-diversity): each group of children who share their quasi-identifiers should have at least *l* different outcomes (here *l* = 2). The girls born in 2024, and the boys, were all vaccinated, so knowing a child was born in December 2024 tells you they were vaccinated, whichever row is theirs. Only sex alone passes. Note what distinct l-diversity does not measure: proportions. A group of 42 children with 41 vaccinated and one not passes with *l* = 2, yet tells you a child in it was almost certainly vaccinated. t-closeness, below, looks at proportions.
 
 Look at what is left: sex and an outcome band, which is a table of four counts written out as 570 rows. For this cohort, a record-level file fit for wider sharing carries almost nothing an aggregate table does not. That is the usual trade: a small population, or many quasi-identifiers, leaves you choosing between detail and safety. The honest choices are to release less detail, keep the detailed data in a controlled setting and bring the analyst to it, or release aggregates instead ([Part 10](../releasing-aggregates/)).
 
@@ -188,7 +192,7 @@ Medical images have the same problem in another form: names and dates can be bur
 The tests above are rules of thumb. A fuller assessment asks who might try to re-identify people, what they already know, and what else is available to link to:
 
 - **Prosecutor**: someone who knows a specific person is in the data, such as a neighbour or a relative. The smallest group size matters most.
-- **Journalist**: someone who wants to identify anyone at all, to show it can be done. Unusual records matter most.
+- **Journalist**: someone who wants to identify anyone at all, to show it can be done, and does not know whether a given person is in the data. So the risk is measured against the whole population the data came from, not just the sample: a record that is unique in the extract matters only if it is also rare in the population. Unusual records matter most.
 - **Marketer**: someone who wants to match as many records as possible to an outside list. The average group size matters most.
 
 Formal guidance builds on this. NIST SP 800-188 (2023) describes de-identification for government datasets, including setting a risk threshold, a disclosure review board, and testing by attempted re-identification. HIPAA's Expert Determination method asks a qualified person to document that the risk is very small for the anticipated recipients ([Part 8](../privacy-principles/#hipaa-united-states)). Both treat de-identification as a decision about a specific release, reviewed and recorded, not a one-off script.
@@ -228,7 +232,19 @@ Three lessons sit in that output. Noise of a few units barely moves a large dist
 
 The US Census Bureau used differential privacy for the 2020 census, replacing the record swapping it had used since 1990: one of the largest uses so far, and the debate that followed about accuracy for small areas shows the trade-off at scale. For health data it is used mostly for published statistics and query systems, rarely for record-level extracts.
 
-The demo is for understanding only: its noise comes from Python's `random` module, and textbook floating-point implementations of the Laplace mechanism are known to leak (Mironov, 2012). For real releases use a vetted library such as OpenDP (0.15.1, MIT licence, Rust with Python and R bindings), and get help choosing ε.
+The demo is for understanding only: its noise comes from Python's `random` module, and textbook floating-point implementations of the Laplace mechanism are known to leak (Mironov, 2012). For real releases use a vetted library such as OpenDP (MIT licence, Rust with Python and R bindings), and get help choosing ε.
+
+One point matters for any series of releases: each release spends privacy budget. The capstone publishes the same district indicator every month, and the same child is in twelve consecutive months, so a monthly differentially private series spends ε twelve times for that child, and the total, not the monthly ε, is the protection. Mechanisms with a second parameter, (ε, δ)-differential privacy, allow a small probability δ of a larger leak in exchange for less noise; the libraries support both.
+
+## Tools for real releases
+
+The capstone builds everything by hand, so you can see each step. For real releases, use tools that have been tested by others:
+
+- **ARX** (open source, Apache 2.0) applies generalisation and suppression to reach k-anonymity, l-diversity and t-closeness, and measures re-identification risk under the prosecutor, journalist and marketer models.
+- **sdcMicro** (an R package, GPL) does the same for statistical agencies' micro-data, with risk measures and perturbation methods; its companion **sdcTable** protects tables.
+- **FHIR-native tools**, such as Microsoft's open-source *Tools for Health Data Anonymization* (MIT), apply a configured policy (remove, generalise, shift dates, keyed hashes) to FHIR resources directly, before they reach the analytics layer.
+
+**Linking without sharing identifiers.** Keyed pseudonyms let one organisation link its own records. Linking two organisations' data without either seeing the other's identifiers needs more: a **trusted third party** who receives identifiers from both, links them, and returns only pseudonymous link keys; or **privacy-preserving record linkage**, in which each side encodes names and dates (for example as Bloom filters) and the encodings are compared instead of the identifiers. Both build on the matching methods of the [HIE guide's record linkage parts](../../hie/record-linkage-by-hand/).
 
 ## What the capstone releases, and to whom
 
@@ -241,6 +257,24 @@ The demo is for understanding only: its noise comes from Python's `random` modul
 Only the files in `data/out/publish/` are meant to leave the controlled setting. Everything else in `data/out/` is for the pipeline and the people who run it.
 
 Each is a different balance of detail and risk. None is safe in every context, and none should leave without the governance around it.
+
+## Things to try
+
+1. Run the de-identification with a wider shift window: `python3 deidentify.py --demo-key --shift-days 180`. Compare the "singled out" lines with the default run. Run `python3 deidentify.py --demo-key` again afterwards, so the outputs match `expected/` again.
+
+   <details><summary>What you should see</summary>
+
+   Knowing a child's true sex, birth date and district now singles out 3 rows (1%) instead of 74 (13%), with a median of 19 candidate rows instead of 3; knowing the vaccination date too singles out 18 (3%) instead of 90 (16%). A wider window hides more, and costs more: every date is now up to six months wrong, which is too much for a child's age in months. The 89% unique on true values does not change, because it describes the people, not the release.
+
+   </details>
+
+2. Run `python3 snippets/hash_attack.py`. How long did it take to reverse the plain hash?
+
+   <details><summary>What you should see</summary>
+
+   Under a second, after 938,228 guesses, on a single core (the time varies by machine). The keyed hash cannot be reversed this way without the key. That is the whole case for HMAC over a plain hash of an identifier.
+
+   </details>
 
 ## Sources
 

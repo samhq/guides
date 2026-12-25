@@ -11,6 +11,7 @@ records (Synthea writes them in a different order each time; the pipeline sorts 
 
 Needs Java 17 or later. Takes a few minutes. All data is synthetic: no real person.
 """
+import hashlib
 import os
 import shutil
 import subprocess
@@ -25,6 +26,8 @@ SYNTHEA_VERSION = "v4.0.0"
 # elsewhere it is downloaded once into data/.
 JAR = Path(os.environ.get("SYNTHEA_JAR") or DATA / f"synthea-{SYNTHEA_VERSION}.jar")
 URL = f"https://github.com/synthetichealth/synthea/releases/download/{SYNTHEA_VERSION}/synthea-with-dependencies.jar"
+# The same hash as SYNTHEA_SHA256 in workbench/Dockerfile: a download that does not match is rejected.
+SHA256 = "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1"
 END_DATE = "20261201"  # the simulation stops here: records run up to 30 November 2026
 
 POPULATIONS = {
@@ -40,6 +43,10 @@ def download():
     print(f"downloading Synthea {SYNTHEA_VERSION} …")
     tmp = JAR.with_suffix(".part")
     urllib.request.urlretrieve(URL, tmp)
+    digest = hashlib.sha256(tmp.read_bytes()).hexdigest()
+    if digest != SHA256:
+        tmp.unlink()
+        sys.exit(f"Synthea download has SHA-256 {digest}, expected {SHA256}: not using it")
     tmp.rename(JAR)
 
 

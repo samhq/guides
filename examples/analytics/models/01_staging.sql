@@ -13,7 +13,9 @@ SELECT
     p.birth_date,
     CAST(p.deceased_at AS DATE) AS deceased_on,
     p.city,
-    g.county AS district
+    -- A city with no district stays visible as 'Unknown', so the people in it are still counted
+    -- in the indicators and the state totals (data quality check: Part 7).
+    coalesce(g.county, 'Unknown') AS district
 FROM read_parquet('data/views/patient.parquet') AS p
 LEFT JOIN geography AS g USING (city);
 

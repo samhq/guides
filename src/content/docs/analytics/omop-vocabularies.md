@@ -10,7 +10,7 @@ OMOP's tables are simple. Its vocabularies are where the work is: every code in 
 
 ## The concept table
 
-Everything is a **concept**: a row in `concept` with an integer `concept_id`. Diagnoses, drugs, lab tests, units, sexes, visit types and type concepts all live in the same table. Here are the two concepts from the end of Part 12, the ICD-10-CM code and the SNOMED CT concept it maps to:
+Everything is a **concept**: a row in `concept` with an integer `concept_id`. Diagnoses, drugs, lab tests, units, sexes, visit types and type concepts all live in the same table. Here are the two concepts from the end of [Part 12](../omop-tables/), the ICD-10-CM code and the SNOMED CT concept it maps to:
 
 ```sql
 select concept_id, concept_name, domain_id, vocabulary_id, concept_class_id,
@@ -38,7 +38,7 @@ The rule behind OMOP's design is one standard concept for each meaning. For cond
 
 ## Following "Maps to"
 
-`concept_relationship` holds pairs of concepts and how they relate. The relationship that conversions use is **Maps to**: from a non-standard concept to the standard one that replaces it. The vocabulary used for the ETL in [Part 14](../omop-etl/) combines both samples' concepts, and has a few examples:
+`concept_relationship` holds pairs of concepts and how they relate. The relationship that conversions use is **Maps to**: from a non-standard concept to the standard one that replaces it. The vocabulary used for the ETL in [Part 14](../omop-etl/) combines both samples' concepts, and has a few examples. This query runs on that vocabulary database, `data/omop/vocab.duckdb`, not on GiBleed's (open it the same way, with `duckdb.connect("data/omop/vocab.duckdb", read_only=True)`):
 
 ```sql
 select s.vocabulary_id  as source_vocabulary,
@@ -172,6 +172,24 @@ The vocabularies are released several times a year, and concepts change between 
 - `concept_ancestor` makes "this concept and everything below it" a single join, for conditions and for drugs.
 - Local codes go in `source_to_concept_map`, chosen by people who know them, with Usagi to help.
 - Download the vocabularies from Athena, respect their licences, and record the release you used.
+
+## Things to try
+
+1. Find the standard concept that ICD-10-CM `K92.2` maps to, in `data/omop/vocab.duckdb`, by joining `concept` to `concept_relationship` with `relationship_id = 'Maps to'`.
+
+   <details><summary>What you should see</summary>
+
+   `192671`, *Gastrointestinal hemorrhage*, SNOMED: the same concept the cohorts in [Part 15](../omop-cohorts/) use. A study written with the SNOMED concept finds the bleeds whether the source recorded them in ICD-10-CM or SNOMED CT.
+
+   </details>
+
+2. In GiBleed, how many concepts are below *Gastrointestinal hemorrhage* (`192671`) in `concept_ancestor`, counting itself?
+
+   <details><summary>What you should see</summary>
+
+   One, itself: GiBleed's vocabulary is cut down to the concepts the sample uses, and its bleeds are all recorded with that one concept. Against the full vocabularies from Athena the same query returns many more. Test concept sets against the vocabulary you will run them on.
+
+   </details>
 
 ## Sources
 

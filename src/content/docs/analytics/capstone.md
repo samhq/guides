@@ -155,10 +155,37 @@ ok   test_mcv1_dose_rules
 
 For November 2026, 476 of 570 children aged 12 to 23 months had MCV1 (83.5%), and 311 of 433 adults with hypertension and a reading in the past year were controlled (71.8%). District figures are in `data/out/indicator_mcv1.csv` and `indicator_hypertension.csv`; [Part 6](../indicators/#aggregating-by-place-and-period) shows why the state figure is the sum of counts and not the average of district percentages.
 
+### Querying the database yourself
+
+`build.py` leaves every table in one DuckDB file, `data/analytics.duckdb`. The workbench has DuckDB's Python package but not its command-line program, so query it from Python. Open it read-only, so a query can never change it and can run while nothing else is writing:
+
+```python
+import duckdb
+con = duckdb.connect("data/analytics.duckdb", read_only=True)
+print(con.sql("SHOW TABLES"))
+print(con.sql("SELECT * FROM indicator_mcv1 WHERE period = '2026-11' ORDER BY district"))
+```
+
+Run it with `python3` from `examples/analytics`, or type the lines into `python3` itself. `con.sql(...)` prints as a table; add `.fetchall()` for Python values, or `.df()` for a pandas data frame if pandas is installed. The tables are those of [Part 4](../modelling/): `stg_*` (staging), `cohort_mcv1` and `cohort_hypertension` (one row per person and month), `indicator_*` (counts by district and month). The views from Step 2 are not in the file: they are Parquet files in `data/views/`, which DuckDB reads directly, as in `SELECT count(*) FROM read_parquet('data/views/immunization.parquet')`. (The `v_immunization` and `v_patient` names in [Part 7](../data-quality/#the-checks) exist only inside `quality.py`, which creates them over those files.)
+
+### Results in standard formats
+
 Two snippets turn the November MCV1 results into standard formats:
 
-- `snippets/measure_report.py` writes a FHIR `MeasureReport` with a stratum per district, for systems that exchange indicator results as FHIR ([Part 6](../indicators/#indicators-as-fhir-measures)).
-- `snippets/dhis2_payload.py` writes a DHIS2 `dataValueSet` with the numerator and denominator as two data elements for each district, ready to send to an HMIS ([Part 6](../indicators/#reporting-to-an-hmis)).
+```bash
+python3 snippets/measure_report.py
+python3 snippets/dhis2_payload.py
+```
+
+```text
+wrote data/out/measurereport_mcv1_2026-11.json: 14 strata
+wrote data/out/datavalueset_mcv1_2026-11.json: 28 data values
+```
+
+Each also prints the start of the JSON it wrote.
+
+- `measure_report.py` writes a FHIR `MeasureReport` with a stratum per district, for systems that exchange indicator results as FHIR. Its measure score is 0.8351, the state's 83.5% ([Part 6](../indicators/#indicators-as-fhir-measures)).
+- `dhis2_payload.py` writes a DHIS2 `dataValueSet` with the numerator and denominator as two data elements for each of the 14 districts, ready to send to an HMIS ([Part 6](../indicators/#reporting-to-an-hmis)).
 
 Both carry exact counts. That is right for an HMIS, a controlled system that the health programme runs, where small numbers are needed to manage services. It is not right for publication: that is Step 7.
 
@@ -235,13 +262,45 @@ The structure carries over; the inputs and the stakes change.
 
 ## Things to try
 
-- **Add MCV2.** Write a cohort and indicator for the second dose, for children aged 24 to 35 months, with doses at least 28 days apart. Add a test patient whose doses are 27 days apart.
-- **Stratify by sex.** Add sex to the MCV1 indicator and the release. How many more cells are hidden? Then publish both the table by sex and the table for all children, and look for districts where subtracting one from the other reveals a small number ([Part 10](../releasing-aggregates/#differencing)).
-- **Change the threshold.** Set `THRESHOLD = 11` in `release.py`, as the CMS rule would require. How much of the table survives?
-- **Pool, or report by quarter.** Publish the small districts as one “other districts” row, or the whole table by quarter instead of month, and see how many districts can then be shown. Check that the pooled row and the total cannot be subtracted to reveal anything.
-- **Attack your own release.** Take `data/out/publish/` alone, and try to recover any hidden value, using the totals, the months around it and the generalised extract. Then change `release.py` back to hiding districts only in the months they fail, and try again ([Part 10](../releasing-aggregates/#consistent-suppression-the-same-districts-every-month)).
-- **Add a quality check.** Count adults with blood pressure readings in the hypertension range but no hypertension diagnosis. Is that a data quality problem, or an indicator of undiagnosed hypertension? Decide what its action should be.
-- **Swap the engine.** Load the Parquet views into PostgreSQL and run the model SQL there. Which statements need changing?
+1. **Add MCV2.** Write a query for the second dose on 30 November 2026: children with two measles-containing doses, given at or after 9 months of age and at least 28 days apart. Use `stg_patient` and `stg_measles_dose` in `data/analytics.duckdb` ([Step 5](#querying-the-database-yourself) shows how to open it). Try the age group 24 to 35 months first, then 48 to 59 months.
+
+   <details><summary>What you should see</summary>
+
+   For 24 to 35 months: 0 of 649. Not a bug: Synthea follows the US schedule, which gives the second MMR dose at 4 to 6 years, so no child that young has one. For 48 to 59 months: 52 of 615 (8.5%), the children who have just had it. An indicator copied from one country's schedule gives nonsense on another's: the age group has to follow the schedule. The SMART Guidelines guide meets the same point when a country adapts WHO's MCV2 indicator ([country adaptation](../../smart/country-adaptation/)).
+
+   </details>
+
+2. **Stratify by sex.** From `cohort_mcv1`, count the district-month-sex cells and how many fail the release rule (fewer than 5 vaccinated, or fewer than 5 not vaccinated). Compare with the same count for districts alone, from `indicator_mcv1`.
+
+   <details><summary>What you should see</summary>
+
+   291 cells by district, month and sex, of which 173 fail; by district and month alone, 56 of 154 fail. Every new stratifier divides the counts and multiplies the cells to hide. And publishing both tables would let a reader subtract one sex from the total ([Part 10](../releasing-aggregates/#differencing)), so the by-sex table needs its own consistent and secondary suppression.
+
+   </details>
+
+3. **Look for undiagnosed hypertension.** Count adults aged 18 to 85, alive on 30 November 2026, whose most recent blood pressure reading in the 12 months to that day was 140 systolic or 90 diastolic or higher; then how many of them have no essential hypertension in `stg_hypertension`.
+
+   <details><summary>What you should see</summary>
+
+   220 adults with a high latest reading, 98 of them with no diagnosis. One high reading is not a diagnosis, so this is not a data quality fault: it is a list for a clinic to follow up, or a care-gap indicator of its own. As a quality check it would at most warn.
+
+   </details>
+
+4. **Raise the threshold.** [Part 10](../releasing-aggregates/#things-to-try) has the exercise: set `THRESHOLD = 11` in `release.py` and see how little of the table survives. Undo it with `git checkout release.py`.
+
+   <details><summary>What you should see</summary>
+
+   13 of 14 districts hidden all year for MCV1, 12 of 14 for hypertension. The next step for a real release would be pooling small districts into regions, or reporting by quarter, and checking that a pooled row cannot be subtracted from the total.
+
+   </details>
+
+5. **Run everything again from nothing.** Delete `data/` and run `python3 run.py && python3 verify.py`.
+
+   <details><summary>What you should see</summary>
+
+   About five and a half minutes later, `All 8 outputs match.`: Synthea with fixed seeds produces the same people every time, so every count in this guide is reproducible on any machine. That is what CI checks on every change.
+
+   </details>
 
 ## Sources
 

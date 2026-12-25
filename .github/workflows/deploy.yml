@@ -319,6 +319,9 @@ jobs:
       # Generates the synthetic records from scratch with fixed seeds (Synthea is in the image),
       # runs the whole pipeline, and compares every output with expected/.
       - run: .github/scripts/wb 'cd examples/analytics && python3 run.py && python3 verify.py'
+      - run: .github/scripts/wb 'cd examples/analytics && python3 tests/check_snippets.py'
+      # MCV1 in CQL, compared child by child with the SQL cohort (Part 6).
+      - run: .github/scripts/wb 'cd examples/analytics && node cql/compare.mjs && node cql/compare.mjs 2026-06-30'
       - run: .github/scripts/wb 'cd examples/analytics && python3 tests/test_models.py && python3 tests/test_viewrun.py && python3 tests/compare_runners.py'
       # The OMOP queries, an ETL from the views above into OMOP, and the quality checks.
       - run: .github/scripts/wb 'cd examples/analytics && python3 omop/run.py && python3 omop/verify.py'

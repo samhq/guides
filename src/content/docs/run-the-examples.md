@@ -100,7 +100,7 @@ Two parts work differently in Codespaces:
 | Synthea | v4.0.0 |
 | curl, jq, git | |
 
-A few things still come from the internet when you use them: the public servers some parts use on purpose (tx.fhir.org, the DHIS2 demo, the public HAPI server), FHIR packages that SUSHI and the IG Publisher download, WHO's immunization package in the SMART Guidelines guide, and the OHDSI sample databases in the analytics guide.
+A few things still come from the internet when you use them: the public servers some parts use on purpose (tx.fhir.org, the DHIS2 demo, the public HAPI server), FHIR packages that SUSHI and the IG Publisher download, WHO's immunization package in the SMART Guidelines guide, and the OHDSI sample databases and the SQL on FHIR test suite (cloned from GitHub on first use) in the analytics guide.
 
 The workbench is built from [`workbench/`](https://github.com/samhq/guides/tree/main/workbench) in the repository, for Intel and ARM computers; its README has the details. The image is `ghcr.io/samhq/guides-workbench`.
 

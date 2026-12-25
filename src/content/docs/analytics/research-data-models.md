@@ -84,7 +84,7 @@ The vocabularies are downloaded from OHDSI's **Athena** site. They are free, und
 
 OHDSI builds open-source tools for every stage:
 
-- **For the ETL**: **WhiteRabbit** scans a source database and reports its tables, fields and value frequencies; **Rabbit-in-a-Hat** uses that scan to design and document the mapping to OMOP tables (it documents, it does not generate code); **Usagi** helps map local codes to standard concepts.
+- **For the ETL**: **WhiteRabbit** scans a source database and reports its tables, fields and value frequencies; **Rabbit-in-a-Hat** uses that scan to design and document the mapping to OMOP tables (mainly a specification document, though it can also produce a skeleton of the ETL's SQL and a test framework); **Usagi** helps map local codes to standard concepts.
 - **For checking**: **Achilles** characterises a whole OMOP database (counts, distributions, trends); the **Data Quality Dashboard** runs about 4,000 parameterised checks organised by the Kahn framework of conformance, completeness and plausibility.
 - **For analysis**: **ATLAS** is a web application for defining concept sets and cohorts and running analyses without code; **HADES** is a collection of R packages for complete observational studies.
 - **For learning**: **Eunomia** provides small synthetic OMOP datasets, like the one above. OHDSI's ETL-Synthea project converts Synthea's CSV output into OMOP.
@@ -150,6 +150,32 @@ Parts [12](../omop-tables/) to [15](../omop-cohorts/), **OMOP in depth**, come a
 ## When to use OMOP
 
 Consider OMOP when you want to join a research network, run published OHDSI studies, or use the OHDSI tools on your own data. For routine programme indicators reported to an HMIS, OMOP is usually more than you need: the conversion is a project in itself, and the indicators of [Part 6](../indicators/) are simpler to build directly from FHIR views. The two are not exclusive: the same raw FHIR can feed both.
+
+## Things to try
+
+1. In which OMOP table does a FHIR `Immunization` end up, and why not a table of its own?
+
+   <details><summary>What you should see</summary>
+
+   `drug_exposure`. OMOP routes records by the domain of their concept, and vaccines are in the Drug domain. The capstone's ETL in [Part 14](../omop-etl/) loads all 66,462 immunizations there.
+
+   </details>
+
+2. The capstone has 10,087 blood pressure readings. How many `measurement` rows should a conversion produce?
+
+   <details><summary>What you should see</summary>
+
+   20,174: each reading is one FHIR `Observation` with two components, systolic and diastolic, and becomes two rows, one per component. [Part 14](../omop-etl/#vaccines-and-blood-pressure)'s row counts confirm it.
+
+   </details>
+
+3. A FHIR `Condition` records *Full-time employment* (SNOMED CT `160903007`). Where does it go in OMOP?
+
+   <details><summary>What you should see</summary>
+
+   The `observation` table: the concept's domain is Observation, not Condition, so it is routed there whatever the FHIR resource type was. In the capstone's conversion 2,822 such records go there ([Part 14](../omop-etl/)).
+
+   </details>
 
 ## Sources
 

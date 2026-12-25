@@ -22,12 +22,19 @@ python3 omop/run.py       # downloads both samples, runs every query, the ETL an
 python3 omop/verify.py    # compares the 23 outputs with omop/expected/
 ```
 
-`omop/fetch.py` downloads the samples from a fixed commit of OHDSI's EunomiaDatasets repository and checks their SHA-256 hashes, and `omop/load.py` loads GiBleed into a DuckDB database, `data/omop/gibleed.duckdb`. Each query in this part is a file in `omop/sql/`, and its output is in `data/omop/out/`. To explore on your own, open the database with the DuckDB command line, or in Python:
+`omop/fetch.py` downloads the samples from a fixed commit of OHDSI's EunomiaDatasets repository and checks their SHA-256 hashes, and `omop/load.py` loads GiBleed into a DuckDB database, `data/omop/gibleed.duckdb`. Each query in this part is a file in `omop/sql/`, and its output is in `data/omop/out/`. To explore on your own, open the database in Python (the workbench has DuckDB's Python package, not its command-line program; on your own computer the command line works too):
 
 ```python
 import duckdb
 con = duckdb.connect("data/omop/gibleed.duckdb", read_only=True)
 con.sql("select count(*) from person").show()
+```
+
+Synthea27Nj is not loaded into a database of its own: it comes as Parquet files, one per table, and `omop/load.py` reads its vocabulary tables straight from them with DuckDB's `read_parquet`, to build the combined vocabulary database `data/omop/vocab.duckdb` used in [Part 13](../omop-vocabularies/) and [Part 14](../omop-etl/). To look at one of its tables yourself, after `omop/fetch.py` has unpacked it (the path below is where it lands):
+
+```python
+con = duckdb.connect()
+con.sql("select count(*) from read_parquet('data/omop/Synthea27NjParquet/person.parquet')").show()
 ```
 
 The samples are synthetic and were built for testing software. Treat every number in these parts as an example of how to query, never as evidence about a disease or a drug.
@@ -192,7 +199,7 @@ Two kinds of mapping. ICD-10-CM `K92.2` is a source code from a classification; 
 
 ## Eras
 
-Events arrive as separate records: a diagnosis at every visit, a prescription every month. OMOP's **era** tables combine them into spans: `condition_era` for conditions, `drug_era` for drugs (by ingredient). The standard rule joins records of the same concept that are less than 30 days apart, the CDM's 30-day "persistence window", into one era.
+Events arrive as separate records: a diagnosis at every visit, a prescription every month. OMOP's **era** tables combine them into spans: `condition_era` for conditions, `drug_era` for drugs (by ingredient). The standard rule joins records of the same concept that start within 30 days of the previous one ending, the CDM's 30-day "persistence window", into one era.
 
 ```sql
 with occ as (
@@ -241,6 +248,24 @@ Most tools and published studies were written against 5.4, and work unchanged on
 - Every code is kept three ways: standard concept, source concept, source value. Analysis uses the standard concept; the other two let you check the mapping.
 - **Type concepts** say where a record came from, and **eras** combine records into episodes.
 - Even small curated samples break the conventions: check before you trust.
+
+## Things to try
+
+1. How many `condition_occurrence` records in GiBleed are *Viral sinusitis*, the commonest condition? Join to `concept` on `condition_concept_id`.
+
+   <details><summary>What you should see</summary>
+
+   17,268. The commonest conditions in this sample are acute and minor (viral sinusitis, then acute viral pharyngitis with 10,217): Synthea simulates everyday care, not just the conditions a study is about.
+
+   </details>
+
+2. How many people have an observation period but no row in `person`?
+
+   <details><summary>What you should see</summary>
+
+   2,649 of the 5,343 people in `observation_period`. A table that should only refer to existing people does not, in a sample built for testing. [Part 15](../omop-cohorts/#check-the-source-first) finds the same with the Data Quality Dashboard's checks; this is why the queries here filter on `person`.
+
+   </details>
 
 ## Sources
 

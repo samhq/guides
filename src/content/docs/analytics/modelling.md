@@ -33,10 +33,12 @@ The staging file, `01_staging.sql`, does the unglamorous work. It attaches each 
 CREATE OR REPLACE TABLE stg_patient AS
 SELECT p.patient_id, p.gender, p.birth_date,
        CAST(p.deceased_at AS DATE) AS deceased_on,
-       p.city, g.county AS district
+       p.city, coalesce(g.county, 'Unknown') AS district
 FROM read_parquet('data/views/patient.parquet') AS p
 LEFT JOIN geography AS g USING (city);
 ```
+
+A patient whose city is not in the lookup gets the district `Unknown` rather than none, so they are still counted: in the indicators, `Unknown` becomes a row of its own whenever such patients exist, and the state total stays equal to the sum of the districts ([Part 6](../indicators/#aggregating-by-place-and-period)). The quality check in [Part 7](../data-quality/#completeness) says how many there are.
 
 It defines the measles **value set** as a small reference table, so the list of codes lives in one place:
 
@@ -263,6 +265,39 @@ ok   test_mcv1_dose_rules
 Test the edges of every window and every filter in the definition. When a bug turns up in real data, write the smallest test that reproduces it before fixing it.
 
 Tools such as dbt and SQLMesh organise exactly this kind of work: SQL models run in dependency order, with tests and documentation. The capstone uses plain SQL files and a small Python script so that nothing hides how it works; the ideas carry over directly.
+
+## Things to try
+
+1. Compute November's MCV1 coverage by sex from the cohort table:
+
+   ```python
+   import duckdb
+   con = duckdb.connect("data/analytics.duckdb", read_only=True)
+   print(con.sql("""SELECT gender, count(*) FILTER (WHERE has_mcv1) AS vaccinated, count(*) AS children
+                    FROM cohort_mcv1 WHERE period = '2026-11' GROUP BY gender ORDER BY gender"""))
+   ```
+
+   <details><summary>What you should see</summary>
+
+   Girls 257 of 299 (86.0%), boys 219 of 271 (80.8%), adding up to the 476 of 570 the indicator reports. The cohort kept sex for exactly this: a new stratifier needs no change to the earlier layers.
+
+   </details>
+
+2. Add up the eleven monthly MCV1 denominators, then count the distinct children in `cohort_mcv1`.
+
+   <details><summary>What you should see</summary>
+
+   The monthly denominators add up to 6,602, but there are only 1,097 different children. Most children are in the age group for twelve months, so they appear in many monthly cohorts. A point-in-time cohort cannot be summed over months ([Part 6](../indicators/#aggregating-by-place-and-period)).
+
+   </details>
+
+3. Break the age window on purpose: in `models/03_mcv1.sql`, change `INTERVAL 24 MONTH > pe.month_end` to `>=`, and run `python3 tests/test_models.py`. Undo the change with `git checkout models/03_mcv1.sql` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   `test_mcv1_age_window` fails with an `AssertionError`: a test child who turns two on the last day of November is now counted, and should not be, because on that day they are 24 months old. The other three tests still pass. This is why the tests use birthdays on the last day of a month.
+
+   </details>
 
 ## Sources
 

@@ -156,6 +156,38 @@ flowchart LR
 
 Keep the raw records as they arrived, so you can always rebuild. Flatten them into views that are easy to query. Check the data's quality before building anything on it. Build models in layers, with every rule written down once. Apply privacy controls to everything that leaves. The next ten parts take these steps one at a time.
 
+## Things to try
+
+1. How many immunization records does the capstone hold, and how many different vaccines (CVX codes) do they use? After `run.py`, from `examples/analytics`:
+
+   ```python
+   import duckdb
+   print(duckdb.sql("""SELECT count(*) AS immunizations, count(DISTINCT cvx_code) AS vaccines
+                       FROM read_parquet('data/views/immunization.parquet')"""))
+   ```
+
+   <details><summary>What you should see</summary>
+
+   66,462 records and 13 vaccines. Only four CVX codes mean measles-containing vaccine, so the indicator depends on picking those four out of thirteen: the meaning is in the codes, not in the record's type.
+
+   </details>
+
+2. How many of the 4,771 people have died? Use the same file pattern on `data/views/patient.parquet` and count the rows where `deceased_at` is not null.
+
+   <details><summary>What you should see</summary>
+
+   271. Synthea keeps the dead in its output, so a denominator such as "children alive on the last day of the month" has to test for death explicitly: counting every `Patient` would overstate it.
+
+   </details>
+
+3. How many children aged 12 to 23 months on 30 November 2026 have no immunization record at all?
+
+   <details><summary>What you should see</summary>
+
+   None, on this data: Synthea gives every child the vaccines of the US schedule as they come due, so every child in the age group has some record. In a real register this number is never zero, and it is the hard one to read: a child with no record may be unvaccinated, vaccinated elsewhere, or vaccinated and never entered. This part's section on [missing data](#data-is-missing-and-the-absence-means-different-things) is about exactly that.
+
+   </details>
+
 ## Sources
 
 - Synthea, *Records* (formats and identifiers) on the Synthea wiki ([github.com](https://github.com/synthetichealth/synthea/wiki/Records)).

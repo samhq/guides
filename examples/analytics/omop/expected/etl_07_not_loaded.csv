@@ -2,4 +2,4 @@ source,reason,records
 Condition,no SNOMED CT code,1433
 Condition,no onset date,0
 Immunization,status is not completed,0
-Blood pressure,status is not final,0
+Blood pressure,"status is not final, amended or corrected",0

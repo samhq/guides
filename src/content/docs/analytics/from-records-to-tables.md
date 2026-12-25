@@ -20,6 +20,13 @@ The older pattern, **ETL**, transforms before loading: data is reshaped on the w
 
 So the first rule of a health data pipeline: **keep the raw records exactly as received**, with when and where each batch came from. Treat that layer as read-only. Everything else is derived from it and can be thrown away and rebuilt.
 
+That rule has a cost, and it is a privacy cost. The raw layer is the most identifying store in the whole pipeline: whole `Patient` records with names, addresses and identity numbers. "Exactly as received" means unchanged, not unlimited, so protect it like the source system it copies:
+
+- **Cut it at extraction.** Ask the source only for the resource types and elements the pipeline needs. FHIR Bulk Data export ([FHIR guide, Part 15](../../fhir/beyond-basic-rest/#bulk-data-exporting-populations)) takes `_type`, `_typeFilter` and, on servers that support it, `_elements`; what you never extract cannot leak ([Part 8](../privacy-principles/#minimisation)).
+- **Restrict who can read it** to the pipeline's own service account. Analysts work on the derived tables, which drop direct identifiers at the first step ([Part 3](../sql-on-fhir/)).
+- **Encrypt it at rest, and give it a retention period**: keep each batch as long as you may need to rebuild from it, then delete it.
+- **Authorise the extraction properly.** Bulk export by a pipeline is a system-to-system call, authorised with SMART Backend Services, not with a person's login ([FHIR guide, Part 23](../../fhir/securing-a-server/)).
+
 ## How data arrives
 
 Common ways to extract health data, roughly from best to worst for analytics:
@@ -66,7 +73,13 @@ Re-loading everything every night works for a few million records. Beyond that, 
 2. **A version or time.** FHIR resources carry `meta.lastUpdated`. Use it to decide which of two copies is newer.
 3. **An upsert.** Insert records you have not seen; replace records you have, but only with newer versions. SQL's `MERGE` statement does exactly this, and DuckDB has supported it since version 1.4.
 
-The guide's [incremental example](https://github.com/samhq/guides/tree/main/examples/analytics/snippets/incremental.py) keeps a raw table with one row per resource:
+The guide's [incremental example](https://github.com/samhq/guides/tree/main/examples/analytics/snippets/incremental.py) keeps a raw table with one row per resource. It needs the generated records, so run it after the capstone's `run.py` ([Part 11](../capstone/)), from `examples/analytics`:
+
+```bash
+python3 snippets/incremental.py
+```
+
+It works in a DuckDB database held in memory, so it writes no files and leaves the capstone's database alone. The table:
 
 ```sql
 CREATE TABLE raw_resource (
@@ -148,6 +161,41 @@ An **engine** is the software that runs your SQL. Three cover most needs:
 | Cost to run | Nothing extra | A server | A cluster, or a managed service |
 
 For a district, a region or most countries' routine health data, DuckDB on one machine is enough, and it is what this guide uses. A national immunization register with tens of millions of children, plus their visits and doses, may still fit; a national hospital record system with billions of observations may need Spark, or a cloud data warehouse. Write the SQL portably and you can move later: most of this guide's SQL runs on PostgreSQL with small changes, and SQL-on-FHIR views ([Part 3](../sql-on-fhir/)) are designed to run on any of them.
+
+Many ministries' real choice is between PostgreSQL, which their teams already run, and a managed cloud warehouse such as BigQuery, Snowflake or Azure Synapse. Moving the capstone to either changes less than it seems: the views and the models are SQL, and the date functions and file reading are what differ. What does change is the setting: where the data physically sits, who operates the machines, and whether health data may leave the country, which can rule a foreign cloud out before any technical question ([Part 8](../privacy-principles/#other-countries)).
+
+## Things to try
+
+1. Compare the size of the children's raw immunization file with its Parquet view: `ls -l data/synthea/children/fhir/Immunization.ndjson data/views/immunization.parquet`.
+
+   <details><summary>What you should see</summary>
+
+   About 47.6 MB of NDJSON against about 1.8 MB of Parquet, roughly 26 times smaller. The view keeps six columns instead of whole resources, and Parquet stores each column compressed, so repeated values such as status and vaccine code take almost no space.
+
+   </details>
+
+2. Query the NDJSON directly, without any view: count the children's immunizations by status.
+
+   ```python
+   import duckdb
+   print(duckdb.sql("""SELECT status, count(*) AS records
+                       FROM read_json_auto('data/synthea/children/fhir/Immunization.ndjson')
+                       GROUP BY status"""))
+   ```
+
+   <details><summary>What you should see</summary>
+
+   One row: `completed`, 66,462. DuckDB reads JSON well enough for a quick look like this, but every query parses the whole 47 MB file again, and nested fields such as `vaccineCode.coding` need unnesting in every query. That is why the guide flattens once, into views.
+
+   </details>
+
+3. Work on a copy of `snippets/incremental.py`: remove `AND s.last_updated > t.last_updated` from the `MERGE`, and run the copy from `examples/analytics` (for example `cp snippets/incremental.py /tmp/inc.py`, edit it, and change its `HERE` line to `HERE = Path('.').resolve()`).
+
+   <details><summary>What you should see</summary>
+
+   Day 2 now reports `{'UPDATE': 4, 'INSERT': 6462}`, and the statuses become 66,458 `completed`, 3 `entered-in-error` and 1 `not-done`. The stale copy, which the snippet marked `not-done` with an older `lastUpdated`, has overwritten a good record. Without the version test, the last copy to arrive wins, whatever its age.
+
+   </details>
 
 ## Sources
 

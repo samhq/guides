@@ -64,4 +64,4 @@ select 'Condition', 'no onset date', count(*) from src_condition where snomed_co
 union all
 select 'Immunization', 'status is not completed', count(*) from src_immunization where status <> 'completed'
 union all
-select 'Blood pressure', 'status is not final', count(*) from src_blood_pressure where status <> 'final';
+select 'Blood pressure', 'status is not final, amended or corrected', count(*) from src_blood_pressure where status not in ('final', 'amended', 'corrected');

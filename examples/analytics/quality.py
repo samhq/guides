@@ -89,13 +89,15 @@ def main():
         SELECT m.*, sp.med, sp.mad, round(0.6745 * (m.records - sp.med) / nullif(sp.mad, 0), 1) AS z  -- no spread: no score
         FROM monthly AS m JOIN spread AS sp USING (district)""")
 
-    stops = warns = 0
+    stops = warns = empty = 0
     results = []
     print(f"{'dimension':<13} {'check':<56} {'failing':>8} {'of':>7} {'%':>6}  result")
     for dimension, name, sql, limit, action in CHECKS:
         bad, total = con.execute(sql).fetchone()
         share = 100.0 * bad / total if total else 0.0
-        if share <= limit:
+        if total == 0:
+            result, empty = "n/a", empty + 1  # nothing to check is not a pass
+        elif share <= limit:
             result = "ok"
         elif action == "stop":
             result, stops = "STOP", stops + 1
@@ -103,7 +105,8 @@ def main():
             result, warns = "warn", warns + 1
         print(f"{dimension:<13} {name:<56} {bad:>8} {total:>7} {share:>6.2f}  {result}")
         results.append((dimension, name, bad, total, result))
-    print(f"\n{stops} stopping, {warns} warnings, {len(CHECKS) - stops - warns} ok.")
+    print(f"\n{stops} stopping, {warns} warnings, {len(CHECKS) - stops - warns - empty} ok"
+          + (f", {empty} with nothing to check." if empty else "."))
     out = HERE / "data" / "out" / f"quality_{views.name}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="") as f:

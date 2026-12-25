@@ -144,7 +144,7 @@ Every injected fault is caught. The script exits with status 1, so a pipeline st
 
 **Impossible values**: five doses dated before the child's birth. Impossible facts mean a data entry or system error, and the indicator logic cannot be trusted to handle them correctly. Stop and fix at the source.
 
-**Duplicates**: 142 duplicate doses, all from the Essex batch sent twice. Left in, they barely move MCV1 coverage (a child with two records of the same dose still counts once), but they would double Essex's count of doses given in March, the kind of figure an HMIS reports. Fix by deduplicating on the natural key (child, vaccine, day) in staging, or better, fix the interface that re-sent the batch.
+**Duplicates**: 142 duplicate doses, all from the Essex batch sent twice. Left in, they barely move MCV1 coverage (a child with two records of the same dose still counts once), but they would double Essex's count of doses given in March, the kind of figure an HMIS reports. Fix by deduplicating on the natural key (child, vaccine, day) in staging, or better, fix the interface that re-sent the batch. Duplicate *people* are harder: the same child registered twice, with two ids and slightly different details, splits their doses between two records, and one of them looks unvaccinated. No exact key finds them; it takes **record linkage**, which scores how alike two records are. The HIE guide builds it [by hand](../../hie/record-linkage-by-hand/) and [with Splink](../../hie/record-linkage-with-splink/).
 
 **Plausibility**: 21 blood pressure readings out of range, the 11 Synthea made plus the 10 injected. The models exclude them. Whether that is enough depends on how many there are: a handful is noise, a sudden hundred from one clinic is a broken device or a form that changed.
 
@@ -185,11 +185,61 @@ Some practices that make checks useful rather than ignored:
 - **Keep the results.** `quality.py` writes each run's results to a CSV file. Over months, the history shows whether quality is improving, and which source causes most failures.
 - **Tell the people who can fix it.** A check that finds a facility's missing batch is useful only if the facility hears about it.
 - **Tests and checks are different.** Tests ([Part 4](../modelling/#testing-the-models)) check that the code is right, on fixed data. Checks check that the data is right, with fixed code. You need both.
+- **Record where each number came from.** **Lineage** links every output to the inputs and code that produced it: which extract, which version of the views and models, which run. When a check fails or a figure is questioned months later, lineage is how you find the cause. The capstone keeps it simply: the code is in git, each run writes its outputs to known files, and the quality results sit beside them. Larger pipelines record it as metadata, often in the OpenLineage format.
+
+### Tools for checks
+
+`quality.py` is about a hundred lines of SQL and Python, which is the right size for learning and for many real pipelines. When the checks grow into hundreds, a framework saves writing the same plumbing again:
+
+| Tool | What it does | Licence |
+|---|---|---|
+| **dbt** tests | Checks written beside the SQL models (`not_null`, `unique`, relationships, custom SQL), run on every build | Apache 2.0 (dbt Core) |
+| **Great Expectations** (GX Core) | A Python library of "expectations" about data, with reports of each run | Apache 2.0 |
+| **Soda Core** | Checks in a YAML language, run against SQL databases | Elastic License 2.0 (source-available, not open source) |
+| **OHDSI Data Quality Dashboard** | Over 3,000 checks on an OMOP database, organised by the Kahn framework used in this part ([Part 14](../omop-etl/)) | Apache 2.0 |
+| **DHIS2** data quality apps | Validation rules, outlier detection and the WHO data quality review metrics, on aggregate HMIS data ([DHIS2 guide](../../dhis2/indicators/#validation-rules)) | BSD 3-clause |
+| **OpenLineage** | An open standard for recording lineage events from pipeline tools | Apache 2.0 |
+
+Check a tool's licence before you build on it: licences of data tools have changed in recent years, and a tool that is free inside your organisation may not be free to embed in software you distribute.
+
+### Checking the data against the source
+
+Every check above compares the data with itself. None can tell whether a record that looks right describes what happened. For that, someone has to go back to the source. WHO's data quality toolkit calls this **data verification**: an assessor visits a sample of facilities, recounts selected indicators (doses given, say) from the registers, and divides the recount by what was reported. The result is the **verification factor**: below 1 means the facility over-reported, above 1 that it under-reported, and studies applying WHO's guidance treat a factor outside 0.90 to 1.10 as a problem to investigate.
+
+The same idea applies to a records pipeline: draw a random sample of records from the analytical tables, and compare each with the source system's screen or the paper register. A pipeline can be perfectly consistent and still faithfully copy a source that is wrong.
+
+## Things to try
+
+1. Run `python3 quality.py --details` on the clean data. Which district-months are outliers?
+
+   <details><summary>What you should see</summary>
+
+   Four: Berkshire in May 2026 (10 records, median 27, z = −3.8), Bristol in September (65, median 103, z = −3.7), Plymouth in February (69, median 117, z = −4.0) and Worcester in October (184, median 140, z = +4.2). Synthea has no batches that go missing, so these are chance variation in synthetic data. A flag means "look", not "wrong": that is why the check only warns.
+
+   </details>
+
+2. The timeliness check says `n/a`, with 0 of 0. Find out why: count the children's immunizations that have a `recorded` element.
+
+   <details><summary>What you should see</summary>
+
+   None do: Synthea does not write `Immunization.recorded`, so the view's `recorded_at` column is always null and there is nothing to check. `quality.py` reports `n/a` rather than `ok`, because a check that saw no data has not passed. The faulty copy shows the check working: `make_faulty.py` adds entry dates, some of them late, and the check finds 6,579 of 66,464 (9.9%) recorded more than 30 days after the dose.
+
+   </details>
+
+3. Run `python3 quality.py --views data/views_faulty`. Which checks stop the pipeline, and which only warn?
+
+   <details><summary>What you should see</summary>
+
+   `3 stopping, 5 warnings, 1 ok`, and exit status 1. Three checks stop it: a district-month with no immunizations, 5 doses given before birth, and 142 duplicate doses (the Essex batch sent twice). Five warn, among them the 20 patients whose city maps to no district and the late entries. The [faulty-data section](#run-on-data-with-known-faults) explains each. This is the run that `run.py` expects to fail.
+
+   </details>
 
 ## Sources
 
 - WHO, *Data quality assurance: module 2: discrete desk review of data quality*, 30 January 2023 ([who.int](https://www.who.int/publications/i/item/9789240047389)); *Data quality review: a toolkit for facility data quality assessment*, Module 1: framework and metrics, 2020 update ([who.int](https://cdn.who.int/media/docs/default-source/data-quality-pages/2021_dqa_module-1-framework-and-metrics-19-04-21.pdf)); *Data Quality Assurance* toolkit page ([who.int](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa)).
 - DHIS2, *Data quality* (outlier detection: z-score, modified z-score, thresholds) ([docs.dhis2.org](https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/collecting-data/data-quality.html)); outlier detection API, default threshold 3.0 ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-240/data-validation.html)); *Data Quality Principles* ([docs.dhis2.org](https://docs.dhis2.org/en/implement/data-quality/principles.html)).
 - Iglewicz B, Hoaglin DC. *How to Detect and Handle Outliers*. ASQC Basic References in Quality Control, vol. 16, 1993; NIST/SEMATECH, *e-Handbook of Statistical Methods*, Detection of Outliers ([itl.nist.gov](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm)).
+- WHO, *Data quality review: module 3: data verification and system assessment*, 2017, December 2020 update, CC BY-NC-SA 3.0 IGO ([iris.who.int](https://iris.who.int/handle/10665/259226); [who.int, Module 3](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa/module-3-data-verification-and-system-assessment)); on the verification factor and its 0.90–1.10 band in practice, Nshimyiryo A, et al., Health management information system (HMIS) data verification: a case study in four districts in Rwanda, *PLoS ONE* 2020;15(7):e0235823 ([pmc.ncbi.nlm.nih.gov/articles/PMC7367468](https://pmc.ncbi.nlm.nih.gov/articles/PMC7367468)).
+- OHDSI, *DataQualityDashboard*, Apache 2.0, check type descriptions ([ohdsi.github.io](https://ohdsi.github.io/DataQualityDashboard/articles/CheckTypeDescriptions)); Great Expectations, GX Core, Apache 2.0 ([github.com/great-expectations/great_expectations](https://github.com/great-expectations/great_expectations)); Soda, *Soda Core license update: moving to Elastic License 2.0* ([soda.io](https://soda.io/blog/soda-core-license-update-moving-to-elastic-license)); OpenLineage, LF AI & Data project, Apache 2.0 ([openlineage.io](https://openlineage.io/docs/)); dbt Core, data tests ([docs.getdbt.com](https://docs.getdbt.com/docs/build/data-tests)).
 - Kahn MG, et al. A harmonized data quality assessment terminology and framework for the secondary use of electronic health record data. *eGEMs* 2016;4(1):1244.
 - Results from the capstone's `quality.py` on the clean and faulty synthetic data, December 2026.

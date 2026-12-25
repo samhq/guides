@@ -20,7 +20,7 @@ The specification describes three layers:
 
 The split is the point. ViewDefinitions are portable because they say nothing about the database. And they stay simple because they leave everything else (joins, aggregation, sorting) to SQL.
 
-The guide uses **SQL on FHIR 2.0.0**, the published release, dated 9 October 2024. A version 3.0.0 went to HL7 ballot in September 2026; [the end of this part](#whats-changing-in-version-3) lists what changes.
+The guide uses **SQL on FHIR 2.0.0**, the published release, dated 9 October 2024. A version 3.0.0 has gone to HL7 ballot; [the end of this part](#whats-changing-in-version-3) lists what changes.
 
 ## A first view
 
@@ -168,7 +168,7 @@ The specification is explicit: a single ViewDefinition does not join resources, 
 
 - **No reaching into other resources.** A view of `Immunization` cannot read the patient's birth date. Join later.
 - **No terminology.** A view cannot ask “is this code in the measles value set?”. It can compare with a fixed code, as the blood pressure view does, or you join to a value set table in SQL ([Part 4](../modelling/#staging-one-clean-row-per-thing)). The 3.0.0 ballot adds a way to bring terminology in.
-- **Only the FHIRPath that runners support.** Runners must implement two extra functions, `getResourceKey` and `getReferenceKey`. Views meant to be shared should stay within a subset of FHIRPath that the **ShareableViewDefinition** profile lists: literals, `where`, `exists`, `empty`, `extension`, `ofType`, `first`, the boolean, maths and comparison operators, and indexers. Functions such as `join`, `lowBoundary` and `highBoundary` are listed as experimental.
+- **Only the FHIRPath that runners support.** Every runner must implement two extra functions, `getResourceKey` and `getReferenceKey`. Beyond that, the **ShareableViewDefinition** profile defines a subset of FHIRPath that every runner claiming conformance to it must implement: literals, `where`, `exists`, `empty`, `extension`, `ofType`, `first`, the boolean, maths and comparison operators, and indexers; other runners should, if they mean to run shared views. A view that uses only this subset will run on any conforming runner. Functions such as `join`, `lowBoundary` and `highBoundary` are listed as experimental.
 
 The two profiles are worth using as checklists. A **ShareableViewDefinition** must have a `url`, a `name`, the FHIR version, and a `type` on every column, so that another system interprets it the same way. A **TabularViewDefinition** has no collection columns, so its output fits a CSV file or a plain SQL table.
 
@@ -208,7 +208,7 @@ def _select(sel, node, env):
 
 (The real function also checks that `where` returns a boolean and that `unionAll` branches have the same columns. One shortcut is worth knowing: inside a `forEach`, fhirpathpy no longer knows the FHIR type of the nodes, so it cannot resolve `ofType()` there. `viewrun.py` rewrites `value.ofType(Quantity)` to the field it names, `valueQuantity`, before evaluating, as the reference implementation does. That works for the choice elements in these views, but it is a shortcut, not a general implementation.)
 
-The SQL on FHIR project publishes a test suite: JSON files, each with sample resources, views and the rows they must produce. Running the suite, pinned to a commit of the `sql-on-fhir.js` repository:
+The SQL on FHIR project publishes a test suite: JSON files, each with sample resources, views and the rows they must produce. Running the suite, pinned to a commit of the `sql-on-fhir.js` repository (the first run clones that repository from GitHub into `data/sql-on-fhir.js`, so it needs the internet once; later runs use the copy):
 
 ```bash
 python3 tests/test_viewrun.py
@@ -241,7 +241,51 @@ Same rows, value for value. That agreement is the practical meaning of “portab
 
 ### Runners inside servers and engines
 
-Many FHIR servers and analytics platforms run ViewDefinitions themselves, some by translating them into SQL for their own database. The SQL on FHIR site keeps a [list of implementations](https://sql-on-fhir.org/extra/impls.html), with their results on the test suite. Later versions of the specification define HTTP operations for this: `$viewdefinition-run`, which applies a view and returns the rows directly, and `$viewdefinition-export`, which runs views in bulk and writes files such as Parquet. Check which version of the operations a server implements before relying on it.
+Many FHIR servers and analytics platforms run ViewDefinitions themselves, some by translating them into SQL for their own database. The SQL on FHIR site keeps a [list of implementations](https://sql-on-fhir.org/extra/impls.html), with their results on the test suite. Version 3 defines HTTP operations for this: `$sql-run`, which runs a view (or a shared SQL query) and returns the rows directly, and `$sql-export`, which runs them in bulk and writes files such as Parquet. Earlier drafts used the names `$viewdefinition-run` and `$viewdefinition-export`, which were never published but appear in some servers that implemented the drafts. Check which operation names a server's CapabilityStatement lists before relying on them.
+
+## Write and run a view of your own
+
+Reading views is one thing; writing one is how they make sense. Here is a new view, written from nothing: one row per patient's official name. Save it as a file in `examples/analytics` (say `my_view.py`) and run it with `python3 my_view.py`, after the capstone's `generate.py`:
+
+```python
+import json
+import sys
+
+sys.path.insert(0, ".")
+import viewrun
+
+view = {
+    "resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition",
+    "name": "patient_name",
+    "status": "draft",
+    "resource": "Patient",
+    "select": [
+        {"column": [
+            {"name": "patient_id", "path": "getResourceKey()"},
+            {"name": "gender", "path": "gender"},
+        ]},
+        {"forEach": "name.where(use = 'official')",
+         "column": [
+            {"name": "family", "path": "family"},
+            {"name": "given", "path": "given.first()"},
+        ]},
+    ],
+}
+
+with open("data/synthea/children/fhir/Patient.ndjson") as f:
+    patients = [json.loads(line) for line, _ in zip(f, range(3))]
+
+for row in viewrun.run(view, patients):
+    print(row)
+```
+
+```text
+{'patient_id': 'd965c8bb-2dcf-ad64-32d4-a92ae9872293', 'gender': 'male', 'family': 'Beier427', 'given': 'Wilford267'}
+{'patient_id': '9e5eb7ef-32a5-c2c5-3778-8c555726f66b', 'gender': 'female', 'family': 'DuBuque211', 'given': 'Theressa101'}
+{'patient_id': 'ca569a92-32e5-1d6d-0d5c-1463a0c2bbbb', 'gender': 'female', 'family': 'Adams676', 'given': 'Oliva247'}
+```
+
+`viewrun.run(view, resources)` takes the view as a Python dictionary and a list of resources, and returns the rows; `viewrun.run_ndjson(view, path)` does the same over a whole NDJSON file, one row at a time. The view is plain JSON, so the same dictionary saved as a file would run unchanged in pysof or any other runner. (The numbers after the names are Synthea's, to keep its invented names unique.) The [Things to try](#things-to-try) below change this view to see what `forEach` and `forEachOrNull` do to the number of rows.
 
 ## Loading the views
 
@@ -265,19 +309,48 @@ Some habits that keep views useful:
 
 ## What's changing in version 3
 
-The 3.0.0 ballot, in September 2026, moves SQL on FHIR to HL7. The main changes, from its change log:
+The 3.0.0 ballot moves SQL on FHIR to HL7. The main changes, from its change log (read from the continuous build, version 3.1.0-draft, generated 24 November 2026):
 
-- The canonical base moves from `https://sql-on-fhir.org/ig` to `http://hl7.org/fhir/uv/sql-on-fhir`, and the package from `org.sql-on-fhir.ig` to `hl7.fhir.uv.sql-on-fhir`.
+- **ViewDefinition becomes a FHIR R6 resource.** In 2.0.0 it is a logical model; in version 3 it is an *additional resource* for FHIR R6, and the guide declares `fhirVersion` `6.0.0-ballot3`. R6 itself is still in ballot.
 - A view's `resourceType` becomes plain `ViewDefinition`, instead of the canonical URL of the logical model that 2.0.0 views use.
-- `repeat` (for recursive structures such as nested questionnaire items) and `%rowIndex` (the position of a row within a `forEach`) are added.
-- A **SQLQuery** profile of the FHIR `Library` resource holds a shareable, parameterised SQL query that runs over the view tables, so the analytics layer can be shared too.
+- The canonical base moves from `https://sql-on-fhir.org/ig` to `http://hl7.org/fhir/uv/sql-on-fhir`, and the package from `org.sql-on-fhir.ig` to `hl7.fhir.uv.sql-on-fhir`.
+- `identifier` changes from 0..1 to 0..*, so in JSON it becomes an array.
+- A `select` may carry at most one of `forEach`, `forEachOrNull` and the new `repeat` (for recursive structures such as nested questionnaire items). `%rowIndex`, the position of a row within a `forEach`, is added.
+- Two profiles of the FHIR `Library` resource are added: **SQLQuery**, a shareable, parameterised SQL query that runs over the view tables, with variants for SQL dialects; and **SQLView**, which exposes a query's result as a table that other queries can use.
+- The operations `$sql-run` and `$sql-export` are defined; 2.0.0 defined none.
 
-Converting a 2.0.0 view is mostly a matter of changing `resourceType` and any canonical URLs. The capstone's views stay on 2.0.0, which every runner tested here supports.
+Converting a 2.0.0 view is mostly a matter of changing `resourceType` and any canonical URLs, and turning `identifier` into an array, but a system that stores views as FHIR resources has to move to R6 to store version 3 views. The capstone's views stay on 2.0.0, which every runner tested here supports.
+
+## Things to try
+
+1. In the lab [above](#write-and-run-a-view-of-your-own), change `forEach` to run over every name, `"forEach": "name"`, and run the view over all the adults with `viewrun.run_ndjson(view, "data/synthea/adults/fhir/Patient.ndjson")`. Count the rows.
+
+   <details><summary>What you should see</summary>
+
+   2,366 rows for 1,761 adults. `forEach` gives one row per name, and Synthea gives married adults a maiden name as well as their official one. One resource, several rows: the view's grain is now names, not people, and a count of rows is no longer a count of patients.
+
+   </details>
+
+2. Now keep only maiden names, `"forEach": "name.where(use = 'maiden')"`, and run it over the adults. Then change `forEach` to `forEachOrNull` and run it again.
+
+   <details><summary>What you should see</summary>
+
+   605 rows with `forEach`, 1,761 with `forEachOrNull`. `forEach` drops every adult who has no maiden name; `forEachOrNull` keeps them, with nulls in the name columns. Choose `forEachOrNull` when a table must keep one row for everyone, such as a patient list.
+
+   </details>
+
+3. Add a column for the vaccine's name to a copy of `views/immunization.json`: `{"name": "vaccine", "path": "vaccineCode.coding.where(system = %cvx).display.first()"}`. Run it over the first ten immunizations with `viewrun.run`.
+
+   <details><summary>What you should see</summary>
+
+   Each row now carries the display text that Synthea wrote beside the code, such as *Hep B, adolescent or pediatric* for CVX `08`. Display text is for people: it varies between systems and versions, so the models still join on the code.
+
+   </details>
 
 ## Sources
 
 - SQL on FHIR, version 2.0.0, 9 October 2024: home page (layers, non-goals) and ViewDefinition, including required functions, unnesting semantics, `getResourceKey` and `getReferenceKey`, and the ShareableViewDefinition and TabularViewDefinition profiles ([sql-on-fhir.org/ig/2.0.0](https://sql-on-fhir.org/ig/2.0.0/)).
-- HL7, *SQL on FHIR* 3.0.0 ballot, change log, and continuous build including `$viewdefinition-run` and `$viewdefinition-export` ([build.fhir.org/ig/HL7/sql-on-fhir](https://build.fhir.org/ig/HL7/sql-on-fhir/en/changes.html)); source repository ([github.com/FHIR/sql-on-fhir-v2](https://github.com/FHIR/sql-on-fhir-v2)).
+- HL7, *SQL on FHIR* version 3, change log in the continuous build, 3.1.0-draft generated 24 November 2026, read 24 December 2026: operations `$sql-run` and `$sql-export`, the R6 additional resource, and the other changes ([build.fhir.org/ig/HL7/sql-on-fhir](https://build.fhir.org/ig/HL7/sql-on-fhir/en/changes.html)); source repository, including the FHIRPath requirements of the ShareableViewDefinition profile ([github.com/FHIR/sql-on-fhir-v2](https://github.com/FHIR/sql-on-fhir-v2)), read 25 December 2026.
 - SQL on FHIR test suite and reference implementation, `sql-on-fhir.js`, commit 7fba790 ([github.com/FHIR/sql-on-fhir.js](https://github.com/FHIR/sql-on-fhir.js)); implementations list ([sql-on-fhir.org](https://sql-on-fhir.org/extra/impls.html)).
 - Grimes J, Brush R, Rhyzhikov N, et al. SQL on FHIR: tabular views of FHIR data using FHIRPath. *npj Digital Medicine* 2025;8 ([doi.org/10.1038/s41746-025-01708-w](https://doi.org/10.1038/s41746-025-01708-w)).
 - fhirpathpy 3.0.3 ([pypi.org/project/fhirpathpy](https://pypi.org/project/fhirpathpy/)); pysof 0.2.13, Python bindings for the Helios SQL on FHIR implementation ([pypi.org/project/pysof](https://pypi.org/project/pysof/)).

@@ -70,37 +70,59 @@ The last line keeps only people who exist in `person`. That should never be need
 
 ## Counting an outcome
 
-The outcome is a gastrointestinal bleed. The concept set is *Gastrointestinal hemorrhage* (`192671`) **and its descendants**, found through `concept_ancestor`, so a record of a more specific kind of bleed also counts:
+The outcome is a gastrointestinal bleed. The concept set is *Gastrointestinal hemorrhage* (`192671`) **and its descendants**, found through `concept_ancestor`, so a record of a more specific kind of bleed also counts.
+
+Two rules make the count an incidence rate rather than a plain proportion. A person is at risk of a *first* bleed only until it happens, so each person's **time at risk** ends at the earlier of their first bleed and the end of their cohort period. And the outcome is a *new* bleed, so anyone who had one before entering the cohort is left out:
 
 ```sql
-with outcome as (
-  select distinct co.person_id, c.cohort_definition_id
-  from cohort c
-  join condition_occurrence co
-    on co.person_id = c.subject_id
-   and co.condition_start_date between c.cohort_start_date and c.cohort_end_date
-  where co.condition_concept_id in (
+with bleed as (
+  select person_id, condition_start_date
+  from condition_occurrence
+  where condition_concept_id in (
     select descendant_concept_id from concept_ancestor where ancestor_concept_id = 192671)
+),
+prior as (
+  select distinct c.subject_id, c.cohort_definition_id
+  from cohort c
+  join bleed b on b.person_id = c.subject_id and b.condition_start_date < c.cohort_start_date
+),
+first_bleed as (
+  select c.subject_id, c.cohort_definition_id, min(b.condition_start_date) as bleed_date
+  from cohort c
+  join bleed b
+    on b.person_id = c.subject_id
+   and b.condition_start_date between c.cohort_start_date and c.cohort_end_date
+  group by c.subject_id, c.cohort_definition_id
+),
+at_risk as (
+  select c.cohort_definition_id, c.subject_id, f.bleed_date,
+         datediff('day', c.cohort_start_date, coalesce(f.bleed_date, c.cohort_end_date)) + 1 as days_at_risk
+  from cohort c
+  left join first_bleed f on f.subject_id = c.subject_id and f.cohort_definition_id = c.cohort_definition_id
+  where not exists (select 1 from prior p
+                    where p.subject_id = c.subject_id and p.cohort_definition_id = c.cohort_definition_id)
 )
-select case c.cohort_definition_id when 1 then 'celecoxib new users' else 'diclofenac new users' end as cohort,
+select case cohort_definition_id when 1 then 'celecoxib new users' else 'diclofenac new users' end as cohort,
+       (select count(*) from cohort c2 where c2.cohort_definition_id = a.cohort_definition_id) - count(*)
+         as excluded_prior_bleed,
        count(*) as persons,
-       round(sum(datediff('day', c.cohort_start_date, c.cohort_end_date) + 1) / 365.25, 1) as person_years,
-       count(o.person_id) as persons_with_bleed,
-       round(1000 * count(o.person_id) / (sum(datediff('day', c.cohort_start_date, c.cohort_end_date) + 1) / 365.25), 1)
-         as bleeds_per_1000_person_years
-from cohort c
-left join outcome o on o.person_id = c.subject_id and o.cohort_definition_id = c.cohort_definition_id
-group by c.cohort_definition_id
-order by c.cohort_definition_id;
+       round(sum(days_at_risk) / 365.25, 1) as person_years_at_risk,
+       count(bleed_date) as persons_with_bleed,
+       round(1000 * count(bleed_date) / (sum(days_at_risk) / 365.25), 1) as bleeds_per_1000_person_years
+from at_risk a
+group by cohort_definition_id
+order by cohort_definition_id;
 ```
 
 ```text
-cohort                persons  person_years  persons_with_bleed  bleeds_per_1000_person_years
-celecoxib new users      1800        1774.7                 355                         200.0
-diclofenac new users      830         820.2                 124                         151.2
+cohort                excluded_prior_bleed  persons  person_years_at_risk  persons_with_bleed  bleeds_per_1000_person_years
+celecoxib new users                      0     1800                1480.6                 355                        239.8
+diclofenac new users                     0      830                 714.6                 124                        173.5
 ```
 
-An **incidence rate** divides the number of people with the outcome by the **person-time** at risk: here, 355 bleeds in 1,774.7 person-years of follow-up. Person-time is the right denominator because people are followed for different lengths of time; a person whose observation ends after a month contributes a month, not a year.
+An **incidence rate** divides the number of people with a new outcome by the **person-time** at risk: here, 355 first bleeds in 1,480.6 person-years. Person-time is the right denominator because people are followed for different lengths of time; a person whose observation ends after a month contributes a month, not a year, and so does a person who bleeds after a month. Counting the whole cohort period instead, bleeds included, gives 1,774.7 person-years and a rate of 200.0 for celecoxib: too low, because it counts time after the bleed, when that person could no longer have a first one.
+
+Nobody in this sample had a bleed before entering a cohort, so the exclusion removes no one here. In real data the exclusion matters, and a study states how far back it looks (all prior observation here; often a fixed window such as a year).
 
 Does this mean celecoxib causes more bleeds than diclofenac? No, and this is the point to stop. The two groups may differ in age, in other conditions, in other drugs; the people prescribed one may be sicker than the people prescribed the other. Comparing them fairly takes study design and methods that adjust for those differences, such as propensity scores, which OHDSI's HADES packages provide. Besides, this is synthetic data built for testing, in which the bleed was planted on purpose. What the query shows is how such numbers are counted, never what they mean.
 
@@ -136,7 +158,7 @@ diclofenac new users  MALE    30 to 39      252
 diclofenac new users  MALE    40 to 49      143
 ```
 
-Counts below 5 would be shown as `<5`, the small-cell suppression of [Part 10](../releasing-aggregates/). None are needed here, but the rule is in the query, so it applies whenever the data changes. In OHDSI network studies this is how results leave each site: every site runs the same definitions on its own OMOP database and shares only aggregate tables like this one, never records.
+Counts below 5 would be shown as `<5`. None are needed here, but the rule is in the query, so it applies whenever the data changes. This is the **minimum cell count** convention OHDSI's tools use (their `minCellCount` setting), and it is weaker than [Part 10](../releasing-aggregates/)'s rules: `<5` tells the reader the count is between 1 and 4, there is no complement rule, groups with nobody in them have no row, and nothing stops a hidden cell being worked out from a total. It is acceptable for results shared between sites under a network agreement; a table for publication needs the full treatment. In OHDSI network studies this is how results leave each site: every site runs the same definitions on its own OMOP database and shares only aggregate tables like this one, never records.
 
 Every new user here was in their thirties or forties when they started. That is not a finding about pain relief: it is how the sample was generated. Unexpected uniformity in a characterisation table is often the first sign that something about the data, not the people, is shaping the result.
 
@@ -184,7 +206,7 @@ On the database built from the capstone in [Part 14](../omop-etl/):
 | condition starts on or after birth *(plausibility)* | `condition_occurrence` | 0 of 28,496 (0.0%) | pass |
 | blood pressure between 20 and 300 mmHg *(plausibility)* | `measurement` | 0 of 20,174 (0.0%) | pass |
 
-The conversion passes the structural checks, and fails the one that matters most: nearly half of the condition records have no standard concept. The threshold for that check is 5%, not 0%, because real conversions rarely map every code; 45% is far beyond any reasonable threshold. The ETL report in Part 14 already showed why, and this check is the automated version of reading that report. "Condition starts inside an observation period" passes by construction, since the ETL built the periods from the events: a check can only find problems the ETL did not cause itself.
+The conversion passes the structural checks, and fails the one that matters most: nearly half of the condition records have no standard concept. The threshold for that check is 5%, not 0%, because real conversions rarely map every code; 45% is far beyond any reasonable threshold. The ETL report in [Part 14](../omop-etl/#the-report) already showed why, and this check is the automated version of reading that report. "Condition starts inside an observation period" passes by construction, since the ETL built the periods from the events: a check can only find problems the ETL did not cause itself.
 
 ### Achilles and the rest
 
@@ -197,6 +219,24 @@ Before running DQD, OHDSI sites usually run **Achilles**, which characterises a 
 - Counting is not comparing: a fair comparison needs study design and adjustment.
 - Characterisation tables are written to be shared, so suppress small cells in the query.
 - Run the checks before the study. Failures that do not stop a query still change its answer.
+
+## Things to try
+
+1. Change the cohort exit from 365 to 180 days. In Python, run `omop/sql/cohort_01_new_users.sql` with `interval 365 day` replaced by `interval 180 day` on a connection to `data/omop/gibleed.duckdb` (its `create` statement makes a temporary table), then run `omop/sql/cohort_02_outcome.sql` on the same connection.
+
+   <details><summary>What you should see</summary>
+
+   Celecoxib: still 355 people with a bleed, now in 760.4 person-years at risk, 466.9 per 1,000; diclofenac: 124 in 363.8, 340.8 per 1,000. Every bleed falls in the first 180 days, so halving the follow-up halves the person-time and doubles the rate. The time window is part of the definition of the rate, and a rate means nothing without it.
+
+   </details>
+
+2. Compute the rate the wrong way, as the query did before this part was corrected: count each person's whole cohort period, bleed or no bleed.
+
+   <details><summary>What you should see</summary>
+
+   1,774.7 person-years and 200.0 per 1,000 for celecoxib, against 1,480.6 and 239.8 when time at risk ends at the first bleed. Counting time after the outcome dilutes the rate by about a sixth here.
+
+   </details>
 
 ## Sources
 

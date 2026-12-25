@@ -149,6 +149,45 @@ The hypertension indicator should be read with the number of adults with hyperte
 
 So the published table leaves the column out, and the count stays in the internal indicator table, where the programme can use it. A real release could report it for a whole year, when it is large enough to show. Every count in a release needs the same tests as the headline one, consistency included.
 
+## How sure is a percentage?
+
+Suppression protects people. A second question is whether a published percentage means anything. Berkshire's 75.0% in November is 12 children out of 16: had two more of them been vaccinated, it would be 87.5%. A small denominator makes a percentage jumpy, and readers compare districts as if every figure were equally solid.
+
+A **confidence interval** puts a number on that. For a proportion, the **Wilson score interval** is the usual choice for small counts: unlike the simple "plus or minus 1.96 standard errors", it never goes below 0% or above 100%, and it still behaves when the count is 0 or equals the denominator. `snippets/intervals.py` computes it for November, from the internal table:
+
+```bash
+python3 snippets/intervals.py
+```
+
+```text
+district               children  coverage   95% interval
+Nantucket County         1 of 1     100.0%    20.7 to 100.0  (width 79 points)
+Dukes County             1 of 1     100.0%    20.7 to 100.0  (width 79 points)
+Franklin County          4 of 6      66.7%    30.0 to  90.3  (width 60 points)
+Berkshire County        12 of 16     75.0%    50.5 to  89.8  (width 39 points)
+Hampshire County        16 of 19     84.2%    62.4 to  94.5  (width 32 points)
+Barnstable County       23 of 28     82.1%    64.4 to  92.1  (width 28 points)
+Bristol County          33 of 42     78.6%    64.1 to  88.3  (width 24 points)
+Hampden County          37 of 46     80.4%    66.8 to  89.3  (width 23 points)
+Plymouth County         41 of 48     85.4%    72.8 to  92.8  (width 20 points)
+Essex County            54 of 65     83.1%    72.2 to  90.3  (width 18 points)
+Worcester County        51 of 58     87.9%    77.1 to  94.0  (width 17 points)
+Norfolk County          46 of 51     90.2%    79.0 to  95.7  (width 17 points)
+Middlesex County       101 of 129    78.3%    70.4 to  84.5  (width 14 points)
+Suffolk County          56 of 60     93.3%    84.1 to  97.4  (width 13 points)
+Massachusetts          476 of 570    83.5%    80.2 to  86.3  (width 6 points)
+```
+
+The state figure is known to within about 3 points either way. Berkshire's could be anywhere from about 50% to 90%, and Nantucket's 100% (one child) is compatible with almost anything. Even Suffolk (93.3%) and Middlesex (78.3%), 15 points apart, have intervals that just touch; Barnstable's and Berkshire's, 7 points apart, overlap almost entirely. Overlapping intervals do not prove two districts are the same, but they are a warning against ranking them.
+
+Three ways to use this:
+
+- **Publish the interval** beside the percentage, or at least the denominator, so readers can judge for themselves.
+- **Flag unreliable estimates.** Many statistical agencies mark an estimate as unreliable, or do not publish it, when its interval is too wide or its denominator too small; write your rule down with the threshold rule above.
+- **Pool** small districts into regions, or months into quarters, when the question allows. Pooling helps both problems at once: it protects people and steadies the number.
+
+The interval measures chance variation only. It says nothing about the bias that comes from who is missing from the records ([Part 6](../indicators/#two-kinds-of-denominator)): a register that misses unregistered children has a narrow interval around the wrong number.
+
 ## Rounding, and how it fails
 
 **Rounding** every count to a base (the nearest 5, say) is an alternative to hiding: everything is shown, but nothing exactly. `release.py` writes a deliberately naive version, `bad_example_rounded_mcv1.csv`, with counts rounded to 5 and the percentage computed from the true counts. November:
@@ -234,10 +273,29 @@ Before an aggregate table leaves the pipeline:
 8. **Where it is applied**: in the pipeline, before any dashboard or file, with only the release folder leaving the controlled setting.
 9. **A second pair of eyes**: someone other than the author tries to recover a hidden value, as trusted research environments check every output that leaves ([Part 8](../privacy-principles/#the-five-safes)). The capstone's own reviews found the three leaks described in this part that way, over two rounds; a third round might find more.
 
+## Things to try
+
+1. Run `python3 snippets/intervals.py`. Which districts have a 95% interval wider than 30 percentage points in November?
+
+   <details><summary>What you should see</summary>
+
+   Five: Nantucket and Dukes (79 points each, one child each), Franklin (60), Berkshire (39) and Hampshire (32). They are also among the districts that the release hides for small cells: the districts too small to protect are also the ones whose percentages mean least.
+
+   </details>
+
+2. In `release.py`, change `THRESHOLD = 5` to `THRESHOLD = 11`, as the CMS rule would require, and run `python3 release.py`. Undo the change with `git checkout release.py`, and run it again, afterwards.
+
+   <details><summary>What you should see</summary>
+
+   It prints `mcv1: 13 of 14 districts hidden all year` and `hypertension: 12 of 14 districts hidden all year`; 143 of the 154 MCV1 district-months are hidden (110 fail the threshold, 33 more for consistency). Almost nothing below the state total survives a threshold of 11 on populations this small. Pool districts, or report by quarter, before raising a threshold this far.
+
+   </details>
+
 ## Sources
 
 - Centers for Medicare & Medicaid Services. *CMS Cell Size Suppression Policy*, via ResDAC, version of 26 January 2024 ([resdac.org](https://resdac.org/node/1506)); HHS guidance document ([hhs.gov](https://www.hhs.gov/guidance/document/cms-cell-suppression-policy)).
 - Hundepool A, Domingo-Ferrer J, Franconi L, Giessing S, Nordholt ES, Spicer K, de Wolf PP. *Statistical Disclosure Control*. Wiley, 2012. doi:10.1002/9781118348239.
 - Garfinkel S, Guttman B, Near J, Dajani AN, Singer P. *De-Identifying Government Datasets: Techniques and Governance*. NIST SP 800-188, September 2023 ([doi.org](https://doi.org/10.6028/NIST.SP.800-188)).
 - τ-ARGUS, Statistics Netherlands, EUPL-1.2 ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)); Meindl B. sdcTable: Methods for Statistical Disclosure Control in Tabular Data, R package 0.34.0, May 2026 ([cran.r-project.org](https://cran.r-project.org/web/packages/sdcTable/refman/sdcTable.html)).
+- Wilson EB. Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association* 1927;22(158):209–212. doi:10.1080/01621459.1927.10502953. Brown LD, Cai TT, DasGupta A. Interval estimation for a binomial proportion. *Statistical Science* 2001;16(2):101–133. doi:10.1214/ss/1009213286.
 - Chronic Conditions Data Warehouse. *Output review: dos and don'ts* ([ccwdata.org](https://www2.ccwdata.org/documents/10280/19002246/ccw-output-review-dos-donts.pdf)).

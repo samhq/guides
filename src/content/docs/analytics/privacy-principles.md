@@ -43,7 +43,7 @@ The capstone's views ([Part 3](../sql-on-fhir/)) apply it at the first step. Syn
 Minimisation applies at every layer:
 
 - **Extract** only the resource types and fields the indicators need.
-- **Keep** raw data only as long as you need to rebuild; set a retention period and delete when it passes.
+- **Keep** raw data only as long as you need to rebuild; set a retention period and delete when it passes. The raw layer holds the most identifying copy of all, so restrict it to the pipeline and encrypt it ([Part 2](../from-records-to-tables/#extract-load-transform)).
 - **Release** aggregates rather than records whenever the question allows; release records generalised as far as the analysis allows ([Part 9](../de-identification/)).
 
 ## Governance
@@ -80,9 +80,27 @@ The **General Data Protection Regulation** applies to organisations established 
 
 - **Personal data** is any information relating to an identified or identifiable person, taking into account the means reasonably likely to be used to identify them.
 - **Health data is a special category** (Article 9). Processing it is prohibited unless one of a list of conditions applies, which include explicit consent, public health, health care, and scientific research with safeguards.
-- **Pseudonymisation** is processing so that the data can no longer be attributed to a person without additional information (such as a key) kept separately and protected. GDPR treats it as a safeguard, and pseudonymised data is generally still personal data. In September 2025, in *EDPS v SRB* (case C-413/23 P), the Court of Justice held that pseudonymised data is not automatically personal data for every party: for a recipient without the means reasonably likely to re-identify people, it may not be. The European Data Protection Board is revising its guidance in light of the judgment. For the organisation that holds the key, it remains personal data.
+- **Pseudonymisation** is processing so that the data can no longer be attributed to a person without additional information (such as a key) kept separately and protected. GDPR treats it as a safeguard, and pseudonymised data is generally still personal data. In September 2025, in *EDPS v SRB* (case C-413/23 P), the Court of Justice held that pseudonymised data is not automatically personal data for every party: for a recipient without the means reasonably likely to re-identify people, it may not be. The European Data Protection Board is revising its guidance in light of the judgment. For the organisation that holds the key, it remains personal data. The question is also before the legislators: in the *Digital Omnibus* proposal, the Council's negotiating position of 21 October 2026 keeps GDPR's definition of personal data but adds an Article 25a on when pseudonymised data is personal data for a recipient. Nothing had been adopted in December 2026.
 - **Anonymous data**, which no longer relates to an identifiable person by any means reasonably likely to be used, is outside the regulation. The bar is high, and it is a judgement about risk, not a property of a technique ([Part 9](../de-identification/)).
 - **Principles** run through it: lawfulness, purpose limitation, minimisation, accuracy, storage limitation, integrity and confidentiality, and accountability (being able to show you complied).
+
+### The European Health Data Space
+
+The **European Health Data Space** regulation (EHDS, Regulation (EU) 2025/327) is now the main EU law on exactly this guide's subject, the secondary use of health data. It entered into force on 26 March 2025, and its secondary-use rules apply from March 2029 for most data, such as data from electronic health records, and from March 2031 for the rest, such as genomic data. Its rules map closely onto the Five Safes above:
+
+- **Permits**: secondary use is allowed only for purposes the regulation lists, with a permit from a national **health data access body**; decisions to an individual's detriment and marketing are forbidden.
+- **Secure processing environments**: the analysis happens inside one, and personal data cannot be downloaded from it.
+- **Anonymised first**: pseudonymised data may be used only where anonymised data is not enough for the purpose.
+- **No re-identification**: re-identifying people, or trying to, is forbidden.
+- **Opt-out**: people can opt out of secondary use, simply and reversibly, with exceptions for some important public interest purposes.
+
+### The United Kingdom
+
+The UK has its own version of GDPR, the **UK GDPR**, alongside the Data Protection Act 2018, amended by the Data (Use and Access) Act 2025. The principles in this part apply in the same way; the Information Commissioner's Office publishes the guidance, including on anonymisation and on research.
+
+### Children's data
+
+The capstone's lead example is a cohort of children. GDPR and most laws modelled on it give children's data extra protection: children may be less aware of the risks, and the data follows them for life. For public health analytics the lawful basis is usually a public task or public health, not consent, so the protections show up elsewhere: tighter minimisation, coarser release (a child's birth month and district identify more than an adult's), and particular care with anything that could reach a school or a family. Check what your law says about children, including the age at which a child decides for themselves.
 
 ### HIPAA (United States)
 
@@ -93,9 +111,24 @@ The **HIPAA Privacy Rule** applies to *covered entities* (health plans, health c
 
 A **limited data set**, which keeps some dates and geography, may be shared for research, public health or health care operations under a data use agreement. HHS's de-identification guidance explains both methods in detail, and is useful reading wherever you work: the Safe Harbor list is a concrete checklist of what identifies people.
 
-### Countries without comprehensive data protection laws
+### Other countries
 
-Most countries now have a data protection law: Graham Greenleaf counted 172 by March 2025, and UNCTAD's tracker reported 71% of countries with legislation in 2024, with more drafting it. Laws are less common in least developed countries, and some laws have no functioning regulator yet. Where there is no comprehensive law, or it is new, health data is still governed, by a patchwork:
+Most countries now have a data protection law: Graham Greenleaf counted 172 by March 2025, and UNCTAD's tracker lists 137 of 194 countries (71%) with legislation, and 48% of least developed countries. Most of these laws follow GDPR's pattern, treat health data as a special or sensitive category, and set up a regulator. A few that readers of this guide may work under, named to show where to look, not as a summary of each:
+
+| Country | Law | Regulator |
+|---|---|---|
+| India | Digital Personal Data Protection Act 2023, with rules notified in November 2025 and obligations phased in up to May 2027 | Data Protection Board of India |
+| Bangladesh | Personal Data Protection Ordinance 2025, approved on 9 October 2025 with the National Data Governance Ordinance; sending sensitive data abroad needs government approval | National Data Governance Authority |
+| Kenya | Data Protection Act 2019; health data is sensitive personal data | Office of the Data Protection Commissioner |
+| Nigeria | Nigeria Data Protection Act 2023 | Nigeria Data Protection Commission |
+| South Africa | Protection of Personal Information Act (POPIA) | Information Regulator |
+| Brazil | Lei Geral de Proteção de Dados (LGPD) | Autoridade Nacional de Proteção de Dados (ANPD) |
+
+Read the current text and the regulator's guidance before you rely on any of them: several are new, and their rules are still being written.
+
+**Moving data across borders** is where these laws most often stop a project. GDPR allows transfers out of the EU only to countries with an adequacy decision or under safeguards such as standard contractual clauses (Chapter V), and many national laws restrict transfers of health data or require it to stay in the country. Whether a ministry's data may sit in a foreign cloud, or be sent to an overseas research partner, is a legal question to settle before the architecture. **Federated analysis**, in which the code travels to the data and only aggregate results come back, as in OHDSI's network studies ([Part 5](../research-data-models/)), avoids the transfer altogether.
+
+Some laws have no functioning regulator yet, and where there is no comprehensive law, or it is new, health data is still governed, by a patchwork:
 
 - **Health sector laws and professional rules**: medical confidentiality in health laws, codes of conduct of medical councils, public health acts that mandate reporting and limit use.
 - **Research ethics review**: national and institutional ethics committees, guided internationally by the CIOMS *International Ethical Guidelines for Health-related Research Involving Humans* (2016), whose Guideline 12 covers collecting, storing and using data in health-related research.
@@ -118,8 +151,39 @@ Before the first real record flows:
 7. **Retention**: how long each layer is kept, and how it is deleted.
 8. **Incidents**: what happens if something goes wrong, and who decides.
 
+## Things to try
+
+1. The patient view has a `postal_code` column. Count the distinct postal codes, and how many of them have fewer than five people:
+
+   ```python
+   import duckdb
+   print(duckdb.sql("""
+       SELECT count(*) AS postal_codes, count(*) FILTER (WHERE n < 5) AS under_5,
+              count(*) FILTER (WHERE n = 1) AS one_person
+       FROM (SELECT postal_code, count(*) AS n FROM read_parquet('data/views/patient.parquet')
+             GROUP BY postal_code)"""))
+   ```
+
+   <details><summary>What you should see</summary>
+
+   315 postal codes, 79 with fewer than five people, and 15 with exactly one. For those 15 people, the postal code alone points to one record. A postal code is a quasi-identifier: harmless-looking, and identifying in combination or when areas are small. That is why the capstone's extracts never carry it.
+
+   </details>
+
+2. Sort the columns of the capstone's patient view (`patient_id`, `gender`, `birth_date`, `deceased_at`, `city`, `state`, `postal_code`) into identifiers, quasi-identifiers and sensitive attributes.
+
+   <details><summary>What you should see</summary>
+
+   `patient_id` is an identifier: it points to one record in the source system. `gender`, `birth_date`, `city`, `state` and `postal_code` are quasi-identifiers. `deceased_at` is both a quasi-identifier (deaths are rare and often public) and sensitive. The diagnoses and vaccinations in the other views are the sensitive attributes.
+
+   </details>
+
 ## Sources
 
+- European Commission, *European Health Data Space Regulation (EHDS)*: entry into force, secondary-use dates and safeguards ([health.ec.europa.eu](https://health.ec.europa.eu/ehealth-digital-health-and-care/european-health-data-space-regulation-ehds_en)), read 24 December 2026.
+- Digital Omnibus, the Council's position of 21 October 2026 and its Article 25a on pseudonymised data: Addleshaw Goddard, *EU Digital Omnibus: European Council adopts its position* ([addleshawgoddard.com](https://www.addleshawgoddard.com/en/insights/insights-briefings/2026/data-protection/eu-digital-omnibus-european-council-adopts-its-position/)), and Cuatrecasas, *Digital Omnibus: EU Council establishes position* ([cuatrecasas.com](https://www.cuatrecasas.com/en/global/intellectual-property/art/digital-omnibus-eu-council-establishes-position)), read 25 December 2026.
+- Bangladesh's Personal Data Protection Ordinance 2025: Dhaka Tribune, 9 October 2025 ([dhakatribune.com](https://www.dhakatribune.com/bangladesh/393590/bangladesh-government-approves-personal-data)); Prothom Alo on the approval rule for sending sensitive data abroad ([en.prothomalo.com](https://en.prothomalo.com/bangladesh/ikh9acxpg5)); The Daily Star on the National Data Governance Ordinance ([thedailystar.net](https://www.thedailystar.net/tech-startup/news/bangladeshs-personal-data-protection-ordinance-2025-key-takeaways-4015401)); read 25 December 2026.
+- India's DPDP Rules 2025: Press Information Bureau, *DPDP Rules, 2025 Notified*, 17 November 2025 ([pib.gov.in](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf)), read 25 December 2026. The other laws in the table are named from the regulators' own designations; check their current texts.
 - Sweeney L. *Simple Demographics Often Identify People Uniquely*. Carnegie Mellon University, Data Privacy Working Paper 3, 2000 ([dataprivacylab.org](https://dataprivacylab.org/projects/identifiability/paper1.pdf)); Golle P. Revisiting the uniqueness of simple demographics in the US population. WPES 2006 ([crypto.stanford.edu](https://crypto.stanford.edu/~pgolle/papers/census.html)).
 - Regulation (EU) 2016/679 (General Data Protection Regulation), Articles 4, 5, 9 and 89 and Recital 26 ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
 - Court of Justice of the European Union, judgment of 4 September 2025, *EDPS v SRB*, C-413/23 P, ECLI:EU:C:2025:645 ([curia.europa.eu](https://curia.europa.eu/juris/documents.jsf?num=C-413/23%20P)); European Data Protection Board, *Stakeholder event on anonymisation and pseudonymisation in light of the EDPS v SRB judgment: discussion paper*, 12 December 2025 ([edpb.europa.eu](https://www.edpb.europa.eu/system/files/2025-12/stakeholder-event-20251212-discussion-paper_en.pdf)).

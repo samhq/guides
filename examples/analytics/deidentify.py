@@ -2,14 +2,15 @@
 
     python3 deidentify.py               # reads the key from ANALYTICS_PSEUDONYM_KEY
     python3 deidentify.py --demo-key    # synthetic data only: a published demonstration key
+    python3 deidentify.py --demo-key --shift-days 180   # a wider date-shift window (default 15)
 
 The rows are the children aged 12 to 23 months at the end of November 2026.
 
 data/out/extract_pseudonymised.csv, for a named researcher under a data sharing agreement:
 - The patient id is replaced by a keyed hash (HMAC-SHA256) of it. Without the key, nobody
   can link a row back to the source system, or re-create the pseudonym from a known id.
-- Every date of a child is moved by the same number of days (between -15 and +15, derived
-  from the key), so intervals such as the age at vaccination stay exact.
+- Every date of a child is moved by the same number of days (between -15 and +15 by default,
+  derived from the key), so intervals such as the age at vaccination stay exact.
 - Names, street addresses, identifiers and free text never enter it.
 This is still personal data: the script measures how many children it leaves unique, and
 how many someone who knows a child's true details could still single out.
@@ -43,6 +44,8 @@ OUT = HERE / "data" / "out"
 PUBLISH = OUT / "publish"
 K = 5
 DEMO_KEY = "demo-key-for-synthetic-data-only"
+# The date-shift window, in days either way: a parameter, not a constant of the method.
+SHIFT = int(sys.argv[sys.argv.index("--shift-days") + 1]) if "--shift-days" in sys.argv else 15
 
 
 def pseudonym(key: bytes, patient_id: str) -> str:
@@ -50,9 +53,9 @@ def pseudonym(key: bytes, patient_id: str) -> str:
 
 
 def shift_days(key: bytes, patient_id: str) -> int:
-    """A per-patient offset in days, from -15 to +15, that only the key holder can reproduce."""
+    """A per-patient offset in days, from -SHIFT to +SHIFT, that only the key holder can reproduce."""
     digest = hmac.new(key, b"date-shift:" + patient_id.encode(), hashlib.sha256).digest()
-    return int.from_bytes(digest[:4], "big") % 31 - 15
+    return int.from_bytes(digest[:4], "big") % (2 * SHIFT + 1) - SHIFT
 
 
 def k_report(con, table, qi):
@@ -122,16 +125,17 @@ def main():
     unique_true, = mem.execute("""SELECT count(*) FROM (SELECT 1 FROM t GROUP BY sex, born, district
                                   HAVING count(*) = 1)""").fetchone()
     # Someone who knows a child's true sex, birth date and district looks for rows whose
-    # shifted birth date is within 15 days of it. With the vaccination date too, the interval
-    # between the two dates must also match exactly, because shifting keeps it.
-    single, median_set = mem.execute("""
+    # shifted birth date is within SHIFT days of it (the window is assumed known). With the
+    # vaccination date too, the interval between the two dates must also match exactly,
+    # because shifting keeps it.
+    single, median_set = mem.execute(f"""
         WITH c AS (SELECT a.pseudo_id, count(*) AS n FROM t AS a JOIN t AS b
-                   ON b.sex = a.sex AND b.district = a.district AND abs(b.birth_date - a.born) <= 15
+                   ON b.sex = a.sex AND b.district = a.district AND abs(b.birth_date - a.born) <= {SHIFT}
                    GROUP BY a.pseudo_id)
         SELECT count(*) FILTER (WHERE n = 1), median(n) FROM c""").fetchone()
-    single_v, = mem.execute("""
+    single_v, = mem.execute(f"""
         WITH c AS (SELECT a.pseudo_id, count(*) AS n FROM t AS a JOIN t AS b
-                   ON b.sex = a.sex AND b.district = a.district AND abs(b.birth_date - a.born) <= 15
+                   ON b.sex = a.sex AND b.district = a.district AND abs(b.birth_date - a.born) <= {SHIFT}
                   AND ((a.mcv1_on IS NULL AND b.mcv1_given_on IS NULL)
                        OR b.mcv1_given_on - b.birth_date = a.mcv1_on - a.born)
                    GROUP BY a.pseudo_id)

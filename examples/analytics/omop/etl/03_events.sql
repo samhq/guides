@@ -51,4 +51,4 @@ from src_blood_pressure b
 join person_key k using (patient_id)
 cross join lateral (values ('8480-6', b.systolic_mmhg), ('8462-4', b.diastolic_mmhg)) v(code, value)
 join code_map m on m.vocabulary_id = 'LOINC' and m.code = v.code
-where b.status = 'final' and v.value is not null;
+where b.status in ('final', 'amended', 'corrected') and v.value is not null;

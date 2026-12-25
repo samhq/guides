@@ -108,7 +108,7 @@ Test the checks on data with faults you planted ([Part 7](../data-quality/#run-o
 |---|---|---|
 | GDPR (EU) | Health is special category data; pseudonymised data usually still personal; anonymous data out of scope | [8](../privacy-principles/#gdpr-european-union) |
 | HIPAA (US) | Safe Harbor (18 identifiers) or Expert Determination; limited data set under agreement | [8](../privacy-principles/#hipaa-united-states) |
-| No comprehensive law | Health laws, ethics review (CIOMS), national policy, agreements | [8](../privacy-principles/#countries-without-comprehensive-data-protection-laws) |
+| No comprehensive law | Health laws, ethics review (CIOMS), national policy, agreements | [8](../privacy-principles/#other-countries) |
 
 Not legal advice: ask your data protection officer, ethics committee or lawyer.
 
@@ -147,7 +147,7 @@ CMS rule, for reference: no cell from 1 to 10, and none derivable; 0 is allowed 
 | Drug products to an ingredient | `join concept_ancestor ca on ca.descendant_concept_id = drug_concept_id` and the ingredient as `ancestor_concept_id`; or use `drug_era` |
 | Records inside observation | `exists (select 1 from observation_period op where op.person_id = t.person_id and t.event_date between op.observation_period_start_date and op.observation_period_end_date)` |
 | New users | first era of the drug, with at least 365 days of observation before it |
-| Incidence rate | people with the outcome ÷ person-years at risk × 1,000 |
+| Incidence rate | people with a new outcome ÷ person-years at risk (ending at the first outcome) × 1,000 |
 
 Code columns: `_concept_id` is the standard concept, for analysis; `_source_concept_id` the source code's own concept; `_source_value` the code as written. `0` means no matching concept. Records go to the table of their standard concept's **domain** ([Part 12](../omop-tables/), [Part 13](../omop-vocabularies/)).
 

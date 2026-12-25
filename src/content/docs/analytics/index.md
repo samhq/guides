@@ -33,11 +33,33 @@ Everything uses **synthetic data**: records of people who never existed, made by
 
 Two indicators run through the guide:
 
-**Measles vaccination coverage.** The share of children aged 12 to 23 months who have had their first dose of measles-containing vaccine (MCV1), by district and month. Measles is also the running example of the [DHIS2](../dhis2/), [WHO SMART Guidelines](../smart/) and [clinical terminologies](../terminology/) guides, so you can see the same indicator from four directions.
+**Measles vaccination coverage.** The share of children aged 12 to 23 months who have had their first dose of measles-containing vaccine (MCV1), by district and month. Measles is also the running example of the [DHIS2](../dhis2/), [WHO SMART Guidelines](../smart/) and [clinical terminologies](../terminology/) guides, so you can see the same vaccine measured in three different ways: as doses given against a population estimate (DHIS2), as WHO's indicator IMMZ.IND.12 (SMART Guidelines), and here as coverage in a cohort of children. [Part 6](./indicators/#one-vaccine-three-definitions) compares the three definitions.
 
 **Hypertension control.** The share of adults with high blood pressure whose most recent reading was below 140/90 mmHg. It brings in diagnoses, measurements, and a look-back window.
 
 The synthetic people live in Massachusetts, because Synthea's population data is American. Its 14 counties play the part of **districts**. Nothing in the guide depends on the country: replace the counties with your own districts and the methods are the same.
+
+### FHIR in a few lines
+
+The records arrive as **FHIR** resources, the standard most new health systems use to exchange data. You do not need to know FHIR to follow the guide, but these words come up from [Part 1](./why-health-data-is-hard/) on (the site's [FHIR primer](../fhir-primer/) has more):
+
+- A **resource** is one record of one kind: a `Patient`, an `Immunization`, an `Observation` (a measurement such as a blood pressure), a `Condition` (a diagnosis). Each has an `id`, and records point to each other by reference, such as `"patient": {"reference": "Patient/123"}`.
+- A **CodeableConcept** is how FHIR stores a coded value: a list of `coding`s, each with a `system` (the code list's web address) and a `code`, plus optional text. One vaccine can carry several codings from different code lists.
+- **Choice elements** end in their type: an immunization's date is `occurrenceDateTime` in the JSON, which FHIRPath, the path language of [Part 3](./sql-on-fhir/), reads as `occurrence.ofType(dateTime)`.
+
+### Code lists used in this guide
+
+- **CVX**: the US list of vaccine codes. `03` is MMR (measles, mumps and rubella vaccine).
+- **SNOMED CT**: a clinical terminology for diagnoses, findings and procedures. `59621000` is essential hypertension.
+- **LOINC**: codes for laboratory tests and measurements. `85354-9` is a blood pressure panel, with systolic (`8480-6`) and diastolic (`8462-4`) parts.
+
+The [clinical terminologies guide](../terminology/) explains each code system, and their licences, in depth.
+
+### Clinical words
+
+- **MCV1**: the first dose of measles-containing vaccine, usually given at 9 or 12 months of age depending on the country's schedule.
+- **Systolic and diastolic**: the two numbers of a blood pressure reading, at the heartbeat and between beats, in millimetres of mercury (mmHg). "Below 140/90" means systolic below 140 *and* diastolic below 90.
+- **Essential hypertension**: high blood pressure with no single identified cause, the common kind.
 
 ## Setting up
 
@@ -59,7 +81,7 @@ cd guides/examples/analytics
 python3 generate.py
 ```
 
-`generate.py` downloads Synthea v4.0.0 (about 200 MB, once) and generates two populations, asking for 3,000 children aged 0 to 5 and 1,500 adults aged 18 to 85, with fixed random seeds. Synthea counts living people: anyone who dies during the simulation is replaced by a new person, and the dead stay in the output, so the files hold 3,010 children and 1,761 adults (4,771 people). It takes a few minutes. The records are written as **NDJSON**: one FHIR resource, as JSON, per line.
+`generate.py` downloads Synthea v4.0.0 (about 200 MB, once) and generates two populations, asking for 3,000 children aged 0 to 5 and 1,500 adults aged 18 to 85, with fixed random seeds. Synthea counts living people: anyone who dies during the simulation is replaced by a new person, and the dead stay in the output, so the files hold 3,010 children and 1,761 adults (4,771 people). It takes a few minutes. The records are written as **NDJSON**: one FHIR resource, as JSON, per line. You will also find an `Encounter.ndjson` beside the files asked for: Synthea always writes visits, and the pipeline ignores them. The CQL comparison in [Part 6](./indicators/#the-same-indicator-in-sql-and-in-cql) also needs Node.js 22 or later and the CQL packages (`npm ci` in `examples/cql`); the workbench has both.
 
 Then run the rest of the pipeline once, so that every table the parts query exists (the flattened views in `data/views/`, the models in `data/analytics.duckdb`, the outputs in `data/out/`):
 

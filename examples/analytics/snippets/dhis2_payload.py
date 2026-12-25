@@ -2,12 +2,15 @@
 
     python3 snippets/dhis2_payload.py
 
-Sends inputs, not results: the numerator and denominator as two data elements per district,
-so DHIS2 can calculate the percentage at every level of its hierarchy itself. Uses codes, not
-DHIS2 identifiers, for data elements and organisation units (send with idScheme=CODE).
-Writes data/out/datavalueset_mcv1_2026-11.json. It does not send anything. (To mark the
-data set complete as well, a payload also needs the data set's identifier and a top-level
-orgUnit, which this example leaves out.)
+Sends inputs, not results: counts, so DHIS2 can calculate the percentage at every level of its
+hierarchy itself. This indicator is register-based (analytics guide, Part 6): its denominator is
+the children in the register, which DHIS2 does not have, so both counts are sent, as two data
+elements of a data set the HMIS team would create for it. For a population-based indicator, such
+as the DHIS2 guide's measles coverage, only the count of doses is sent; the ministry's
+population estimate is the denominator. The synthetic data has districts, not facilities, so the
+values are per district; a real HMIS stores them at the level it uses, usually the facility.
+Uses codes, not DHIS2 identifiers (send with idScheme=CODE); the codes are examples.
+Writes data/out/datavalueset_mcv1_2026-11.json. It does not send anything.
 """
 import json
 from pathlib import Path
@@ -24,7 +27,7 @@ for district, numerator, denominator in con.execute("""
     values.append({"dataElement": "MCV1_CHILDREN_12_23M", "orgUnit": org, "value": str(denominator)})
     values.append({"dataElement": "MCV1_VACCINATED_12_23M", "orgUnit": org, "value": str(numerator)})
 
-payload = {"period": "202611", "dataValues": values}
+payload = {"dataSet": "MCV1_REGISTER_MONTHLY", "period": "202611", "dataValues": values}
 out = HERE / "data" / "out" / "datavalueset_mcv1_2026-11.json"
 out.write_text(json.dumps(payload, indent=2) + "\n")
 print(f"wrote {out.relative_to(HERE)}: {len(values)} data values")

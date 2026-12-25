@@ -14,7 +14,7 @@ In OMOP's world the conversion is called the **ETL** (extract, transform, load),
 
 The Book of OHDSI divides an ETL into four steps, each done by different people:
 
-1. **Design.** Data experts and OMOP experts decide which source tables and fields go where. OHDSI's **WhiteRabbit** scans the source and reports its tables, fields and the frequency of their values; **Rabbit-in-a-Hat** reads that scan and lets you draw and document the mapping, table by table and field by field. It produces a document, not code.
+1. **Design.** Data experts and OMOP experts decide which source tables and fields go where. OHDSI's **WhiteRabbit** scans the source and reports its tables, fields and the frequency of their values; **Rabbit-in-a-Hat** reads that scan and lets you draw and document the mapping, table by table and field by field. It mainly produces a specification document, though it can also produce a skeleton of the ETL's SQL and a test framework.
 2. **Code mapping.** People who know the source codes map them to standard concepts, with **Usagi** for local codes ([Part 13](../omop-vocabularies/#mapping-your-own-codes)).
 3. **Implementation.** Engineers write the conversion, in whatever technology suits the team: SQL, Python, an integration engine.
 4. **Quality control.** Everyone checks the result: against the source, against the conventions, and with tools such as the Data Quality Dashboard ([Part 15](../omop-cohorts/#checking-data-quality)).
@@ -156,8 +156,10 @@ from src_blood_pressure b
 join person_key k using (patient_id)
 cross join lateral (values ('8480-6', b.systolic_mmhg), ('8462-4', b.diastolic_mmhg)) v(code, value)
 join code_map m on m.vocabulary_id = 'LOINC' and m.code = v.code
-where b.status = 'final' and v.value is not null;
+where b.status in ('final', 'amended', 'corrected') and v.value is not null;
 ```
+
+The status filter is the same as the capstone's staging ([Part 4](../modelling/#staging-one-clean-row-per-thing)): a reading counts if it is final, amended or corrected. Implausible values are loaded as they are and left to the quality checks below, because OMOP keeps what the source recorded.
 
 The units become a concept too: `8876` is *millimeter mercury column* in UCUM, the unit vocabulary OMOP uses. The two rows of one reading are linked only by person and time. That is enough to rebuild a reading, and it is one of the places where a conversion loses structure: FHIR knew the two values were one observation.
 
@@ -238,7 +240,7 @@ source          reason                   records
 Condition       no SNOMED CT code           1433
 Condition       no onset date                  0
 Immunization    status is not completed        0
-Blood pressure  status is not final            0
+Blood pressure  status is not final, amended or corrected  0
 ```
 
 1,433 FHIR `Condition` resources have no SNOMED CT code: Synthea codes some conditions, most of them dental (*Dental caries, unspecified* is the commonest), only in ICD-10, and the capstone's view extracts SNOMED CT codes only. OMOP's vocabularies include ICD-10 with "Maps to" relationships to SNOMED CT, so a fuller ETL would extract these codes too and map them like any other source code. In a real conversion each line here needs a decision: fix the view, map the other code system, or accept the loss and record it. The zero rows matter too: they show the filters were checked, not assumed.
@@ -254,6 +256,24 @@ HL7's **FHIR to OMOP** implementation guide, introduced in [Part 5](../research-
 - Observation periods are a design decision; derive them from enrolment if you can.
 - Keep the source value and source concept on every row, and pseudonymise `person_source_value` on real data.
 - Report row counts, mapping by records, the unmapped codes and everything left out. An ETL with an incomplete vocabulary runs without errors and gives wrong answers.
+
+## Things to try
+
+1. Look at the row counts the ETL writes (`data/omop/out/etl_01_row_counts.csv`). Why are there exactly twice as many `measurement` rows as blood pressure readings?
+
+   <details><summary>What you should see</summary>
+
+   20,174 rows for 10,087 readings: each reading becomes one row for systolic and one for diastolic. The two rows are linked only by person and time ([Vaccines and blood pressure](#vaccines-and-blood-pressure)).
+
+   </details>
+
+2. The quality checks found 11 blood pressure readings out of range. How many of them did the ETL leave out?
+
+   <details><summary>What you should see</summary>
+
+   None: the ETL loads values as the source recorded them, and the status filter only drops readings that are not final, amended or corrected (0 here). OMOP keeps what the source said; implausible values are for the quality checks to flag and the analyst to handle.
+
+   </details>
 
 ## Sources
 
