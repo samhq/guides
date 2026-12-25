@@ -10,6 +10,7 @@ set -uo pipefail
 network_errors='UnknownHostException|NameResolutionError|Failed to resolve|Temporary failure in name resolution'
 network_errors+='|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|ConnectException|SocketTimeoutException'
 network_errors+='|Max retries exceeded|Failed to load automatically-provided'
+network_errors+='|No address associated with hostname|Name or service not known'
 
 waits=(60 180)
 log=$(mktemp)

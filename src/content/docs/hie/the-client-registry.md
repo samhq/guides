@@ -49,8 +49,8 @@ HAPI's rules live in one JSON file, `registry/mdm-rules.json`, mounted into the 
     { "resourceType": "Patient", "searchParam": "active", "fixedValue": "true" }
   ],
   "matchFields": [
-    { "name": "given", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists()).given", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
-    { "name": "family", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists()).family", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
+    { "name": "given", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists() or %resource.name.extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').empty()).given", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
+    { "name": "family", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists() or %resource.name.extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').empty()).family", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
     { "name": "birthdate", "resourcePath": "birthDate", "matcher": { "algorithm": "STRING" } },
     { "name": "gender", "resourcePath": "gender", "matcher": { "algorithm": "STRING" } },
     { "name": "phone", "resourcePath": "telecom.value", "matcher": { "algorithm": "STRING" } },
@@ -72,7 +72,7 @@ HAPI's rules live in one JSON file, `registry/mdm-rules.json`, mounted into the 
 
 **`candidateSearchParams`** is blocking, written as FHIR searches. When a record arrives, MDM runs each search with the record's own values (`Patient?phone=+8801712345678`, `Patient?birthdate=1994-03-12`, and so on) and compares the record only with what they return. **`candidateFilterSearchParams`** narrows every one of those searches: here, only `active` patients are candidates, so a record a facility marks inactive is never matched again.
 
-**`matchFields`** say how to compare one field. Most give a `resourcePath`, a simple path into the record. The two name fields give a `fhirPath` instead, a FHIRPath expression, so that they read only the copy of the name the mediator added for matching, the one marked with its extension ([Part 5](../mediators/)), and not the name as the facility sent it. Names use **Double Metaphone**, a phonetic code: Nasrin and Nasreen both become `NSRN`, Akter and Akhter both `AKTR`, Hossain and Hussain both `HSN`. That handles most romanisation differences in one step. Village names use Jaro-Winkler. The others must be equal.
+**`matchFields`** say how to compare one field. Most give a `resourcePath`, a simple path into the record. The two name fields give a `fhirPath` instead, a FHIRPath expression, so that they read only the copy of the name the mediator added for matching, the one marked with its extension ([Part 5](../mediators/)), and not the name as the facility sent it. The second half of each expression (`or %resource.name.extension(...).empty()`) is for records that have no such copy, such as the FHIR guide's [matching lab](../../fhir/beyond-basic-rest/#patient-matching-match): for them, every name counts. Names use **Double Metaphone**, a phonetic code: Nasrin and Nasreen both become `NSRN`, Akter and Akhter both `AKTR`, Hossain and Hussain both `HSN`. That handles most romanisation differences in one step. Village names use Jaro-Winkler. The others must be equal.
 
 **`matchResultMap`** turns the fields that agree into a decision. A pair whose agreeing fields include all of `given,family,birthdate,gender` is a `MATCH`; one that agrees on the national ID and little else is a `POSSIBLE_MATCH`. There are no weights: a combination of fields either is on the list or is not.
 

@@ -11,8 +11,8 @@
     { "resourceType": "Patient", "searchParam": "active", "fixedValue": "true" }
   ],
   "matchFields": [
-    { "name": "given", "resourceType": "Patient", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists()).given", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
-    { "name": "family", "resourceType": "Patient", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists()).family", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
+    { "name": "given", "resourceType": "Patient", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists() or %resource.name.extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').empty()).given", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
+    { "name": "family", "resourceType": "Patient", "fhirPath": "name.where(extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').exists() or %resource.name.extension('https://healthdataguides.com/hie/StructureDefinition/name-for-matching').empty()).family", "matcher": { "algorithm": "DOUBLE_METAPHONE" } },
     { "name": "birthdate", "resourceType": "Patient", "resourcePath": "birthDate", "matcher": { "algorithm": "STRING" } },
     { "name": "gender", "resourceType": "Patient", "resourcePath": "gender", "matcher": { "algorithm": "STRING" } },
     { "name": "phone", "resourceType": "Patient", "resourcePath": "telecom.value", "matcher": { "algorithm": "STRING" } },
