@@ -247,6 +247,7 @@ people and places here before using them.
 |---|---|---|
 | Amina Rahman (full name Amina Begum Rahman) | Patient, born 12 April 1988, type 2 diabetes, HbA1c tests | FHIR, CQL |
 | Grace Okafor, Dr Kwame Osei, Tomás Rivera | A patient with hypertension, her doctor, and a patient using an app at home | FHIR (SMART App Launch) |
+| Parvin Sultana, Elora Gomes; Hasina Khatun, Mitu Barua, Rafiq Uddin, Sabina Ferdous, Hanif Molla | A community health worker and a nurse at Riverside Clinic; patients in the worker's northern catchment | FHIR (offline-first apps) |
 | Riverside Clinic | A primary care clinic; in the HIE guide it is in Northbrook district | FHIR (forms, patient summaries), CDS Hooks, terminologies, DICOM, DHIS2, HIE |
 | Northbrook district | The HIE guide's district, with Northbrook District Hospital, the district lab and Southfield General Hospital | HIE |
 | Nasrin Akter | Patient registered twice (once as "Nasreen Akhter", on purpose, for record linkage) | HIE |

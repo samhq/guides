@@ -5,7 +5,7 @@ Practical guidebooks on health data standards and systems, written for people ne
 
 | Guide | What it covers |
 | --- | --- |
-| [FHIR](https://healthdataguides.com/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, and building FHIR apps and libraries. Labs in curl, Python and Java/Kotlin. |
+| [FHIR](https://healthdataguides.com/fhir/) | Resources, data types, terminology, the REST API, search, profiles, validation, SMART security, Bulk Data, forms, HL7 v2, patient summaries, consent, building FHIR apps and libraries, and offline-first sync. Labs in curl, Python, Java/Kotlin and JavaScript. |
 | [CQL](https://healthdataguides.com/cql/) | Clinical Quality Language from first library to a full quality measure, then ELM, engines, the reference tooling and building your own. |
 | [DHIS2](https://healthdataguides.com/dhis2/) | Org units, data sets, the category model, indicators, aggregate data exchange, tracker, analytics, data quality and FHIR, then an integration that reports a measles indicator from FHIR records to the public demo. |
 | [WHO SMART Guidelines](https://healthdataguides.com/smart/) | The five layers, reading a Digital Adaptation Kit and an L3 implementation guide, decision support, indicators, data capture, country adaptation, tooling and engines, then WHO's measles recommendation run against WHO's own test patients. |

@@ -44,7 +44,7 @@ Where the logic runs is one of the first architecture decisions.
 
 **On the device.** The app holds the content and the patient's data and evaluates locally, as the Android FHIR SDK does. It works without a connection, which matters in many of the settings SMART Guidelines target, and the immunizations DAK lists offline operation among its non-functional requirements. The costs: content must be shipped to and updated on every device; evaluation must be fast enough on low-cost phones; and **value sets must be expanded in advance**, because there is no terminology server to ask. (The immunizations IG's value sets include pre-computed expansions.)
 
-Many systems do both: decisions on the device at the point of care, indicators on a server over synced data.
+Many systems do both: decisions on the device at the point of care, indicators on a server over synced data. Keeping a device's records in step with the server is its own problem: what to store, how to send changes made offline, and what to do when two people changed the same record. The FHIR guide's [offline-first part](../../fhir/offline-first-apps/) builds such an app, and the HIE guide's [in production](../../hie/in-production/#facilities-that-go-offline) part covers facilities that go offline.
 
 ## What WHO means by L4 compliance
 

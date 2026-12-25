@@ -37,7 +37,7 @@ flowchart TB
 
 | Topic | Where it appears |
 |---|---|
-| Mobile and offline-first apps | [FHIR Part 25](../fhir/building-apps-and-libraries/#offline-first-and-mobile-apps), [SMART Guidelines Part 12](../smart/implementing-l3-in-software/#offline-or-on-a-server), [HIE: in production](../hie/in-production/#facilities-that-go-offline) |
+| Mobile and offline-first apps | [FHIR Part 31](../fhir/offline-first-apps/), which builds the sync; [FHIR Part 25](../fhir/building-apps-and-libraries/#offline-first-and-mobile-apps), [SMART Guidelines Part 12](../smart/implementing-l3-in-software/#offline-or-on-a-server), [HIE: in production](../hie/in-production/#facilities-that-go-offline) |
 | AI and machine learning | Prediction models on records: [analytics: machine learning](../analytics/machine-learning/); imaging: [DICOM: in production](../dicom/in-production/#ai-in-the-workflow) |
 | Medicines | ATC and a little RxNorm in [terminologies Part 7](../terminology/other-code-systems/); medication orders in the CQL and CDS Hooks rules. FHIR's [medications module](https://hl7.org/fhir/R4/medications-module.html) is the place to start |
 | Data governance | [Analytics Part 8](../analytics/privacy-principles/), [HIE: in production](../hie/in-production/), [CDS Hooks: designing safe cards](../cds-hooks/designing-safe-cards/) |

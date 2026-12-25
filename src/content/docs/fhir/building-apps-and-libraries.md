@@ -56,7 +56,7 @@ flowchart TD
 
 ## Offline-first and mobile apps
 
-Apps for community health workers often collect data with no network for hours or days. Patterns that work:
+Apps for community health workers often collect data with no network for hours or days. Patterns that work, in brief; [Part 31](../offline-first-apps/) builds them and breaks them on purpose:
 
 ```mermaid
 sequenceDiagram

@@ -24,6 +24,9 @@ Runnable pieces of the [FHIR guide](https://healthdataguides.com/fhir/):
 - `ips/` – Part 29, International Patient Summaries: `python3 ips/run.py` generates, validates, fixes, reads and stores
   one. The server needs IPS generation switched on (`hapi.fhir.ips_enabled=true`).
 - `consent/` – Part 30, deciding access from Consent (`consent.py`) and recording Provenance; `python3 consent/run.py`.
+- `offline/` – Part 31, an offline-first device (`device.py`: a SQLite store, an outbox, upload and download) and a
+  three-way merge (`merge.py`); `python3 offline/run.py` plays a health worker's day out of coverage against the server,
+  and `python3 offline/check.py` also checks the page's outputs and exercise answers.
 - `fetch_packages.py` – download FHIR packages as files, with retries and a second registry, so a server can install them without the registry (used for the capstone's server in CI).
 - `transaction-bundle.json` – the transaction from Part 9 (create a patient and an observation together).
   Change the identifier system to your own, then: `curl -X POST "$BASE" -H 'Content-Type: application/fhir+json' --data @transaction-bundle.json`

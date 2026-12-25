@@ -73,6 +73,17 @@ REINDEX     POST [base]/$reindex  (HAPI; after a new SearchParameter)
 EXPUNGE     POST [base]/Patient/[id]/$expunge  (HAPI; removes deleted resources and history for good)
 ```
 
+## Offline sync ([Part 31](../offline-first-apps/))
+
+```text
+FIRST SYNC  GET [base]/Patient?_tag=<catchment>&_count=50  (Cache-Control: no-cache; follow next on the same server)
+            marker = the first page's Bundle.meta.lastUpdated  (the server's clock, never the device's)
+UPLOAD      POST [base] transaction; every new resource: urn:uuid fullUrl + device identifier + ifNoneExist
+UPDATE      PUT  [base]/Patient/[id]  If-Match: W/"<base version>"  → 409/412: read, three-way merge, retry
+CHANGES     GET  [base]/Patient?_tag=<catchment>&_lastUpdated=gt<marker>  (changed only; no deletes)
+            GET  [base]/Patient/_history?_since=<marker>  (deletes too: request.method = DELETE)
+```
+
 ## Securing a server ([Part 23](../securing-a-server/))
 
 ```text

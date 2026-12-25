@@ -8,6 +8,7 @@ sidebar:
 
 | Term | Meaning |
 | --- | --- |
+| Exponential back-off | Retrying a failed request after waits that grow each time (1 s, 2 s, 4 s...), so a struggling server or network is not flooded ([Part 31](../offline-first-apps/#what-this-example-does-not-do)) |
 | $expunge | HAPI's operation that removes deleted resources and old versions from the database for good ([Part 19](../your-own-server/#erasing-for-good)) |
 | ACK | An HL7 v2 acknowledgement message; MSA-1 says whether the message was accepted (AA), had an error (AE) or was rejected (AR) ([Part 28](../hl7-v2/)) |
 | AuditEvent | The resource that records who did what to which data, when and why; read by people who review access ([Part 30](../consent-and-provenance/#break-the-glass)) |
@@ -43,6 +44,7 @@ sidebar:
 | HL7 v2 | HL7 Version 2, the pipe-delimited message format most hospital systems still use ([Part 28](../hl7-v2/)) |
 | HMIS (health management information system) | A national or district system for aggregate health reporting, such as monthly counts from each facility; DHIS2 is the most widely used |
 | ID token | An OpenID Connect JWT, returned beside the access token, that says who logged in; check its signature before trusting it |
+| Idempotent | Having the same effect whether sent once or several times. Uploads from an offline device must be, because an answer can be lost ([Part 31](../offline-first-apps/#3-uploads-that-can-be-repeated)) |
 | Identifier | A business identifier from the real world, with a `system` and `value` |
 | IG (Implementation Guide) | A published, versioned set of profiles, extensions, terminology and guidance |
 | IG Publisher | HL7's tool that builds an IG's website, package and QA report ([Part 12](../writing-an-ig/#build-the-ig)) |
@@ -63,8 +65,10 @@ sidebar:
 | Narrative | The human-readable XHTML summary in `text` |
 | NDJSON | Newline-delimited JSON, one resource per line; used by Bulk Data |
 | Normative | Content locked against breaking changes |
+| Offline-first | An app design in which the copy on the device is what the user works with, and sync runs in the background when a connection allows ([Part 31](../offline-first-apps/#what-offline-first-means)) |
 | Operation | A named action beyond CRUD, starting with `$` |
 | OperationOutcome | A resource describing errors, warnings or information |
+| Outbox | The list of changes made on a device and not yet sent to the server, kept in the order they were made ([Part 31](../offline-first-apps/#2-working-without-a-connection)) |
 | Package | The npm-style distribution format for IGs and the core spec; registries collect packages from package feeds ([Part 12](../writing-an-ig/#publish-and-version)) |
 | Package id | The name of a package, such as `hl7.fhir.uv.ips`; set by an IG's `id` and used to depend on it |
 | Patient compartment (in security) | The rule that a patient-level token may only reach that patient's resources ([Part 23](../securing-a-server/)) |
@@ -88,6 +92,8 @@ sidebar:
 | StructureMap | A resource that holds a map written in the FHIR Mapping Language ([Part 27](../forms/)) |
 | Subscription | A standing search: the server notifies an endpoint when a resource it would find is created or changed ([Part 20](../subscriptions-and-bulk-data/)) |
 | Terminology server | A FHIR server that answers questions about codes and value sets |
+| Sync marker | The server time of a device's last complete download; the next download asks for changes after it ([Part 31](../offline-first-apps/#1-the-first-sync)) |
+| Three-way merge | Combining two edits of one record by comparing each with the version both started from: changes to different elements are kept, the same element changed differently is a conflict for a person ([Part 31](../offline-first-apps/#4-two-people-changed-the-same-record)) |
 | TLS (Transport Layer Security) | The encryption behind HTTPS. It protects data on the network and, with certificates, proves who the server (and, with mutual TLS, the client) is |
 | Token introspection | Asking the authorization server whether a token is active and what it allows (RFC 7662) ([Part 23](../securing-a-server/)) |
 | Transaction | A Bundle of changes applied all-or-nothing |

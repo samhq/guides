@@ -69,7 +69,7 @@ Steps 4 and 5 are why some exchanges choose "resolve at read time": with referen
 
 ## Facilities that go offline
 
-Clinics lose connectivity, and some work for days without it. Facility systems need to keep working offline and send their records when the connection returns: **store and forward**. Building such a system is covered elsewhere on this site: the FHIR guide's [apps and libraries part](../../fhir/building-apps-and-libraries/#offline-first-and-mobile-apps) and the SMART Guidelines guide's [software part](../../smart/implementing-l3-in-software/#offline-or-on-a-server). The exchange's part is to make that safe:
+Clinics lose connectivity, and some work for days without it. Facility systems need to keep working offline and send their records when the connection returns: **store and forward**. Building such a system is covered elsewhere on this site: the FHIR guide's [offline-first part](../../fhir/offline-first-apps/), which builds the sync, and the SMART Guidelines guide's [software part](../../smart/implementing-l3-in-software/#offline-or-on-a-server). The exchange's part is to make that safe:
 
 - Every write is **idempotent**, so a record sent twice (because the first answer was lost) is stored once: conditional creates on the record's own identifier, as in this guide.
 - **Order is not guaranteed.** A result may arrive before the patient's registration. The exchange can refuse (`409`, try later, as the mediator does for identities under review) or accept and resolve later.

@@ -18,6 +18,7 @@ export const guides = [
       { label: 'Putting it together', items: pages('fhir', ['capstone', 'smart-app-launch', 'securing-a-server', 'labs-javascript']) },
       { label: 'Building for real', items: pages('fhir', ['building-apps-and-libraries', 'versions-in-practice']) },
       { label: 'Forms, messages and records', items: pages('fhir', ['forms', 'hl7-v2', 'patient-summaries', 'consent-and-provenance']) },
+      { label: 'Offline and mobile', items: pages('fhir', ['offline-first-apps']) },
       { label: 'Reference', items: pages('fhir', ['cheat-sheet', 'glossary', 'where-to-learn-more', 'sources']) },
     ],
   },

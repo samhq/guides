@@ -23,6 +23,7 @@ Version and release facts in this guide were checked in December 2026 against:
 - [HL7 Version 2 to FHIR 1.0.0](https://hl7.org/fhir/uv/v2mappings/), in [Part 28](../hl7-v2/)
 - [International Patient Summary 2.0.1](https://hl7.org/fhir/uv/ips/), with HAPI FHIR's IPS generation (`hapi.fhir.ips_enabled`), in [Part 29](../patient-summaries/)
 - FHIR R4 [Consent](https://hl7.org/fhir/R4/consent.html), [Provenance](https://hl7.org/fhir/R4/provenance.html) and [AuditEvent](https://hl7.org/fhir/R4/auditevent.html), and IHE PCF and BALP, in [Part 30](../consent-and-provenance/)
+- The Android FHIR SDK's [FHIR Engine Library](https://developers.google.com/open-health-stack/android-fhir/fhir-engine) and its [sync documentation](https://google.github.io/android-fhir/use/FEL/Sync-data-with-FHIR-server), in [Part 31](../offline-first-apps/)
 
 ## Licences and terms of use
 
