@@ -11,8 +11,11 @@ describes. Everything it sends is deleted again at the end, also when a check fa
 else is touched.
 
 Refuses to run against anything but localhost. Needs December 2026 at Ngelehun CHC to hold no
-Measles doses given and no completeness registration, as on a fresh copy; otherwise it stops
-before sending anything. Standard library only.
+Measles doses given, as on a fresh copy; otherwise it stops before sending anything. A fresh copy
+does hold a completeness registration for that month (from the demo's 2011 data, moved to 2026):
+the script saves it, removes it so that it can test what completeDate does, and at the end puts
+it back with its date and completed flag (DHIS2 sets storedBy and lastUpdated anew) and checks
+that it is back. Standard library only.
 """
 import base64
 import json
@@ -34,6 +37,7 @@ ALL_CELLS = [FIXED_U1, OUTREACH_U1, FIXED_O1, OUTREACH_O1]
 failures = 0
 sent_cells: set[str] = set()   # the cells this run has written to, and nothing else, are cleaned up
 sent_registration = False
+original_registration = None   # the copy's own registration for the month, put back at the end
 
 
 def call(method, path, body=None):
@@ -112,23 +116,46 @@ def audit_types(entries):
     return sorted((a.get("categoryOptionCombo", {}).get("id"), a.get("auditType")) for a in entries)
 
 
+def registrations():
+    _, reg = call("GET", f"completeDataSetRegistrations?dataSet={DS}&period={PE}&orgUnit={OU}")
+    return (reg or {}).get("completeDataSetRegistrations", []) if isinstance(reg, dict) else []
+
+
 def cleanup():
-    """Delete what this run sent, and only that."""
+    """Delete what this run sent, and only that; put back the registration the copy had."""
     if sent_cells:
         call("POST", "dataValueSets?importStrategy=DELETE", dvs({c: "1" for c in sorted(sent_cells)}))
     if sent_registration:
         call("DELETE", f"completeDataSetRegistrations?ds={DS}&pe={PE}&ou={OU}")
+    if original_registration:
+        keep = {k: original_registration[k] for k in
+                ("dataSet", "period", "organisationUnit", "attributeOptionCombo", "date", "completed")
+                if k in original_registration}
+        status, answer = call("POST", "completeDataSetRegistrations", {"completeDataSetRegistrations": [keep]})
+        back = registrations()
+        check("the copy's own registration for the month is back, with its date and completed flag",
+              len(back) == 1 and all(back[0].get(k) == v for k, v in keep.items()),
+              f"{status} {json.dumps(answer)[:200]} {back}")
 
 
 def precondition():
-    """Stop, before sending anything, if the month already holds data this run would replace."""
+    """Stop, before sending anything, if the month already holds values this run would replace.
+    Save the month's completeness registration, if there is one, and remove it until the end."""
+    global original_registration
     held = stored()
-    _, reg = call("GET", f"completeDataSetRegistrations?dataSet={DS}&period={PE}&orgUnit={OU}")
-    if held or (reg or {}).get("completeDataSetRegistrations"):
-        sys.exit(f"Ngelehun CHC already holds Measles doses given or a completeness registration for {PE} "
-                 f"(cells {sorted(held)}), which this script would replace; nothing was sent. Delete them first, "
-                 "for example with Part 8's importStrategy=DELETE command and DELETE /api/completeDataSetRegistrations, "
-                 "or use a fresh copy of the demo.")
+    if held:
+        sys.exit(f"Ngelehun CHC already holds Measles doses given for {PE} (cells {sorted(held)}), which this "
+                 "script would replace; nothing was sent. Delete them first, for example with Part 8's "
+                 "importStrategy=DELETE command, or use a fresh copy of the demo.")
+    found = registrations()
+    if len(found) > 1:
+        sys.exit(f"Ngelehun CHC has {len(found)} completeness registrations for {PE}; expected at most one. Nothing was sent.")
+    if found:
+        original_registration = found[0]
+        print(f"The copy's own completeness registration for {PE} (date {found[0].get('date')}) is set aside until the end.")
+        call("DELETE", f"completeDataSetRegistrations?ds={DS}&pe={PE}&ou={OU}")
+        if registrations():
+            sys.exit("Could not set the copy's own registration aside; nothing was sent.")
 
 
 def main():
@@ -285,8 +312,8 @@ def main():
 
 
 if __name__ == "__main__":
-    precondition()
     try:
+        precondition()
         main()
     finally:
         cleanup()
