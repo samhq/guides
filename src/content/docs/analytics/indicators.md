@@ -61,9 +61,9 @@ When someone reports "measles coverage", the first question is which of these th
 
 ### How standard measures treat people without a reading
 
-The capstone's hypertension denominator includes only adults with a reading in the past 12 months, and reports the others alongside. The two widely used standard definitions do it the other way round. The US eCQM CMS165, *Controlling High Blood Pressure*, puts every eligible adult (18 to 85, with essential hypertension) in the denominator, and treats anyone with no reading in the measurement period as not controlled. WHO's HEARTS indicators, for facility registers, do the same: patients registered before the last three months are the denominator, and those with no visit in the last three months count as not controlled.
+The capstone's hypertension denominator includes only adults with a reading in the past 12 months, and reports the others alongside. The two widely used standard definitions do it the other way round. The US **eCQM** (electronic clinical quality measure, a measure written to be computed from electronic health records) CMS165, *Controlling High Blood Pressure*, puts every eligible adult (18 to 85, with essential hypertension) in the denominator, and treats anyone with no reading in the measurement period as not controlled. WHO's HEARTS indicators, for facility registers, do the same: patients registered before the last three months are the denominator, and those with no visit in the last three months count as not controlled.
 
-So the capstone's figure is never lower than the standard one: it answers "of the people measured, how many are controlled?", where the standard asks "of the people with hypertension, how many are known to be controlled?". The model computes both. `indicator_hypertension` has `eligible` and `percent_standard` beside `denominator` and `percent`. For the state in November, from `examples/analytics` after `run.py` ([Part 11, step 5](../capstone/#querying-the-database-yourself) shows how to query the database):
+So the capstone's figure is never lower than the standard one: it answers "of the people measured, how many are controlled?", where the standard asks "of the people with hypertension, how many are known to be controlled?". The model computes both. `indicator_hypertension` has `eligible` and `percent_standard` beside `denominator` and `percent`. For the state in November, from `examples/analytics` after `run.py` ([How to use this guide](../#setting-up) shows how to query the database):
 
 ```python
 import duckdb
@@ -115,15 +115,23 @@ FHIR has a resource for an indicator's definition: `Measure`. It names the popul
 
 Each `expression` names a definition in a CQL library, `MCV1Coverage`, written in **Clinical Quality Language**. The capstone computes the indicator in SQL; the library, in `examples/analytics/cql/MCV1Coverage.cql`, says the same thing in CQL, and the lab [below](#the-same-indicator-in-sql-and-in-cql) checks that the two agree. The [CQL guide](../../cql/cql-in-the-fhir-ecosystem/#measure-quality-measures) explains `Measure` and how an engine evaluates it, and its [worked example](../../cql/worked-example/) builds one from scratch. The [WHO SMART Guidelines guide](../../smart/indicators/) shows WHO's own indicators published this way.
 
-Evaluating a `Measure` produces a `MeasureReport`. A **summary** report holds counts, not people. The capstone's `snippets/measure_report.py` writes November's result from the SQL cohort as a `MeasureReport`, so it can be exchanged with any system that understands FHIR measures. Summarised from the JSON it writes:
+Evaluating a `Measure` produces a `MeasureReport`. A **summary** report holds counts, not people. The capstone's `snippets/measure_report.py` writes November's result from the SQL tables as a `MeasureReport`, so it can be exchanged with any system that understands FHIR measures, and prints a summary of it. From `examples/analytics`, after `run.py`:
 
+```bash
+python3 snippets/measure_report.py
+```
+
+<!-- check-output dir=examples/analytics run="python3 snippets/measure_report.py" -->
 ```text
-initial-population  570
+wrote data/out/measurereport_mcv1_2026-11.json: 14 strata
+initial-population  571
 denominator         570
 numerator           476
 measureScore        0.8351
-stratum "Barnstable County": denominator 28, numerator 23, measureScore 0.8214
+stratum "Barnstable County": initial-population 28, denominator 28, numerator 23, measureScore 0.8214
 ```
+
+The populations follow the CQL library below: the initial population is every child aged 12 to 23 months on 30 November, and the denominator leaves out the one who had died by then.
 
 Why have two ways to compute the same indicator, SQL and CQL? They serve different settings. CQL runs against FHIR data patient by patient, and is how measures are shared and evaluated at the point of care or inside FHIR servers. SQL over flattened views is how a whole population is computed quickly, for reporting. Computing an indicator two independent ways and checking that they agree is the best way to trust either: the [DHIS2 guide's capstone](../../dhis2/capstone/) does it in Python and in CQL, and the lab below does it for this indicator in SQL and in CQL.
 
@@ -166,8 +174,9 @@ The two languages meet the same decisions differently. SQL compares dates in one
 
 `cql/compare.mjs` runs the library over the generated FHIR records, using the CQL engine from the [CQL guide](../../cql/#running-the-examples), and compares the result child by child with the SQL cohort table:
 
+From `examples/analytics`, after `run.py`:
+
 ```bash
-cd examples/analytics          # after run.py
 node cql/compare.mjs
 ```
 
@@ -276,7 +285,7 @@ Three things to agree with the HMIS team before the first report:
 - WHO, *Analysis and use of health facility data: guidance for immunization programme managers*, on coverage and denominators ([who.int](https://www.who.int/publications/m/item/analysis-and-use-of-health-facility-data-guidance-for-immunization-programme-managers)).
 - WHO, *WHO/UNICEF estimates of national immunization coverage*, questions and answers ([who.int](https://www.who.int/news-room/questions-and-answers/item/who-unicef-estimates-of-national-immunization-coverage)).
 - DHIS2, *Data value sets* API documentation ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-master/data.html)); the DHIS2 guide on this site, Parts 7, 8 and 14.
-- CMS, eCQM CMS165, *Controlling High Blood Pressure*, specification and guidance on missing readings ([ecqi.healthit.gov](https://ecqi.healthit.gov/ecqm/EC/2023/CMS165v11); [qpp.cms.gov, Quality ID #236](https://qpp.cms.gov/docs/QPP_quality_measure_specifications/Claims-Registry-Measures/2025_Measure_236_MedicarePartBClaims.pdf)).
+- CMS, eCQM CMS165, *Controlling High Blood Pressure*, specification and guidance on missing readings for the 2026 performance period, CMS165v14 ([ecqi.healthit.gov](https://ecqi.healthit.gov/ecqm/ec/2026/cms0165v14), read 26 December 2026; [qpp.cms.gov, Quality ID #236](https://qpp.cms.gov/docs/QPP_quality_measure_specifications/Claims-Registry-Measures/2025_Measure_236_MedicarePartBClaims.pdf)).
 - Resolve to Save Lives, *Hypertension control indicators*, adapted from the WHO HEARTS-S module ([resolvetosavelives.org](https://resolvetosavelives.org/app/uploads/2023/05/rtsl_hypertensioncontrolindicators_v8.pdf)); WHO, *Hypertension indicators: improving quality and coverage of services* ([afro.who.int](https://www.afro.who.int/publications/hypertension-indicators-improving-quality-and-coverage-services)).
 - WHO, *Civil registration and vital statistics (CRVS)*, on unregistered births and deaths and CRVS as the source of population statistics ([who.int](https://www.who.int/data/data-collection-tools/civil-registration-and-vital-statistics-%28crvs%29)), checked 25 December 2026.
 - Results from the capstone's models and snippets on the synthetic data, December 2026.

@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I can write SQL” to “I can design a pipeline that turns health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients.” It assumes you can write basic SQL: `SELECT`, `JOIN`, `GROUP BY`. It assumes nothing about health analytics, and you do not need to know FHIR, CQL or DHIS2. Where a part touches them, it explains just enough in place and links to the other guides on this site.
+This guide takes you from “I can write SQL” to “I can design a pipeline that turns health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients.” It assumes you can write basic SQL: `SELECT`, `JOIN`, `GROUP BY`; [Part 16](./machine-learning/), on prediction models, also asks you to read and write a little Python. It assumes nothing about health analytics, and you do not need to know FHIR, CQL or DHIS2. Where a part touches them, it explains just enough in place and links to the other guides on this site.
 
 By the end you will be able to:
 
@@ -20,6 +20,7 @@ By the end you will be able to:
 - Apply privacy principles (identifiers and quasi-identifiers, purpose, minimisation, governance) and find your way around the main legal frameworks.
 - Pseudonymise and de-identify data, measure re-identification risk with k-anonymity, and explain what differential privacy offers.
 - Publish aggregate tables safely, with small-cell suppression, secondary suppression and rounding.
+- Train a prediction model on the pipeline's tables and test it before it reaches a clinician: for leaks, against a simple rule, for calibration, in subgroups, for drift and for what it remembers; and deliver its result as a FHIR `RiskAssessment` and a CDS Hooks card.
 
 ## How the guide is organised
 
@@ -69,7 +70,7 @@ Every example in this guide runs in the [workbench](../run-the-examples/), which
 
 You need:
 
-- **Python 3.11 or later**, with three packages: `pip install duckdb==2.0.1 fhirpathpy==3.0.3 pysof==0.2.13`.
+- **Python 3.11 or later**, with the packages pinned in `examples/analytics/requirements.txt`: DuckDB, fhirpathpy and pysof for the pipeline, and scikit-learn, SciPy, NumPy and `fhir.resources` for [Part 16](./machine-learning/). The commands below install them.
 - **Java 17 or later**, to run Synthea. Synthea's README asks for JDK 17 or newer.
 - About 2 GB of disk space for the generated data.
 
@@ -78,6 +79,7 @@ Clone the repository and generate the data:
 ```bash
 git clone https://github.com/samhq/guides.git
 cd guides/examples/analytics
+pip install -r requirements.txt
 python3 generate.py
 ```
 
@@ -89,7 +91,7 @@ Then run the rest of the pipeline once, so that every table the parts query exis
 python3 run.py --skip-generate
 ```
 
-It takes about two minutes. [Part 11](./capstone/) explains each step.
+It takes two to three minutes on a two-core machine. [Part 11](./capstone/) explains each step.
 
 Then try a first query. DuckDB reads the NDJSON files directly:
 
@@ -117,9 +119,19 @@ duckdb.sql("""
 
 Each row of the file is a whole FHIR `Immunization` resource, and `->>` pulls one value out of it by its JSON path. [Part 2](./from-records-to-tables/) explains why you usually flatten the records into tables first, instead of querying JSON like this.
 
+That query reads a file, so it needs no database: `duckdb.sql(...)` runs it. From [Part 4](./modelling/) on, many SQL blocks query the tables the pipeline built (`stg_patient`, `cohort_mcv1`, `indicator_mcv1` and so on), which live in one DuckDB file. To run such a block, open that file read-only, so that nothing you type can change it, and pass the SQL to `con.sql(...)`:
+
+```python
+import duckdb
+con = duckdb.connect("data/analytics.duckdb", read_only=True)
+print(con.sql("SELECT * FROM indicator_mcv1 WHERE period = '2026-11' ORDER BY district"))
+```
+
+Run it with `python3` from `examples/analytics`. The capstone's [Querying the database yourself](./capstone/#querying-the-database-yourself) says which tables the file holds.
+
 ## Conventions
 
-- **Versions.** Everything here was run in December 2026 with DuckDB 2.0.1, Synthea v4.0.0, fhirpathpy 3.0.3 and pysof 0.2.13. SQL-on-FHIR examples follow version 2.0.0 of the specification, and [Part 3](./sql-on-fhir/) notes what changes in the 3.0.0 ballot. Your numbers will match the guide's exactly if you use the same versions and set DuckDB's time zone to UTC (`SET TimeZone = 'UTC';`) before any query on dates: the capstone checks its outputs on every change, in continuous integration (CI).
+- **Versions.** Everything here was run in December 2026 with DuckDB 2.0.1, Synthea v4.0.0, fhirpathpy 3.0.3 and pysof 0.2.13, and [Part 16](./machine-learning/) with scikit-learn 1.10.0, SciPy 1.18.1, NumPy 2.5.5 and `fhir.resources` 8.4.0. SQL-on-FHIR examples follow version 2.0.0 of the specification, and [Part 3](./sql-on-fhir/) notes what changes in the 3.0.0 ballot. Your numbers will match the guide's exactly if you use the same versions and set DuckDB's time zone to UTC (`SET TimeZone = 'UTC';`) before any query on dates: the capstone checks its outputs on every change, in continuous integration (CI).
 - **Unsuppressed numbers, on purpose.** The parts quote exact counts for small districts, including some that [Part 10](./releasing-aggregates/) then hides. That is safe only because the data is synthetic. With real data, those numbers would stay inside the controlled setting.
 - **SQL** is DuckDB's dialect, which is close to PostgreSQL's. Where another engine differs in a way that matters, the text says so.
 - **Not legal advice.** [Part 8](./privacy-principles/) describes the main privacy laws so you can find your way around them. What applies to your data is a question for your organisation's data protection officer or lawyer.

@@ -6,7 +6,7 @@ Requires Python 3.11+ and Java 17+ (for Synthea), and about 2 GB of disk space.
 
 ```bash
 pip install -r requirements.txt
-python3 run.py            # about 5.5 minutes from scratch; --skip-generate reuses the data
+python3 run.py            # 10 to 15 minutes from scratch on 2 cores; --skip-generate reuses the data (2 to 3)
 python3 verify.py         # compare the outputs with expected/
 python3 tests/test_models.py
 python3 tests/test_viewrun.py      # the official SQL-on-FHIR tests (clones the test suite once)
@@ -33,7 +33,7 @@ python3 ml/check.py                # Part 16: the prediction model, checked agai
 | `verify.py`, `expected/` | the eight outputs compared exactly; `--update` accepts new ones | Part 11 |
 | `tests/` | model tests on invented patients, the official view tests, and the runner comparison | Parts 3, 4 |
 | `ml/` | a prediction model on the views: `features.py` builds prediction tables as of an index date, `train.py` trains and evaluates it (leakage, splits, baselines, calibration, drift, membership inference) and writes a model card, a FHIR `RiskAssessment` and a CDS Hooks card; `subgroups.py`, `exercises.py`, `check.py` | Part 16 |
-| `snippets/` | short demonstrations: incremental loading with MERGE, MeasureReport, DHIS2 payload, reversing a plain hash, three table leaks, an extract undoing table suppression, differential privacy | Parts 2, 6, 9, 10 |
+| `snippets/` | short demonstrations: incremental loading with MERGE, MeasureReport, DHIS2 payload, reversing a plain hash, three table leaks, an extract undoing table suppression, differential privacy; and the answers to the capstone's first three exercises | Parts 2, 6, 9, 10, 11 |
 
 `data/` is not committed: it holds the Synthea jar, the generated records (about 1.5 GB with the faulty copy), the views, the DuckDB database and the outputs. Only `data/out/publish/` is meant to leave a controlled setting; the rest of `data/out/` holds exact counts and personal data.
 

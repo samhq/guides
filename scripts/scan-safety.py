@@ -43,13 +43,19 @@ SHELL = (".sh",)
 
 
 def files():
-    for root, dirs, names in os.walk(os.path.join(REPO, "examples")):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
-        if any(p in root for p in SKIP_PARTS):
+    """Example files git would track: committed ones, and new ones not ignored (downloads are)."""
+    import subprocess
+    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "examples"],
+                         cwd=REPO, stdout=subprocess.PIPE, text=True, check=True).stdout
+    for rel in out.splitlines():
+        parts = rel.split("/")
+        if any(p in SKIP_DIRS or p.startswith(".") for p in parts[:-1]):
             continue
-        for name in names:
-            if name.endswith(CODE + SHELL):
-                yield os.path.join(root, name)
+        if any(p in rel for p in SKIP_PARTS) or not rel.endswith(CODE + SHELL):
+            continue
+        path = os.path.join(REPO, rel)
+        if os.path.exists(path):
+            yield path
 
 
 def findings(path: str):

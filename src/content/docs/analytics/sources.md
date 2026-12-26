@@ -19,13 +19,13 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 | fhirpathpy | 3.0.3 |
 | pysof | 0.2.13 |
 | scikit-learn | 1.10.0, with SciPy 1.18.1 and NumPy 2.5.5 (Part 16) |
+| fhir.resources | 8.4.0, its R4B models (Part 16) |
 | SQL on FHIR | 2.0.0 (9 October 2024); 3.0.0 ballot and 3.1.0 continuous build read for what is changing |
 | SQL on FHIR test suite | github.com/FHIR/sql-on-fhir.js, commit 7fba790, 144 tests |
 | FHIR | R4 (4.0.1) |
 | OMOP CDM | 5.5 and 5.4; Eunomia `GiBleed` (CDM 5.5) and `Synthea27NjParquet` (CDM 5.4) samples, EunomiaDatasets commit 3d349dc |
 | PostgreSQL | 19 (named, not run) |
 | Apache Spark | 4.2.0 (named, not run) |
-| OpenDP | 0.15.1 (named, not run) |
 
 ## Specifications
 
@@ -44,8 +44,9 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 - Synthea ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea)), Apache 2.0, generated data in the public domain; Walonoski J, et al. *JAMIA* 2018;25(3):230–238. doi:10.1093/jamia/ocx079.
 - DuckDB ([duckdb.org](https://duckdb.org/docs/stable/)), MIT; release announcements for 1.4.0, 1.5.2 and 2.0.1.
 - fhirpathpy ([pypi.org/project/fhirpathpy](https://pypi.org/project/fhirpathpy/)); pysof ([pypi.org/project/pysof](https://pypi.org/project/pysof/)).
-- OHDSI Data Quality Dashboard (24 check types, about 4,000 checks), Achilles, ATLAS, HADES, WhiteRabbit and Rabbit-in-a-Hat, Usagi, Athena, EunomiaDatasets ([github.com/OHDSI](https://github.com/OHDSI)).
+- OHDSI Data Quality Dashboard (version 2.9.1: 24 check types, about 4,000 checks), Achilles, ATLAS, HADES, WhiteRabbit and Rabbit-in-a-Hat, Usagi, Athena, EunomiaDatasets ([github.com/OHDSI](https://github.com/OHDSI)).
 - OpenDP ([docs.opendp.org](https://docs.opendp.org)), MIT.
+- fhir.resources ([pypi.org/project/fhir.resources](https://pypi.org/project/fhir.resources/)), BSD licence according to its package metadata.
 - scikit-learn ([scikit-learn.org](https://scikit-learn.org/stable/)), BSD-3-Clause; Pedregosa F, et al. Scikit-learn: machine learning in Python. *JMLR* 2011;12:2825–2830. SciPy and NumPy, BSD-3-Clause.
 - τ-ARGUS ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)); sdcTable 0.34.0 ([cran.r-project.org](https://cran.r-project.org/web/packages/sdcTable/refman/sdcTable.html)).
 - PostgreSQL 19 ([postgresql.org](https://www.postgresql.org/about/news/postgresql-19-released-3449/)); Apache Spark 4.2.0 ([spark.apache.org](https://spark.apache.org/releases/spark-release-4-2-0.html)).
@@ -63,14 +64,22 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 - Centers for Medicare & Medicaid Services, *CMS Cell Size Suppression Policy*, via ResDAC, 26 January 2024 ([resdac.org](https://resdac.org/node/1506)).
 - OECD, *Recommendation of the Council on Health Data Governance*, OECD/LEGAL/0433, 2016 ([legalinstruments.oecd.org](https://legalinstruments.oecd.org/en/instruments/OECD-LEGAL-0433)).
 - CIOMS in collaboration with WHO, *International Ethical Guidelines for Health-related Research Involving Humans*, 2016 ([paho.org](https://www.paho.org/en/documents/international-ethical-guidelines-health-related-research-involving-humans)).
+- US Food and Drug Administration: *Clinical Decision Support Software*, January 2026 ([fda.gov](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software)); the final guidance on predetermined change control plans for AI-enabled device software functions, August 2025 ([fda.gov](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial)); the draft guidance on lifecycle management of AI-enabled device software functions, January 2025 ([fda.gov](https://fda.gov/regulatory-information/search-fda-guidance-documents/artificial-intelligence-enabled-device-software-functions-lifecycle-management-and-marketing)) (Part 16).
+- European Data Protection Board, *Opinion 28/2024* on AI models, 17 December 2024 ([edpb.europa.eu](https://edpb.europa.eu/system/files/2024-12/edpb_opinion_202428_ai-models_en.pdf)) (Part 16).
+- Indian Council of Medical Research, *Ethical guidelines for application of artificial intelligence in biomedical research and healthcare*, 2023 ([icmr.gov.in](https://www.icmr.gov.in/ethical-guidelines-for-application-of-artificial-intelligence-in-biomedical-research-and-healthcare)); African Union, *Continental Artificial Intelligence Strategy*, 2024 ([au.int](https://au.int/en/node/44004)); WHO, *Ethics and governance of artificial intelligence for health*, 2021 ([who.int](https://who.int/publications/i/item/9789240029200)) (Part 16).
 - US Census Bureau, *Disclosure Avoidance and the 2020 Census: How the TopDown Algorithm Works*, C2020BR-04, 2023 ([census.gov](https://www.census.gov/library/publications/2023/decennial/c2020br-04.html)).
 
 ## Laws and cases
 
 - Regulation (EU) 2016/679, General Data Protection Regulation ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
 - Court of Justice of the European Union, *EDPS v SRB*, C-413/23 P, 4 September 2025, ECLI:EU:C:2025:645 ([curia.europa.eu](https://curia.europa.eu/juris/documents.jsf?num=C-413/23%20P)).
-- US HIPAA Privacy Rule, 45 CFR 164.514.
-- African Union, Malabo Convention, in force 8 June 2023; Council of Europe, Convention 108 and Convention 108+ ([coe.int](https://www.coe.int/en/web/data-protection/convention108/modernised)).
+- US HIPAA Privacy Rule, 45 CFR 164.514 ([ecfr.gov](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.514)).
+- African Union, *Convention on Cyber Security and Personal Data Protection* (Malabo Convention), adopted 27 June 2014 (status list, [au.int](https://au.int/sites/default/files/treaties/29560-sl-AFRICAN_UNION_CONVENTION_ON_CYBER_SECURITY_AND_PERSONAL_DATA_PROTECTION.pdf)), in force 8 June 2023 (African Union Commission press release, 16 April 2024, [au.int](https://au.int/sites/default/files/pressreleases/43711-pr-Cyber_diplomacy_april_16_2024_REV.pdf)); Council of Europe, Convention 108 and Convention 108+ ([coe.int](https://www.coe.int/en/web/data-protection/convention108/modernised)).
+- Regulation (EU) 2025/327, the European Health Data Space ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2025/327/oj)) (Part 8).
+- Regulation (EU) 2024/1689, the Artificial Intelligence Act ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)); Regulation (EU) 2026/1744, the Digital Omnibus on AI ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)); Regulation (EU) 2017/745 on medical devices ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2017/745/oj)) and Regulation (EU) 2017/746 on in vitro diagnostic medical devices ([eur-lex.europa.eu](https://eur-lex.europa.eu/eli/reg/2017/746/oj)) (Part 16).
+- United Kingdom: the UK GDPR ([legislation.gov.uk](https://www.legislation.gov.uk/eur/2016/679/contents)), the Data Protection Act 2018 ([legislation.gov.uk](https://www.legislation.gov.uk/ukpga/2018/12/contents)) and the Data (Use and Access) Act 2025 ([legislation.gov.uk](https://www.legislation.gov.uk/ukpga/2025/18/contents)) (Part 8).
+- India: the Digital Personal Data Protection Act 2023, Act No. 22 of 2023 ([indiacode.nic.in](https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf)), and the DPDP Rules 2025 ([pib.gov.in](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf)) (Part 8).
+- Kenya: the Data Protection Act 2019, No. 24 of 2019 ([odpc.go.ke](https://www.odpc.go.ke/wp-content/uploads/2024/02/TheDataProtectionAct__No24of2019.pdf)); Nigeria: the Nigeria Data Protection Act 2023, listed by the Nigeria Data Protection Commission ([ndpc.gov.ng](https://ndpc.gov.ng/resources/)); South Africa: the Protection of Personal Information Act 4 of 2013 ([gov.za](https://www.gov.za/documents/protection-personal-information-act)); Bangladesh: the Personal Data Protection Act 2026, Act No. 63 of 2026 ([bdlaws.minlaw.gov.bd](https://bdlaws.minlaw.gov.bd/act-details-1692.html)), read 26 December 2026; Brazil: Lei nº 13.709 of 14 August 2018, the LGPD ([planalto.gov.br](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/L13709.htm)) (Part 8).
 - Greenleaf G. 172 countries with data privacy laws – year by year 1973–2025. *Privacy Laws & Business International Report* 195, June 2025; UNCTAD, *Data protection and privacy legislation worldwide* ([unctad.org](https://unctad.org/page/data-protection-and-privacy-legislation-worldwide)).
 
 ## Papers and books
@@ -91,7 +100,7 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 
 ## Test runs
 
-- The capstone in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics): `run.py` from scratch in about five and a half minutes on two CPU cores; `verify.py` matches all eight outputs; `omop/run.py` and `omop/verify.py` match all 23 OMOP outputs; 4 model tests pass; the view runner passes 136 of 144 official tests, with the 8 failures limited to `lowBoundary` and `highBoundary`; pysof 0.2.13 produces identical tables for all four views. CI repeats all of this on every change.
+- The capstone in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics): `run.py` from scratch in 10 to 15 minutes on two CPU cores; `verify.py` matches all eight outputs; `omop/run.py` and `omop/verify.py` match all 23 OMOP outputs; 4 model tests pass; the view runner passes 136 of 144 official tests, with the 8 failures limited to `lowBoundary` and `highBoundary`; pysof 0.2.13 produces identical tables for all four views; `ml/check.py` matches every Part 16 output on its page, and the Part 16 scripts print the same in UTC and in two time zones far from it. CI repeats all of this on every change.
 
 ## Licences and terms of use
 
@@ -103,7 +112,12 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | SQL on FHIR | The 2.0.0 package used here declares CC0-1.0; the 3.0 ballot is CC0; the reference implementation and test suite are MIT | Free to use and implement |
 | DuckDB, fhirpathpy, pysof | MIT | Free to use and embed, keeping the licence notice |
 | scikit-learn, SciPy, NumPy | BSD-3-Clause | Free to use and embed, keeping the licence notice |
+| fhir.resources | BSD licence, according to its package metadata | Free to use and embed, keeping the licence notice |
+| FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
+| CDS Hooks specification (HL7) | Copyright HL7 International and Boston Children's Hospital; licensed under CC BY 4.0 | Reuse and adapt it, including commercially, with attribution |
+| UCUM | Copyright Regenstrief Institute, free under the UCUM licence; no modified versions | Keep the copyright notice and use the units unchanged |
 | OMOP Standardized Vocabularies (OHDSI Athena) | OHDSI's content under Apache 2.0, intended for building OMOP databases for analytics and not for individual patient care. Several vocabularies need their own licence: CPT-4 descriptions only through a UMLS key, and for use limited to OHDSI programmes unless you hold an AMA licence; MedDRA and other commercial vocabularies only with proof of a licence. SNOMED CT inside the download keeps SNOMED's terms | Free for research analytics; deselect the restricted vocabularies unless you hold their licences, and check SNOMED CT for your country. See [Part 5](../research-data-models/) |
+| RxNorm, NDC and ICD-10-CM codes inside the Eunomia samples | Part of the Standardized Vocabularies subsets; none of the three is on OHDSI's list of licence-restricted vocabularies | Use them for practice as the OMOP row says; in a product, check the terms of each vocabulary's publisher |
 | Eunomia (OHDSI) | R package and EunomiaDatasets repository under Apache 2.0; the `GiBleed` and `Synthea27NjParquet` samples used here are Synthea-derived and include subsets of the Standardized Vocabularies. GiBleed's subset includes `concept_ancestor`, which for conditions is SNOMED CT's hierarchy | Free for practice; the vocabulary subsets follow the OMOP row above. In a real system, SNOMED CT's hierarchy needs a SNOMED CT licence: the free Global Patient Set does not include it. See [Part 13](../omop-vocabularies/#the-hierarchy) |
 | SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing) |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/loinc/#licence) |
@@ -111,7 +125,8 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | WHO publications | CC BY-NC-SA 3.0 IGO unless stated otherwise | Non-commercial reuse with attribution; commercial use needs WHO's permission |
 | OpenDP | MIT | Free to use |
 | τ-ARGUS (Statistics Netherlands) | EUPL-1.2 | Free to use; changes you distribute stay under the EUPL |
-| Laws, court judgments and government guidance (GDPR, HIPAA, HHS, NIST, CMS) | Public legal and government texts | Read and quote freely; they are not legal advice for your case either |
+| Laws, court judgments and government guidance (GDPR, HIPAA, HHS, NIST, CMS, FDA, EDPB) | Public legal and government texts | Read and quote freely; they are not legal advice for your case either |
+| Data quality and de-identification tools named in Parts [7](../data-quality/#tools-for-checks) and [9](../de-identification/#tools-for-real-releases) (dbt, Great Expectations, Soda Core, ARX, sdcMicro and others) | Each is listed with its licence in those parts | Check the licence there before you build on one: some are not open source |
 
 Where these terms come from:
 
@@ -125,5 +140,6 @@ Where these terms come from:
 - NLM, *CVX source information*: restriction level 0, public domain ([nlm.nih.gov](https://www.nlm.nih.gov/research/umls/rxnorm/sourcereleasedocs/cvx.html)).
 - WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)); WHO, *Data quality assurance* modules, licence statements ([who.int](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa)).
 - OpenDP repository licence ([github.com/opendp/opendp](https://github.com/opendp/opendp)).
-- The scikit-learn, SciPy and NumPy repositories' licence files, and their package metadata on PyPI.
+- The scikit-learn, SciPy and NumPy repositories' licence files, and their package metadata on PyPI; the package metadata of fhir.resources 8.4.0.
+- HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)); HL7, [CDS Hooks](https://cds-hooks.hl7.org/), copyright and licence statement on the specification's home page; Regenstrief Institute, *UCUM License* ([ucum.org](https://ucum.org/license)).
 - τ-ARGUS repository licence ([github.com/sdcTools/tauargus](https://github.com/sdcTools/tauargus)).

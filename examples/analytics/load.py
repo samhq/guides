@@ -11,6 +11,7 @@ files are the same on every run.
 import argparse
 import json
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
 import duckdb
@@ -27,11 +28,17 @@ SOURCES = {
     "blood_pressure": ["adults/fhir/Observation.ndjson"],
 }
 
+# FHIR decimals are stored exactly, as DECIMAL with this many places; a value with more places is
+# refused (see exact()), never rounded. Three places is a choice for this data set: Synthea writes
+# blood pressures with at most three. Other Synthea quantities have four or more, so a view over one
+# of them needs a larger number here.
+DECIMAL_PLACES = 3
+
 # FHIR column types to SQL types.
 SQL_TYPES = {
     "id": "VARCHAR", "string": "VARCHAR", "code": "VARCHAR", "uri": "VARCHAR",
     "date": "DATE", "dateTime": "TIMESTAMPTZ", "instant": "TIMESTAMPTZ",
-    "decimal": "DOUBLE", "integer": "INTEGER", "boolean": "BOOLEAN",
+    "decimal": f"DECIMAL(18, {DECIMAL_PLACES})", "integer": "INTEGER", "boolean": "BOOLEAN",
 }
 
 
@@ -50,17 +57,36 @@ def columns(view):
     return out
 
 
+def decimal_columns(view):
+    """Names of the view's columns of FHIR type decimal."""
+    return {name for name, fhir_type in columns(view) if fhir_type == "decimal"}
+
+
+def exact(row, decimals):
+    """Check the decimal columns of a row: refuse a value with more places than the column keeps,
+    instead of rounding it. pysof writes some decimals as text ("120.0"); those become Decimal."""
+    for name in decimals:
+        value = row.get(name)
+        if isinstance(value, str):
+            value = row[name] = Decimal(value)
+        if isinstance(value, Decimal) and value.as_tuple().exponent < -DECIMAL_PLACES:
+            raise ValueError(f"{name} = {value} has more than {DECIMAL_PLACES} decimal places")
+    return row
+
+
 def run_view(view, files, runner, rows_file):
+    decimals = decimal_columns(view)
     with open(rows_file, "w") as out:
         for f in files:
             if runner == "pysof":
                 import pysof
                 part = rows_file + ".part"
                 pysof.process_ndjson_to_file(view, str(f), part, "ndjson")
-                out.write(Path(part).read_text())
+                for line in open(part):
+                    out.write(viewrun.dumps(exact(json.loads(line, parse_float=Decimal), decimals)) + "\n")
             else:
                 for row in viewrun.run_ndjson(view, f):
-                    out.write(json.dumps(row) + "\n")
+                    out.write(viewrun.dumps(exact(row, decimals)) + "\n")
 
 
 def main():

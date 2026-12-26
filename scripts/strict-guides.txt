@@ -2,3 +2,4 @@
 # they only report. Used by scripts/check-outputs.py, scripts/lint-pages.py and
 # scripts/scan-safety.py. One guide folder name per line (fhir, cql, dhis2, smart, terminology,
 # analytics, cds-hooks, dicom, hie); "site" covers the shared pages outside the guide folders.
+analytics

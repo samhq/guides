@@ -19,7 +19,7 @@ The code is in `examples/analytics/omop/`. From `examples/analytics`, after the 
 
 ```bash
 python3 omop/run.py       # downloads both samples, runs every query, the ETL and the checks
-python3 omop/verify.py    # compares the 23 outputs with omop/expected/
+python3 omop/verify.py    # checks the 23 outputs: 22 against omop/expected/, one (Part 13) inside verify.py
 ```
 
 `omop/fetch.py` downloads the samples from a fixed commit of OHDSI's EunomiaDatasets repository and checks their SHA-256 hashes, and `omop/load.py` loads GiBleed into a DuckDB database, `data/omop/gibleed.duckdb`. Each query in this part is a file in `omop/sql/`, and its output is in `data/omop/out/`. To explore on your own, open the database in Python (the workbench has DuckDB's Python package, not its command-line program; on your own computer the command line works too):

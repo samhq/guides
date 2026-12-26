@@ -15,7 +15,7 @@ The pipeline answers two questions, by district and month for January to Novembe
 
 And it produces what different people need: indicator tables for the programme, quality reports for the data team, a pseudonymised extract for a researcher, a generalised extract for wider sharing, and suppressed tables for publication.
 
-The code is in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics) (MIT licence). It needs Python 3.11 or later with three packages, and Java 17 or later for Synthea; [How to use this guide](../#setting-up) has the details. Everything shown here was run in December 2026 with Synthea v4.0.0, DuckDB 2.0.1, fhirpathpy 3.0.3 and pysof 0.2.13.
+The code is in [examples/analytics](https://github.com/samhq/guides/tree/main/examples/analytics) (MIT licence). It needs Python 3.11 or later with the packages in `requirements.txt`, and Java 17 or later for Synthea; [How to use this guide](../#setting-up) has the details. Everything shown here was run in December 2026 with Synthea v4.0.0, DuckDB 2.0.1, fhirpathpy 3.0.3 and pysof 0.2.13.
 
 ```mermaid
 flowchart TB
@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python3 run.py
 ```
 
-`run.py` runs the steps below in order and stops if one fails. From scratch it takes about five and a half minutes on a two-core machine, most of it Synthea; `python3 run.py --skip-generate` reuses the generated data and takes about two.
+`run.py` runs the steps below in order and stops if one fails. From scratch it took between 10 and 15 minutes on a two-core machine, most of it Synthea; `python3 run.py --skip-generate` reuses the generated data and took two to three minutes.
 
 | Path | What it is | Part |
 |---|---|---|
@@ -91,16 +91,20 @@ pysof 0.2.13: all views agree
 
 `quality.py` runs nine checks on the views, before any model is built, so that bad data stops the pipeline before it becomes an indicator. On the clean data nothing stops it:
 
+```bash
+python3 quality.py
+```
+
+<!-- check-output dir=examples/analytics run="python3 quality.py" -->
 ```text
-$ python3 quality.py
 ...
 consistency   blood pressure readings out of range                           11   10087   0.11  warn
 outliers      district-months with an outlying number of immunizations        4     121   3.31  warn
 
-0 stopping, 2 warnings, 7 ok.
+0 stopping, 2 warnings, 6 ok, 1 with nothing to check.
 ```
 
-The 11 out-of-range readings are the ones staging will exclude; the 4 outliers are ordinary month-to-month variation, which is why outliers warn and do not stop ([Part 7](../data-quality/#outliers)).
+The 11 out-of-range readings are the ones staging will exclude; the 4 outliers are ordinary month-to-month variation, which is why outliers warn and do not stop ([Part 7](../data-quality/#outliers)). The check with nothing to check is timeliness: Synthea records no entry dates, so `quality.py` reports `n/a` rather than claiming a pass ([Part 7](../data-quality/#run-on-clean-data)).
 
 Then `make_faulty.py` copies the records and adds known faults: a batch re-sent with new ids, a district-month that never arrived, missing birth dates, misspelled cities, doses dated before birth, late recording and implausible readings. The checks must find them:
 
@@ -157,16 +161,7 @@ For November 2026, 476 of 570 children aged 12 to 23 months had MCV1 (83.5%), an
 
 ### Querying the database yourself
 
-`build.py` leaves every table in one DuckDB file, `data/analytics.duckdb`. The workbench has DuckDB's Python package but not its command-line program, so query it from Python. Open it read-only, so a query can never change it and can run while nothing else is writing:
-
-```python
-import duckdb
-con = duckdb.connect("data/analytics.duckdb", read_only=True)
-print(con.sql("SHOW TABLES"))
-print(con.sql("SELECT * FROM indicator_mcv1 WHERE period = '2026-11' ORDER BY district"))
-```
-
-Run it with `python3` from `examples/analytics`, or type the lines into `python3` itself. `con.sql(...)` prints as a table; add `.fetchall()` for Python values, or `.df()` for a pandas data frame if pandas is installed. The tables are those of [Part 4](../modelling/): `stg_*` (staging), `cohort_mcv1` and `cohort_hypertension` (one row per person and month), `indicator_*` (counts by district and month). The views from Step 2 are not in the file: they are Parquet files in `data/views/`, which DuckDB reads directly, as in `SELECT count(*) FROM read_parquet('data/views/immunization.parquet')`. (The `v_immunization` and `v_patient` names in [Part 7](../data-quality/#the-checks) exist only inside `quality.py`, which creates them over those files.)
+`build.py` leaves every table in one DuckDB file, `data/analytics.duckdb`. The workbench has DuckDB's Python package but not its command-line program, so query it from Python, opening the file read-only so that a query can never change it and can run while nothing else is writing: [How to use this guide](../#setting-up) has the three lines. Run them with `python3` from `examples/analytics`, or type them into `python3` itself; `con.sql("SHOW TABLES")` lists the tables. `con.sql(...)` prints as a table; add `.fetchall()` for Python values, or `.df()` for a pandas data frame if pandas is installed. The tables are those of [Part 4](../modelling/): `stg_*` (staging), `cohort_mcv1` and `cohort_hypertension` (one row per person and month), `indicator_*` (counts by district and month). The views from Step 2 are not in the file: they are Parquet files in `data/views/`, which DuckDB reads directly, as in `SELECT count(*) FROM read_parquet('data/views/immunization.parquet')`. (The `v_immunization` and `v_patient` names in [Part 7](../data-quality/#the-checks) exist only inside `quality.py`, which creates them over those files.)
 
 ### Results in standard formats
 
@@ -182,7 +177,7 @@ wrote data/out/measurereport_mcv1_2026-11.json: 14 strata
 wrote data/out/datavalueset_mcv1_2026-11.json: 28 data values
 ```
 
-Each also prints the start of the JSON it wrote.
+`measure_report.py` also prints a summary of its counts, and `dhis2_payload.py` the start of the JSON it wrote.
 
 - `measure_report.py` writes a FHIR `MeasureReport` with a stratum per district, for systems that exchange indicator results as FHIR. Its measure score is 0.8351, the state's 83.5% ([Part 6](../indicators/#indicators-as-fhir-measures)).
 - `dhis2_payload.py` writes a DHIS2 `dataValueSet` with the numerator and denominator as two data elements for each of the 14 districts, ready to send to an HMIS ([Part 6](../indicators/#reporting-to-an-hmis)).
@@ -260,13 +255,19 @@ The structure carries over; the inputs and the stakes change.
 - **Keys and thresholds.** Generate a real pseudonymisation key, kept by a custodian. Take the suppression threshold and the k from your disclosure policy.
 - **Governance.** Before any real record flows: the purpose, approvals, agreements and controls of [Part 8](../privacy-principles/#a-checklist-for-any-new-pipeline). The synthetic data let you make mistakes freely; real data does not.
 
+## Cleaning up
+
+Everything the guide writes is in `examples/analytics/data/`, which git ignores: the Synthea download, the generated records and their faulty copy, the views, the database and the outputs, plus the SQL on FHIR test suite, the OMOP samples and results of Parts [12](../omop-tables/) to [15](../omop-cohorts/) and the model files of [Part 16](../machine-learning/). After all of them it held about 1.6 GB. The whole folder is safe to delete whenever you have finished; `python3 run.py` makes it again. The guide starts no servers, so there is nothing else to stop: `docker compose down`, in the repository's `workbench` folder, stops the workbench's tools container when you no longer need it.
+
 ## Things to try
 
-1. **Add MCV2.** Write a query for the second dose on 30 November 2026: children with two measles-containing doses, given at or after 9 months of age and at least 28 days apart. Use `stg_patient` and `stg_measles_dose` in `data/analytics.duckdb` ([Step 5](#querying-the-database-yourself) shows how to open it). Try the age group 24 to 35 months first, then 48 to 59 months.
+1. **Add MCV2.** Write a query for the second dose on 30 November 2026: of the children alive on that day, how many have two measles-containing doses, given at or after 9 months of age and at least 28 days apart? Use `stg_patient` and `stg_measles_dose` in `data/analytics.duckdb` ([How to use this guide](../#setting-up) shows how to open it). Try the age group 24 to 35 months first, then 48 to 59 months.
 
    <details><summary>What you should see</summary>
 
-   For 24 to 35 months: 0 of 649. Not a bug: Synthea follows the US schedule, which gives the second MMR dose at 4 to 6 years, so no child that young has one. For 48 to 59 months: 52 of 615 (8.5%), the children who have just had it. An indicator copied from one country's schedule gives nonsense on another's: the age group has to follow the schedule. The SMART Guidelines guide meets the same point when a country adapts WHO's MCV2 indicator ([country adaptation](../../smart/country-adaptation/)).
+   For 24 to 35 months: 0 of 646. Not a bug: Synthea follows the US schedule, which gives the second MMR dose at 4 to 6 years, so no child that young has one. For 48 to 59 months: 52 of 615 (8.5%), the children who have just had it. An indicator copied from one country's schedule gives nonsense on another's: the age group has to follow the schedule. The SMART Guidelines guide meets the same point when a country adapts WHO's MCV2 indicator ([country adaptation](../../smart/country-adaptation/)).
+
+   `python3 snippets/capstone_exercises.py` prints the answers to this exercise and the next two, and holds the queries.
 
    </details>
 
@@ -298,7 +299,7 @@ The structure carries over; the inputs and the stakes change.
 
    <details><summary>What you should see</summary>
 
-   About five and a half minutes later, `All 8 outputs match.`: Synthea with fixed seeds produces the same people every time, so every count in this guide is reproducible on any machine. That is what CI checks on every change.
+   About 10 to 15 minutes later, `All 8 outputs match.`: Synthea with fixed seeds produces the same people every time, so every count in this guide is reproducible on any machine. That is what CI checks on every change.
 
    </details>
 

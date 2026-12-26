@@ -5,14 +5,13 @@
 import sys
 from pathlib import Path
 
-import duckdb
 from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import FEATURES, table  # noqa: E402
+from features import FEATURES, connect, table  # noqa: E402
 from train import TEST_INDEX, TRAIN_INDEX, at_threshold, labels, logistic, matrix  # noqa: E402
 
-con = duckdb.connect()
+con = connect()
 train, test = table(con, TRAIN_INDEX), table(con, TEST_INDEX)
 lr = logistic().fit(matrix(train, FEATURES), labels(train))
 p = lr.predict_proba(matrix(test, FEATURES))[:, 1]

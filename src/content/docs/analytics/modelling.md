@@ -295,7 +295,7 @@ Tools such as dbt and SQLMesh organise exactly this kind of work: SQL models run
 
    <details><summary>What you should see</summary>
 
-   `test_mcv1_age_window` fails with an `AssertionError`: a test child who turns two on the last day of November is now counted, and should not be, because on that day they are 24 months old. The other three tests still pass. This is why the tests use birthdays on the last day of a month.
+   `test_mcv1_age_window` fails with an `AssertionError`: a test child who turns two on the last day of November is now counted, and should not be, because on that day they are 24 months old. The run stops at that first failure, with a traceback: `test_hypertension_control`, which runs before it, prints `ok`, and the two tests after it do not run. This is why the tests use birthdays on the last day of a month.
 
    </details>
 

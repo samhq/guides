@@ -58,27 +58,30 @@ The duplicate check ignores the record id on purpose. A batch sent twice by anot
 python3 quality.py
 ```
 
+<!-- check-output dir=examples/analytics run="python3 quality.py" -->
 ```text
 dimension     check                                                     failing      of      %  result
 completeness  patients with a birth date                                      0    4771   0.00  ok
 completeness  patients whose city maps to a district                          0    4771   0.00  ok
 completeness  district-months with immunizations received                     0     121   0.00  ok
-timeliness    immunizations recorded within 30 days                           0       0   0.00  ok
+timeliness    immunizations recorded within 30 days                           0       0   0.00  n/a
 consistency   doses given before birth                                        0   66462   0.00  ok
 consistency   doses given after death                                         0   66462   0.00  ok
 consistency   duplicate doses (same child, vaccine and day)                   0   66462   0.00  ok
 consistency   blood pressure readings out of range                           11   10087   0.11  warn
 outliers      district-months with an outlying number of immunizations        4     121   3.31  warn
 
-0 stopping, 2 warnings, 7 ok.
+0 stopping, 2 warnings, 6 ok, 1 with nothing to check.
 ```
 
 Even clean synthetic data raises two warnings, and both are instructive:
 
 - **11 implausible blood pressure readings.** Synthea's physiology simulation produced 7 readings with the diastolic pressure above the systolic, 2 with them equal, and 2 with a systolic pressure below 50 (45.5/45.1 and 48/47). Real systems produce worse. The models already keep implausible readings out of the indicator ([Part 4](../modelling/#staging-one-clean-row-per-thing)), which is why this is a warning, not a stop.
-- **4 outlying district-months.** These are false alarms: ordinary month-to-month variation. `--details` lists them:
+- **4 outlying district-months.** These are false alarms: ordinary month-to-month variation. `python3 quality.py --details` lists them after the table:
 
+  <!-- check-output dir=examples/analytics run="python3 quality.py --details" -->
   ```text
+  ...
   District-months flagged (no records, or modified z-score beyond 3.5):
     Berkshire County   2026-05    10 records (median 27), z = -3.8
     Bristol County     2026-09    65 records (median 103), z = -3.7
@@ -88,7 +91,7 @@ Even clean synthetic data raises two warnings, and both are instructive:
 
   The next section explains why they are flagged, and why that is acceptable for a warning.
 
-Timeliness shows 0 of 0: Synthea does not record when a dose was entered, so there is nothing to measure. The check is honest about that rather than reporting 100%.
+Timeliness shows 0 of 0 and `n/a`: Synthea does not record when a dose was entered, so there is nothing to measure. The check says so rather than reporting 100%, and the summary counts it apart, as a check with nothing to check.
 
 ## Run on data with known faults
 
@@ -107,6 +110,7 @@ python3 load.py --source data/faulty --out data/views_faulty
 python3 quality.py --views data/views_faulty --details
 ```
 
+<!-- check-output dir=examples/analytics run="python3 quality.py --views data/views_faulty --details" exit=1 -->
 ```text
 dimension     check                                                     failing      of      %  result
 completeness  patients with a birth date                                     15    4771   0.31  warn
@@ -196,7 +200,7 @@ Some practices that make checks useful rather than ignored:
 | **dbt** tests | Checks written beside the SQL models (`not_null`, `unique`, relationships, custom SQL), run on every build | Apache 2.0 (dbt Core) |
 | **Great Expectations** (GX Core) | A Python library of "expectations" about data, with reports of each run | Apache 2.0 |
 | **Soda Core** | Checks in a YAML language, run against SQL databases | Elastic License 2.0 (source-available, not open source) |
-| **OHDSI Data Quality Dashboard** | Over 3,000 checks on an OMOP database, organised by the Kahn framework used in this part ([Part 14](../omop-etl/)) | Apache 2.0 |
+| **OHDSI Data Quality Dashboard** | About 4,000 checks on an OMOP database (version 2.9.1), organised by the Kahn framework used in this part ([Part 15](../omop-cohorts/#checking-data-quality)) | Apache 2.0 |
 | **DHIS2** data quality apps | Validation rules, outlier detection and the WHO data quality review metrics, on aggregate HMIS data ([DHIS2 guide](../../dhis2/indicators/#validation-rules)) | BSD 3-clause |
 | **OpenLineage** | An open standard for recording lineage events from pipeline tools | Apache 2.0 |
 
@@ -240,6 +244,6 @@ The same idea applies to a records pipeline: draw a random sample of records fro
 - DHIS2, *Data quality* (outlier detection: z-score, modified z-score, thresholds) ([docs.dhis2.org](https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/collecting-data/data-quality.html)); outlier detection API, default threshold 3.0 ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-240/data-validation.html)); *Data Quality Principles* ([docs.dhis2.org](https://docs.dhis2.org/en/implement/data-quality/principles.html)).
 - Iglewicz B, Hoaglin DC. *How to Detect and Handle Outliers*. ASQC Basic References in Quality Control, vol. 16, 1993; NIST/SEMATECH, *e-Handbook of Statistical Methods*, Detection of Outliers ([itl.nist.gov](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm)).
 - WHO, *Data quality review: module 3: data verification and system assessment*, 2017, December 2020 update, CC BY-NC-SA 3.0 IGO ([iris.who.int](https://iris.who.int/handle/10665/259226); [who.int, Module 3](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa/module-3-data-verification-and-system-assessment)); on the verification factor and its 0.90–1.10 band in practice, Nshimyiryo A, et al., Health management information system (HMIS) data verification: a case study in four districts in Rwanda, *PLoS ONE* 2020;15(7):e0235823 ([pmc.ncbi.nlm.nih.gov/articles/PMC7367468](https://pmc.ncbi.nlm.nih.gov/articles/PMC7367468)).
-- OHDSI, *DataQualityDashboard*, Apache 2.0, check type descriptions ([ohdsi.github.io](https://ohdsi.github.io/DataQualityDashboard/articles/CheckTypeDescriptions)); Great Expectations, GX Core, Apache 2.0 ([github.com/great-expectations/great_expectations](https://github.com/great-expectations/great_expectations)); Soda, *Soda Core license update: moving to Elastic License 2.0* ([soda.io](https://soda.io/blog/soda-core-license-update-moving-to-elastic-license)); OpenLineage, LF AI & Data project, Apache 2.0 ([openlineage.io](https://openlineage.io/docs/)); dbt Core, data tests ([docs.getdbt.com](https://docs.getdbt.com/docs/build/data-tests)).
+- OHDSI, *DataQualityDashboard*, Apache 2.0, documentation for version 2.9.1: 24 check types, about 4,000 checks ([ohdsi.github.io](https://ohdsi.github.io/DataQualityDashboard/)), read 26 December 2026, and check type descriptions ([ohdsi.github.io](https://ohdsi.github.io/DataQualityDashboard/articles/CheckTypeDescriptions)); Great Expectations, GX Core, Apache 2.0 ([github.com/great-expectations/great_expectations](https://github.com/great-expectations/great_expectations)); Soda, *Soda Core license update: moving to Elastic License 2.0* ([soda.io](https://soda.io/blog/soda-core-license-update-moving-to-elastic-license)); OpenLineage, LF AI & Data project, Apache 2.0 ([openlineage.io](https://openlineage.io/docs/)); dbt Core, data tests ([docs.getdbt.com](https://docs.getdbt.com/docs/build/data-tests)).
 - Kahn MG, et al. A harmonized data quality assessment terminology and framework for the secondary use of electronic health record data. *eGEMs* 2016;4(1):1244.
 - Results from the capstone's `quality.py` on the clean and faulty synthetic data, December 2026.

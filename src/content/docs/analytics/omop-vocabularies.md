@@ -73,28 +73,26 @@ A standard concept also has a "Maps to" relationship to itself, so a conversion 
 
 ## The hierarchy
 
-`concept_ancestor` holds every ancestor of every standard concept, already worked out: one row per pair, with the number of levels between them. That makes "this concept and everything below it" a join, not a recursive search:
+`concept_ancestor` holds every ancestor of every standard concept, already worked out: one row per pair, with the number of levels between them. That makes "this concept and everything below it" a join, not a recursive search. How many condition records are there for *Sinusitis* itself, and for *Sinusitis* and everything below it?
 
 ```sql
-select ca.min_levels_of_separation as levels_below,
-       d.concept_id, d.concept_name,
-       (select count(*) from condition_occurrence co where co.condition_concept_id = d.concept_id) as records
-from concept_ancestor ca
-join concept a on a.concept_id = ca.ancestor_concept_id
-join concept d on d.concept_id = ca.descendant_concept_id
-where a.concept_name = 'Sinusitis' and a.vocabulary_id = 'SNOMED'
-order by levels_below, d.concept_name;
+select count(*) filter (where co.condition_concept_id = a.concept_id) as records_for_concept,
+       count(*) as records_with_descendants
+from concept a
+join concept_ancestor ca on ca.ancestor_concept_id = a.concept_id
+join condition_occurrence co on co.condition_concept_id = ca.descendant_concept_id
+where a.concept_name = 'Sinusitis' and a.vocabulary_id = 'SNOMED';
 ```
 
+`omop/run.py` writes the result to `data/omop/out/vocab_03_descendants.csv`:
+
+<!-- check-output dir=examples/analytics run="cat data/omop/out/vocab_03_descendants.csv" -->
 ```text
-levels_below  concept_id  concept_name               records
-           0     4283893  Sinusitis                     1001
-           1      257012  Chronic sinusitis              825
-           1    40481087  Viral sinusitis              17268
-           2     4294548  Acute bacterial sinusitis      939
+records_for_concept,records_with_descendants
+1001,20033
 ```
 
-A concept is its own ancestor, at zero levels, so the query includes *Sinusitis* itself. A study of sinusitis that searched for concept `4283893` alone would find 1,001 records; with its descendants it finds 20,033. Every OHDSI cohort definition asks the same question for every concept it uses: this concept, or this concept and its descendants? The sample contains only the part of the hierarchy that its own records need; the full vocabularies hold millions of these rows.
+A concept is its own ancestor, at zero levels, so the join includes *Sinusitis* itself. A study of sinusitis that searched for *Sinusitis*'s own concept, `4283893` (the query prints counts only; `select concept_id from concept where concept_name = 'Sinusitis' and vocabulary_id = 'SNOMED'` shows the id), alone would find 1,001 records; with its descendants it finds 20,033. Every OHDSI cohort definition asks the same question for every concept it uses: this concept, or this concept and its descendants? The sample contains only the part of the hierarchy that its own records need; the full vocabularies hold millions of these rows. The query prints counts, not the descendant concepts themselves, because for conditions the hierarchy is SNOMED CT's, as the next paragraph explains, and this site does not print lists of codes worked out from it.
 
 `concept_ancestor` is built from the source terminologies' own hierarchies, so for conditions it is SNOMED CT's hierarchy. SNOMED International's free Global Patient Set covers concept identifiers and terms, not relationships or the hierarchy, so using `concept_ancestor` for conditions in a real system needs a SNOMED CT licence ([terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing)).
 
@@ -163,7 +161,7 @@ Choosing targets is clinical work, not just technical. OHDSI's **Usagi** helps: 
 
 The full vocabularies come from OHDSI's **Athena** site, where you choose the vocabularies you need and download them as files to load into your database. Athena needs a free account. Vocabularies that need a separate licence have no "select" button; you ask for them, and OHDSI's vocabulary team asks you to show your licence. What each needs is summarised on this guide's [Sources page](../sources/#licences-and-terms-of-use).
 
-The vocabularies are released several times a year, and concepts change between releases: new concepts appear, old ones stop being standard and get a "Maps to" their replacement. Record which release each database uses. OMOP has a place for it, `cdm_source.vocabulary_version`. The two samples here use different releases (`v5.0 18-JAN-19` for GiBleed, `v5.0 09-APR-22` for Synthea27Nj), which is fine for learning and not for real work: every database in a study should be converted with the same vocabulary release, or the same code can mean different concepts in different places.
+The vocabularies are released several times a year, and concepts change between releases: new concepts appear, old ones stop being standard and get a "Maps to" their replacement. Record which release each database uses. OMOP has a place for it, `cdm_source.vocabulary_version`. The two samples here use different releases (`v5.0 18-JAN-19` for GiBleed, `v5.0 09-APR-22*` for Synthea27Nj, asterisk included), which is fine for learning and not for real work: every database in a study should be converted with the same vocabulary release, or the same code can mean different concepts in different places.
 
 ## What to take from this part
 

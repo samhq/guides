@@ -122,7 +122,7 @@ Condition        condition_occurrence (unmapped)     97    12954
 Observation      observation                         24     9751
 ```
 
-A quarter of the mapped records went to `observation`, not `condition_occurrence`. These are the most common:
+A quarter of all the records, and nearly two in five of the mapped ones, went to `observation`, not `condition_occurrence`. These are the most common:
 
 ```text
 snomed_code  concept_name                            records

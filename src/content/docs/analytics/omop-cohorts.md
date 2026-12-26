@@ -124,7 +124,7 @@ An **incidence rate** divides the number of people with a new outcome by the **p
 
 Nobody in this sample had a bleed before entering a cohort, so the exclusion removes no one here. In real data the exclusion matters, and a study states how far back it looks (all prior observation here; often a fixed window such as a year).
 
-Does this mean celecoxib causes more bleeds than diclofenac? No, and this is the point to stop. The two groups may differ in age, in other conditions, in other drugs; the people prescribed one may be sicker than the people prescribed the other. Comparing them fairly takes study design and methods that adjust for those differences, such as propensity scores, which OHDSI's HADES packages provide. Besides, this is synthetic data built for testing, in which the bleed was planted on purpose. What the query shows is how such numbers are counted, never what they mean.
+Does this mean celecoxib causes more bleeds than diclofenac? No, and this is the point to stop. The two groups may differ in age, in other conditions, in other drugs; the people prescribed one may be sicker than the people prescribed the other. Comparing them fairly takes study design and methods that adjust for those differences, such as **propensity scores** (each person's estimated chance of getting one drug rather than the other, given their characteristics, used to compare like with like), which OHDSI's HADES packages provide. Besides, this is synthetic data built for testing, in which the bleed was planted on purpose. What the query shows is how such numbers are counted, never what they mean.
 
 ## Who is in each cohort
 
@@ -166,7 +166,7 @@ Every new user here was in their thirties or forties when they started. That is 
 
 ### Check the source first
 
-OHDSI's **Data Quality Dashboard** (DQD) checks an OMOP database against the CDM's rules and against common sense. Its current version defines 24 **check types**, general checks with the table, field or concept left as a parameter, which expand to about 4,000 individual checks on a CDM version. They work at three levels: tables, fields and concepts. Each check counts failing rows, compares the percentage with a threshold you can configure, and reports pass or fail. The checks are grouped by the **Kahn framework**, which [Part 7](../data-quality/) introduced:
+OHDSI's **Data Quality Dashboard** (DQD) checks an OMOP database against the CDM's rules and against common sense. Version 2.9.1 defines 24 **check types**, general checks with the table, field or concept left as a parameter, which expand to about 4,000 individual checks on a CDM version. They work at three levels: tables, fields and concepts. Each check counts failing rows, compares the percentage with a threshold you can configure, and reports pass or fail. The checks are grouped by the **Kahn framework**, which [Part 7](../data-quality/) introduced:
 
 - **Conformance**: do the values follow the model's rules (types, keys, allowed concepts)?
 - **Completeness**: is data present where it should be?
@@ -242,7 +242,7 @@ Before running DQD, OHDSI sites usually run **Achilles**, which characterises a 
 
 - OHDSI, *The Book of OHDSI*, CC0: chapter 10, Defining Cohorts; chapter 11, Characterization; chapter 12, Population-Level Estimation; chapter 15, Data Quality ([ohdsi.github.io/TheBookOfOhdsi](https://ohdsi.github.io/TheBookOfOhdsi/Cohorts.html)).
 - Blacketer C, et al. Increasing trust in real-world evidence through evaluation of observational data quality. *Journal of the American Medical Informatics Association* 2021 ([PMC8449628](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449628/)).
-- OHDSI, *DataQualityDashboard*, README: 24 check types, about 4,000 checks, CDM 5.2 to 5.5 ([github.com/OHDSI/DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard)), and documentation ([ohdsi.github.io/DataQualityDashboard](https://ohdsi.github.io/DataQualityDashboard/)); *Achilles* ([github.com/OHDSI/Achilles](https://github.com/OHDSI/Achilles)); *ATLAS* ([github.com/OHDSI/Atlas](https://github.com/OHDSI/Atlas)); *HADES* ([ohdsi.github.io/Hades](https://ohdsi.github.io/Hades/)).
+- OHDSI, *DataQualityDashboard*, README: 24 check types, about 4,000 checks, CDM 5.2 to 5.5 ([github.com/OHDSI/DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard)), and documentation for version 2.9.1 ([ohdsi.github.io/DataQualityDashboard](https://ohdsi.github.io/DataQualityDashboard/)), read 26 December 2026; *Achilles* ([github.com/OHDSI/Achilles](https://github.com/OHDSI/Achilles)); *ATLAS* ([github.com/OHDSI/Atlas](https://github.com/OHDSI/Atlas)); *HADES* ([ohdsi.github.io/Hades](https://ohdsi.github.io/Hades/)).
 - Kahn MG, et al. A harmonized data quality assessment terminology and framework for the secondary use of electronic health record data. *eGEMs* 2016 ([PMC5051581](https://pmc.ncbi.nlm.nih.gov/articles/PMC5051581/)).
 - OHDSI, *OMOP Common Data Model*, the `cohort` table ([ohdsi.github.io/CommonDataModel](https://ohdsi.github.io/CommonDataModel/cdm54.html)).
 - OHDSI, *EunomiaDatasets*, GiBleed (CDM 5.5), commit 3d349dc, Apache 2.0 ([github.com/OHDSI/EunomiaDatasets](https://github.com/OHDSI/EunomiaDatasets)).

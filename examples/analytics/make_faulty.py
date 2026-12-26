@@ -16,11 +16,15 @@ Faults added (children unless noted):
   late            about 1 in 10 immunizations recorded 31 to 120 days after it was given
   implausible_bp  10 blood pressure readings in adults: 6 with an extra digit, 4 with the numbers swapped
 """
+import copy
 import json
 import random
 import shutil
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
+
+import viewrun
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "data" / "synthea"
@@ -28,15 +32,20 @@ DST = HERE / "data" / "faulty"
 MEASLES = {"03", "04", "05", "94"}
 
 
+def load(line):
+    """A resource from one NDJSON line, with decimals exactly as written, not as floats."""
+    return json.loads(line, parse_float=Decimal)
+
+
 def read(path):
-    return sorted((json.loads(line) for line in open(path)), key=lambda r: r["id"])
+    return sorted((load(line) for line in open(path)), key=lambda r: r["id"])
 
 
 def write(path, resources):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         for r in resources:
-            f.write(json.dumps(r) + "\n")
+            f.write(viewrun.dumps(r) + "\n")
 
 
 def main():
@@ -84,7 +93,7 @@ def main():
     dups = []
     for i in imms:
         if district_month(i) == ("Essex County", "2026-03"):
-            d = json.loads(json.dumps(i))
+            d = copy.deepcopy(i)
             d["id"] = "resent-" + i["id"]
             dups.append(d)
     imms += dups
@@ -94,7 +103,7 @@ def main():
 
     # Adults: implausible blood pressure readings.
     obs_path = DST / "adults/fhir/Observation.ndjson"
-    obs = [json.loads(line) for line in open(obs_path)]
+    obs = [load(line) for line in open(obs_path)]
     bp = sorted((o for o in obs if o["code"]["coding"][0]["code"] == "85354-9"), key=lambda o: o["id"])
     chosen = rnd.sample(bp, 10)
     for k, o in enumerate(chosen):

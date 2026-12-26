@@ -38,7 +38,7 @@ Plus the **vocabulary tables**: `concept`, `concept_relationship`, `concept_ance
 
 OMOP's distinctive feature is its vocabularies. Every clinical fact is stored with a **standard concept**, an integer `concept_id` that is the same in every database in the network, whatever code the source used. The source code is kept too, in a `_source_value` column, and the source code's own concept in `_source_concept_id`.
 
-The OHDSI project publishes a small OMOP 5.4 sample database made from Synthea data, part of its **Eunomia** test datasets. In it, hypertension diagnoses look like this:
+The OHDSI project publishes a small OMOP 5.4 sample database made from Synthea data, part of its **Eunomia** test datasets: `Synthea27Nj`, which [Part 12](../omop-tables/) downloads with `python3 omop/run.py`. Until you have run that, read the two queries below. Afterwards you can run them from `examples/analytics` the way the index's [Setting up](../#setting-up) runs a query on a file, with each table name replaced by its Parquet file: `read_parquet('data/omop/Synthea27NjParquet/condition_occurrence.parquet')` for `condition_occurrence`, and so on. In the sample, hypertension diagnoses look like this:
 
 ```sql
 SELECT condition_concept_id, condition_source_value, condition_source_concept_id, condition_start_date
@@ -78,14 +78,14 @@ person_id  measurement_date  systolic  unit_source_value
 
 The same query runs unchanged on any OMOP database, which is the whole point. Because every database uses the same standard concepts, and `concept_ancestor` holds the hierarchy between them, a study can ask for “hypertension and all its descendants” the way the [clinical terminologies guide](../../terminology/snomed-ct-in-practice/#the-expression-constraint-language) does with SNOMED CT.
 
-The vocabularies are downloaded from OHDSI's **Athena** site. They are free, under the Apache 2.0 licence for OHDSI's own content, but some source vocabularies inside them need their own licence: CPT-4, for example, is distributed without descriptions, and you add them with your own UMLS account. SNOMED CT's licence ([terminologies guide](../../terminology/snomed-ct-in-practice/#licensing)) also applies to its content inside OMOP. OHDSI also says the vocabularies are for building OMOP databases for research and analytics, not for the care of individual patients, and CPT-4 descriptions obtained this way are for use within OHDSI programmes unless you hold a licence from the American Medical Association. Leave restricted vocabularies unticked in Athena unless you hold their licences.
+The vocabularies are downloaded from OHDSI's **Athena** site. They are free, under the Apache 2.0 licence for OHDSI's own content, but some source vocabularies inside them need their own licence: CPT-4, for example, is distributed without descriptions, and you add them with your own account for the **UMLS** (the Unified Medical Language System of the US National Library of Medicine, which distributes many vocabularies). SNOMED CT's licence ([terminologies guide](../../terminology/snomed-ct-in-practice/#licensing)) also applies to its content inside OMOP. OHDSI also says the vocabularies are for building OMOP databases for research and analytics, not for the care of individual patients, and CPT-4 descriptions obtained this way are for use within OHDSI programmes unless you hold a licence from the American Medical Association. Leave restricted vocabularies unticked in Athena unless you hold their licences.
 
 ## The OHDSI tools
 
 OHDSI builds open-source tools for every stage:
 
 - **For the ETL**: **WhiteRabbit** scans a source database and reports its tables, fields and value frequencies; **Rabbit-in-a-Hat** uses that scan to design and document the mapping to OMOP tables (mainly a specification document, though it can also produce a skeleton of the ETL's SQL and a test framework); **Usagi** helps map local codes to standard concepts.
-- **For checking**: **Achilles** characterises a whole OMOP database (counts, distributions, trends); the **Data Quality Dashboard** runs about 4,000 parameterised checks organised by the Kahn framework of conformance, completeness and plausibility.
+- **For checking**: **Achilles** characterises a whole OMOP database (counts, distributions, trends); the **Data Quality Dashboard** runs about 4,000 parameterised checks (version 2.9.1), organised by the Kahn framework of conformance, completeness and plausibility.
 - **For analysis**: **ATLAS** is a web application for defining concept sets and cohorts and running analyses without code; **HADES** is a collection of R packages for complete observational studies.
 - **For learning**: **Eunomia** provides small synthetic OMOP datasets, like the one above. OHDSI's ETL-Synthea project converts Synthea's CSV output into OMOP.
 
@@ -109,7 +109,7 @@ A common architecture uses both: FHIR to collect and exchange data, OMOP to anal
 
 ## Mapping FHIR to OMOP
 
-HL7 published **FHIR to OMOP** as an informative implementation guide (version 1.0.0) in April 2026, developed by the Vulcan accelerator with the OHDSI community. It describes principles and patterns for converting core FHIR resources into OMOP 5.4 tables, using FHIR StructureMaps and ConceptMaps; a version 2.0.0 for trial use is in development.
+HL7 published **FHIR to OMOP** as an informative implementation guide (version 1.0.0) in April 2026. It describes principles and patterns for converting core FHIR resources into OMOP 5.4 tables, using FHIR **StructureMaps** (rules for converting one structure into another) and **ConceptMaps** (tables from the codes of one system to those of another); a version 2.0.0 for trial use is in development.
 
 In outline, a conversion:
 
@@ -180,7 +180,7 @@ Consider OMOP when you want to join a research network, run published OHDSI stud
 ## Sources
 
 - OHDSI Forums, *OMOP CDM v5.5 release*, 28 August 2026 ([forums.ohdsi.org](https://forums.ohdsi.org/t/omop-cdm-v5-5-release/25881)).
-- OHDSI, *DataQualityDashboard*, README: 24 check types, about 4,000 checks ([github.com/OHDSI/DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard)).
+- OHDSI, *DataQualityDashboard*, README ([github.com/OHDSI/DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard)), and documentation for version 2.9.1: 24 check types, about 4,000 checks ([ohdsi.github.io](https://ohdsi.github.io/DataQualityDashboard/)), read 26 December 2026.
 - OHDSI, *OMOP Common Data Model*, release v5.4 and its notes, including the v6.0 support statement ([github.com/OHDSI/CommonDataModel](https://github.com/OHDSI/CommonDataModel/releases)); CDM documentation ([ohdsi.github.io/CommonDataModel](https://ohdsi.github.io/CommonDataModel/)).
 - OHDSI, *The Book of OHDSI*: standardised vocabularies, ETL, data quality, glossary ([book.ohdsi.org](https://book.ohdsi.org/)); *Software tools* ([ohdsi.org](https://www.ohdsi.org/software-tools/)).
 - OHDSI, Athena vocabulary download and the CPT-4 end user agreement ([athena.ohdsi.org](https://athena.ohdsi.org/)); HL7 Terminology, *OHDSI Standardized Vocabularies*, licence notes ([terminology.hl7.org](https://terminology.hl7.org/CodeSystem-OMOP.html)).

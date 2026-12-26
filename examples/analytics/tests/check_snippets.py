@@ -12,7 +12,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 
 EXPECTED = {
-    "measure_report.py": ["wrote data/out/measurereport_mcv1_2026-11.json: 14 strata", '"value": 0.8351'],
+    "measure_report.py": ["wrote data/out/measurereport_mcv1_2026-11.json: 14 strata", "initial-population  571",
+                          "measureScore        0.8351"],
     "dhis2_payload.py": ["28 data values", '"dataSet": "MCV1_REGISTER_MONTHLY"'],
     "incremental.py": ["day 1: {'INSERT': 60000}", "day 2: {'UPDATE': 3, 'INSERT': 6462}",
                        "[('completed', 66459), ('entered-in-error', 3)]"],
@@ -21,6 +22,9 @@ EXPECTED = {
     "suppression_demo.py": ["East = total - the rest = 3/4: suppression undone"],
     "hash_attack.py": ["plain hash reversed: 999-93-8227 after 938,228 guesses"],
     "dp_demo.py": ["epsilon = 1.0 per count (noise scale 1)"],
+    "capstone_exercises.py": ["1. MCV2, aged 24 to 35 months: 0 of 646", "1. MCV2, aged 48 to 59 months: 52 of 615",
+                              "2. by district, month and sex: 173 of 291 cells fail; by district and month: 56 of 154",
+                              "3. latest reading 140/90 or more: 220 adults, 98 of them with no essential hypertension"],
     "intervals.py": ["Berkshire County        12 of 16     75.0%    50.5 to  89.8",
                      "Massachusetts          476 of 570    83.5%    80.2 to  86.3"],
 }

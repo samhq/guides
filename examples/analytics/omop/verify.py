@@ -10,6 +10,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "data" / "omop" / "out"
 EXPECTED = HERE / "expected"
+# Generated at run time and not committed to expected/: the query walks SNOMED CT's hierarchy, so
+# the site keeps only its counts (AUTHORING.md, "Licences"). They are checked here, and on the page.
+RUN_TIME = {"vocab_03_descendants.csv": "records_for_concept,records_with_descendants\n1001,20033\n"}
 
 if __name__ == "__main__":
     outputs = sorted(OUT.glob("*.csv"))
@@ -19,18 +22,19 @@ if __name__ == "__main__":
         EXPECTED.mkdir(exist_ok=True)
         for f in EXPECTED.glob("*.csv"):
             f.unlink()
-        for f in outputs:
+        kept = [f for f in outputs if f.name not in RUN_TIME]
+        for f in kept:
             shutil.copy(f, EXPECTED / f.name)
-        print(f"updated {len(outputs)} expected files")
+        print(f"updated {len(kept)} expected files ({', '.join(RUN_TIME)} is checked in this script instead)")
         sys.exit()
     bad = 0
-    names = {f.name for f in outputs} | {f.name for f in EXPECTED.glob("*.csv")}
+    names = {f.name for f in outputs} | {f.name for f in EXPECTED.glob("*.csv")} | set(RUN_TIME)
     for name in sorted(names):
         got, want = OUT / name, EXPECTED / name
-        if not got.exists() or not want.exists():
+        if not got.exists() or not (want.exists() or name in RUN_TIME):
             print(f"MISSING {name}")
             bad += 1
-        elif got.read_text() != want.read_text():
+        elif got.read_text() != (RUN_TIME[name] if name in RUN_TIME else want.read_text()):
             print(f"DIFFERS {name}")
             bad += 1
         else:

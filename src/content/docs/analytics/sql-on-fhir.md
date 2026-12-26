@@ -168,7 +168,7 @@ The specification is explicit: a single ViewDefinition does not join resources, 
 
 - **No reaching into other resources.** A view of `Immunization` cannot read the patient's birth date. Join later.
 - **No terminology.** A view cannot ask “is this code in the measles value set?”. It can compare with a fixed code, as the blood pressure view does, or you join to a value set table in SQL ([Part 4](../modelling/#staging-one-clean-row-per-thing)). The 3.0.0 ballot adds a way to bring terminology in.
-- **Only the FHIRPath that runners support.** Every runner must implement two extra functions, `getResourceKey` and `getReferenceKey`. Beyond that, the **ShareableViewDefinition** profile defines a subset of FHIRPath that every runner claiming conformance to it must implement: literals, `where`, `exists`, `empty`, `extension`, `ofType`, `first`, the boolean, maths and comparison operators, and indexers; other runners should, if they mean to run shared views. A view that uses only this subset will run on any conforming runner. Functions such as `join`, `lowBoundary` and `highBoundary` are listed as experimental.
+- **Only the FHIRPath that runners support.** Every runner must implement two extra functions, `getResourceKey` and `getReferenceKey`. Beyond that, the **ShareableViewDefinition** profile (a **profile** is a set of extra rules that a resource, or here a view, must meet on top of its base definition) defines a subset of FHIRPath that every runner claiming conformance to it must implement: literals, `where`, `exists`, `empty`, `extension`, `ofType`, `first`, the boolean, maths and comparison operators, and indexers; other runners should, if they mean to run shared views. A view that uses only this subset will run on any conforming runner. Functions such as `join`, `lowBoundary` and `highBoundary` are listed as experimental.
 
 The two profiles are worth using as checklists. A **ShareableViewDefinition** must have a `url`, a `name`, the FHIR version, and a `type` on every column, so that another system interprets it the same way. A **TabularViewDefinition** has no collection columns, so its output fits a CSV file or a plain SQL table.
 
@@ -214,15 +214,17 @@ The SQL on FHIR project publishes a test suite: JSON files, each with sample res
 python3 tests/test_viewrun.py
 ```
 
+<!-- check-output dir=examples/analytics run="python3 tests/test_viewrun.py" -->
 ```text
+ok   1.10 comes back as 1.10, is stored as exactly 1.10, and 1.2345 is refused, not rounded
 136 passed, 8 failed, of 144 official tests
 ```
 
-The eight failures all use `lowBoundary()` and `highBoundary()`, the experimental FHIRPath functions, which fhirpathpy does not implement. The suite also covers `repeat` and `%rowIndex`, from later drafts, which `viewrun.py` supports.
+The first line is a check of exact decimals, explained in [Loading the views](#loading-the-views). The eight failures all use `lowBoundary()` and `highBoundary()`, the experimental FHIRPath functions, which fhirpathpy does not implement. The suite also covers `repeat` and `%rowIndex`, from later drafts, which `viewrun.py` supports.
 
 ### An independent runner, to check the first
 
-A second, independent implementation catches mistakes that one implementation's tests share. **pysof** is a SQL on FHIR runner written in Rust, with Python bindings. Running every capstone view with both:
+A second, independent implementation catches mistakes that one implementation's tests share. **pysof** is a SQL on FHIR runner written in Rust, with Python bindings. Running every capstone view with both (it took about a minute and a half on a two-core machine):
 
 ```bash
 python3 tests/compare_runners.py
@@ -237,11 +239,11 @@ ok   blood_pressure  viewrun  10087 rows, pysof  10087 rows
 pysof 0.2.13: all views agree
 ```
 
-Same rows, value for value. That agreement is the practical meaning of “portable”: you can develop views with one runner and run them in production with another. `load.py --runner pysof` uses pysof for the whole capstone.
+Same rows, value for value (decimals are compared by value: pysof writes a reading of `1.10` as `1.1`, see [Loading the views](#loading-the-views)). That agreement is the practical meaning of “portable”: you can develop views with one runner and run them in production with another. `load.py --runner pysof` uses pysof for the whole capstone.
 
 ### Runners inside servers and engines
 
-Many FHIR servers and analytics platforms run ViewDefinitions themselves, some by translating them into SQL for their own database. The SQL on FHIR site keeps a [list of implementations](https://sql-on-fhir.org/extra/impls.html), with their results on the test suite. Version 3 defines HTTP operations for this: `$sql-run`, which runs a view (or a shared SQL query) and returns the rows directly, and `$sql-export`, which runs them in bulk and writes files such as Parquet. Earlier drafts used the names `$viewdefinition-run` and `$viewdefinition-export`, which were never published but appear in some servers that implemented the drafts. Check which operation names a server's CapabilityStatement lists before relying on them.
+Many FHIR servers and analytics platforms run ViewDefinitions themselves, some by translating them into SQL for their own database. The SQL on FHIR site keeps a [list of implementations](https://sql-on-fhir.org/extra/impls.html), with their results on the test suite. Version 3 defines HTTP operations for this: `$sql-run`, which runs a view (or a shared SQL query) and returns the rows directly, and `$sql-export`, which runs them in bulk and writes files such as Parquet. Earlier drafts used the names `$viewdefinition-run` and `$viewdefinition-export`, which were never published but appear in some servers that implemented the drafts. Check which operation names a server's **CapabilityStatement** (the resource in which a FHIR server says what it supports) lists before relying on them.
 
 ## Write and run a view of your own
 
@@ -273,23 +275,24 @@ view = {
 }
 
 with open("data/synthea/children/fhir/Patient.ndjson") as f:
-    patients = [json.loads(line) for line, _ in zip(f, range(3))]
+    patients = sorted((json.loads(line) for line in f), key=lambda p: p["id"])[:3]
 
 for row in viewrun.run(view, patients):
     print(row)
 ```
 
+<!-- check-output dir=examples/analytics run="sed -n '/^import json$/,/^    print(row)$/p' ../../src/content/docs/analytics/sql-on-fhir.md | python3 -" -->
 ```text
-{'patient_id': 'd965c8bb-2dcf-ad64-32d4-a92ae9872293', 'gender': 'male', 'family': 'Beier427', 'given': 'Wilford267'}
-{'patient_id': '9e5eb7ef-32a5-c2c5-3778-8c555726f66b', 'gender': 'female', 'family': 'DuBuque211', 'given': 'Theressa101'}
-{'patient_id': 'ca569a92-32e5-1d6d-0d5c-1463a0c2bbbb', 'gender': 'female', 'family': 'Adams676', 'given': 'Oliva247'}
+{'patient_id': '00252581-8d10-dd1b-ed30-c47ed5775f4a', 'gender': 'male', 'family': 'Schroeder447', 'given': 'Brain142'}
+{'patient_id': '00254737-85d0-e2cc-2686-e62c00d3ff5a', 'gender': 'female', 'family': 'Boehm581', 'given': 'Elodia940'}
+{'patient_id': '00498127-c2b7-f0c9-dd49-b4933431cd97', 'gender': 'female', 'family': 'Dickinson688', 'given': 'Graciela518'}
 ```
 
-`viewrun.run(view, resources)` takes the view as a Python dictionary and a list of resources, and returns the rows; `viewrun.run_ndjson(view, path)` does the same over a whole NDJSON file, one row at a time. The view is plain JSON, so the same dictionary saved as a file would run unchanged in pysof or any other runner. (The numbers after the names are Synthea's, to keep its invented names unique.) The [Things to try](#things-to-try) below change this view to see what `forEach` and `forEachOrNull` do to the number of rows.
+The script reads every child and keeps the three with the lowest ids. Taking the first three lines of the file would not do: Synthea writes the lines in a different order on each run, so you would get different patients from the page. `viewrun.run(view, resources)` takes the view as a Python dictionary and a list of resources, and returns the rows; `viewrun.run_ndjson(view, path)` does the same over a whole NDJSON file, one row at a time. The view is plain JSON, so the same dictionary saved as a file would run unchanged in pysof or any other runner. (The numbers after the names are Synthea's, to keep its invented names unique.) The [Things to try](#things-to-try) below change this view to see what `forEach` and `forEachOrNull` do to the number of rows.
 
 ## Loading the views
 
-The capstone's `load.py` runs each view over the files it needs, gives each column a SQL type from its FHIR type (`dateTime` becomes `TIMESTAMPTZ`, `date` becomes `DATE`, `decimal` becomes `DOUBLE`), sorts the rows, and writes one Parquet file per view:
+The capstone's `load.py` runs each view over the files it needs, gives each column a SQL type from its FHIR type (`dateTime` becomes `TIMESTAMPTZ`, `date` becomes `DATE`, `decimal` becomes `DECIMAL(18, 3)`), sorts the rows, and writes one Parquet file per view:
 
 ```text
 patient            4771 rows      14.9 MB of NDJSON ->  0.21 MB of Parquet
@@ -298,7 +301,7 @@ condition         39680 rows      39.6 MB of NDJSON ->  1.38 MB of Parquet
 blood_pressure    10087 rows     438.7 MB of NDJSON ->  0.41 MB of Parquet
 ```
 
-Sorting makes the files identical on every run, which lets CI compare outputs exactly ([Part 11](../capstone/)).
+Sorting makes the files identical on every run, which lets CI compare outputs exactly ([Part 11](../capstone/)). Decimals keep their exact value all the way to the table. `viewrun.py` reads the JSON numbers as Python `Decimal` values, never as binary floating-point numbers, so a reading written `1.10` comes back from it as `1.10`. pysof keeps the value but not always the way it was written: `1.10` comes back as `1.1`, and `120.0` as the text `"120.0"`, which `load.py` turns back into a number. In the table every decimal has three places (`1.10` is stored as `1.100`), and `load.py` refuses a value with more places rather than round it. Three places is a choice for this data set: Synthea writes blood pressures with at most three, but other Synthea quantities have four or more, so a view over one of them needs a larger `DECIMAL_PLACES` in `load.py`. `tests/test_viewrun.py` checks these rules before it runs the official tests.
 
 Some habits that keep views useful:
 
@@ -311,8 +314,8 @@ Some habits that keep views useful:
 
 The 3.0.0 ballot moves SQL on FHIR to HL7. The main changes, from its change log (read from the continuous build, version 3.1.0-draft, generated 24 November 2026):
 
-- **ViewDefinition becomes a FHIR R6 resource.** In 2.0.0 it is a logical model; in version 3 it is an *additional resource* for FHIR R6, and the guide declares `fhirVersion` `6.0.0-ballot3`. R6 itself is still in ballot.
-- A view's `resourceType` becomes plain `ViewDefinition`, instead of the canonical URL of the logical model that 2.0.0 views use.
+- **ViewDefinition becomes a FHIR R6 resource.** In 2.0.0 it is a **logical model** (a data structure defined in FHIR's format that is not itself a FHIR resource); in version 3 it is an *additional resource* for FHIR R6, and the guide declares `fhirVersion` `6.0.0-ballot3`. R6 itself is still in ballot.
+- A view's `resourceType` becomes plain `ViewDefinition`, instead of the **canonical URL** (the permanent address that identifies a definition) of the logical model that 2.0.0 views use.
 - The canonical base moves from `https://sql-on-fhir.org/ig` to `http://hl7.org/fhir/uv/sql-on-fhir`, and the package from `org.sql-on-fhir.ig` to `hl7.fhir.uv.sql-on-fhir`.
 - `identifier` changes from 0..1 to 0..*, so in JSON it becomes an array.
 - A `select` may carry at most one of `forEach`, `forEachOrNull` and the new `repeat` (for recursive structures such as nested questionnaire items). `%rowIndex`, the position of a row within a `forEach`, is added.

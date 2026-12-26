@@ -2,13 +2,16 @@
 
     python3 ml/check.py
 
-Runs ml/train.py, ml/subgroups.py and ml/exercises.py, then checks that each line of every
-```text block in the guide's machine-learning.md is printed by one of them, that the
-answers quoted in "Things to try" are what exercises.py prints, and that the page's
+First runs ml/train.py and ml/exercises.py in two time zones far from UTC and checks that they
+print the same as in UTC: the scripts take dates in UTC, so the numbers must not depend on where
+the reader is. Then runs ml/train.py, ml/subgroups.py and ml/exercises.py, and checks that each
+line of every ```text block in the guide's machine-learning.md is printed by one of them, that
+the answers quoted in "Things to try" are what exercises.py prints, and that the page's
 RiskAssessment is the file train.py wrote, with its probability as a percentage. Run in CI
 after run.py.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -17,33 +20,59 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 PAGE = HERE.parent.parent / "src/content/docs/analytics/machine-learning.md"
+# Zones on both sides of UTC, 25 hours apart, so a reading near midnight UTC falls on another day
+# in at least one of them.
+ZONES = ("Pacific/Kiritimati", "Pacific/Pago_Pago")
+
+
+def run(script: str, tz: str) -> str:
+    done = subprocess.run([sys.executable, script], cwd=HERE, capture_output=True, text=True,
+                          env=dict(os.environ, TZ=tz))
+    if done.returncode != 0:
+        print(f"FAIL {script} (TZ={tz}): exit {done.returncode}\n{done.stderr[-2000:]}")
+        sys.exit(1)
+    return done.stdout
+
+
+failed = 0
+for tz in ZONES:
+    # Fail closed: the comparison proves nothing unless DuckDB really starts in that zone.
+    probe = "import duckdb; print(duckdb.sql(\"SELECT current_setting('TimeZone')\").fetchall()[0][0])"
+    seen = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True,
+                          env=dict(os.environ, TZ=tz)).stdout.strip()
+    if seen != tz:
+        failed += 1
+        print(f"FAIL TZ={tz} did not reach DuckDB (its time zone was {seen!r})")
+        continue
+    for script in ("ml/train.py", "ml/exercises.py"):
+        same = run(script, tz) == run(script, "UTC")
+        failed += not same
+        print(f"{'ok  ' if same else 'FAIL'} {script} prints the same with TZ={tz} as with TZ=UTC")
 
 out = ""
 for script in ("ml/train.py", "ml/subgroups.py", "ml/exercises.py"):
-    run = subprocess.run([sys.executable, script], cwd=HERE, capture_output=True, text=True)
-    if run.returncode != 0:
-        print(f"FAIL {script}: exit {run.returncode}\n{run.stderr[-2000:]}")
-        sys.exit(1)
+    out += run(script, os.environ.get("TZ", "UTC"))
     print(f"ok   {script} ran")
-    out += run.stdout
 
-failed = 0
+page_failed = 0
 blocks = re.findall(r"```text\n(.*?)```", PAGE.read_text(), re.S)
 for block in blocks:
     for line in block.rstrip().split("\n"):
-        if line.strip() and line.rstrip() not in out:
-            failed += 1
+        # "..." marks a visible trim, as in scripts/check-outputs.py
+        if line.strip() not in ("", "...") and line.rstrip() not in out:
+            page_failed += 1
             print(f"FAIL page line not in the output: {line}")
-print(f"{'ok  ' if not failed else 'FAIL'} {len(blocks)} output blocks on the page")
+print(f"{'ok  ' if not page_failed else 'FAIL'} {len(blocks)} output blocks on the page")
+failed += page_failed
 
-answers = ["147 flagged, sensitivity 62.8%, PPV 78.2%", "predicted 49.9%, observed 52.3%, AUROC 0.931",
-           "AUROC 0.663", "500 trees: confidence 0.938 on members, 0.844 on others; attack advantage 0.169",
-           "confidence 0.798 on members, 0.794 on others; attack advantage 0.032"]
-for a in answers:
-    if a not in out:
-        failed += 1
-        print(f"FAIL exercise answer not printed: {a}")
-print(f"{'ok  ' if not failed else 'FAIL'} {len(answers)} exercise answers")
+answers = ["146 flagged, sensitivity 63.5%, PPV 77.4%", "predicted 49.8%, observed 52.1%, AUROC 0.932",
+           "AUROC 0.665", "500 trees: confidence 0.939 on members, 0.847 on others; attack advantage 0.171",
+           "confidence 0.794 on members, 0.789 on others; attack advantage 0.033"]
+missing = [a for a in answers if a not in out]
+for a in missing:
+    print(f"FAIL exercise answer not printed: {a}")
+print(f"{'ok  ' if not missing else 'FAIL'} {len(answers)} exercise answers")
+failed += len(missing)
 
 # The RiskAssessment: the page shows the file train.py wrote, and its probability is on R4's scale.
 # R4 defines probabilityDecimal as a percentage (max 100), so a risk of 0.999 must be written 99.9.

@@ -22,7 +22,7 @@ VIEWS = {
     "patient": "patient_id VARCHAR, gender VARCHAR, birth_date DATE, deceased_at TIMESTAMPTZ, city VARCHAR, state VARCHAR, postal_code VARCHAR",
     "immunization": "immunization_id VARCHAR, patient_id VARCHAR, status VARCHAR, cvx_code VARCHAR, occurred_at TIMESTAMPTZ, recorded_at TIMESTAMPTZ",
     "condition": "condition_id VARCHAR, patient_id VARCHAR, snomed_code VARCHAR, clinical_status VARCHAR, onset_at TIMESTAMPTZ, abated_at TIMESTAMPTZ",
-    "blood_pressure": "observation_id VARCHAR, patient_id VARCHAR, status VARCHAR, measured_at TIMESTAMPTZ, systolic_mmhg DOUBLE, diastolic_mmhg DOUBLE",
+    "blood_pressure": "observation_id VARCHAR, patient_id VARCHAR, status VARCHAR, measured_at TIMESTAMPTZ, systolic_mmhg DECIMAL(18, 3), diastolic_mmhg DECIMAL(18, 3)",
 }
 
 

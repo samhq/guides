@@ -59,9 +59,10 @@ def _compiled(path):
 
 
 def _plain(v):
-    """FHIRPath numbers come back as Decimal; return plain JSON numbers."""
+    """FHIRPath numbers come back as Decimal. Whole numbers written without a decimal point become
+    int; every other number stays a Decimal, exactly as written (1.10 stays 1.10), never a float."""
     if isinstance(v, Decimal):
-        return int(v) if v == v.to_integral_value() and "." not in str(v) else float(v)
+        return int(v) if v == v.to_integral_value() and "." not in str(v) else v
     if isinstance(v, list):
         return [_plain(x) for x in v]
     return v
@@ -170,12 +171,23 @@ def run(view, resources):
     return rows
 
 
+def dumps(value):
+    """JSON text for a row (or any value) from run(), writing each Decimal exactly as it is."""
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{json.dumps(k)}: {dumps(v)}" for k, v in value.items()) + "}"
+    if isinstance(value, list):
+        return "[" + ", ".join(dumps(v) for v in value) + "]"
+    return json.dumps(value)
+
+
 def run_ndjson(view, path):
     """Run a view over an NDJSON file, one resource per line, yielding rows."""
     env = _constants(view)
     top = {k: v for k, v in view.items() if k in ("select", "where")}
     with open(path) as f:
         for line in f:
-            res = json.loads(line)
+            res = json.loads(line, parse_float=Decimal)  # decimals exactly as written, not floats
             if res.get("resourceType") == view["resource"]:
                 yield from _select(top, res, {**env, "rowIndex": 0})
