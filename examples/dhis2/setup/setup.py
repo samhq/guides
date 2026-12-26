@@ -6,7 +6,8 @@
 Against an empty DHIS2 (see README.md), it imports metadata.json, assigns the user to the new
 org units, enters a month of data, runs the validation rule, builds the analytics tables and
 reads the indicator back, with a check at every step. --validate-only imports the metadata with
-importMode=VALIDATE: safe on a shared server such as the public demo.
+importMode=VALIDATE: safe on a shared server such as the public demo. Without --validate-only it
+refuses any server that is not on localhost.
 
 Credentials come from DHIS2_AUTH (user:password), default admin:district, the published login
 of DHIS2's demo databases and of a new empty instance. Needs Python 3.11 or later; standard
@@ -14,17 +15,23 @@ library only.
 """
 import base64
 import json
+from decimal import Decimal
 import os
 import pathlib
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 BASE = (args[0] if args else "http://localhost:8080").rstrip("/")
 VALIDATE_ONLY = "--validate-only" in sys.argv
+if not VALIDATE_ONLY and urllib.parse.urlparse(BASE).hostname not in ("localhost", "127.0.0.1", "::1"):
+    # Everything but --validate-only creates metadata, users' access and data: only on a DHIS2 of your own.
+    sys.exit(f"{BASE} is not on this computer. setup.py changes the server: run it against your own "
+             "empty DHIS2 on localhost, or add --validate-only, which only checks the metadata.")
 AUTH = "Basic " + base64.b64encode(os.environ.get("DHIS2_AUTH", "admin:district").encode()).decode()
 PERIOD = "202611"
 failures = 0
@@ -138,12 +145,13 @@ def main():
     _, result = api("GET", "analytics?dimension=dx:HdgInCtrl01;HdgDeSeen01;HdgDeCtrl01"
                            f"&dimension=ou:HdgRiverCl1;HdgHillCl01;HdgNorthDst&dimension=pe:{PERIOD}")
     names = {k: v["name"] for k, v in result["metaData"]["items"].items()}
-    table = {(names[r[0]], names[r[1]]): float(r[3]) for r in result["rows"]}
+    # Analytics sends numbers as text ("104.0"); Decimal keeps them exact (never a binary float).
+    table = {(names[r[0]], names[r[1]]): Decimal(r[3]) for r in result["rows"]}
     for (dx, ou), v in sorted(table.items()):
-        print(f"     {dx:42} {ou:18} {v:g}")
-    check("control rate at Riverside Clinic: 35 / 60 = 58.3%", table.get(("Hypertension control rate", "Riverside Clinic")) == 58.3)
-    check("control rate at Hilltop Clinic: 26 / 25 = 104%", table.get(("Hypertension control rate", "Hilltop Clinic")) == 104.0)
-    check("control rate for North District: 61 / 85 = 71.8%", table.get(("Hypertension control rate", "North District")) == 71.8)
+        print(f"     {dx:42} {ou:20} {v.normalize():f}")
+    check("control rate at Riverside Clinic: 35 / 60 = 58.3%", table.get(("Hypertension control rate", "Riverside Clinic")) == Decimal("58.3"))
+    check("control rate at Hilltop Clinic: 26 / 25 = 104%", table.get(("Hypertension control rate", "Hilltop Clinic")) == Decimal("104"))
+    check("control rate for Northbrook District: 61 / 85 = 71.8%", table.get(("Hypertension control rate", "Northbrook District")) == Decimal("71.8"))
 
     sys.exit(1 if failures else 0)
 

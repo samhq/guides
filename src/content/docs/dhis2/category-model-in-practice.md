@@ -41,7 +41,7 @@ Look closely at the Outreach option's code. That is the first example.
 
 The Outreach category option's code is not `OUTREACH`. It is `OUTREACH`, a line break, and `OUTREACH` again: somebody pasted it twice. In the data entry app nobody notices, because codes are never shown there. In an integration that maps by code, it is fatal.
 
-ADX, the standard aggregate format you will meet in Part 8, identifies disaggregations by category and option **codes**. Here is an ADX message with one fixed and one outreach value (`ex1-code-typo.adx.xml`), sent as a dry run with `idScheme=CODE`. ADX is XML, so the header changes:
+ADX, the standard aggregate format you will meet in [Part 8](../aggregate-data-exchange/#other-formats-csv-and-adx), identifies disaggregations by category and option **codes**. Here is an ADX message with one fixed and one outreach value (`ex1-code-typo.adx.xml`), sent as a dry run with `idScheme=CODE`. ADX is XML, so the header changes:
 
 ```bash
 curl -s -u $AUTH -H "Content-Type: application/adx+xml" -X POST \
@@ -64,7 +64,7 @@ curl -s -u $AUTH -H "Content-Type: application/adx+xml" -X POST \
 
 The fixed value is fine; the outreach value cannot be matched. (In this case DHIS2 refused the whole message. The message is at least loud.)
 
-Notice something else in that table: the age options have codes `<1y` and `>1y`. Codes with `<` and `>` must be escaped in XML (`&lt;1y`) and are awkward in URLs. Codes are supposed to be plain identifiers; these are really names.
+Notice something else in the `cocmap.py` output above: the age options have codes `<1y` and `>1y`. Codes with `<` and `>` must be escaped in XML (`&lt;1y`) and are awkward in URLs. Codes are supposed to be plain identifiers; these are really names.
 
 The demo's mortality data has a third problem: its Morbidity Age COCs have **no codes at all**.
 
@@ -83,13 +83,11 @@ python3 examples/dhis2/cocmap.py YFTk3VdO9av f7n9E0hX8qk
 ```
 Measles (Deaths < 5 yrs) in Mortality < 5 years: combo 'default' (from data element)
   HllvX50cXC0  code='default'     default [xYerKDKCefk, code 'default']
-
 Measles (Deaths < 5 yrs) in Mortality < 5 years by age group: combo 'Morbidity Age' (from data set override)
   sqGRzCziswD  code=None          0-11m [FbLZS3ueWbQ, code '0_11_M']
   LEDQQXEpWUl  code=None          12-59m [rEq3Hkd3XXH, code '12_59_M']
   tMwM3ZBd7BN  code=None          15y+ [ZZxYuoTCcDd, code '15_PLUSY']
   b7fjZVL3q9b  code=None          5-14y [dUm5jaCTPBb, code '5_14Y']
-
 Measles (Deaths < 5 yrs) in Mortality < 5 years by gender: combo 'Gender' (from data set override)
   qk6n4eMAdtK  code=None          Female [apsOixVZlf1, code 'FMLE']
   KQ50BVoUrd6  code=None          Male [jRbMi0aBjYn, code 'MLE']
@@ -171,7 +169,7 @@ Neither value was stored. By contrast, a value-level problem, such as `"x"` in a
 
 ## Example 6: forgetting the attribute option combo
 
-EPI Stock has the Project attribute combo (Part 5). Leave out the AOC (`ex6a-no-aoc.json`):
+EPI Stock has the Project attribute combo ([Part 5](../category-model/#layer-5-attribute-categories-and-attribute-option-combos)). Leave out the AOC (`ex6a-no-aoc.json`):
 
 ```
 409  E8023  Data set TuL8IOPzpHh not usable with attribute option combo(s): `[HllvX50cXC0]`
@@ -189,7 +187,7 @@ Attribute options can also be restricted to particular org units. Your mapping m
 
 Now the one DHIS2 cannot catch. Suppose your code mixes up the age groups and sends a dose for a ten-month-old to `psbwp3CQEhs` (Fixed, >1y) instead of `Prlt0C1RF0s` (Fixed, <1y). Both are valid cells for Measles doses given. DHIS2 accepts it with status `OK`. Nothing in the import summary hints at a problem.
 
-The result: Measles Coverage <1y, which counts only the <1y cells (Part 7), is too low. The district sees a coverage drop that never happened. Months later someone may notice in a data-quality review, or no one does.
+The result: Measles Coverage <1y, which counts only the <1y cells ([Part 7](../indicators/)), is too low. The district sees a coverage drop that never happened. Months later someone may notice in a data-quality review, or no one does.
 
 Mistakes of this kind come from **meaning**, not syntax:
 
@@ -198,7 +196,7 @@ Mistakes of this kind come from **meaning**, not syntax:
 - **Overlap.** If your source can record a dose as both outreach and fixed, or counts the same dose twice, the parts no longer add up to the total.
 - **Definitions.** “Doses given” is not “children vaccinated”. A child who gets two measles doses is two doses. Check that your source concept is exactly the DHIS2 data element's concept, using the data element's description and asking the programme.
 
-DHIS2's own **validation rules** (Part 7 and Part 11) can catch some of these afterwards, for example “<1y doses this month must not exceed the under-one population”. Your own tests catch them before.
+DHIS2's own **validation rules** ([Part 7](../indicators/#validation-rules) and [Part 11](../data-quality/#validation-rules-in-action)) can catch some of these afterwards, for example “<1y doses this month must not exceed the under-one population”. Your own tests catch them before.
 
 ## Example 8: metadata that changes underneath you
 

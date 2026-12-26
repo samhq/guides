@@ -22,23 +22,23 @@ By the end you will be able to:
 
 ## How the guide is organised
 
-[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later part uses. Parts 3 to 7 cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts 9 to 11 cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, [Part 14](./capstone/) is the capstone project, and [Part 15](./setting-up-from-scratch/) configures DHIS2 itself, on an empty instance of your own.
+[Part 1](./what-is-dhis2/) explains what DHIS2 is and where it fits. [Part 2](./talking-to-dhis2/) sets you up with the API, which every later part uses. Parts [3](./org-units/) to [7](./indicators/) cover the **aggregate data model**: org units, data elements, data sets, periods, the category model and indicators. [Part 8](./aggregate-data-exchange/) is about sending data in. Parts [9](./tracker-basics/) to [11](./data-quality/) cover tracker, analytics and data quality. [Part 12](./dhis2-and-fhir/) connects DHIS2 to FHIR and WHO standards. [Part 13](./designing-an-integration/) turns everything into a design method, [Part 14](./capstone/) is the capstone project, and [Part 15](./setting-up-from-scratch/) configures DHIS2 itself, on an empty instance of your own.
 
-If you only have an afternoon, read Parts 1, 2, 5, 6 and 8, then do the capstone in Part 14. Part 8 is where data value sets, dry runs and import summaries are explained, and the capstone uses all three.
+If you only have an afternoon, read Parts [1](./what-is-dhis2/), [2](./talking-to-dhis2/), [5](./category-model/), [6](./category-model-in-practice/) and [8](./aggregate-data-exchange/), then do the capstone in [Part 14](./capstone/). [Part 8](./aggregate-data-exchange/) is where data value sets, dry runs and import summaries are explained, and the capstone uses all three.
 
 ## The running example
 
-DHIS2 publishes a demo database based on Sierra Leone. This guide uses it throughout, so you can run every request yourself. The facility you will see most is **Ngelehun CHC**, a community health centre in Badjia chiefdom, Bo district. Our main data element is **Measles doses given**, and our main indicator is **Measles Coverage <1y**. By Part 14 you will compute that indicator's input from FHIR records and post it to the demo.
+DHIS2 publishes a demo database based on Sierra Leone. This guide uses it throughout, so you can run every request yourself. The facility you will see most is **Ngelehun CHC**, a community health centre in Badjia chiefdom, Bo district. Our main data element is **Measles doses given**, and our main indicator is **Measles Coverage <1y**. By [Part 14](./capstone/) you will compute that indicator's input from FHIR records and send it to your own copy of the demo.
 
-The demo is shared and public. Anyone with the demo login can change it, and it is reset from time to time. That makes it safe to experiment on, but it also means the numbers you see may differ a little from the ones printed here. Please be considerate: change only the few values the exercises ask for, and delete them when you are done.
+The demo is shared and public. Anyone with the demo login can change it, and it is reset from time to time, so the numbers you see may differ a little from the ones printed here. It is for reading and dry runs only: this guide never writes to it. Everything that stores data runs on your own copy of the demo ([below](#a-copy-of-the-demo-on-your-computer)).
 
 ## Setting up
 
 :::tip[Nothing to install]
-Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker, or in your browser with GitHub Codespaces. Parts 1 to 14 read from the public demo, so the tools alone are enough: `docker compose up -d` in the repository's `workbench` folder. Add a DHIS2 of your own only when you need one, because each needs about 4 GB of memory or more: the copy of the demo below, for writing and for when the demo's analytics are down, or `docker compose --profile dhis2 up -d`, the empty DHIS2 for Part 15, at `localhost:8080`. Run only one of them at a time; both use port 8080.
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker, or in your browser with GitHub Codespaces. Parts [1](./what-is-dhis2/) to [14](./capstone/) read from the public demo, so the tools alone are enough: `docker compose up -d` in the repository's `workbench` folder. Add a DHIS2 of your own only when you need one, because each needs about 4 GB of memory or more: the copy of the demo below, for writing and for when the demo's analytics are down, or `docker compose --profile dhis2 up -d`, the empty DHIS2 for [Part 15](./setting-up-from-scratch/), at `localhost:8080`. Run only one of them at a time; both use port 8080. The copy of the demo needs Docker on your own computer: the guide's codespace starts only the empty DHIS2 of [Part 15](./setting-up-from-scratch/), so in Codespaces you can read and dry-run against the public demo but not do the writes in [Part 8](./aggregate-data-exchange/) and [Part 14](./capstone/).
 :::
 
-You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in Part 14 needs Python 3.11 or later, and Node.js 22 or later for its CQL version. Part 15 also needs Docker, to run an empty DHIS2 on your computer.
+You need `curl`, and `python3` for pretty-printing JSON. Any recent version will do. The capstone in [Part 14](./capstone/) needs Python 3.11 or later, and Node.js 22 or later for its CQL version. [Part 15](./setting-up-from-scratch/) also needs Docker, to run an empty DHIS2 on your computer.
 
 The demo's address changes when a new DHIS2 version comes out. The short address `https://play.dhis2.org/demo` always redirects to the current stable version, so start by asking where it points:
 
@@ -84,19 +84,19 @@ export DHIS2=http://localhost:8080
 export AUTH=admin:district
 ```
 
-The first start downloads and restores the database, which takes a few minutes; `prepare.py` then builds the analytics tables, about 8 minutes on a laptop with two cores (tested December 2026), and does nothing on later runs. Everything in Parts 2 to 14 then works against `localhost:8080` and gives the answers the pages show. The `dhis2` profile (an empty DHIS2, for Part 15) uses the same port, so run one or the other: `docker compose --profile dhis2-demo down` stops this one, and `down -v` also deletes its data. CI runs the guide's read requests against this copy on every change (`examples/dhis2/demo/check_pages.py`).
+The first start downloads and restores the database, which takes a few minutes; `prepare.py` then builds the analytics tables, which can take 10 minutes or more on a small machine such as a laptop with two cores and 8 GB of memory (tested December 2026), and does nothing on later runs. DHIS2 answers before the tables are ready: metadata reads and dry runs already work, while analytics requests return no rows. So you can work through Parts [2](./talking-to-dhis2/) to [6](./category-model-in-practice/), which use no analytics, in a second terminal while `prepare.py` runs. Once it has finished, everything in Parts [2](./talking-to-dhis2/) to [14](./capstone/) works against `localhost:8080` and gives the answers the pages show. The `dhis2` profile (an empty DHIS2, for [Part 15](./setting-up-from-scratch/)) uses the same port, so run one or the other: `docker compose --profile dhis2-demo down` stops this one, and `down -v` also deletes its data. CI runs the guide's read requests against this copy on every change (`examples/dhis2/demo/check_pages.py`).
 
 The `admin` account is a **superuser** on the demo. Real national instances never give integrations that much power, and some checks behave differently for superusers. The guide points this out where it matters.
 
 ## Conventions
 
-- **Version.** Everything here was checked against **DHIS2 2.43.3** on the public demo in December 2026, and against the 2.43 documentation. DHIS2 calls this release both “2.43” and “v43”. Where 2.43 behaves differently from the documentation, or from 2.41 and 2.42, the guide says so.
+- **Version.** Everything here was checked against **DHIS2 2.43.3** in December 2026, reads and dry runs on the public demo and writes on a copy of it, and against the 2.43 documentation. DHIS2 calls this release both “2.43” and “v43”. Where 2.43 behaves differently from the documentation, or from 2.41 and 2.42, the guide says so.
 - **Examples.** Requests are `curl` commands against `$DHIS2`. Responses are real, trimmed to the parts that matter. The capstone adds Python and CQL.
-- **Identifiers.** DHIS2 identifies everything with an 11-character **UID**, such as `DiszpKrYNg8` for Ngelehun CHC. You will learn to read them in Part 2.
+- **Identifiers.** DHIS2 identifies everything with an 11-character **UID**, such as `DiszpKrYNg8` for Ngelehun CHC. You will learn to read them in [Part 2](./talking-to-dhis2/).
 - **FHIR and CQL.** This guide explains the FHIR and CQL it uses, in place, and links to the [FHIR guide](../fhir/) and the [CQL guide](../cql/) for the full story. You do not need to read them first.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
 
-A word of encouragement: DHIS2 looks huge at first. It has hundreds of API endpoints and dozens of apps. An integration that reports aggregate data needs a small, well-understood core, and this guide focuses on that core. The core has one genuinely tricky idea, the category model, and you will have it mastered by Part 6.
+A word of encouragement: DHIS2 looks huge at first. It has hundreds of API endpoints and dozens of apps. An integration that reports aggregate data needs a small, well-understood core, and this guide focuses on that core. The core has one genuinely tricky idea, the category model, and you will have it mastered by [Part 6](./category-model-in-practice/).
 
 ## Where this guide fits
 

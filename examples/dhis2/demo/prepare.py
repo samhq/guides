@@ -4,14 +4,17 @@
 
 The workbench's dhis2-demo profile restores DHIS2's Sierra Leone 2.43.3 demo database. The raw
 data is there at once, but every /api/analytics request answers from analytics tables, which
-DHIS2 builds from the raw data. This script builds them, once: about 8 minutes on a laptop with
-two cores. Running it again does nothing if they are already built. Standard library only.
+DHIS2 builds from the raw data. This script builds them, once: 10 minutes or more on a small machine,
+such as a laptop with two cores. Metadata reads and dry runs work while it runs. Running it again
+does nothing if the tables are already built. It refuses any server that is not on localhost.
+Standard library only.
 """
 import base64
 import json
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 args = sys.argv[1:]
@@ -19,6 +22,10 @@ LAST_YEARS = None
 if args[:1] == ["--last-years"]:          # CI builds only recent years, to save disk and time
     LAST_YEARS, args = int(args[1]), args[2:]
 BASE = (args[0] if args else "http://localhost:8080").rstrip("/")
+if urllib.parse.urlparse(BASE).hostname not in ("localhost", "127.0.0.1", "::1"):
+    # Building analytics tables changes the server and loads it for minutes: never on a shared one.
+    sys.exit(f"{BASE} is not on this computer. prepare.py builds analytics tables, which changes the "
+             "server: point it at your own copy of the demo, on localhost.")
 AUTH = "Basic " + base64.b64encode(b"admin:district").decode()   # the demo's published login
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # local: never via a proxy
 

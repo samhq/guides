@@ -311,8 +311,9 @@ people and places here before using them.
 | Amina Rahman (full name Amina Begum Rahman) | Patient, born 12 April 1988, type 2 diabetes, HbA1c tests | FHIR, CQL |
 | Grace Okafor, Dr Kwame Osei, Tomás Rivera | A patient with hypertension, her doctor, and a patient using an app at home | FHIR (SMART App Launch) |
 | Parvin Sultana, Elora Gomes; Hasina Khatun, Mitu Barua, Rafiq Uddin, Sabina Ferdous, Hanif Molla | A community health worker and a nurse at Riverside Clinic; patients in the worker's northern catchment | FHIR (offline-first apps) |
-| Riverside Clinic | A primary care clinic; in the HIE guide it is in Northbrook district | FHIR (forms, patient summaries), CDS Hooks, terminologies, DICOM, DHIS2, HIE |
-| Northbrook district | The HIE guide's district, with Northbrook District Hospital, the district lab and Southfield General Hospital | HIE |
+| Riverside Clinic | A primary care clinic in Northbrook district (in the DHIS2 guide's Part 15, a district of the invented "Example Country") | FHIR (forms, patient summaries), CDS Hooks, terminologies, DICOM, DHIS2, HIE |
+| Hilltop Clinic | A second clinic in Northbrook district, which reports hypertension data with a mistake on purpose | DHIS2 (Part 15) |
+| Northbrook district | The HIE guide's district, with Northbrook District Hospital, the district lab and Southfield General Hospital; the org unit "Northbrook District" in the DHIS2 guide's Part 15 | HIE, DHIS2 |
 | Nasrin Akter | Patient registered twice (once as "Nasreen Akhter", on purpose, for record linkage) | HIE |
 | Dr Farhan Kabir, Lubna Sen, Dr Imtiaz Rahman | A Southfield doctor and nurse, and a Riverside doctor, who hold signed user tokens (Part 16) | HIE |
 | Moni Das, Tahmina Rahman, Arif Hasan, Shila Ghosh | Health workers in the facility registry (Riverside, the district hospital, the laboratory, Southfield) | HIE |

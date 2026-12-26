@@ -14,7 +14,7 @@ sidebar:
 - **Developer portal:** [developers.dhis2.org](https://developers.dhis2.org), with documentation for app developers and a blog that includes integration walk-throughs.
 - **Integration and FHIR:** the DHIS2 [integration](https://dhis2.org/integration/) and [FHIR](https://dhis2.org/integration/fhir/) pages and the Integration Toolkit linked from them.
 - **WHO data quality:** the [WHO Data Quality Assurance toolkit](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa) and the WHO Data Quality Tool documentation on docs.dhis2.org.
-- **Standards from Part 12:** [IHE mADX](https://profiles.ihe.net/QRPH/mADX), the WHO [SMART Guidelines Immunizations IG](https://smart.who.int/immunizations/), and on this site the [FHIR guide](../../fhir/) and the [CQL guide](../../cql/).
+- **Standards from [Part 12](../dhis2-and-fhir/):** [IHE mADX](https://profiles.ihe.net/QRPH/mADX), the WHO [SMART Guidelines Immunizations IG](https://smart.who.int/immunizations/), and on this site the [FHIR guide](../../fhir/) and the [CQL guide](../../cql/).
 - **On this site:**
   - The [FHIR guide](../../fhir/) for the records your integration reads.
   - The [CQL guide](../../cql/) for writing indicator logic over those records.

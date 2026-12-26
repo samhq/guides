@@ -17,7 +17,7 @@ A **category option** is one value of a split. For our data element there are fo
 | Category option | UID | Code |
 |---|---|---|
 | Fixed | `qkPbeWaFsnU` | `FIXED` |
-| Outreach | `wbrDrL2aYEc` | `OUTREACH` *(see Part 6)* |
+| Outreach | `wbrDrL2aYEc` | `OUTREACH` *(see [Part 6](../category-model-in-practice/#example-1-a-typo-in-a-code))* |
 | <1y | `btOyqprQ9e8` | `<1y` |
 | >1y | `GEqzEKCHoGA` | `>1y` |
 
@@ -56,7 +56,7 @@ curl -sg -u $AUTH "$DHIS2/api/categoryCombos/dzjKKQq0cSO?fields=id,name,dataDime
 }
 ```
 
-The data element points to its combo (`categoryCombo` on the data element, which you saw in Part 4). The **order** of the categories in the combo matters for naming, as you will see in a moment.
+The data element points to its combo (`categoryCombo` on the data element, which you saw in [Part 4](../data-elements-data-sets-and-periods/#data-elements)). The **order** of the categories in the combo matters for naming, as you will see in a moment.
 
 ## Layer 4: category option combinations
 
@@ -103,7 +103,7 @@ curl -sg -u $AUTH "$DHIS2/api/categoryOptionCombos/Prlt0C1RF0s?fields=id,code,na
 }
 ```
 
-The COC's **name** is built by joining the option names in category order, “Fixed, <1y”. Its **categoryOptions** list is what the COC *means*. Part 6 explains why you should identify COCs by their options, never by their names.
+The COC's **name** is built by joining the option names in category order, “Fixed, <1y”. Its **categoryOptions** list is what the COC *means*. [Part 6](../category-model-in-practice/#example-3-matching-cocs-by-name) explains why you should identify COCs by their options, never by their names.
 
 The number of COCs grows fast: a combo of sex (2 options) × age (6 options) × location (2 options) has 24 cells. In December 2026 the demo had 25 category combos and 237 COCs (the demo changes now and then, so yours may differ by a few). National instances have thousands.
 
@@ -193,7 +193,7 @@ One more layer exists for analysis, not for data entry. **Category option groups
    curl -sg -u $AUTH "$DHIS2/api/dataElements?filter=categoryCombo.id:eq:dzjKKQq0cSO&fields=id&pageSize=1"
    ```
 
-   The pager's `total` is 31 (December 2026): BCG, OPV, Penta, PCV, yellow fever and more share the same four cells. The option combo part of your measles mapping works for all of them; only the data element changes.
+   The pager's `total` is 31 (December 2026): doses of BCG (Bacillus Calmette-Guerin vaccine), OPV (oral polio vaccine), Penta (the pentavalent vaccine against diphtheria, tetanus, pertussis, hepatitis B and *Haemophilus influenzae* type b), PCV (pneumococcal conjugate vaccine), yellow fever vaccine and more share the same four cells. The option combo part of your measles mapping works for all of them; only the data element changes.
 
    </details>
 

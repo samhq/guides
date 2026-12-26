@@ -72,7 +72,7 @@ The programme wants, from each clinic, each month: how many hypertension patient
 
 | DHIS2 object | Here | Part |
 |---|---|---|
-| Org unit levels and org units | Example Country › North District › Riverside Clinic, Hilltop Clinic | [3](../org-units/) |
+| Org unit levels and org units | Example Country › Northbrook District › Riverside Clinic, Hilltop Clinic | [3](../org-units/) |
 | Category option, category, category combo | *New patient*, *Returning patient* › *Hypertension patient type* | [5](../category-model/), [6](../category-model-in-practice/) |
 | Category option combos | one per option, with fixed UIDs | [6](../category-model-in-practice/) |
 | Data elements | *Hypertension patients seen*, *Hypertension patients with BP controlled* | [4](../data-elements-data-sets-and-periods/) |
@@ -100,7 +100,7 @@ Every object gets a fixed UID, written in the file. They are readable here (`Hdg
 ],
 "organisationUnits": [
   { "id": "HdgCountry1", "name": "Example Country", "shortName": "Example Country", "code": "HDG_EX", "openingDate": "2020-01-01" },
-  { "id": "HdgNorthDst", "name": "North District", "shortName": "North District", "code": "HDG_EX_N", "openingDate": "2020-01-01", "parent": { "id": "HdgCountry1" } },
+  { "id": "HdgNorthDst", "name": "Northbrook District", "shortName": "Northbrook District", "code": "HDG_EX_N", "openingDate": "2020-01-01", "parent": { "id": "HdgCountry1" } },
   { "id": "HdgRiverCl1", "name": "Riverside Clinic", "shortName": "Riverside Clinic", "code": "HDG_EX_N_RIV", "openingDate": "2020-01-01", "parent": { "id": "HdgNorthDst" } },
   ...
 ]
@@ -304,16 +304,19 @@ curl -s -u admin:district "http://localhost:8080/api/analytics?dimension=dx:HdgI
 
 On a database this small the tables take a few seconds. The answer's `rows` hold UIDs, such as `["HdgInCtrl01", "HdgHillCl01", "202611", "104.0"]`, with their names in `metaData.items`. `setup.py` prints them with names:
 
+<!-- check-output dir=examples/dhis2/setup run="python3 setup.py" exit=any -->
 ```text
-     Hypertension control rate                  Hilltop Clinic     104
-     Hypertension control rate                  North District     71.8
-     Hypertension control rate                  Riverside Clinic   58.3
-     Hypertension patients seen                 Hilltop Clinic     25
-     Hypertension patients seen                 North District     85
-     Hypertension patients seen                 Riverside Clinic   60
-     Hypertension patients with BP controlled   Hilltop Clinic     26
-     Hypertension patients with BP controlled   North District     61
-     Hypertension patients with BP controlled   Riverside Clinic   35
+...
+     Hypertension control rate                  Hilltop Clinic       104
+     Hypertension control rate                  Northbrook District  71.8
+     Hypertension control rate                  Riverside Clinic     58.3
+     Hypertension patients seen                 Hilltop Clinic       25
+     Hypertension patients seen                 Northbrook District  85
+     Hypertension patients seen                 Riverside Clinic     60
+     Hypertension patients with BP controlled   Hilltop Clinic       26
+     Hypertension patients with BP controlled   Northbrook District  61
+     Hypertension patients with BP controlled   Riverside Clinic     35
+...
 ```
 
 A control rate of 104%: analytics computes whatever was stored. The district figure, 61 ÷ 85 = 71.8%, is computed from the summed counts, not by averaging the clinics' rates, and includes Hilltop's impossible numbers. This is why the validation rule exists, and why someone must act on its report before figures go out ([Part 11](../data-quality/)).
@@ -324,43 +327,67 @@ Everything above ran as `admin`, a superuser, which skips most access checks. An
 
 1. **A user role** with only two authorities, `F_DATAVALUE_ADD` and `F_DATAVALUE_DELETE`. Tested with a role that had none, the same import was refused with HTTP 403.
 2. **A user group**, *Hypertension integrators*, which sharing will name.
-3. **A user**, `hdg-integration`, in that role and group, with North District as its data capture org unit (where it may write) and data view org unit (where it may read). Its password is generated on each run and never printed.
+3. **A user**, `hdg-integration`, in that role and group, with Northbrook District as its data capture org unit (where it may write) and data view org unit (where it may read). Its password is generated on each run and never printed.
 4. **A personal access token**, created by logging in as that user. From here on, every call uses only `Authorization: ApiToken d2p_...`, as an integration would ([Part 2](../talking-to-dhis2/#logging-in)).
 
-Then it sends one value with the token, changing one thing at a time:
+Before that, as admin, it gives a second group, *Hypertension data entry*, data write access to the data set, as a real instance's data entry clerks would have, so that step 2 can check that sharing the data set with the integration leaves that group's access alone. Then it sends one value with the token, changing one thing at a time. The output, trimmed to the steps and DHIS2's answers:
 
+<!-- check-output dir=examples/dhis2/setup run="python3 integration_user.py" -->
 ```text
+...
 == 1. Send before any sharing
+...
      E8010: Current user cannot enter data for data set: `HdgDsHtnMon`
+...
 == 2. Share the data set: metadata read, data read and write
+ok   data set shared with the group (r-rw----)
+ok   the clerks' group keeps its access, and public access is unchanged
+...
      E8012: Current user cannot enter data for category option(s): `[HdgCoNew001]`
+...
 == 3. Share the category options too
+...
      HTTP 200, status SUCCESS, counts {'imported': 0, 'updated': 1, 'ignored': 0, 'deleted': 0}
+...
 == 4. Send for Example Country, above the user's capture scope
+...
      E8011: Current user cannot enter data for org unit(s): `[HdgCountry1]`
-== 5. Send for North District, inside the scope but not assigned to the data set
+...
+== 5. Send for Northbrook District, inside the scope but not assigned to the data set
+...
      E8022: Data set HdgDsHtnMon not usable with org unit(s): `[HdgNorthDst]`
+...
+ok   the admin, a superuser, is refused there too (E8022): ['E8022']
+...
 == 6. Try to import metadata with the token
      E3000: User `Hypertension Integration [HdgUserInt1] (User)` is not allowed to create objects of type Integration test element [HdgDeTry001] (DataElement)
+...
 ```
 
-Each refusal is one of the checks a superuser never meets:
+Steps 1, 2, 4 and 6 are checks the admin, a superuser, never met above; step 5 applies to a superuser too:
 
 - **Sharing on the data set** (step 1). Data write access is set per object, here `r-rw----` for the group: metadata read, data read and write ([Part 2, what a user can do](../talking-to-dhis2/#what-a-user-can-do)).
 - **Sharing on every category option** (step 2). Each option carries its own data sharing, so an integration can be allowed some disaggregations and not others. This is the step most often missed on real instances.
 - **Capture scope** (step 4). The user may write for its capture org units and everything below them, not above.
-- **Data set assignment** (step 5). Even inside the scope, a data set accepts values only for the org units it is assigned to; North District itself reports nothing.
+- **Data set assignment** (step 5). Even inside the scope, a data set accepts values only for the org units it is assigned to; Northbrook District itself reports nothing. This one is not a superuser's privilege: the script also sends the same value as admin, as a dry run, and gets the same `E8022`. The admin never met it above only because `setup.py` sends values for the two clinics.
 - **Authorities** (step 6). The role can send data, not change metadata.
 
-Sharing is set with the sharing API, one object at a time:
+Sharing is set with the sharing API, one object at a time. A `POST /api/sharing` **replaces all the sharing on the object**: every user group and user left out of the request loses its access, and public access becomes whatever the request says. On a national instance, a request that names only the integration's group would lock every data entry clerk out of the form. So read the current sharing first and send all of it back, with one group added and public access as it was, for example with a few lines of Python:
 
 ```bash
-curl -s -u admin:district -H "Content-Type: application/json" -X POST \
-  "http://localhost:8080/api/sharing?type=dataSet&id=HdgDsHtnMon" \
-  -d '{"object": {"publicAccess": "rw------", "userGroupAccesses": [{"id": "HdgGrpInt01", "access": "r-rw----"}]}}'
+curl -s -u admin:district "http://localhost:8080/api/sharing?type=dataSet&id=HdgDsHtnMon" \
+  | python3 -c '
+import json, sys
+obj = json.load(sys.stdin)["object"]
+groups = [g for g in obj["userGroupAccesses"] if g["id"] != "HdgGrpInt01"]
+print(json.dumps({"object": {"publicAccess": obj["publicAccess"],
+                             "userGroupAccesses": groups + [{"id": "HdgGrpInt01", "access": "r-rw----"}],
+                             "userAccesses": obj["userAccesses"]}}))' \
+  | curl -s -u admin:district -H "Content-Type: application/json" -X POST \
+      "http://localhost:8080/api/sharing?type=dataSet&id=HdgDsHtnMon" --data @-
 ```
 
-At the end the script deletes the token, and checks that it no longer logs in (401). It removes the user, group and role at the start of every run, so running it twice gives the same result.
+`integration_user.py` does the same in its `share()` function. At the end it deletes the token, and checks that it no longer logs in (401). It removes the user, groups and role, and its groups' sharing, at the start of every run, so running it twice gives the same result.
 
 ## What a real configuration adds
 
@@ -372,13 +399,21 @@ At the end the script deletes the token, and checks that it no longer logs in (4
 
 ## Things to try
 
-These change the instance. To start again from nothing at any point: `docker compose --profile dhis2 down -v` in the `workbench` folder (or `docker compose down -v` in `examples/dhis2/setup`), start it again, and run `python3 setup.py`.
+These change the instance. To start again from nothing at any point, run these from a terminal on your computer, in the repository's `workbench` folder, not inside the tools container: `down -v` stops the tools container too, and with it your shell there.
+
+```bash
+docker compose --profile dhis2 down -v
+docker compose --profile dhis2 up -d
+docker compose exec tools bash
+```
+
+Then, in the tools container, `cd examples/dhis2/setup` and run `python3 setup.py`. (Outside the workbench, `docker compose down -v` and `docker compose up -d` in `examples/dhis2/setup` do the same.)
 
 1. Correct Hilltop Clinic's data (24 returning patients controlled becomes 19), send it again, and run the validation rule. Rebuild analytics and read the new rates.
 
    <details><summary>What you should see</summary>
 
-   Send `{"dataSet": "HdgDsHtnMon", "period": "202611", "orgUnit": "HdgHillCl01", "dataValues": [{"dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocRet01", "value": "19"}]}`: one value `updated`. The validation rule returns `[]`, no violations: 2 + 19 = 21 controlled out of 25 seen. After the analytics rebuild, the control rate is 84.0 for Hilltop Clinic (21 / 25), 58.3 for Riverside Clinic, unchanged, and 65.9 for North District (56 / 85).
+   Send `{"dataSet": "HdgDsHtnMon", "period": "202611", "orgUnit": "HdgHillCl01", "dataValues": [{"dataElement": "HdgDeCtrl01", "categoryOptionCombo": "HdgCocRet01", "value": "19"}]}`: one value `updated`. The validation rule returns `[]`, no violations: 2 + 19 = 21 controlled out of 25 seen. After the analytics rebuild, the control rate is 84.0 for Hilltop Clinic (21 / 25), 58.3 for Riverside Clinic, unchanged, and 65.9 for Northbrook District (56 / 85).
 
    </details>
 
@@ -393,7 +428,7 @@ These change the instance. To start again from nothing at any point: `docker com
    CategoryCombo E1120 Update cannot be applied as it would make existing data values inaccessible
    ```
 
-   The eight stored values point to the two old option combos, which the change would remove (`E1120`). Even without data, an import cannot reshape a combo that already exists (`E1130`: DHIS2 checks the new option combos against the combo it has). Changing the disaggregation of a data element that holds data means a new data element or a data migration, a decision for the HMIS team, which is why Part 13 asks about disaggregations before anything is sent. On a new, empty instance the same file imports cleanly, `created 24`, and the combo has your four UIDs:
+   The eight stored values point to the two old option combos, which the change would remove (`E1120`). Even without data, an import cannot reshape a combo that already exists (`E1130`: DHIS2 checks the new option combos against the combo it has). Changing the disaggregation of a data element that holds data means a new data element or a data migration, a decision for the HMIS team, which is why [Part 13](../designing-an-integration/#questions-for-the-hmis-team) asks about disaggregations before anything is sent. On a new, empty instance the same file imports cleanly, `created 24`, and the combo has your four UIDs:
 
    ```bash
    curl -s -u admin:district -H "Content-Type: application/json" -X POST \
@@ -416,4 +451,5 @@ These change the instance. To start again from nothing at any point: `docker com
 - DHIS2 documentation: [the `dhis.conf` reference](https://docs.dhis2.org/en/manage/reference/dhisconf.html) and [DHIS2 in Docker](https://developers.dhis2.org/docs/tutorials/dhis2-docker); the image `dhis2/core:2.43.3` on Docker Hub, and the official `postgres:16` image, with PostGIS added, for the database.
 - DHIS2 metadata package installation guides, for example the [hypertension registry](https://docs.dhis2.org/en/implement/health/non-communicable-diseases/hypertension-control/installation.html) and [TB HMIS](https://docs.dhis2.org/en/implement/health/tuberculosis/tb-hmis/installation.html) packages, for org unit placeholders and assignment.
 - DHIS2 documentation, 2.43: users, user roles, sharing and personal access tokens ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html)); the `ErrorCode` list in the 2.43.3 source for `E8010`, `E8011`, `E8012` and `E8022`.
-- The set-up in `examples/dhis2/setup/`, run against an empty DHIS2 2.43.3 and, with `--validate-only`, against the public demo, 22 December 2026; `integration_user.py` and the answers to "Things to try", 24 December 2026.
+- The set-up in `examples/dhis2/setup/`, run against an empty DHIS2 2.43.3 and, with `--validate-only`, against the public demo, 22 December 2026; `integration_user.py` and the answers to "Things to try", 24 December 2026; `setup.py`, `integration_user.py` and the sharing command rerun after the changes, 26 December 2026.
+- DHIS2 source, `SharingController.java` at tag `2.43.3`: a sharing `POST` clears the object's user groups and users before it adds those in the request ([github.com/dhis2/dhis2-core](https://github.com/dhis2/dhis2-core/blob/2.43.3/dhis-2/dhis-web-api/src/main/java/org/hisp/dhis/webapi/controller/SharingController.java)).

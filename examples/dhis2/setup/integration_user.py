@@ -4,14 +4,16 @@
     python3 integration_user.py [base URL]       # default http://localhost:8080; run setup.py first
 
 As admin, it creates a user role with only the data value authorities, a user group, and a user
-whose data capture scope is North District. It then logs in as that user, creates a personal
-access token, and sends data with the token, step by step:
+whose data capture scope is Northbrook District. It also gives a second group, standing for the
+data entry clerks a real instance already has, data write access to the data set, and checks that
+sharing the data set with the integration keeps that access. It then logs in as the user, creates
+a personal access token, and sends data with the token, step by step:
 
-  1. before any sharing                  -> refused: the user cannot write to the data set
-  2. after sharing the data set          -> refused: nor to the category options
-  3. after sharing the category options  -> stored, at Riverside Clinic
-  4. at Example Country                  -> refused: outside the user's capture scope
-  5. at North District                   -> refused: the data set is not assigned there
+  1. before any sharing                   -> refused: the user cannot write to the data set
+  2. after sharing the data set           -> refused: nor to the category options
+  3. after sharing the category options   -> stored, at Riverside Clinic
+  4. at Example Country                   -> refused: outside the user's capture scope
+  5. at Northbrook District               -> refused: the data set is not assigned there (as for admin)
   6. a data element, in a metadata import -> refused: the role has no metadata authority
 
 The user's password is generated afresh on every run and never printed or saved; the token
@@ -35,6 +37,8 @@ BASE = (args[0] if args else "http://localhost:8080").rstrip("/")
 ADMIN = "Basic " + base64.b64encode(os.environ.get("DHIS2_AUTH", "admin:district").encode()).decode()
 USERNAME = "hdg-integration"
 ROLE, GROUP, USER = "HdgRoleInt1", "HdgGrpInt01", "HdgUserInt1"   # fixed UIDs, so reruns find them
+CLERKS = "HdgGrpEnt01"   # a group that already has access to the data set, as on a real instance
+SHARED = (("dataSet", "HdgDsHtnMon"), ("categoryOption", "HdgCoNew001"), ("categoryOption", "HdgCoRet001"))
 PERIOD = "202610"
 failures = 0
 
@@ -93,14 +97,35 @@ def send(auth, org_unit, value="7"):
     return status, report, codes
 
 
-def share(kind, uid, access):
-    """Give the integration group this access to one object, keeping public access as it is."""
+def sharing(kind, uid):
     status, current = api("GET", f"sharing?type={kind}&id={uid}")
-    obj = current["object"]
-    body = {"object": {"publicAccess": obj.get("publicAccess", "--------"),
-                       "userGroupAccesses": [{"id": GROUP, "access": access}]}}
+    if status != 200:
+        sys.exit(f"cannot read the sharing of {kind} {uid}: HTTP {status}")
+    return current["object"]
+
+
+def share(kind, uid, access, group=GROUP):
+    """Give one user group this access to one object, keeping every other grant as it is.
+
+    POST /api/sharing replaces the object's whole sharing: every user group and user left out of
+    the request loses its access. So read the current sharing and send all of it back, with this
+    group added (or its access changed) and public access exactly as it was."""
+    obj = sharing(kind, uid)
+    groups = [g for g in obj.get("userGroupAccesses", []) if g["id"] != group]
+    body = {"object": {"publicAccess": obj["publicAccess"],
+                       "userGroupAccesses": groups + [{"id": group, "access": access}],
+                       "userAccesses": obj.get("userAccesses", [])}}
     status, _ = api("POST", f"sharing?type={kind}&id={uid}", body)
     return status
+
+
+def unshare(kind, uid, groups):
+    """Remove these user groups from one object's sharing, keeping everything else."""
+    obj = sharing(kind, uid)
+    body = {"object": {"publicAccess": obj["publicAccess"],
+                       "userGroupAccesses": [g for g in obj.get("userGroupAccesses", []) if g["id"] not in groups],
+                       "userAccesses": obj.get("userAccesses", [])}}
+    api("POST", f"sharing?type={kind}&id={uid}", body)
 
 
 def main():
@@ -111,14 +136,13 @@ def main():
     if api("GET", "dataSets/HdgDsHtnMon?fields=id")[0] != 200:
         sys.exit("Run setup.py first: the Hypertension data set is not there.")
 
-    step("Start clean: remove the user, group and role from an earlier run")
-    for path in (f"users/{USER}", f"userGroups/{GROUP}", f"userRoles/{ROLE}"):
+    step("Start clean: remove the user, groups and role from an earlier run")
+    # Take this script's groups out of the sharing first, so step 1 sees the objects as setup.py
+    # left them; any other grant on them stays.
+    for kind, uid in SHARED:
+        unshare(kind, uid, {GROUP, CLERKS})
+    for path in (f"users/{USER}", f"userGroups/{GROUP}", f"userGroups/{CLERKS}", f"userRoles/{ROLE}"):
         api("DELETE", path)
-    # Undo sharing from an earlier run, so step 1 sees the data set as setup.py left it.
-    for kind, uid in (("dataSet", "HdgDsHtnMon"), ("categoryOption", "HdgCoNew001"), ("categoryOption", "HdgCoRet001")):
-        _, current = api("GET", f"sharing?type={kind}&id={uid}")
-        api("POST", f"sharing?type={kind}&id={uid}",
-            {"object": {"publicAccess": current["object"].get("publicAccess", "--------"), "userGroupAccesses": []}})
 
     step("Create a role, a group and a user (as admin)")
     status, body = api("POST", "userRoles", {
@@ -128,6 +152,11 @@ def main():
     check("role with only the data value authorities", status in (200, 201), f"HTTP {status}")
     status, _ = api("POST", "userGroups", {"id": GROUP, "name": "Hypertension integrators"})
     check("user group", status in (200, 201), f"HTTP {status}")
+    status, _ = api("POST", "userGroups", {"id": CLERKS, "name": "Hypertension data entry"})
+    check("a second group, for the clinics' data entry clerks", status in (200, 201), f"HTTP {status}")
+    check("the clerks' group may enter data for the data set (r-rw----)",
+          share("dataSet", "HdgDsHtnMon", "r-rw----", group=CLERKS) == 200)
+    public_before = sharing("dataSet", "HdgDsHtnMon")["publicAccess"]
     secret = password()
     status, body = api("POST", "users", {
         "id": USER, "username": USERNAME, "password": secret,
@@ -135,7 +164,7 @@ def main():
         "userRoles": [{"id": ROLE}], "userGroups": [{"id": GROUP}],
         "organisationUnits": [{"id": "HdgNorthDst"}],            # data capture: where it may write
         "dataViewOrganisationUnits": [{"id": "HdgNorthDst"}]})   # data view: where it may read
-    check("user with data capture at North District", status in (200, 201),
+    check("user with data capture at Northbrook District", status in (200, 201),
           f"HTTP {status}" + ("" if status in (200, 201) else f" {body}"))
     user_auth = "Basic " + base64.b64encode(f"{USERNAME}:{secret}".encode()).decode()
 
@@ -156,6 +185,11 @@ def main():
 
     step("2. Share the data set: metadata read, data read and write")
     check("data set shared with the group (r-rw----)", share("dataSet", "HdgDsHtnMon", "r-rw----") == 200)
+    now = sharing("dataSet", "HdgDsHtnMon")
+    access = {g["id"]: g["access"] for g in now.get("userGroupAccesses", [])}
+    kept = access.get(CLERKS) == "r-rw----" and access.get(GROUP) == "r-rw----" and now["publicAccess"] == public_before
+    check("the clerks' group keeps its access, and public access is unchanged", kept,
+          "" if kept else f"groups {access}, public {now['publicAccess']} (was {public_before})")
     _, _, codes = send(token, "HdgRiverCl1")
     check("refused: nor to the category option New (E8012)", "E8012" in codes, str(codes))
 
@@ -172,9 +206,16 @@ def main():
     _, _, codes = send(token, "HdgCountry1")
     check("refused: outside the user's org units (E8011)", "E8011" in codes, str(codes))
 
-    step("5. Send for North District, inside the scope but not assigned to the data set")
+    step("5. Send for Northbrook District, inside the scope but not assigned to the data set")
     _, _, codes = send(token, "HdgNorthDst")
     check("refused: data set not assigned to that org unit (E8022)", "E8022" in codes, str(codes))
+    # The assignment check is not a superuser's privilege: the admin is refused too (a dry run).
+    status, body = api("POST", "dataValueSets?dryRun=true", {
+        "dataSet": "HdgDsHtnMon", "period": PERIOD, "orgUnit": "HdgNorthDst",
+        "dataValues": [{"dataElement": "HdgDeSeen01", "categoryOptionCombo": "HdgCocNew01", "value": "7"}]})
+    report = body.get("response", body) if isinstance(body, dict) else {}
+    admin_codes = sorted({c.get("errorCode") for c in report.get("conflicts", [])})
+    check("the admin, a superuser, is refused there too (E8022)", "E8022" in admin_codes, str(admin_codes))
 
     step("6. Try to import metadata with the token")
     status, body = api("POST", "metadata?importMode=VALIDATE",

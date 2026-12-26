@@ -22,7 +22,7 @@ curl -s -u $AUTH "$DHIS2/api/organisationUnitLevels?fields=level,name&order=leve
   {"level":2,"name":"District"},
   {"level":3,"name":"Chiefdom"},
   {"level":4,"name":"Facility"}
-]}
+], "...": "..."}
 ```
 
 Here is the branch that leads to our running example:
@@ -94,7 +94,7 @@ Data values are normally stored at the **lowest level**, the facility. DHIS2 nev
 
 This has a consequence integrations must respect: **send data to the level where it is collected**, normally the facility. If you send a district total to the district org unit while facilities also report, analytics will add your district value *and* the facility values together, and the district total doubles.
 
-DHIS2 will not always stop you. Each data set is **assigned** to the org units that report on it, and Child Health is assigned to 1,161 facilities, not to districts. Yet in our test on 2.43.3, logged in as the demo's superuser, a value for the Bo district org unit was accepted: a superuser skips the assignment check. An ordinary user, such as an integration's, gets conflict `E8022`, “Data set not usable with org unit(s)”, which [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) shows. Check assignments yourself before sending (Part 13 shows how), and treat “DHIS2 accepted it” as a minimum, not as proof that the data is right.
+DHIS2 will not always stop you. Each data set is **assigned** to the org units that report on it, and DHIS2 refuses a value for an org unit the data set is not assigned to, with conflict `E8022`, “Data set not usable with org unit(s)”, even for the demo's superuser: a dry run of one Child Health value for Bombali district was refused that way (`examples/dhis2/dryruns/p3-unassigned-district.json`). But assignments are not always only facilities. Child Health is assigned to 1,161 org units: 1,158 facilities, and also the chiefdom Badjia, Bo district and Sierra Leone itself ([Part 11](../data-quality/#completeness-and-timeliness) shows what that does to reporting rates). So the same value for Bo district is accepted (`p3-assigned-district.json`), and a district total sent there while Bo's facilities also report would double. Check what you send against the assignments and the level you agreed with the HMIS team ([Part 13](../designing-an-integration/#the-run-sequence) shows how), and treat “DHIS2 accepted it” as a minimum, not as proof that the data is right.
 
 To see which data sets an org unit reports on:
 
@@ -106,7 +106,7 @@ Ngelehun CHC is assigned about 26 data sets (the demo changes now and then; 27 i
 
 ## Groups and group sets
 
-Levels describe *where* an org unit sits. **Groups** describe *what kind* of org unit it is. Ngelehun CHC belongs to two groups:
+Levels describe *where* an org unit sits. **Groups** describe *what kind* of org unit it is. On the copy of the demo, Ngelehun CHC belongs to two groups (the public demo changes now and then and may show more):
 
 ```bash
 curl -sg -u $AUTH "$DHIS2/api/organisationUnits/DiszpKrYNg8?fields=organisationUnitGroups[id,name,groupSets[name]]" | python3 -m json.tool
@@ -121,7 +121,7 @@ curl -sg -u $AUTH "$DHIS2/api/organisationUnits/DiszpKrYNg8?fields=organisationU
 }
 ```
 
-A **group set** collects related groups into one dimension. The demo has four:
+A **group set** collects related groups into one dimension. The copy of the demo has four (again, the public demo may show more):
 
 | Group set | Groups |
 |---|---|
@@ -180,4 +180,4 @@ DHIS2 often *is* the country's master facility list. In that case other systems 
 ## Sources
 
 - DHIS2 2.43 Web API documentation, *Metadata* (organisation units, levels and groups) ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).
-- Responses and import tests recorded on the public demo, DHIS2 2.43.3, December 2026.
+- Responses and dry runs recorded on the public demo, DHIS2 2.43.3, December 2026 (the assignment counts and the two district dry runs on 26 December 2026); the group and group set counts are from the copy of the demo.

@@ -9,10 +9,14 @@ sidebar:
 This part is about the moment of truth: sending numbers into DHIS2. The main tool is one endpoint, `POST /api/dataValueSets`. You will learn its format, how to read what it answers, how to test without writing (dry runs), and what changed in DHIS2 2.43, which matters if you have read older tutorials.
 
 :::caution[Write to your own copy, not the public demo]
-The public demo is shared by everyone. Run the examples in this part that store data against the workbench's copy of the demo ([set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer)), with `DHIS2=http://localhost:8080`. On the public demo, add `dryRun=true` to every request that writes: DHIS2 then checks everything and stores nothing, as [below](#dry-runs).
+The public demo is shared by everyone. Run the examples in this part that store data against the workbench's copy of the demo ([set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer)), with `DHIS2=http://localhost:8080`. The copy needs Docker on your own computer; the guide's codespace has only the empty DHIS2 of [Part 15](../setting-up-from-scratch/), so there you can follow the dry runs but not the writes. On the public demo, add `dryRun=true` to every request that writes: DHIS2 then checks everything and stores nothing, as [below](#dry-runs).
 :::
 
-Everything here was run on DHIS2 2.43.3, on a copy of the demo. The examples write to **December 2026 at Ngelehun CHC**, a month the demo has no data for, and delete their values at the end.
+Everything here was run on DHIS2 2.43.3, on a copy of the demo. The examples write to **December 2026 at Ngelehun CHC**, a month the demo has no data for, and delete their values at the end. They read and write payload files such as `dvs.json`; keep them in a scratch folder of their own, outside the repository, and run the commands there:
+
+```bash
+mkdir -p /tmp/dhis2-part8 && cd /tmp/dhis2-part8
+```
 
 ## A data value set
 
@@ -37,7 +41,7 @@ That is “Ngelehun CHC, Child Health, December 2026: 9 measles doses Fixed <1y 
 
 Each value can also carry a `comment` and a `followup` flag. And you can move `period` and `orgUnit` into each value instead of the top, to send values for many places and periods in one batch. Keep `dataSet` at the top either way; [Part 6](../category-model-in-practice/) showed why.
 
-Save the JSON above as `dvs.json`. Check it first with a dry run, which stores nothing and is safe anywhere ([Dry runs](#dry-runs) explains it):
+Save the JSON above as `dvs.json` in that folder. Check it first with a dry run, which stores nothing and is safe anywhere ([Dry runs](#dry-runs) explains it):
 
 ```bash
 curl -s -u $AUTH -H "Content-Type: application/json" \
@@ -84,7 +88,7 @@ The parts to check, in order:
 
 The 2.43 release notes say the data import was fundamentally rewritten to improve performance: instead of handling values one by one, DHIS2 now sends bulk SQL operations to the database. The task log of an import shows what that means: “Upserting group ds=BfMAe6Itzgt (2 values)”. An *upsert* inserts or updates in one step, so DHIS2 no longer distinguishes new values from changed ones.
 
-On 2.43.3 we observed:
+On 2.43.3 we observed the counts below. `examples/dhis2/demo/part8_on_copy.py` sends each of these payloads, and those of the strategies below, on your copy and checks every result; read it for the exact requests, or run it from `examples/dhis2` with `python3 demo/part8_on_copy.py`:
 
 | What was sent | `importCount` |
 |---|---|
@@ -129,8 +133,23 @@ A dry run cannot tell you whether a number is *right*, only whether DHIS2 *would
 
 In 2.43.3, conflicts come in two kinds with different consequences:
 
-- **Set-level problems** reject the **whole data value set**. A COC the data set does not allow, an AOC that does not fit, a period of the wrong type, a period that is closed: all values are rejected, even the valid ones. Example 5 in Part 6 showed one bad COC taking a good value down with it.
-- **Value-level problems** reject **only that value**. A non-number in a number field, say. The rest is stored, and the response says `WARNING`:
+- **Set-level problems** reject the **whole data value set**. A COC the data set does not allow, an AOC that does not fit, a period of the wrong type, a period that is closed: all values are rejected, even the valid ones. Example 5 in [Part 6](../category-model-in-practice/#example-5-one-bad-value-rejects-the-whole-report) showed one bad COC taking a good value down with it.
+- **Value-level problems** reject **only that value**. A non-number in a number field, say. The rest is stored, and the response says `WARNING`.
+
+To see one, write the same report with `x` as its second value, as `dvs-x.json`, and send it to your copy:
+
+```bash
+cat > dvs-x.json <<'EOF'
+{ "dataSet": "BfMAe6Itzgt", "period": "202612", "orgUnit": "DiszpKrYNg8",
+  "dataValues": [
+    { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "Prlt0C1RF0s", "value": "9" },
+    { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "V6L425pT3A0", "value": "x" } ] }
+EOF
+curl -s -u $AUTH -H "Content-Type: application/json" \
+  -d @dvs-x.json "$DHIS2/api/dataValueSets" | python3 -m json.tool
+```
+
+Trimmed:
 
 ```json
 {
@@ -139,19 +158,25 @@ In 2.43.3, conflicts come in two kinds with different consequences:
   "response": {
     "importCount": { "imported": 0, "updated": 1, "ignored": 1, "deleted": 0 },
     "conflicts": [ { "errorCode": "E8122", "value": "Value #1 value `x` is no valid NUMBER: value_not_numeric", "indexes": [1] } ],
-    "rejectedIndexes": [1]
-  }
+    "rejectedIndexes": [1],
+    "...": "..."
+  },
+  "...": "..."
 }
 ```
 
+The first value, 9, was stored; the cell that got `x` keeps the value it had.
+
 ### All or nothing: atomic
 
-Partial imports are dangerous for reports: half a form looks like a real, low number. 2.43.3 has an `atomic` import option (it appears in `importOptions`, though the 2.43 data API documentation does not describe it). With `atomic=true`, any invalid value rejects everything:
+Partial imports are dangerous for reports: half a form looks like a real, low number. 2.43.3 has an `atomic` import option (it appears in `importOptions`, though the 2.43 data API documentation does not describe it). With `atomic=true`, any invalid value rejects everything. Send `dvs-x.json` again, atomically:
 
 ```bash
 curl -s -u $AUTH -H "Content-Type: application/json" \
-  -d @dvs.json "$DHIS2/api/dataValueSets?atomic=true"
+  -d @dvs-x.json "$DHIS2/api/dataValueSets?atomic=true"
 ```
+
+The answer, in short:
 
 ```
 409  E8000  Atomic mode requires all values to be valid but only 1/2 were.
@@ -173,7 +198,7 @@ These are the conflicts we triggered on 2.43.3 while writing this guide. The `E8
 | `E8012` | current user cannot enter data for category option | no data write sharing on a category option |
 | `E8020` | data set not usable with data element | the data element is not in that data set |
 | `E8021` | data set not usable with period | wrong period type (weekly into a monthly set) |
-| `E8022` | data set not usable with org unit | data set not assigned to that org unit (a superuser is not stopped) |
+| `E8022` | data set not usable with org unit | data set not assigned to that org unit (a superuser is stopped too) |
 | `E8023` | data set not usable with attribute option combo | missing or wrong AOC |
 | `E8024` | data set + data element not usable with COC | missing COC (default) or a COC from another combo |
 | `E8030` | untimely data entry for data set | period beyond `openFuturePeriods`, or expired |
@@ -181,7 +206,7 @@ These are the conflicts we triggered on 2.43.3 while writing this guide. The `E8
 | `E8032` | untimely data entry for attribute option combo | attribute option outside its start/end dates |
 | `E8033` | untimely data entry (already approved) | the month is approved and locked ([Part 4](../data-elements-data-sets-and-periods/#approval-locks-a-month)); from the 2.43.3 source, not triggered here |
 | `E8104` | data element UID not valid | a code sent without `dataElementIdScheme=CODE` |
-| `E8108` | category option combo not found (ADX) | a category or option code that does not match |
+| `E8108` | category option combo not found | a category or option code that does not match, in ADX |
 | `E8120` | value is required | empty value (use `DELETE` to remove values in 2.43) |
 | `E8122` | not a valid value for the value type | `"abc"` in a NUMBER field |
 | `E8123` | not a valid option | a value that is not a code in the data element's option set |
@@ -237,13 +262,13 @@ curl -s -u $AUTH "$DHIS2/api/dataValueSets?dataSet=BfMAe6Itzgt&period=202612&org
   "orgUnit": "DiszpKrYNg8",
   "attributeOptionCombo": "HllvX50cXC0",
   "dataValues": [
-    { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "V6L425pT3A0", "value": "3", "storedBy": "admin", "lastUpdated": "..." },
-    { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "Prlt0C1RF0s", "value": "9", "storedBy": "admin", "lastUpdated": "..." }
+    { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "V6L425pT3A0", "value": "3", "storedBy": "admin", "lastUpdated": "...", "...": "..." },
+    { "dataElement": "YtbsuPPo010", "categoryOptionCombo": "Prlt0C1RF0s", "value": "9", "storedBy": "admin", "lastUpdated": "...", "...": "..." }
   ]
 }
 ```
 
-Notice that `period`, `orgUnit` and `attributeOptionCombo` sit at the top, not in each value. DHIS2 does this when every value in the response shares them. Ask for two org units and each value carries its own `orgUnit` again. Code that compares a read-back with what it sent must handle both shapes.
+Notice that `period`, `orgUnit` and `attributeOptionCombo` sit at the top, not in each value. That follows the request, not the values. `period` moves to the top when the request names exactly one period; with `startDate` and `endDate` each value carries its own `period`, even for a single month. `orgUnit` moves to the top when the request names exactly one org unit; ask for two and each value carries its own `orgUnit` again, even when every value comes from one of them. (`attributeOptionCombo` was at the top in every read we made.) Code that compares a read-back with what it sent must handle both shapes.
 
 Useful parameters:
 
@@ -251,7 +276,7 @@ Useful parameters:
 - `children=true` to include the org units below the one you name.
 - `lastUpdated=2026-12-01` to get only values changed since a date. This is how one DHIS2 synchronises with another.
 - `idScheme=CODE` to get codes back instead of UIDs.
-- `includeDeleted=true` to see deleted values. Deletion is a soft delete: the value stays in the database with `"deleted": true` and disappears from normal reads and from analytics.
+- `includeDeleted=true` to see deleted values. Deletion is a soft delete: the value stays in the database with `"deleted": true` and disappears from normal reads.
 
 Reading back after sending is the only reliable way to confirm a write in 2.43, given the counts above. A good integration reads back what it sent and compares.
 
@@ -296,7 +321,14 @@ curl -s -u $AUTH -H "Content-Type: application/json" \
 }
 ```
 
-`GET /api/system/tasks/DATAVALUE_IMPORT/{id}` returns progress messages (“Import complete with status SUCCESS, 0 created, 2 updated, 0 deleted, 0 ignored”), and `GET /api/system/taskSummaries/DATAVALUE_IMPORT/{id}` returns the full import summary when the job is done. For a monthly report from a few hundred facilities, synchronous imports are fine. In our test the job did not appear in the task list for about ten seconds, so a client that polls at once and finds nothing should wait and ask again, not conclude that the job failed.
+`GET /api/system/tasks/DATAVALUE_IMPORT/{id}` returns progress messages (“Import complete with status SUCCESS, 0 created, 2 updated, 0 deleted, 0 ignored”), and `GET /api/system/taskSummaries/DATAVALUE_IMPORT/{id}` returns the full import summary when the job is done. For a monthly report from a few hundred facilities, synchronous imports are fine. In our runs the job took 10 to 20 seconds to appear in the task list, so a client that polls at once and finds nothing should wait and ask again, not conclude that the job failed.
+
+This example stored the two values of `dvs.json` again. Delete them, so that your copy is back where this part started:
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" \
+  -d @dvs.json "$DHIS2/api/dataValueSets?importStrategy=DELETE"
+```
 
 Some practice for large or frequent imports, from experience rather than the documentation: send one report (one data set, period and org unit) per data value set rather than one huge batch, so a conflict stops one report, not all of them; keep batches to some thousands of values; and schedule imports away from the nightly analytics run, which competes for the same database. Ask the HMIS team when that run happens.
 
@@ -361,4 +393,4 @@ If your source is itself DHIS2, use this service instead of writing your own int
 - DHIS2 2.43 Web API documentation, *Data exchange* ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-exchange.html)) and *Data validation* (complete data set registrations) ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-validation.html)).
 - DHIS2 2.43 release notes, “Platform API performance improvements” and aggregate data exchange changes: [ReleaseNote-2.43.md](https://github.com/dhis2/dhis2-releases/blob/master/releases/2.43/ReleaseNote-2.43.md).
 - IHE QRPH Aggregate Data Exchange (ADX) profile, and its FHIR sibling mADX ([profiles.ihe.net/QRPH/mADX](https://profiles.ihe.net/QRPH/mADX/)).
-- All import summaries, counts and conflicts recorded on the public demo, DHIS2 2.43.3, December 2026.
+- Import summaries, counts, conflicts and the async job of real writes recorded on the copy of the demo, DHIS2 2.43.3, December 2026, and checked there in CI by `examples/dhis2/demo/part8_on_copy.py`. The dry runs, the ADX import errors, the ADX export and the two shapes of the read-back rechecked on the public demo on 26 December 2026.

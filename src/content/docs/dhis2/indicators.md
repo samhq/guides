@@ -52,7 +52,7 @@ curl -s -u $AUTH -H "Content-Type: text/plain" \
 
 There is also a general `GET /api/expressions/description?expression=…`, but in our tests on 2.43.3 it rejected some indicator syntax (the `co:` form below) that the indicator endpoint accepts. Use the indicator endpoint for indicator expressions.
 
-This is where Part 6's warning about the wrong cell bites. The indicator reads exactly two cells. Put a dose in any other cell and coverage does not see it.
+This is where the warning in [Part 6](../category-model-in-practice/#example-7-the-wrong-cell-that-dhis2-accepts) about the wrong cell bites. The indicator reads exactly two cells. Put a dose in any other cell and coverage does not see it.
 
 ## The expression language
 
@@ -71,7 +71,7 @@ Indicator expressions are ordinary arithmetic over **variables**. The ones you w
 | `I{programIndicator}` | a program indicator (tracker, below) | |
 | `N{indicator}` | another indicator | |
 
-Notice `#{de.co:option}`: “every cell that includes this option”. The indicator endpoint expands `#{YtbsuPPo010.co:btOyqprQ9e8}` to “Measles doses given Fixed, <1y + Measles doses given Outreach, <1y”, exactly the coverage numerator. It would have been a more robust way to write it, because it keeps working if a third location option is added later.
+Notice `#{de.co:option}`: “every cell that includes this option”. The indicator endpoint describes `#{YtbsuPPo010.co:btOyqprQ9e8}` as `(Measles doses given Fixed, <1y+Measles doses given Outreach, <1y)`, exactly the coverage numerator. It would have been a more robust way to write it, because it keeps working if a third location option is added later.
 
 ## Indicator types and annualisation
 
@@ -99,7 +99,7 @@ No. Send the **counts**, the four cells of Measles doses given, and let DHIS2 co
 - **Indicators aggregate correctly only from counts.** Bo's coverage is not the average of its facilities' coverages; it is Bo's doses over Bo's population. DHIS2 can add up counts across places and periods. It cannot add up percentages.
 - **The denominator belongs to the ministry.** Population estimates are maintained centrally and revised. If you bake a denominator into a percentage, every revision makes your numbers wrong.
 - **One definition.** If the programme changes the indicator definition, DHIS2 recalculates everything. Your pre-computed values would not change.
-- **Other indicators use the same counts.** The demo's *Dropout rate Penta 1 – Measles* (`d9thHOJMROr`) uses the same two measles cells. Send counts once and every indicator built on them works.
+- **Other indicators use the same counts.** The demo's *Dropout rate Penta 1 – Measles* (`d9thHOJMROr`) uses the same two measles cells. A **dropout rate** measures how many children who started the vaccination schedule did not come back for a later vaccine: here, children under one who had their first dose of the pentavalent vaccine (Penta 1) against those who had a measles dose, computed as (Penta 1 − measles) ÷ Penta 1 × 100 from the <1y cells of both. Send counts once and every indicator built on them works.
 
 There is a FHIR side to this, which [Part 12](../dhis2-and-fhir/) returns to. A WHO indicator defined as a FHIR `Measure` has a numerator and a denominator. When you report into DHIS2, the numerator becomes data values, and the denominator usually comes from DHIS2's own population data, not from your system.
 
@@ -131,7 +131,7 @@ curl -sg -u $AUTH "$DHIS2/api/programIndicators/XfYhemMQWiI?fields=name,analytic
 
 ## Validation rules
 
-A **validation rule** compares two expressions and flags data that breaks the comparison. They are the first line of DHIS2's data-quality checks, and they use the same expression language as indicators. The demo has four for measles doses. Here is one:
+A **validation rule** compares two expressions and flags data that breaks the comparison. They are the first line of DHIS2's data-quality checks, and they use the same expression language as indicators. The request below returns five rules with “measles” in their names: four compare measles doses with bed nets, and the fifth is the “Measles outbreak with 50 % or higher increase above average” rule. Here is one of the four:
 
 | | |
 |---|---|
@@ -142,7 +142,7 @@ A **validation rule** compares two expressions and flags data that breaks the co
 | Importance | MEDIUM |
 | Period type | Monthly |
 
-In words: of the children vaccinated at the facility under one, the number who slept under a bed net cannot exceed the number vaccinated. A facility that reports 12 bed-net children but 9 doses has a data error somewhere.
+LLITN stands for a long-lasting insecticide-treated net, a bed net that protects against malaria; WHO calls them LLINs, and recommends handing them out at immunization contacts such as the measles dose. In words: of the children vaccinated at the facility under one, the number who slept under a bed net cannot exceed the number vaccinated. A facility that reports 12 bed-net children but 9 doses has a data error somewhere.
 
 You can list the rules that touch a data element:
 
@@ -152,7 +152,7 @@ curl -sg -u $AUTH "$DHIS2/api/validationRules?filter=displayName:ilike:measles&f
 
 Validation rules run when a user clicks “Run validation” in data entry, on a schedule, or on request through the API. **They do not stop an import.** DHIS2 stores data that breaks a rule and reports the violation separately. So an integration should run the relevant rules after sending, or at least make sure someone does. [Part 11](../data-quality/) shows how to run them through the API.
 
-Validation rules are also a good place to catch the “valid but wrong cell” mistakes from Part 6. A rule such as “measles doses <1y in a month must not exceed twice the monthly share of the under-one population” would flag a facility whose numbers suddenly double because >1y doses landed in the <1y cell. Suggest such rules to the HMIS team when you design an integration.
+Validation rules are also a good place to catch the “valid but wrong cell” mistakes from [Part 6](../category-model-in-practice/#example-7-the-wrong-cell-that-dhis2-accepts). A rule such as “measles doses <1y in a month must not exceed twice the monthly share of the under-one population” would flag a facility whose numbers suddenly double because >1y doses landed in the <1y cell. Suggest such rules to the HMIS team when you design an integration.
 
 ## Things to try
 
@@ -165,7 +165,7 @@ Validation rules are also a good place to catch the “valid but wrong cell” m
      | python3 -c "import json,sys; [print(v['categoryOptionCombo'], v['value']) for v in json.load(sys.stdin)['dataValues'] if v['dataElement'] == 'YtbsuPPo010']"
    ```
 
-   The request returns the whole Child Health report, about a hundred values; the filter keeps Measles doses given. Its four cells hold 4 (`Prlt0C1RF0s`), 12 (`V6L425pT3A0`), 2 and 23. Only the two <1y cells count: (4 + 12) / 143 × 365 / 30 × 100 = 136.13 %. Over 100 %: a small facility's population estimate is easily too low, and an outreach team may vaccinate children from elsewhere. This is the kind of number Part 11's checks exist for.
+   The request returns the whole Child Health report, about a hundred values; the filter keeps Measles doses given. Its four cells hold 4 (`Prlt0C1RF0s`), 12 (`V6L425pT3A0`), 2 and 23. Only the two <1y cells count: (4 + 12) / 143 × 365 / 30 × 100 = 136.13 %. Over 100 %: a small facility's population estimate is easily too low, and an outreach team may vaccinate children from elsewhere. This is the kind of number the checks in [Part 11](../data-quality/) exist for.
 
    </details>
 
@@ -178,7 +178,13 @@ Validation rules are also a good place to catch the “valid but wrong cell” m
      -d '#{YtbsuPPo010.Prlt0C1RF0s}+#{YtbsuPPo010.V6L425pT3A0}'
    ```
 
-   `"message": "Valid"` and the description `Measles doses given Fixed, <1y+Measles doses given Outreach, <1y`. A UID typo makes the message say what it could not find.
+   `"message": "Valid"` and the description `Measles doses given Fixed, <1y+Measles doses given Outreach, <1y`. A UID typo does not say what it could not find. With `YtbsuPPo01X` in place of the first `YtbsuPPo010`, 2.43.3 answered:
+
+   ```json
+   {"httpStatus":"OK","httpStatusCode":200,"status":"ERROR","message":"Expression is not well-formed"}
+   ```
+
+   The HTTP status is 200 even so, and nothing names the bad UID. A script that checks expressions must read `status`, not the HTTP status, and you find the typo by comparing each UID with the metadata.
 
    </details>
 
@@ -186,4 +192,5 @@ Validation rules are also a good place to catch the “valid but wrong cell” m
 
 - DHIS2 2.43 Web API documentation, *Metadata*: aggregate indicators (expression variables), program indicators, indicator types, `/api/expressions/description` ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).
 - DHIS2 2.43 user documentation, *Configure metadata*: indicators, annualisation and validation rules ([docs.dhis2.org](https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/metadata.html)).
-- Indicator, program indicator, validation rule definitions and analytics values recorded on the public demo, DHIS2 2.43.3, December 2026.
+- Indicator, program indicator, validation rule definitions and analytics values recorded on the public demo, DHIS2 2.43.3, December 2026; the expression with a UID typo on 26 December 2026.
+- WHO, *Long-lasting insecticidal nets (LLINs)*, on handing out nets at immunization contacts ([who.int](https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/integration/linking-with-other-health-interventions/long-lasting-insecticidal-nets-(llins))).

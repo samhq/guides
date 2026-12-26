@@ -26,6 +26,7 @@ Write these down, get answers in writing, and keep them with the code. Each one 
 
 **What are the rules of time?**
 
+- Which calendar does the instance use (`GET /api/system/info?fields=calendar`)? Period codes in this guide assume `iso8601` ([Part 4](../data-elements-data-sets-and-periods/#periods)).
 - When is the reporting deadline (the data set's timely days)? When do periods lock (expiry days, data input periods)?
 - Is the data set approved, and at which levels? How long after month end is a month usually approved? Approved data is locked ([Part 4](../data-elements-data-sets-and-periods/#approval-locks-a-month)).
 - How late can source records arrive, and how far back may you correct?
@@ -119,7 +120,7 @@ flowchart LR
   A[Preflight] --> B[Compute] --> C[Build] --> D[Dry run] --> E[Send] --> F[Read back] --> G[Quality checks] --> H["Analytics<br/>(next day)"]
 ```
 
-1. **Preflight.** Check, against the live instance: the data set exists and has the expected period type; the data element is in it with the expected category combo; every COC in the mapping still exists and still means the listed options, and the combo has no COCs you do not cover; every org unit exists, has the expected code, is open, and is assigned to the data set. The capstone's `send.py` does all of these in four API calls, plus one per extra org unit. (Superusers can write to unassigned org units, as [Part 3](../org-units/) found, so do not rely on DHIS2 to catch that.)
+1. **Preflight.** Check, against the live instance: the system calendar is ISO 8601; the data set exists and has the expected period type; the data element is in it with the expected category combo; every COC in the mapping still exists and still means the listed options, and the combo has no COCs you do not cover; every org unit exists, has the expected code, is open, and is assigned to the data set. The capstone's `send.py` does all of these in four API calls, plus one per extra org unit. (DHIS2 itself refuses an unassigned org unit with `E8022`, but the preflight finds it before anything is sent, with a message that names the facility.)
 2. **Compute** the dose rows for each period in the window.
 3. **Build** the data value set from the rows and the mapping, and the list of unplaced records.
 4. **Dry run** with `dryRun=true`. Any conflict stops the run.
@@ -130,11 +131,11 @@ flowchart LR
 
 ## Accounts and tokens
 
-- **Use a dedicated user** for the integration, never a person's account and never a superuser. Give it a role with the authorities it needs (`F_DATAVALUE_ADD`, and `F_DATAVALUE_DELETE` if it deletes), data write access through sharing to the data set **and to every category option** it sends, and only the org units it reports for. Superusers skip checks you want to apply, like the data set assignment above. [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) sets up such a user and shows each refusal it meets.
+- **Use a dedicated user** for the integration, never a person's account and never a superuser. Give it a role with the authorities it needs (`F_DATAVALUE_ADD`, and `F_DATAVALUE_DELETE` if it deletes), data write access through sharing to the data set **and to every category option** it sends, and only the org units it reports for. Superusers skip checks you want to apply, such as data sharing and the capture scope. [Part 15](../setting-up-from-scratch/#an-integration-user-not-a-superuser) sets up such a user and shows each refusal it meets.
 - **Use a personal access token** instead of a password. A token is created for a user (in the user profile, or with `POST /api/apiToken`), starts with `d2p_`, is shown only once, and is sent as `Authorization: ApiToken d2p_…`. Tokens can be restricted by expiry date (30 days by default), allowed IP addresses, HTTP methods and referrers; the documentation warns that the IP restriction trusts a header a client can set, and that the referrer restriction is not a security feature. `send.py` uses `DHIS2_TOKEN` when it is set.
 - **Keep the token out of the code**: an environment variable or a secret store. Rotate it before it expires.
 
-Every value the integration writes is then stored with its username, and DHIS2 keeps an audit trail of every change at `GET /api/audits/dataValue`. On the demo, the audit for the capstone's test showed CREATE for new cells, UPDATE for changed cells and DELETE for the clean-up, each with user and time, unlike the import counts. Resending unchanged values added no audit entries.
+Every value the integration writes is then stored with its username, and DHIS2 keeps an audit trail of every change, which you read by data element, org unit and period: `GET /api/audits/dataValue?de=YtbsuPPo010&ou=DiszpKrYNg8&pe=202612`. On the copy of the demo, the audit for the sends of [Part 8](../aggregate-data-exchange/) showed CREATE for cells that had never held a value, UPDATE for changed cells, DELETE for deleted ones, each with user and time, unlike the import counts. A cell that was deleted and is sent again shows as UPDATE, not CREATE. Resending unchanged values added no audit entries. `examples/dhis2/demo/part8_on_copy.py` checks this in CI.
 
 ## Monitoring
 
@@ -190,5 +191,5 @@ An integration that fails quietly is worse than none, because people stop enteri
 ## Sources
 
 - DHIS2 2.43 Web API documentation: *Data* (data values, import parameters), *Data validation*, *Audit* (data value audits), and the overview's section on personal access tokens ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html)).
-- Import, read-back and audit behaviour recorded on the public demo, DHIS2 2.43.3, December 2026.
+- Import, read-back and audit behaviour recorded on the copy of the demo, DHIS2 2.43.3, December 2026; metadata reads, such as `zeroIsSignificant` and the system calendar, on the public demo.
 - The capstone code: [examples/dhis2/capstone](https://github.com/samhq/guides/tree/main/examples/dhis2/capstone).

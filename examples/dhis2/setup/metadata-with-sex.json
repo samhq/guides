@@ -26,8 +26,8 @@
     },
     {
       "id": "HdgNorthDst",
-      "name": "North District",
-      "shortName": "North District",
+      "name": "Northbrook District",
+      "shortName": "Northbrook District",
       "code": "HDG_EX_N",
       "openingDate": "2020-01-01",
       "parent": {

@@ -4,9 +4,11 @@
 
 Every data value set request has dryRun=true and every tracker request importMode=VALIDATE, so
 nothing is stored: safe on the public demo. The answers are checked against the error codes the
-pages print. Standard library only.
+pages print. p4-current-month.json is sent for the current month, whatever period the file holds,
+because Part 4's exercise asks about the month you are in. Standard library only.
 """
 import base64
+import datetime
 import json
 import os
 import pathlib
@@ -20,10 +22,17 @@ AUTH = "Basic " + base64.b64encode(os.environ["AUTH"].encode()).decode()
 # file: (extra query parameters, expected HTTP status, expected conflict codes)
 EXPECTED = {
     "p3-closed-facility.json": ("", 409, ["E8031"]),
+    # Child Health is assigned to Bo district but not to Bombali; the assignment check (E8022)
+    # stops the superuser that run.py logs in as, too.
+    "p3-assigned-district.json": ("", 200, []),
+    "p3-unassigned-district.json": ("", 409, ["E8022"]),
     "p4-not-a-number.json": ("", 409, ["E8122"]),
     "p4-negative.json": ("", 200, []),
     "p4-empty-value.json": ("", 409, ["E8120"]),
     "p4-weekly-period.json": ("", 409, ["E8021"]),
+    "p4-option-valid.json": ("", 200, []),
+    "p4-option-invalid.json": ("", 409, ["E8123"]),
+    "p4-current-month.json": ("", 409, ["E8030"]),
     "ex1-code-typo.adx.xml": ("idScheme=CODE", 409, ["E8108"]),
     "ex1b-options-by-name.adx.xml": ("idScheme=CODE&categoryOptionIdScheme=NAME", 200, []),
     "ex2a-by-age-0-11m.json": ("", 200, []),
@@ -35,6 +44,9 @@ EXPECTED = {
     "ex6a-no-aoc.json": ("", 409, ["E8023"]),
     "ex6b-expired-aoc.json": ("", 409, ["E8032"]),
 }
+
+# Sent with the current month in place of the file's period (Part 4, "Things to try" 1).
+CURRENT_MONTH = {"p4-current-month.json"}
 
 # Part 9: tracker imports, validated only. A tracked entity that already exists is accepted when no
 # importStrategy is given (2.43.3 defaults to CREATE_AND_UPDATE, although the 2.43 documentation
@@ -60,6 +72,10 @@ def post(url, body, kind):
 failures = 0
 for name, (extra, want_status, want_codes) in EXPECTED.items():
     body = (HERE / name).read_bytes()
+    if name in CURRENT_MONTH:
+        payload = json.loads(body)
+        payload["period"] = datetime.date.today().strftime("%Y%m")
+        body = json.dumps(payload).encode()
     kind = "application/adx+xml" if name.endswith(".xml") else "application/json"
     url = f"{BASE}/api/dataValueSets?dryRun=true" + (f"&{extra}" if extra else "")
     status, answer = post(url, body, kind)

@@ -8,6 +8,8 @@ sidebar:
 
 Checked against DHIS2 2.43.3. `$DHIS2` is the base URL and `$AUTH` is `user:password`; with a token, use `-H "Authorization: ApiToken d2p_…"` instead of `-u $AUTH`. Always use `curl -g` when a URL contains `[` or `]`.
 
+The public demo is for reading and dry runs only: there, use reads, `dryRun=true` and `importMode=VALIDATE`. Everything else below that writes (a metadata `COMMIT`, a send without `dryRun=true`, `DELETE`, assigning a user, an analytics rebuild) is for a DHIS2 of your own, such as the workbench's copy of the demo at `http://localhost:8080` ([set up on the guide's first page](../#a-copy-of-the-demo-on-your-computer)).
+
 ## Setup and system
 
 ```bash
@@ -170,7 +172,7 @@ These are DHIS2 2.43's codes. 2.42 and earlier use `E7600` to `E7645` for data v
 | E8032 | Untimely data entry for attribute option combo | attribute option outside its dates |
 | E8033 | Untimely data entry (already approved) | month approved and locked |
 | E8104 | Data element UID not valid | a code sent without `dataElementIdScheme=CODE` |
-| E8108 | Category option combo not found (ADX) | a category or option code that does not match |
+| E8108 | Category option combo not found | a category or option code that does not match, in ADX |
 | E8120 | Value is required | empty value |
 | E8122 | Not a valid value for the value type | text in a NUMBER field |
 | E8123 | Not a valid option | value not a code in the option set |

@@ -133,7 +133,8 @@ curl -sg -u $AUTH "$DHIS2/api/dataSets/BfMAe6Itzgt?fields=name,sharing"
     "userGroups": {
       "tH0GcNZZ1vW": { "displayName": "_DATASET_Data entry clerk", "access": "r-rw----", "id": "tH0GcNZZ1vW" },
       "...": "..."
-    }
+    },
+    "...": "..."
   }
 }
 ```
@@ -192,6 +193,8 @@ curl -sg -u $AUTH "$DHIS2/api/dataElements?filter=name:ilike:measles&fields=id,n
   ...
 ]}
 ```
+
+(IDSR is Integrated Disease Surveillance and Response, the strategy for disease surveillance that WHO's Regional Office for Africa adopted in 1998; the demo's IDSR data elements hold its weekly reports.)
 
 The operators you will use most:
 
@@ -297,7 +300,7 @@ When something goes wrong, DHIS2 usually answers with a **web message**, a small
 
 ## Trying a write without storing it
 
-Parts 3 to 6 show what DHIS2 says when you send a value it does not accept. You can reproduce every one of those answers on the public demo without changing anything: add `dryRun=true`, and DHIS2 runs every check and stores nothing.
+Parts [3](../org-units/) to [6](../category-model-in-practice/) show what DHIS2 says when you send a value it does not accept. You can reproduce every one of those answers on the public demo without changing anything: add `dryRun=true`, and DHIS2 runs every check and stores nothing.
 
 ```bash
 curl -s -u $AUTH -H "Content-Type: application/json" -X POST "$DHIS2/api/dataValueSets?dryRun=true" \
@@ -306,6 +309,15 @@ curl -s -u $AUTH -H "Content-Type: application/json" -X POST "$DHIS2/api/dataVal
 ```
 
 The answer is an import summary: `"status": "SUCCESS"`, with counts as if the value had been stored (`"updated": 1`). Change the value to `five` and the status is `ERROR`, with the conflict `E8122`, “value `five` is no valid NUMBER”. Use `dryRun=true` for every write on the public demo; [Part 8](../aggregate-data-exchange/) explains the summary in full and does real writes on your own copy.
+
+The later parts give each refused payload as a file in `examples/dhis2/dryruns/`. To send a file instead of a payload written into the command, give its path after `--data @`. From the root of the guides repository:
+
+```bash
+curl -s -u $AUTH -H "Content-Type: application/json" -X POST "$DHIS2/api/dataValueSets?dryRun=true" \
+  --data @examples/dhis2/dryruns/p3-closed-facility.json
+```
+
+This one is refused, with HTTP 409 and the conflict `E8031`, “Untimely data entry for org unit gfk1TNPI4wN and period(s): `[202611]`”; [Part 3](../org-units/#the-hierarchy) explains why.
 
 ## Things to try
 
@@ -357,4 +369,5 @@ The answer is an import summary: `"status": "SUCCESS"`, with counts as if the va
 
 - DHIS2 2.43 Web API documentation, *Overview*: authentication, personal access tokens, error messages ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html)).
 - DHIS2 2.43 Web API documentation, *Metadata*: identifier schemes, field and object filters, gist API ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).
+- WHO Regional Office for Africa, *Integrated Disease Surveillance and Response technical guidelines*, on IDSR and its adoption in 1998 ([afro.who.int](https://www.afro.who.int/publications/integrated-disease-surveillance-and-response-technical-guidelines-booklet-one)), checked 26 December 2026.
 - Responses recorded from the public demo, DHIS2 2.43.3, December 2026.

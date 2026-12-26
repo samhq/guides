@@ -70,7 +70,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -164,7 +164,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -258,7 +258,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -352,7 +352,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -540,7 +540,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -634,7 +634,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -728,7 +728,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -785,7 +785,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -879,7 +879,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -973,7 +973,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1070,7 +1070,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "133",
-        "display": "PCV13"
+        "display": "Pneumococcal conjugate PCV 13"
        }
       ]
      },
@@ -1164,7 +1164,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1258,7 +1258,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1352,7 +1352,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1446,7 +1446,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1540,7 +1540,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1634,7 +1634,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },
@@ -1727,7 +1727,7 @@
        {
         "system": "http://hl7.org/fhir/sid/cvx",
         "code": "04",
-        "display": "measles and rubella"
+        "display": "M/R"
        }
       ]
      },

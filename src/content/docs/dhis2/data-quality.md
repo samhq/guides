@@ -41,7 +41,7 @@ curl -s -u $AUTH -H "Content-Type: application/json" \
   "$DHIS2/api/dataAnalysis/validationRules"
 ```
 
-It returned ten violations for Ngelehun CHC in September, including the two above and three outbreak rules (“Malaria outbreak with 50% or more increase above average”, and similar). Add `"vrg": "<group uid>"` to run only one validation rule group, such as the rules for immunisation, and `"persist": true` to save the violations so that they show up for users. Scheduled validation does the same on a timer, and the scheduled monitoring task can notify users by message or email.
+It returned ten violations for Ngelehun CHC in September, including the two above and six outbreak rules (such as “Malaria outbreak with 50 % or more increase above average”). Add `"vrg": "<group uid>"` to run only one validation rule group, such as the rules for immunisation, and `"persist": true` to save the violations so that they show up for users. Scheduled validation does the same on a timer, and the scheduled monitoring task can notify users by message or email.
 
 Remember that validation rules **do not block imports**. DHIS2 stores data that breaks a rule. Your integration should run the relevant rules after each send and report violations, or at least make sure the HMIS team's scheduled validation covers your data.
 
@@ -49,13 +49,13 @@ Remember that validation rules **do not block imports**. DHIS2 stores data that 
 
 A value can obey every rule and still be absurd: a facility that normally gives 14 doses a month reports 466. **Outlier detection** compares each value with the history of the same data element, cell and org unit.
 
-DHIS2 2.43 offers it in two places. The analytics version:
+DHIS2 2.43 offers it in two places. The analytics version, whose results below come from the copy of the demo: it reads outlier data that the analytics run prepares, so the public demo may answer `E7180`, “The analytics outliers data does not exist”, when its last run skipped them:
 
 ```bash
 curl -sg -u $AUTH "$DHIS2/api/analytics/outlierDetection?dx=YtbsuPPo010&ou=O6uvpzGd5pu&startDate=2026-01-01&endDate=2026-09-30&algorithm=MODIFIED_Z_SCORE&threshold=3.5&maxResults=3"
 ```
 
-The top three outliers for Measles doses given in Bo district, January to September 2026:
+The top three outliers for Measles doses given in Bo district, January to September 2026, on the copy of the demo:
 
 | Facility | Month | Cell | Value | Median | Modified z-score |
 |---|---|---|---|---|---|
@@ -75,7 +75,7 @@ The older `GET /api/outlierDetection` endpoint has both of those (it spells the 
 - **Min–max** (`MIN_MAX`): values outside fixed boundaries set for each data element, cell and org unit. Boundaries can be entered by hand or generated from history. The demo has none for measles, so this found nothing there.
 - **Invalid numeric** (`INVALID_NUMERIC`): values stored as text that cannot be read as numbers.
 
-The analytics endpoint refuses both of these on 2.43.3 (`MIN_MAX` with error `E2211`). The older endpoint takes data sets with `ds`. Its documented `de` parameter for single data elements was not honoured on 2.43.3 (`E2200`, “At least one data element must be specified”), but `dx=YtbsuPPo010` worked and returned the same Yemoh Town and Paramedical outliers:
+The analytics endpoint refuses both of these on 2.43.3 (`MIN_MAX` with error `E2211` on the copy of the demo). The older endpoint takes data sets with `ds`. Its documented `de` parameter for single data elements was not honoured on 2.43.3 (`E2200`, “At least one data element must be specified”), but `dx=YtbsuPPo010` worked and returned the same Yemoh Town and Paramedical outliers:
 
 ```bash
 curl -s -u $AUTH "$DHIS2/api/outlierDetection?dx=YtbsuPPo010&ou=O6uvpzGd5pu&startDate=2026-01-01&endDate=2026-09-30&algorithm=MOD_Z_SCORE&threshold=3.5"
@@ -170,4 +170,4 @@ Put together, a responsible integration does this after every send:
 - DHIS2 implementation guide, *Data quality*: principles (based on the WHO data quality assurance guidelines) and assessing data quality ([docs.dhis2.org](https://docs.dhis2.org/en/implement/data-quality/principles.html)).
 - WHO Data Quality Assurance toolkit and Toolkit for Routine Health Information Systems Data ([who.int](https://www.who.int/data/data-collection-tools/health-service-data/data-quality-assurance-dqa)).
 - WHO Data Quality Tool documentation: installation, configuration, usage and interpretation ([docs.dhis2.org](https://docs.dhis2.org/en/use/optional-apps/who-data-quality-tool/usage-and-interpretation.html)).
-- Validation results, outliers and reporting rates recorded on the public demo, DHIS2 2.43.3, December 2026.
+- Validation results, the older outlier endpoint and reporting rates recorded on the public demo, DHIS2 2.43.3, December 2026 (the outbreak rule names read again there on 26 December 2026; the ten violations of the wider sweep on the copy of the demo); the analytics outlier results on the copy of the demo, which CI compares with this page.

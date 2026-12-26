@@ -4,3 +4,4 @@
 # analytics, cds-hooks, dicom, hie); "site" covers the shared pages outside the guide folders.
 analytics
 cds-hooks
+dhis2

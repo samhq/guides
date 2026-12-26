@@ -103,7 +103,7 @@ The task this guide prepares you for looks like this. You have a source of healt
 4. sends the counts to DHIS2 as **data values**,
 5. checks what DHIS2 accepted.
 
-Steps 2 and 3 are where integrations go wrong, and most of this guide is about getting them right. [Part 13](../designing-an-integration/) turns it into a checklist, and [Part 14](../capstone/) does it for real against the demo.
+Steps 2 and 3 are where integrations go wrong, and most of this guide is about getting them right. [Part 13](../designing-an-integration/) turns it into a checklist, and [Part 14](../capstone/) does it for real, against your own copy of the demo.
 
 ## Things to try
 

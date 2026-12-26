@@ -29,5 +29,6 @@ login; change it on anything others can reach).
 `python3 setup.py <server> --validate-only` only checks the metadata
 (`importMode=VALIDATE`) and changes nothing. Against the public demo it fails on
 purpose: the demo already has org unit levels 1 to 3. Part 15 explains why.
-Please run nothing else against the shared demo; `integration_user.py` refuses to.
+Please run nothing else against the shared demo: `setup.py` without `--validate-only` refuses any
+server that is not on localhost, and `integration_user.py` refuses the public demo.
 The integration user's password is generated on each run and never printed or saved.

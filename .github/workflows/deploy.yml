@@ -171,11 +171,11 @@ jobs:
           profile: dhis2
           workbench-image: ${{ needs.plan.outputs.workbench }}
           postgis-image: ${{ needs.plan.outputs.postgis }}
-      - run: .github/scripts/wb 'cd examples/dhis2/capstone && python3 verify.py'
+      - run: .github/scripts/wb 'cd examples/dhis2/capstone && python3 verify.py && python3 test_send.py && cd .. && python3 test_guards.py'
       # An empty DHIS2 2.43.3, configured from metadata.json and checked end to end (Part 15).
       - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 setup.py http://localhost:8080'
       - run: .github/scripts/wb 'cd examples/dhis2/setup && python3 integration_user.py && python3 integration_user.py > /dev/null && echo "second run ok"'
-      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      # Printed outputs on the pages, compared with a real run (DHIS2 is in scripts/strict-guides.txt, so a difference fails).
       - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide dhis2 --dir examples/dhis2/capstone --dir examples/dhis2/setup'
 
   verify-dhis2-demo:
@@ -196,7 +196,9 @@ jobs:
       - run: .github/scripts/wb 'cd examples/dhis2 && DHIS2=http://localhost:8080 AUTH=admin:district NO_PROXY="*" python3 dryruns/run.py'
       # Part 14: the capstone's send, analytics and the predicted 42.54, then delete.
       - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/capstone_on_copy.py'
-      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      # Part 8: real writes, strategies, WARNING, atomic, read-back, deletion, async and the audit trail.
+      - run: .github/scripts/wb 'cd examples/dhis2 && python3 demo/part8_on_copy.py'
+      # Printed outputs on the pages, compared with a real run (DHIS2 is in scripts/strict-guides.txt, so a difference fails).
       - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide dhis2 --not-dir examples/dhis2/capstone --not-dir examples/dhis2/setup'
 
   verify-smart:

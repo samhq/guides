@@ -62,6 +62,11 @@ def preflight(dvs, mapping):
     problems = []
     info = get("system/info")
     print(f"DHIS2 {info['version']} at {BASE}")
+    # Period codes such as 202611 are computed here from Python dates, and that has been checked only
+    # on an instance whose system calendar is ISO 8601; refuse every other calendar (fail closed).
+    if info.get("calendar") != "iso8601":
+        print(f"Preflight failed:\n  system calendar is {info.get('calendar')!r}, but these period codes assume 'iso8601'")
+        sys.exit(1)
 
     ds = get(f"dataSets/{dvs['dataSet']}", fields="id,name,periodType,"
              "dataSetElements[dataElement[id,categoryCombo[id]],categoryCombo[id]]")

@@ -163,7 +163,7 @@ The immunization IG defines **IMMZ.IND.12**, “Immunization coverage for measle
 | | WHO IMMZ.IND.12 (FHIR Measure) | DHIS2 demo: Measles Coverage <1y |
 |---|---|---|
 | Scoring | Proportion | Indicator of type per cent (factor 100) |
-| Numerator | Patients with at least one Immunization that is completed, not subpotent (a dose not marked as below the full strength or volume), with a code in the value set *Measles and rubella-containing vaccines* (MR, MMR and MMRV only: measles-only vaccine is not in it), `protocolApplied.doseNumber` = 1, given in the measurement period | `#{YtbsuPPo010.Prlt0C1RF0s} + #{YtbsuPPo010.V6L425pT3A0}`: the two <1y cells of Measles doses given |
+| Numerator | Patients with at least one Immunization that is completed, not subpotent (a dose not marked as below the full strength or volume), with a code in the value set *Measles and rubella-containing vaccines* (MR, MMR and MMRV only, that is measles and rubella; measles, mumps and rubella; and those three with varicella: measles-only vaccine is not in it), `protocolApplied.doseNumber` equal to the **string** `'1'` (a dose number recorded as an integer, `doseNumberPositiveInt`, is not matched), given in the measurement period | `#{YtbsuPPo010.Prlt0C1RF0s} + #{YtbsuPPo010.V6L425pT3A0}`: the two <1y cells of Measles doses given |
 | Denominator | “As defined by the Member States”; the CQL is just `true` | `#{DTVRnCGamkV}`: Total population < 1 year, an estimate stored in DHIS2 |
 | Age | Stratifiers by age at the end of the measurement period, including “under 1 year” | Category option <1y, decided at data entry |
 | Place | Stratifier by the patient's address (state) | Org unit of the reporting facility |
@@ -173,10 +173,10 @@ Four lessons hide in that table, plus a small one: the WHO measure counts **pati
 
 1. **Only the numerator crosses the border.** WHO leaves the denominator to the country, and in DHIS2 it is a population estimate already stored there. Your integration sends counts of doses. DHIS2 divides by its own population figure, and the result is annualised over the period. Do not send a coverage percentage; there is nowhere to put it, and it would bypass the national denominator.
 2. **“First dose” must be decided.** IMMZ.IND.12 counts first doses only. The demo data element is called “Measles doses given” and has no description. The mapping in [Part 6](../category-model-in-practice/#the-mapping-table) assumes first doses; on a real project, the EPI team answers this in writing.
-3. **Age is measured differently.** The WHO measure stratifies by age at the end of the reporting period; the DHIS2 form splits by the child's age when the dose was given (that is how a nurse ticks a tally sheet). For a child vaccinated at 11 months whose birthday falls before the month ends, the two disagree. Follow the DHIS2 definition, because that is what the numbers already in the system mean.
+3. **Age is measured differently.** The WHO measure stratifies by age at the end of the reporting period; the DHIS2 form splits by the child's age when the dose was given (that is how a nurse ticks a tally sheet, the paper form on which each dose is marked with a stroke as it is given). For a child vaccinated at 11 months whose birthday falls before the month ends, the two disagree. Follow the DHIS2 definition, because that is what the numbers already in the system mean.
 4. **Place is not the patient's address.** The WHO stratifier uses where the patient lives; DHIS2 records where the dose was given. Coverage above 100% at a busy facility that serves a neighbouring district is the visible symptom of that difference.
 
-So you can **reuse** the WHO CQL for the parts that match (which immunizations count as a valid measles dose, through the vaccine value set and dose number), and you must **adapt** the parts that do not (age at dose, location of service, the split into fixed and outreach). The capstone does exactly that.
+So you can **reuse** the WHO CQL for the parts that match (which immunizations count as a valid measles dose, through the vaccine value set and dose number), and you must **adapt** the parts that do not (age at dose, location of service, the split into fixed and outreach). Check the data types too: WHO's `getDose` function (in its `IMMZCommon` library) compares `protocolApplied.doseNumber` with the string `'1'`, so records that carry the dose number as an integer, as the capstone's test records do, would give a numerator of zero, with no error. The capstone adapts exactly these parts, and its own dose test accepts both forms of the dose number.
 
 ## WHO metadata packages
 
@@ -194,7 +194,7 @@ None of these is required. A small program that reads FHIR, applies a mapping ta
 
 ## Things to try
 
-1. Write the data value set that the MeasureReport above becomes, using the mapping table from Part 6, and dry-run it.
+1. Write the data value set that the MeasureReport above becomes, using the mapping table from [Part 6](../category-model-in-practice/#the-mapping-table), and dry-run it.
 
    <details><summary>What you should see</summary>
 
@@ -214,7 +214,7 @@ None of these is required. A small program that reads FHIR, applies a mapping ta
 
    <details><summary>What you should see</summary>
 
-   Any two of: WHO measures age at the end of the period, DHIS2 at the dose; WHO places the patient by address, DHIS2 by the facility that gave the dose; WHO counts patients, DHIS2 counts doses; WHO has no fixed/outreach split. The capstone adapts exactly these.
+   Any two of: WHO measures age at the end of the period, DHIS2 at the dose; WHO places the patient by address, DHIS2 by the facility that gave the dose; WHO counts patients, DHIS2 counts doses; WHO has no fixed/outreach split; WHO matches only a dose number written as the string `'1'`, so records with an integer dose number count nothing. The capstone adapts exactly these.
 
    </details>
 
@@ -225,7 +225,8 @@ None of these is required. A small program that reads FHIR, applies a mapping ta
 - DHIS2 Example FHIR Implementation Guide (demonstration only) ([johanghole.github.io](https://johanghole.github.io/alldevs-demo-ig)).
 - DHIS2 community forum, *FHIR support for aggregate data exchange?* ([community.dhis2.org](https://community.dhis2.org/t/fhir-support-for-aggregate-data-exchange/64241)).
 - IHE QRPH, *Mobile Aggregate Data Exchange (mADX)*, version 3.0.0 ([profiles.ihe.net](https://profiles.ihe.net/QRPH/mADX)).
-- WHO SMART Guidelines Immunizations IG 1.0.0, Measure IMMZ.IND.12 ([smart.who.int](https://smart.who.int/immunizations/Measure-IMMZIND12.html)) and its CQL (`IMMZIND12Logic`, `IMMZElements`, `IMMZIndicatorElements`), checked 24 December 2026.
+- WHO SMART Guidelines Immunizations IG 1.0.0, Measure IMMZ.IND.12 ([smart.who.int](https://smart.who.int/immunizations/Measure-IMMZIND12.html)) and its CQL (`IMMZIND12Logic`, `IMMZElements`, `IMMZIndicatorElements`), checked 24 December 2026; `IMMZCommon` (the `getDose` function), read from the Library resource on 26 December 2026. The CQL was read, not run.
+- CDC, CVX vaccine codes, for the full names of MR, MMR and MMRV ([cdc.gov](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx)).
 - DHIS2 documentation, *Expanded Programme on Immunization (EPI) aggregate: system design* ([docs.dhis2.org](https://docs.dhis2.org/en/implement/health/immunization/expanded-programme-on-immunization-epi-aggregate/design.html)).
 - DHIS2 FHIR Adapter wiki ([github.com/dhis2/dhis2-fhir-adapter](https://github.com/dhis2/dhis2-fhir-adapter/wiki)).
 - The absence of a FHIR endpoint was checked on the public demo, DHIS2 2.43.3, December 2026, and against the 2.43 Web API documentation source.

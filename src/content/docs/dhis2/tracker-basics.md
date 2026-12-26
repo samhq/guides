@@ -28,7 +28,7 @@ flowchart LR
 - A **tracked entity type** is a kind of thing that can be tracked. In December 2026 the demo had nine (the count changes as the demo changes), among them *Person*, *Malaria Entity*, *Focus area* and *Lab sample*. Most programmes track persons.
 - A **tracked entity** is one individual. It has **attributes** that describe it across programmes: first name, last name, gender, a unique ID. In older DHIS2 versions and documentation it is called a TEI, a tracked entity instance.
 - A **program** defines a workflow. A program *with registration* (a tracker program) follows tracked entities over time. A program *without registration* (an event program) records standalone, anonymous events.
-- A **program stage** is a step in the program, such as *Birth* or *Baby Postnatal*. Each stage has its own form, made of **tracker data elements** (domain type `TRACKER`, from Part 4). A stage can be repeatable, allowing several events.
+- A **program stage** is a step in the program, such as *Birth* or *Baby Postnatal*. Each stage has its own form, made of **tracker data elements** (domain type `TRACKER`, from [Part 4](../data-elements-data-sets-and-periods/#data-elements)). A stage can be repeatable, allowing several events.
 - An **enrollment** links a tracked entity to a program, with an enrollment date and a status (active, completed, cancelled).
 - An **event** is one occurrence of a stage for an enrollment: a visit, on a date, at an org unit, with data values.
 
@@ -131,7 +131,13 @@ Tracker data is written with one endpoint, `POST /api/tracker`, which takes a ne
 
 The client chooses the UIDs (get fresh ones from `GET /api/system/id`). That lets a retried request update the same records instead of creating duplicates.
 
-Validate it without saving, with `importMode=VALIDATE`:
+Save the payload above as `tracker.json` in a scratch folder of its own, outside the repository, and run the next commands there:
+
+```bash
+mkdir -p /tmp/dhis2-part9 && cd /tmp/dhis2-part9
+```
+
+Validate it without saving, with `importMode=VALIDATE`. Nothing is stored, so this is safe on the public demo:
 
 ```bash
 curl -s -u $AUTH -H "Content-Type: application/json" \
@@ -139,23 +145,22 @@ curl -s -u $AUTH -H "Content-Type: application/json" \
 ```
 
 ```json
-{ "status": "OK", "validationReport": { "errorReports": [], "warningReports": [] }, "stats": { "created": 0, "updated": 0, "deleted": 0, "ignored": 0, "total": 0 } }
+{"status":"OK","validationReport":{"errorReports":[],"warningReports":[]},"stats":{"created":0,"updated":0,"deleted":0,"ignored":0,"total":0},"bundleReport":{"typeReportMap":{}}}
 ```
 
-Change the measles value to `"yes please"` and validate again:
+Change the measles value to `"yes please"`, in a copy, and validate the copy:
+
+```bash
+sed 's/"value": "true"/"value": "yes please"/' tracker.json > tracker-bad.json
+curl -s -u $AUTH -H "Content-Type: application/json" \
+  -d @tracker-bad.json "$DHIS2/api/tracker?importMode=VALIDATE&async=false"
+```
 
 ```json
-{
-  "status": "ERROR",
-  "stats": { "created": 0, "updated": 0, "deleted": 0, "ignored": 3, "total": 3 },
-  "validationReport": { "errorReports": [
-    { "errorCode": "E1302", "trackerType": "EVENT", "uid": "Wq8nT3rLs5D",
-      "message": "DataElement `BOOLEAN` is not valid: `Value type is BOOLEAN but the value `yes please` is not.`." }
-  ] }
-}
+{"status":"ERROR","validationReport":{"errorReports":[{"message":"DataElement `BOOLEAN` is not valid: `Value type is BOOLEAN but the value `yes please` is not.`.","errorCode":"E1302","trackerType":"EVENT","uid":"Wq8nT3rLs5D","args":["BOOLEAN","Value type is BOOLEAN but the value `yes please` is not."]}],"warningReports":[]},"stats":{"created":0,"updated":0,"deleted":0,"ignored":3,"total":3}}
 ```
 
-One bad event value, three objects ignored: the tracked entity, the enrollment and the event. That is the default **atomicMode** `ALL`, everything or nothing, the same idea you met for aggregate data in Part 8.
+One bad event value, three objects ignored: the tracked entity, the enrollment and the event. That is the default **atomicMode** `ALL`, everything or nothing, the same idea you met for aggregate data in [Part 8](../aggregate-data-exchange/#all-or-nothing-atomic).
 
 A few defaults catch people out:
 
@@ -196,14 +201,14 @@ Health programmes need aggregate numbers, so tracker data is constantly turned i
 2. **Aggregate data exchange** ([Part 8](../aggregate-data-exchange/)) runs program indicators on a schedule and stores the results as aggregate data values, for example in Measles doses given, so that HMIS indicators and validation rules can use them.
 3. **Your own integration**, if the individual records live outside DHIS2. That is the situation of the capstone: the records are in a FHIR server, and your code does the counting.
 
-Note what the program indicator does *not* do: it does not split doses into Fixed/Outreach and <1y/>1y, because the Child Programme does not record those things in the same way. Turning individual records into an aggregate data element always needs a mapping for each cell. It is the same mapping problem as Part 6, whether the records come from DHIS2 tracker or from FHIR.
+Note what the program indicator does *not* do: it does not split doses into Fixed/Outreach and <1y/>1y, because the Child Programme does not record those things in the same way. Turning individual records into an aggregate data element always needs a mapping for each cell. It is the same mapping problem as [Part 6](../category-model-in-practice/), whether the records come from DHIS2 tracker or from FHIR.
 
 ## Should an integration send individual records?
 
 Sometimes a ministry asks for case-based data instead of counts: individual vaccination records into a DHIS2 immunisation tracker, say. That is a bigger decision than it looks:
 
 - **Privacy.** Individual records are personal health information. Sending them needs a legal basis, an agreement and safeguards that counts do not ([analytics and privacy guide, Part 8](../../analytics/privacy-principles/)).
-- **Identity.** You must match people across systems so a child is not registered twice. That usually needs a national ID or a client registry.
+- **Identity.** You must match people across systems so a child is not registered twice. That usually needs a national ID or a client registry, a service that matches each registration against the people it already knows and gives each person one lasting identifier ([HIE guide, Part 9](../../hie/the-client-registry/)).
 - **Access control.** Tracker has its own rules: which org units a user may search, program **ownership** (which facility is responsible for an enrollment), and sharing settings.
 - **Volume and synchronisation.** Records change, merge and get corrected. Keeping two record systems in step is much harder than sending monthly totals.
 
@@ -220,7 +225,7 @@ If the goal is an indicator in the HMIS, aggregate data is usually the right ans
    curl -sg -u $AUTH "$DHIS2/api/programs?filter=programType:eq:WITHOUT_REGISTRATION&fields=id&pageSize=1"
    ```
 
-   In December 2026, 7 and 9 (read the pagers' `total`).
+   In December 2026, 7 and 7 (read the pagers' `total`).
 
    </details>
 
@@ -236,4 +241,4 @@ If the goal is an indicator in the HMIS, aggregate data is usually the right ans
 
 - DHIS2 release notes: deprecated features, and 2.42 breaking changes (old tracker endpoints removed) ([dhis2-releases](https://github.com/dhis2/dhis2-releases/blob/master/releases/2.42/README.md)).
 - DHIS2 2.43 Web API documentation, *Tracker*: tracker objects, import parameters, import summary, error codes, export endpoints and access control ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/tracker.html)).
-- Tracker metadata, records and validation responses recorded on the public demo, DHIS2 2.43.3, December 2026; the `importStrategy` pair rechecked there on 25 December 2026.
+- Tracker metadata, records and validation responses recorded on the public demo, DHIS2 2.43.3, December 2026; the `importStrategy` pair rechecked there on 25 December 2026, and the two validations of `tracker.json` on 26 December 2026.

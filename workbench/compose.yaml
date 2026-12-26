@@ -120,11 +120,15 @@ services:
     depends_on: [tools]
     entrypoint: ["bash", "-c"]
     command:
+      # The SHA-256 is of the file databases.dhis2.org served on 24 December 2026 (last changed
+      # 4 December); if they replace it, the check fails rather than load a different database.
       - >-
         f=/dl/dhis2-db-sierra-leone.sql.gz;
         test -s $$f && echo "already downloaded" && exit 0;
         curl -fsSL -o $$f.part https://databases.dhis2.org/sierra-leone/2.43.3/dhis2-db-sierra-leone.sql.gz
-        && gzip -t $$f.part && mv $$f.part $$f && echo "downloaded $$(du -h $$f | cut -f1)"
+        && gzip -t $$f.part
+        && echo "8127729c280ee2a1c11eeb2adfbe0a55b86ff14344b32ad1b876a0e19f342029  $$f.part" | sha256sum -c -
+        && mv $$f.part $$f && echo "downloaded $$(du -h $$f | cut -f1)"
     user: "0:0"
     volumes:
       - dhis2-demo-dl:/dl

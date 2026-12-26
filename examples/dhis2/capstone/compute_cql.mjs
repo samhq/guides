@@ -24,4 +24,6 @@ const { patients } = await evaluate("MeaslesDosesDHIS2", {
 
 const rows = Object.values(patients).flatMap((r) => plain(r["Dose Rows"]) ?? []);
 rows.sort((a, b) => a.immunization.localeCompare(b.immunization));
-stdoutWrite(JSON.stringify(rows, null, 2) + "\n");
+// One row per line, so the output reads like a table and is still JSON.
+const line = (r) => "{ " + Object.entries(r).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ") + " }";
+stdoutWrite("[\n" + rows.map((r) => "  " + line(r)).join(",\n") + "\n]\n");

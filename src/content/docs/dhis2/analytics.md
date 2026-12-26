@@ -129,10 +129,10 @@ Open them in the browser (log in at `$DHIS2` and choose *Dashboard*) and you wil
 
 After an integration sends data, check in two steps:
 
-1. **Immediately, read the raw values back** with `GET /api/dataValueSets` (Part 8). This proves DHIS2 stored exactly what you sent, in the cells you intended.
+1. **Immediately, read the raw values back** with `GET /api/dataValueSets` ([Part 8](../aggregate-data-exchange/#reading-data-back)). This proves DHIS2 stored exactly what you sent, in the cells you intended.
 2. **After the next analytics run, query the indicator** with `GET /api/analytics` for the same org unit and period, and compare it with the value you expect. This proves the data flows through to what people see.
 
-Step 2 catches mistakes that step 1 cannot. If a value sits in a cell the indicator does not read (Part 6, Example 7), step 1 looks perfect and step 2 shows the indicator unchanged. [Part 14](../capstone/) does both.
+Step 2 catches mistakes that step 1 cannot. If a value sits in a cell the indicator does not read ([Part 6, Example 7](../category-model-in-practice/#example-7-the-wrong-cell-that-dhis2-accepts)), step 1 looks perfect and step 2 shows the indicator unchanged. [Part 14](../capstone/) does both.
 
 ## Things to try
 
