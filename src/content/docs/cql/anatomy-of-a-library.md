@@ -30,7 +30,7 @@ valueset "Diabetes": 'http://example.org/fhir/ValueSet/diabetes'
 valueset "Diabetes Pinned": 'http://example.org/fhir/ValueSet/diabetes' version '1.0.0'
 
 code "HbA1c": '4548-4' from "LOINC" display 'Hemoglobin A1c/Hemoglobin.total in Blood'
-code "Type 2 diabetes": '44054006' from "SNOMEDCT" display 'Diabetes mellitus type 2'
+code "Type 2 diabetes": '44054006' from "SNOMEDCT" display 'Type 2 diabetes mellitus'
 
 concept "HbA1c Tests": { "HbA1c" } display 'HbA1c'
 
@@ -125,4 +125,4 @@ By convention, a library named `DiabetesCare` with version `1.0.0` lives in a fi
 ## Sources
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), sections on libraries, declarations and access modifiers.
-- `examples/cql/libraries/Anatomy.cql`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- `examples/cql/libraries/Anatomy.cql`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

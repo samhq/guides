@@ -45,7 +45,8 @@ define "Starts Within": Interval[@2026-01-05, @2026-02-01] starts 7 days or less
 define "Duration In Days": duration in days of Interval[@2026-01-01, @2026-01-31]
 
 // Part 8, "More operators"
-define "Collapse Per Day": collapse { Interval[@2026-01-01, @2026-01-03], Interval[@2026-01-04, @2026-01-06] } per day
+define "Collapse Without Per": collapse { Interval[@2026-01-01T00:00:00.0, @2026-01-03T00:00:00.0], Interval[@2026-01-04T00:00:00.0, @2026-01-06T00:00:00.0] }
+define "Collapse Per Day": collapse { Interval[@2026-01-01T00:00:00.0, @2026-01-03T00:00:00.0], Interval[@2026-01-04T00:00:00.0, @2026-01-06T00:00:00.0] } per day
 define "Expand Per Day": expand { Interval[@2026-01-01, @2026-01-03] } per day
 define "Properly Includes": Interval[1, 10] properly includes Interval[1, 10]
 define "Successor Of Date": successor of @2026-12-31

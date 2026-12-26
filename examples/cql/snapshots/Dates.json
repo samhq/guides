@@ -93,10 +93,24 @@
     "Null High": true,
     "Starts Within": true,
     "Duration In Days": 30,
+    "Collapse Without Per": [
+      {
+        "low": "2026-01-01T00:00:00.000+06:00",
+        "high": "2026-01-03T00:00:00.000+06:00",
+        "lowClosed": true,
+        "highClosed": true
+      },
+      {
+        "low": "2026-01-04T00:00:00.000+06:00",
+        "high": "2026-01-06T00:00:00.000+06:00",
+        "lowClosed": true,
+        "highClosed": true
+      }
+    ],
     "Collapse Per Day": [
       {
-        "low": "2026-01-01",
-        "high": "2026-01-06",
+        "low": "2026-01-01T00:00:00.000+06:00",
+        "high": "2026-01-06T00:00:00.000+06:00",
         "lowClosed": true,
         "highClosed": true
       }

@@ -33,6 +33,8 @@
       "P9 Highest": 9.4,
       "P9 Lowest": 8.1,
       "P9 Average": 8.77,
+      "P9 Empty Sum": null,
+      "P9 Empty Count": 0,
       "P10 ICD10 E11 In Diabetes": false,
       "P11 Observations With A Period": 1,
       "P12 Valid HbA1c Count": 3,

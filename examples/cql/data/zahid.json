@@ -5,23 +5,23 @@
   {
    "resource": {
     "resourceType": "Patient",
-    "id": "rina-03",
+    "id": "zahid-04",
     "name": [
      {
-      "family": "Das",
+      "family": "Uddin",
       "given": [
-       "Rina"
+       "Zahid"
       ]
      }
     ],
-    "gender": "female",
-    "birthDate": "1946-08-01"
+    "gender": "male",
+    "birthDate": "1990-11-11"
    }
   },
   {
    "resource": {
     "resourceType": "Condition",
-    "id": "dm-r",
+    "id": "dm-z",
     "clinicalStatus": {
      "coding": [
       {
@@ -39,39 +39,14 @@
      ]
     },
     "subject": {
-     "reference": "Patient/rina-03"
-    }
-   }
-  },
-  {
-   "resource": {
-    "resourceType": "Observation",
-    "id": "a1c-r1",
-    "status": "final",
-    "code": {
-     "coding": [
-      {
-       "system": "http://loinc.org",
-       "code": "4548-4"
-      }
-     ]
-    },
-    "subject": {
-     "reference": "Patient/rina-03"
-    },
-    "effectiveDateTime": "2026-06-01T09:00:00+06:00",
-    "valueQuantity": {
-     "value": 10.2,
-     "unit": "%",
-     "system": "http://unitsofmeasure.org",
-     "code": "%"
+     "reference": "Patient/zahid-04"
     }
    }
   },
   {
    "resource": {
     "resourceType": "Encounter",
-    "id": "enc-r1",
+    "id": "enc-z1",
     "status": "finished",
     "class": {
      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
@@ -88,11 +63,11 @@
      }
     ],
     "subject": {
-     "reference": "Patient/rina-03"
+     "reference": "Patient/zahid-04"
     },
     "period": {
-     "start": "2026-06-01T08:30:00+06:00",
-     "end": "2026-06-01T09:00:00+06:00"
+     "start": "2026-09-15T10:00:00+06:00",
+     "end": "2026-09-15T10:20:00+06:00"
     }
    }
   }

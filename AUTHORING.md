@@ -323,7 +323,7 @@ people and places here before using them.
 | Dr Lee (Dr Sam Lee, `Lee^Sam^^Dr` in the DICOM files) | A Riverside Clinic doctor | CDS Hooks, DICOM |
 | Farah Ahmed (RV-1001), Nayeem Mahmud (RV-1002) | Imaging patients: a lung nodule followed up; a man born 2 September 1958, with a cough, booked for a new chest CT | DICOM |
 | Rahim Uddin | The Riverside radiographer named in the example CTs' private element | DICOM |
-| Karim Hossain | A test patient with diabetes, born 20 February 1974 (`karim.json`); not the DICOM guide's second patient, who is Nayeem Mahmud | CQL |
+| Tariq Hossain (`tariq-02`), Purnima Das (`purnima-03`), Zahid Uddin (`zahid-04`), Nadia Islam (`nadia-05`), Salma Begum (`salma-06`), Faisal Ahmed (`faisal-07`) | The CQL test patients beside Amina, in `examples/cql/data/`: Tariq, born 20 February 1974, diabetes, HbA1c 7.0%; Purnima, born 1 August 1946, diabetes, HbA1c 10.2%; Zahid, born 11 November 1990, diabetes, no HbA1c test; Nadia, born 5 January 1995, no diabetes; Salma, born 3 March 1958, diabetes, HbA1c 10.4%, palliative care; Faisal, born 9 September 1979, a metformin order that points to a Medication and a retinal exam not done | CQL |
 | Sierra Leone demo | DHIS2's demo database (a real country, demo data) | DHIS2 |
 | Massachusetts | Synthea's default geography for the analytics data | Analytics |
 

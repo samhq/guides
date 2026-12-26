@@ -24,7 +24,7 @@ You can add CQL to an application in three ways: embed the reference translator 
 
 ## On the JVM: Kotlin and Java
 
-The reference tooling is published to Maven Central under the group `org.cqframework`. The 5.x line (this guide tested 5.9.0; 5.10.0 followed on 23 December 2026) is written in Kotlin Multiplatform and works from both Kotlin and Java. Its APIs changed substantially between 4.x and 5.x, so check the migration guides in the repository’s `docs/migration-guides` folder when you read older examples.
+The reference tooling is published to Maven Central under the group `org.cqframework`. The 5.x line (this guide uses 5.9.0, checked on 24 December 2026) is written in Kotlin Multiplatform and works from both Kotlin and Java. Its APIs changed substantially between 4.x and 5.x, so check the migration guides in the repository’s `docs/migration-guides` folder when you read older examples.
 
 Dependencies (Gradle Kotlin DSL):
 
@@ -107,7 +107,7 @@ function translate(name) {
 translate(process.argv[2] || "DiabetesCare");
 ```
 
-Three details cost hours if you miss them: the UCUM service (without it, `9 '%'` compiles to ELM that silently carries the error *No default UCUM service available*, and the result is `null`); printing `translator.errors`, because translation "succeeds" either way; and writing the ELM to a file, because the translator logs a line to standard output. The models and FHIRHelpers come from the reference repository; `examples/cql/models` and `libraries/FHIRHelpers-4.0.1.cql` are copies. The packaged `DefaultModelInfoProvider` file loader did not find the model files in Node during testing, which is why the script uses callback providers.
+Three details cost hours if you miss them: the UCUM service (without it, `9 '%'` compiles to ELM that silently carries the error *No default UCUM service available*, and the result is `null`); printing `translator.errors`, because translation "succeeds" either way; and writing the ELM to a file, because the translator logs a line to standard output (the `kotlin-logging` line in the output below). The models and FHIRHelpers come from the reference repository; `examples/cql/models` and `libraries/FHIRHelpers-4.0.1.cql` are copies. The packaged `DefaultModelInfoProvider` file loader did not find the model files in Node during testing, which is why the script uses callback providers.
 
 Then run the ELM with `cql-execution`:
 
@@ -141,7 +141,9 @@ node tooling/translate.mjs DiabetesCare
 node tooling/execute.mjs
 ```
 
+<!-- check-output dir=examples/cql run="node tooling/translate.mjs DiabetesCare && node tooling/execute.mjs" -->
 ```text
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 wrote tooling/elm/DiabetesCare.json
 wrote tooling/elm/FHIRHelpers.json
 Has Diabetes: true
@@ -202,6 +204,7 @@ eligible = counts["denominator"] - counts.get("denominator-exclusion", 0)
 print("score from the counts", round(counts["numerator"] / eligible, 3))
 ```
 
+<!-- check-output dir=examples/cql run="python3 tooling/evaluate.py" -->
 ```text
 Average HbA1c 8.75
 Poor Control True
@@ -247,4 +250,4 @@ The operations are standard, so the same Python code works against any server th
 - cqframework, [clinical\_quality\_language](https://github.com/cqframework/clinical_quality_language), [cql-execution](https://github.com/cqframework/cql-execution) and [clinical-reasoning](https://github.com/cqframework/clinical-reasoning).
 - Google, [Android FHIR SDK](https://github.com/google/android-fhir), workflow library.
 - eCQI Resource Center, [CQL tools](https://ecqi.healthit.gov/cql/tools-resources).
-- `examples/cql/tooling/`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- `examples/cql/tooling/`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

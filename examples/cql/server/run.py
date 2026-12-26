@@ -17,7 +17,9 @@ import requests
 
 HERE = pathlib.Path(__file__).resolve().parent
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080/fhir").rstrip("/")
-JSON = {"Content-Type": "application/fhir+json", "Accept": "application/fhir+json"}
+# Cache-Control: no-cache, because HAPI reuses the result of an identical search for a minute by default,
+# so a question asked before a load would otherwise keep its old answer (Part 15, "Known limits of HAPI 9.0.0").
+JSON = {"Content-Type": "application/fhir+json", "Accept": "application/fhir+json", "Cache-Control": "no-cache"}
 session = requests.Session()
 session.trust_env = False   # the server is local: never send it through a proxy
 failures = 0
@@ -59,7 +61,7 @@ for name in ["ValueSet-diabetes", "ValueSet-office-visit", "ValueSet-palliative-
     check(f"PUT {rtype}/{rid}", r.status_code in (200, 201), str(r.status_code))
 
 print("\n== Load the six test patients (one transaction Bundle each)")
-for patient in ["amina", "karim", "rina", "jamal", "nadia", "salma"]:
+for patient in ["amina", "tariq", "purnima", "zahid", "nadia", "salma"]:
     r = session.post(BASE, data=(out / f"{patient}-transaction.json").read_bytes(), headers=JSON, timeout=60)
     check(f"POST {patient}-transaction.json", r.status_code == 200, str(r.status_code))
 
@@ -113,7 +115,7 @@ r = session.put(f"{BASE}/Organization/default", json={"resourceType": "Organizat
                 headers=JSON, timeout=60)
 check("PUT Organization/default (HAPI's default gaps-report author)", r.status_code in (200, 201), str(r.status_code))
 gaps = {}
-for pid in ["amina-01", "karim-02", "jamal-04", "salma-06"]:
+for pid in ["amina-01", "tariq-02", "zahid-04", "salma-06"]:
     r = session.get(f"{BASE}/Measure/$care-gaps", headers=JSON, timeout=300, params={
         "periodStart": "2026-01-01", "periodEnd": "2026-12-31", "subject": f"Patient/{pid}",
         "status": ["open-gap", "closed-gap"], "measureId": "diabetes-hba1c-poor-control"})
@@ -122,8 +124,8 @@ for pid in ["amina-01", "karim-02", "jamal-04", "salma-06"]:
               if e["resource"]["resourceType"] == "DetectedIssue"]
     gaps[pid] = [i["modifierExtension"][0]["valueCodeableConcept"]["coding"][0]["code"] for i in issues]
 print("    ", json.dumps(gaps))
-check("open gaps for the two patients in poor control; closed for Karim (controlled) and Salma (excluded)",
-      gaps == {"amina-01": ["open-gap"], "karim-02": ["closed-gap"], "jamal-04": ["open-gap"], "salma-06": ["closed-gap"]})
+check("open gaps for the two patients in poor control; closed for Tariq (controlled) and Salma (excluded)",
+      gaps == {"amina-01": ["open-gap"], "tariq-02": ["closed-gap"], "zahid-04": ["open-gap"], "salma-06": ["closed-gap"]})
 
 print(f"\n{'All checks passed' if not failures else f'{failures} check(s) failed'}")
 sys.exit(1 if failures else 0)

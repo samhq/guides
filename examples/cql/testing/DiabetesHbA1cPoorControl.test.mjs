@@ -1,12 +1,13 @@
 // Tests for the measure in Part 15 of the CQL guide, written from its definition in words:
 //
-//   Initial population  Patients aged 18 to 75 at the start of the year, with active diabetes
-//                       and at least one finished office visit during the year
-//   Denominator         The initial population, less patients with a completed palliative
-//   exclusion           care procedure during the year
-//   Numerator           Patients whose most recent valid HbA1c in the year is above 9%,
-//                       or who had no valid HbA1c in the year
-//   Stratifier          Age at the start of the year: 18-44, 45-64, 65-75
+//   Initial population     Patients aged 18 to 75 at the start of the year, with active diabetes
+//                          and at least one finished office visit during the year
+//   Denominator            Same as the initial population
+//   Denominator exclusion  Patients who received palliative care (a completed procedure) during
+//                          the year
+//   Numerator              Patients whose most recent valid HbA1c in the year is above 9%,
+//                          or who had no valid HbA1c in the year
+//   Stratifier             Age at the start of the year: 18-44, 45-64, 65-75
 //
 // and from the rules for clinical data in Part 11. Run: node --test testing/
 import { describe, mock, test } from "node:test";
@@ -84,6 +85,10 @@ describe("Initial population: a finished office visit during the year", () => {
 describe("Numerator: most recent valid HbA1c above 9%, or none", () => {
   test("9.4%: poor control", async () => {
     const r = await run(MEASURE, typical(hba1c("2026-06-01", 9.4)));
+    expectResults(MEASURE, r, { "Numerator": true });
+  });
+  test("a result in % whose unit text is not '%' still counts", async () => {
+    const r = await run(MEASURE, typical(hba1c("2026-06-01", 9.4, { label: "% of total Hb" })));
     expectResults(MEASURE, r, { "Numerator": true });
   });
   test("exactly 9.0% is not above 9%", async () => {
@@ -167,6 +172,10 @@ describe("Everything else in the libraries", () => {
     try {
       const ok = await run(REUSE, typical(hba1c("2026-09-01", 9.2)));
       assert.equal(ok["Checked HbA1c Value"].value, 9.2);
+      assert.equal(errors.mock.callCount(), 0);
+      // The unit text is a label for people; the guard reads the coded unit (UCUM's %).
+      const label = await run(REUSE, typical(hba1c("2026-09-01", 9.2, { label: "percent" })));
+      assert.equal(label["Checked HbA1c Value"].unit, "percent");
       assert.equal(errors.mock.callCount(), 0);
       const mmol = await run(REUSE, typical(hba1c("2026-09-01", 75, { unit: "mmol/mol" })));
       assert.equal(mmol["Checked HbA1c Value"].unit, "mmol/mol");

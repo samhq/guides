@@ -1,14 +1,14 @@
 ---
 title: "Testing your CQL"
-description: "Write tests for a CQL library from its definition in words, run them with Node's built-in test runner, and check the tests themselves with mutation testing. Applied to the measure from Part 15, the tests find three real bugs."
+description: "Write tests for a CQL library from its definition in words, run them with Node's test runner, and check the tests with mutation testing. On Part 15's measure they find three real bugs."
 sidebar:
   order: 16
   label: "16. Testing your CQL"
 ---
 
-[Part 13](../writing-good-cql/#testing-cql) said that every important definition needs tests, and listed the edges to test. [Part 15](../worked-example/) built a measure and checked it against five patients. This part writes real tests for that measure, runs them on every push, and then tests the tests.
+[Part 13](../writing-good-cql/#testing-cql) said that every important definition needs tests, and listed the edges to test. [Part 15](../worked-example/) built a measure and checked it against six patients. This part writes real tests for that measure, runs them on every push, and then tests the tests.
 
-The tests are written from the measure's **definition in words**, before looking at its CQL. That matters: tests written by reading the code test what the code does, and pass. Tests written from the words test what the code should do, and these found three bugs in Part 15's libraries. Part 15 now shows the fixed versions.
+The tests are written from the measure's **definition in words**, before looking at its CQL. That matters: tests written by reading the code test what the code does, and pass. Tests written from the words test what the code should do, and these found three bugs in the libraries of [Part 15](../worked-example/), which now shows the fixed versions.
 
 The code is in `examples/cql/testing/`. You need Node.js 22, and nothing beyond what the other examples use: the tests run with Node's built-in test runner.
 
@@ -25,7 +25,7 @@ The guide's examples already have tests of one kind. `verify.mjs` runs every lib
 
 **Specification tests** state what the result should be, from the requirements, for patients built to sit exactly on each edge. They catch mistakes. This part is about those.
 
-All five of Part 15's patients, and all the snapshots, gave the same results before and after the fixes below. None of the sample patients sat on the edges where the bugs were.
+All of the worked example's test patients, and all the snapshots, gave the same results before and after the fixes below. None of the sample patients sat on the edges where the bugs were.
 
 ## The pieces
 
@@ -33,7 +33,7 @@ All five of Part 15's patients, and all the snapshots, gave the same results bef
 |---|---|
 | `testing/builders.mjs` | functions that build test patients: `patient`, `diabetes`, `visit`, `hba1c` |
 | `testing/testkit.mjs` | `run` a library for one patient, `expectResults`, and `untested`, which lists the definitions no test has checked |
-| `testing/DiabetesHbA1cPoorControl.test.mjs` | the tests, 36 of them |
+| `testing/DiabetesHbA1cPoorControl.test.mjs` | the tests, 48 of them |
 | `testing/mutate.mjs` | mutation testing: break the library on purpose, and check that a test notices |
 
 ## Build patients that say only what matters
@@ -41,14 +41,15 @@ All five of Part 15's patients, and all the snapshots, gave the same results bef
 A test patient as a full FHIR Bundle is forty lines of JSON, and a reader cannot see which line the test is about. Builders fill in the ordinary parts, so each test states only what it is testing:
 
 ```js
-/** An HbA1c result. value: a number in %, or null for a result with no value. */
-export const hba1c = (when, value, { status = "final", unit = "%" } = {}) => (pid) => ({
+/** An HbA1c result. value: a number in %, or null for a result with no value.
+ *  unit: the UCUM code; label: the unit text people read, the code unless given. */
+export const hba1c = (when, value, { status = "final", unit = "%", label = unit } = {}) => (pid) => ({
   resourceType: "Observation", id: id("a1c"), status, subject: ref(pid),
   code: { coding: [{ system: "http://loinc.org", code: "4548-4" }] },
   effectiveDateTime: when.includes("T") ? when : `${when}T09:00:00+06:00`,
   ...(value === null
     ? { dataAbsentReason: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/data-absent-reason", code: "error" }] } }
-    : { valueQuantity: { value, unit, system: "http://unitsofmeasure.org", code: unit } }),
+    : { valueQuantity: { value, unit: label, system: "http://unitsofmeasure.org", code: unit } }),
 });
 ```
 
@@ -78,14 +79,15 @@ export function expectResults(library, results, expected) {
 
 ## Write the tests from the words
 
-Part 15's definition:
+The definition from [Part 15](../worked-example/#step-1-the-clinical-definition-in-words), which the test file repeats at its top:
 
 | Population | Definition |
 | --- | --- |
 | Initial population | Patients aged 18 to 75 at the start of the year, with active diabetes and at least one finished office visit during the year |
-| Denominator exclusion | The initial population, less patients with a completed palliative care procedure during the year |
+| Denominator | Same as the initial population |
+| Denominator exclusion | Patients who received palliative care (a completed procedure) during the year |
 | Numerator | Patients whose most recent valid HbA1c in the year is above 9%, or who had no valid HbA1c in the year |
-| Stratifier | Age at the start of the year: 18-44, 45-64, 65-75 |
+| Stratifier | Age at the start of the year: 18–44, 45–64, 65–75 |
 
 Each phrase becomes a group of tests, with a patient on each side of every edge. For the age rule, that is the day someone turns 18 and the day they turn 76:
 
@@ -110,19 +112,19 @@ The other phrases, and where each test came from:
 
 | Phrase | Tests | From |
 |---|---|---|
-| active diabetes | active, resolved, recurrence, relapse, refuted, entered in error, no verification status, no clinical status, a code outside the value set, no diagnosis | Part 11's [status rules](../working-with-fhir-data/#always-respect-status) |
-| a finished office visit during the year | May; in progress; another visit type; 20:00 on 31 December; 00:10 on 1 January 2027; the previous year | the words, and Part 13's half-open periods |
-| most recent valid HbA1c above 9% | 9.4%; exactly 9.0%; results in the wrong order; entered in error; preliminary; a test with no result; a result with no value after a valid one | the words, Part 11 and Part 13's edges |
+| active diabetes | active, resolved, recurrence, relapse, refuted, entered in error, no verification status, no clinical status, a code outside the value set, no diagnosis | the status rules of [Part 11](../working-with-fhir-data/#always-respect-status) |
+| a finished office visit during the year | May; in progress; another visit type; 20:00 on 31 December; 00:10 on 1 January 2027; the previous year | the words, and the half-open periods of [Part 13](../writing-good-cql/#the-mistakes-that-catch-almost-everyone) |
+| most recent valid HbA1c above 9% | 9.4%; a result in % whose unit text is not `%`; exactly 9.0%; results in the wrong order; entered in error; preliminary; a test with no result; a result with no value after a valid one | the words, and the edges of [Part 11](../working-with-fhir-data/) and [Part 13](../writing-good-cql/#testing-cql) |
 | or no valid HbA1c | none in the year | the words |
-| palliative care during the year | completed in the year; completed over a period that overlaps the year; not done; completed the year before | the words, and Part 15's choice of `overlaps` for a Period |
+| palliative care during the year | completed in the year; completed over a period that overlaps the year; not done; completed the year before | the words, and the choice of `overlaps` for a Period in [Part 15](../worked-example/#step-3-the-measure-library) |
 | age group | 35; 44 and 45 on 1 January; 55; 70 | the words: each band and the edge between two |
-| the year | 23:30 on 31 December, local time; 20:00 UTC on 31 December; the whole measure for 2025 | Part 8's [time zones](../dates-times-and-intervals/) and Part 12's [parameters](../functions-libraries-and-reuse/#parameters-across-libraries) |
+| the year | 23:30 on 31 December, local time; 20:00 UTC on 31 December; the whole measure for 2025 | the time zones of [Part 8](../dates-times-and-intervals/#date-and-time-values) and the parameters of [Part 12](../functions-libraries-and-reuse/#parameters-across-libraries) |
 
 Write down every expected value before running anything. If you run first, you will be tempted to accept what the engine says.
 
 ## The first run
 
-Against Part 15's libraries as they were:
+Against the worked example's libraries as they were (this output, the failure below and the first mutation run further down come from the code before the fixes, so CI does not rerun them):
 
 ```text
 ▶ Initial population: age 18 to 75 at the start of the year
@@ -167,7 +169,7 @@ AgeInYearsAt(date from start of "Measurement Period") between 18 and 75
 
 ### 2. Recurrences missing, refuted diagnoses counted
 
-`"Active Diabetes"` checked only `clinicalStatus ~ "Active"`. Part 11's own rules say a condition also counts in `recurrence` or `relapse`, and does not count if its `verificationStatus` is `refuted` or `entered-in-error`. The fix:
+`"Active Diabetes"` checked only `clinicalStatus ~ "Active"`. The rules of [Part 11](../working-with-fhir-data/#always-respect-status) say a condition also counts in `recurrence` or `relapse`, and does not count if its `verificationStatus` is `refuted` or `entered-in-error`. The fix:
 
 ```cql
 define "Active Diabetes":
@@ -192,7 +194,7 @@ define "HbA1c Tests":
       and (O.value as Quantity) is not null
 ```
 
-After the three fixes, all 36 tests of that first version pass (the exclusion, stratifier and Reuse tests added since bring the total to 47). In a published library you would release the fix as a new version, such as 1.0.1 ([Part 12](../functions-libraries-and-reuse/#including-libraries)), because anyone who has `include`d version 1.0.0 is entitled to get exactly the logic they tested. This guide is a teaching copy that nobody includes, so it kept the version at 1.0.0 and changed it in place.
+After the three fixes, all 36 tests of that first version pass (the exclusion, stratifier, unit and Reuse tests added since bring the total to 48). In a published library you would release the fix as a new version, such as 1.0.1 ([Part 12](../functions-libraries-and-reuse/#including-libraries)), because anyone who has `include`d version 1.0.0 is entitled to get exactly the logic they tested. This guide is a teaching copy that nobody includes, so it kept the version at 1.0.0 and changed it in place.
 
 ## Time and parameters
 
@@ -200,7 +202,7 @@ Three tests pin down the boundaries of the year:
 
 - A result at 23:30 on 31 December, `+06:00`, is in 2026.
 - A result at `2026-12-31T20:00:00Z` is not: in Dhaka it is already 02:00 on 1 January 2027. The period's boundaries are written without a time zone, so they take the evaluation's, `+06:00` here. Run the same measure with a UTC evaluation time and this test changes its answer. Pin the time zone in your tests, and know which one your production system uses.
-- With `"Measurement Period"` set to 2025, the 2025 visit and result count, and the age is taken at 1 January 2025. This checks that the parameter reaches the included library, `DiabetesCare`, too. With this engine it does; Part 12 says to check what your engine does, and this test is that check.
+- With `"Measurement Period"` set to 2025, the 2025 visit and result count, and the age is taken at 1 January 2025. This checks that the parameter reaches the included library, `DiabetesCare`, too. With this engine it does; [Part 12](../functions-libraries-and-reuse/#parameters-across-libraries) says to check what your engine does, and this test is that check.
 
 ## Is every definition tested?
 
@@ -213,11 +215,13 @@ test("every definition in the three libraries is tested", () => {
 });
 ```
 
-The third library, `Reuse.cql`, holds Part 12's and Part 13's examples, so they are tested too.
+The third library, `Reuse.cql`, holds the examples of [Part 12](../functions-libraries-and-reuse/) and [Part 13](../writing-good-cql/#raising-a-warning-or-an-error), so they are tested too.
 
-Run that test alone, `node --test --test-name-pattern="every definition" testing/DiabetesHbA1cPoorControl.test.mjs`, and it fails with the full list, because no other test ran:
+Run that test alone, `node --test --test-reporter=spec --test-name-pattern="every definition" testing/DiabetesHbA1cPoorControl.test.mjs`, and it fails with the full list, because no other test ran:
 
+<!-- check-output dir=examples/cql run="node --test --test-reporter=spec --test-name-pattern='every definition' testing/DiabetesHbA1cPoorControl.test.mjs" exit=1 -->
 ```text
+...
   +   DiabetesCare: [
   +     'Age at Start',
   +     'Is Adult',
@@ -279,17 +283,19 @@ Writing it raised a question the words do not answer: does a visit from 23:30 on
 
 Now:
 
+<!-- check-output dir=examples/cql run="npm run mutate" timeout=900 -->
 ```text
+...
 All 11 mutants killed.
 ```
 
-A surviving mutant does not always mean a bug. It means behaviour nobody has written down, and that is where measures go wrong: Part 15's point that most measure bugs are ambiguities in the words.
+A surviving mutant does not always mean a bug. It means behaviour nobody has written down, and that is where measures go wrong: the point of [Part 15](../worked-example/#step-1-the-clinical-definition-in-words) that most measure bugs are ambiguities in the words.
 
-The mutants here were chosen by hand, from the mistakes in Part 13's table. Tools exist that make mutants automatically for general-purpose languages; for CQL, a short list like this, kept next to the tests, is enough to start.
+The mutants here were chosen by hand, from the mistakes in the table of [Part 13](../writing-good-cql/#the-mistakes-that-catch-almost-everyone). Tools exist that make mutants automatically for general-purpose languages; for CQL, a short list like this, kept next to the tests, is enough to start.
 
 ## On every push
 
-The CQL job in the site's CI runs `npm run verify` (the snapshots), `npm test` and `npm run mutate`. The mutation run takes about a minute in the workbench, because it runs the whole test suite once per mutant. A change that breaks a rule fails a test; a change that removes a test someone relied on lets a mutant survive. Either stops the deploy.
+The CQL job in the site's CI runs `npm run verify` (the snapshots), `npm test` and `npm run mutate`. The mutation run takes a few minutes, because it runs the whole test suite once per mutant: two runs in the workbench on 27 December 2026, on a busy shared machine, took 190 and 243 seconds. A change that breaks a rule fails a test; a change that removes a test someone relied on lets a mutant survive. Either stops the deploy.
 
 ## Other ways to run CQL tests
 
@@ -318,7 +324,12 @@ cd examples/cql
 python3 vscode_layout.py
 ```
 
-It prints `22 libraries, 4 value sets and 27 test patient folders` and writes them to `vscode/` (ignored by git). Open that folder in VS Code and use *Execute CQL* on a library to run it against its patients. CI runs the script, but has not run the extension on its output. The [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG and the [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/) IG keep their own tests this way, with a test library whose `Test...` definitions are true when each test passes, and they are good examples to read.
+<!-- check-output dir=examples/cql run="python3 vscode_layout.py" mask="in /\\S+/examples/cql/vscode$" -->
+```text
+22 libraries, 4 value sets and 27 test patient folders in /workspace/examples/cql/vscode
+```
+
+It writes them to `vscode/` (ignored by git); the folder it names is the full path of `examples/cql/vscode` on your machine, here the workbench's `/workspace`. Open that folder in VS Code and use *Execute CQL* on a library to run it against its patients. CI runs the script, but has not run the extension on its output. The [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG and the [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/) IG keep their own tests this way, with a test library whose `Test...` definitions are true when each test passes, and they are good examples to read.
 
 ## Things to try
 
@@ -340,11 +351,13 @@ These edit files in `examples/cql`; undo each one with `git checkout libraries/ 
 
    </details>
 
-3. Write a test for an HbA1c reported as 75 `mmol/mol`. Today the library says `"Poor Control"` is false. UCUM treats both `mmol/mol` and `%` as plain ratios, so the engine converts 75 mmol/mol to 7.5%: correct arithmetic, wrong medicine. The IFCC scale in mmol/mol and the NGSP scale in % are different measurements, and 75 mmol/mol is about 9.0% NGSP. IFCC results usually carry a LOINC code of their own (the [terminology guide's LOINC part](../../terminology/loinc/) explains why one test can have several codes), but data has mistakes. Decide what the library should do with such a result, write the test, and make it pass.
+3. Write a test for an HbA1c reported as 75 `mmol/mol`. Today the library says `"Poor Control"` is false. UCUM treats both `mmol/mol` and `%` as plain ratios, so the engine converts 75 mmol/mol to 7.5%: correct arithmetic, wrong medicine. The IFCC scale in mmol/mol (from the International Federation of Clinical Chemistry and Laboratory Medicine) and the NGSP scale in % (from the National Glycohemoglobin Standardization Program) are different measurements, and 75 mmol/mol is about 9.0% NGSP. IFCC results usually carry a LOINC code of their own (the [terminology guide's LOINC part](../../terminology/loinc/) explains why one test can have several codes), but data has mistakes. Decide what the library should do with such a result, write the test, and make it pass.
 
    <details><summary>What you should see</summary>
 
-   One defensible choice: only results in % are valid HbA1c results for this measure. In `"HbA1c Tests"`, replace `and (O.value as Quantity) is not null` with `and (O.value as Quantity).unit = '%'`, which implies it. A patient whose only result is 75 mmol/mol then has no valid HbA1c: `"Poor Control"` is `null`, and the measure counts them in the numerator, as it does anyone untested. A patient with an earlier 8.0% result is judged on that, `false`. Both results were checked with the workbench engine. Another choice is converting IFCC to NGSP with the published master equation. Either way, agree it with a clinician and record it as tests. Part 13's [`Message` guard](../writing-good-cql/#raising-a-warning-or-an-error) makes such results visible instead of silent.
+   One defensible choice: only results in % are valid HbA1c results for this measure. In `"HbA1c Tests"`, replace `and (O.value as Quantity) is not null` with a test of the coded unit, as the `Message` guard of [Part 13](../writing-good-cql/#raising-a-warning-or-an-error) does: `and (O.value as Quantity).system = 'http://unitsofmeasure.org'` and `and (O.value as Quantity).code = '%'`, which imply it. Test the `code`, not `unit`: `unit` is only a label for people, and a result in % labelled `percent` must still count (the test `a result in % whose unit text is not '%' still counts` checks that). A patient whose only result is 75 mmol/mol then has no valid HbA1c: `"Poor Control"` is `null`, and the measure counts them in the numerator, as it does anyone untested. A patient with an earlier 8.0% result is judged on that, `false`. Both results were checked with the workbench engine.
+
+   Doing this correctly makes two existing tests fail (`✖` in `npm test`): `Part 13's guard reports an HbA1c that is not in %, and passes the value through`, because a 75 mmol/mol result is no longer a valid HbA1c, so the guard never sees it; and `every definition in the three libraries is tested`, because the failed guard test stops before it records `"Checked HbA1c Value"` as tested. Both follow from your decision: change the guard test to say what the guard should see now. `npm run mutate` also stops, after three mutants, with `Error: DiabetesCare.cql no longer contains:` followed by the line you replaced, because its fourth mutant looks for that text; undo the change before running it. Another choice is converting IFCC to NGSP with the published master equation. Either way, agree it with a clinician and record it as tests.
 
    </details>
 
@@ -353,4 +366,4 @@ These edit files in `examples/cql`; undo each one with `git checkout libraries/ 
 - Node.js, [test runner](https://nodejs.org/docs/latest-v22.x/api/test.html) (`node:test`), version 22.
 - HL7, [the CQL specification](https://cql.hl7.org/), on uncertainty and date precision, and the [FHIR R4](https://hl7.org/fhir/R4/) Condition clinical and verification status code systems.
 - AHRQ CDS Connect, [CQL Testing Framework](https://github.com/AHRQ-CDS/CQL-Testing-Framework), version 2.6.1, README.
-- The tests in `examples/cql/testing/`, run with `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0 and the reference translator 5.9.0, 22 December 2026.
+- The tests in `examples/cql/testing/`, run with `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0 and the reference translator 5.9.0, 26 December 2026.

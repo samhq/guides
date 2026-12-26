@@ -15,7 +15,7 @@ valueset "Diabetes": 'http://example.org/fhir/ValueSet/diabetes'
 valueset "Diabetes Pinned": 'http://example.org/fhir/ValueSet/diabetes' version '1.0.0'
 
 code "HbA1c": '4548-4' from "LOINC" display 'Hemoglobin A1c/Hemoglobin.total in Blood'
-code "Type 2 diabetes": '44054006' from "SNOMEDCT" display 'Diabetes mellitus type 2'
+code "Type 2 diabetes": '44054006' from "SNOMEDCT" display 'Type 2 diabetes mellitus'
 
 concept "HbA1c Tests": { "HbA1c" } display 'HbA1c'
 

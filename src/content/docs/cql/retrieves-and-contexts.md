@@ -55,7 +55,7 @@ The `context` statement sets whose data the following expressions see.
 
 - **`context Patient`**: each expression is evaluated once per patient, and retrieves return only that patient’s data. Nearly all measure and decision support logic uses this context. It also defines an expression called `Patient`, which returns the current patient’s resource.
 - **`context Unfiltered`**: retrieves return data for everyone. Use it for population-level logic, such as counts across all patients.
-- Models can define other contexts. FHIR’s model info also defines `Practitioner` and others, which work the same way for their own compartments.
+- Models can define other contexts. FHIR’s model info also defines `Practitioner` and others, which work the same way for their own compartments. A **compartment** is the set of resources that belong to one patient (or one practitioner), such as the Observations whose `subject` is that patient.
 
 If a library has no `context` statement, it runs in `Unfiltered`.
 
@@ -117,7 +117,7 @@ This separation keeps CQL portable. The same library runs whether the data sits 
    define "P6 Metformin Orders": Count([MedicationRequest: "Metformin 500 mg"])
    ```
 
-   1. The code filter uses MedicationRequest's primary code path, `medication`, which for this order is a CodeableConcept. Faisal's order points to a Medication resource instead, and this retrieve would miss it ([Part 11, Pitfall 4](../working-with-fhir-data/#pitfall-4-a-medicine-can-be-a-code-or-a-reference)).
+   1. The code filter uses MedicationRequest's primary code path, `medication`, which for this order is a CodeableConcept. Faisal's order points to a Medication resource instead; translator 5.9.0 writes this retrieve so that it also follows such a reference, and on `faisal.json` the same definition gives 1 too ([Part 11, Pitfall 4](../working-with-fhir-data/#pitfall-4-a-medicine-can-be-a-code-or-a-reference)).
 
    </details>
 
@@ -133,4 +133,4 @@ This separation keeps CQL portable. The same library runs whether the data sits 
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on retrieve and context.
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on primary code paths and related-context retrieves.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

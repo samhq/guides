@@ -8,7 +8,7 @@ sidebar:
 
 Retrieves and queries return lists, so list operations are everywhere in CQL. Most of them are what you would expect. The details worth learning are how they treat `null` and empty lists.
 
-The examples in this part are in `examples/cql/libraries/ListEdgeCases.cql`; run one with `node run.mjs ListEdgeCases` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+Most examples in this part are in `examples/cql/libraries/Basics.cql`, the edge cases with empty lists and nulls in `libraries/ListEdgeCases.cql`, and `"Average HbA1c"` in `libraries/DiabetesCare.cql`; run them with `node run.mjs Basics`, `node run.mjs ListEdgeCases` and `node run.mjs DiabetesCare amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## Building lists
 
@@ -88,7 +88,7 @@ Two lists are equal if they have the same items **in the same order**: `{ 1, 2 }
 
 ## Things to try
 
-1. Using `"P7 Valid HbA1c Values Descending"` from Part 7's exercise, find the highest, lowest and average value, the average rounded to two places.
+1. Using `"P7 Valid HbA1c Values Descending"` from the exercise in [Part 7](../queries/#things-to-try), find the highest, lowest and average value, the average rounded to two places.
 
    <details><summary>What you should see</summary>
 
@@ -96,11 +96,11 @@ Two lists are equal if they have the same items **in the same order**: `{ 1, 2 }
 
    </details>
 
-2. What do `Sum({})` and `Count({})` return?
+2. What do `Sum(List<Integer> { })` and `Count(List<Integer> { })` return? Then try `Sum({})`.
 
    <details><summary>What you should see</summary>
 
-   `null` and `0`. Most aggregates of an empty list are null; `Count` is the exception. Use `Coalesce(Sum(...), 0)` when you want a total of zero ([Part 13](../writing-good-cql/#the-mistakes-that-catch-almost-everyone)).
+   `null` and `0` (`P9 Empty Sum` and `P9 Empty Count` in `Exercises.cql`). Most aggregates of an empty list are null; `Count` is the exception. `Sum({})` does not translate: `Call to operator Sum(list<System.Any>) is ambiguous`. A bare `{ }` has no element type, and `Sum` has versions for lists of Integer, Long and Decimal, so the translator cannot choose; this is the same lesson as `null ~ null` in [Part 5](../types-and-null/#things-to-try). Declaring the type, as `List<Integer> { }`, settles it. Use `Coalesce(Sum(...), 0)` when you want a total of zero ([Part 13](../writing-good-cql/#the-mistakes-that-catch-almost-everyone)).
 
    </details>
 
@@ -108,4 +108,4 @@ Two lists are equal if they have the same items **in the same order**: `{ 1, 2 }
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on lists.
 - HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), on list operators and aggregate functions.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

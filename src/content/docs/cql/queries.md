@@ -8,7 +8,7 @@ sidebar:
 
 A query takes a list, usually a retrieve, and filters, relates, reshapes and sorts it. Queries are where most clinical logic lives. If you know SQL, the shape will feel familiar, but a query works on lists of objects rather than tables.
 
-The examples in this part are in `examples/cql/libraries/QueryBasics.cql` and `libraries/Queries.cql`; run one with `node run.mjs QueryBasics amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+The examples in this part are in `examples/cql/libraries/QueryBasics.cql` and `libraries/Queries.cql`; run them with `node run.mjs QueryBasics` and `node run.mjs Queries amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## The shape of a query
 
@@ -150,7 +150,7 @@ define "Visit And Med Pairs":
   return Tuple { visit: E.id, medication: M.id }
 ```
 
-For Amina: `{ { visit: 'enc-mar', medication: 'metformin' } }`, because metformin was prescribed on the day of the March visit. The retrieve finds only orders that carry the medicine's code inline; an order that points to a Medication resource is missed, silently ([Part 11, Pitfall 4](../working-with-fhir-data/#pitfall-4-a-medicine-can-be-a-code-or-a-reference)).
+For Amina: `{ { visit: 'enc-mar', medication: 'metformin' } }`, because metformin was prescribed on the day of the March visit. Her order carries the medicine's code. An order that points to a separate Medication resource instead is found too, because the translator adds that case to the retrieve ([Part 11, Pitfall 4](../working-with-fhir-data/#pitfall-4-a-medicine-can-be-a-code-or-a-reference) shows how).
 
 Multi-source queries can be expensive: two lists of 1,000 items make a million combinations. Prefer `with` when you only need to filter.
 
@@ -226,4 +226,4 @@ Small, well-named definitions that build on each other are the hallmark of good 
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on queries.
 - HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), on sorting.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

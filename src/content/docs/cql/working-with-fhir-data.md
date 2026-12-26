@@ -81,6 +81,7 @@ The translator wrapped the FHIR element in `FHIRHelpers.ToConcept` and turned th
 Inside a library with `using FHIR`, a bare type name such as `Quantity` refers to **`FHIR.Quantity`**, not `System.Quantity`. This bites when you write functions:
 
 ```cql
+// In Reuse.cql, which includes DiabetesCare as DC.
 // Fails to compile: the call passes a System.Quantity (9 '%'),
 // but the parameter expects FHIR.Quantity.
 define function "Is Above"(value Quantity, threshold Quantity):
@@ -91,7 +92,7 @@ define function "Is Above"(value System.Quantity, threshold System.Quantity):
   value > threshold
 
 define "Above 9 Check":
-  "Is Above"("Most Recent HbA1c Value", 9 '%')   // → true for Amina
+  "Is Above"(DC."Most Recent HbA1c Value", 9 '%')   // → true for Amina
 ```
 
 The translator’s error for the first version says it could not resolve the call with signature `(FHIR.Quantity, System.Quantity)`. When you see `FHIR.` and `System.` side by side in an error, this is usually the cause. Use `System.` types for function parameters that take CQL values.
@@ -127,7 +128,7 @@ define "All Observations In Period":
     where "Effective Interval"(O) during "Measurement Period"
 ```
 
-Amina has a blood pressure reading recorded with an `effectivePeriod`. With the function it is included; with `as dateTime` alone it would be dropped. Shared libraries for profiles often provide such helpers, as fluent functions like `toInterval()`. Check what your IG offers before writing your own.
+Amina has a blood pressure reading recorded with an `effectivePeriod`. With the function it is included; with `as dateTime` alone it would be dropped. Shared libraries for profiles often provide such helpers, as **fluent functions**, functions called with a dot after their first argument, like `O.effective.toInterval()` ([Part 12](../functions-libraries-and-reuse/#fluent-functions) explains them). Check what your IG offers before writing your own.
 
 ## Pitfall 3: sort by a CQL value, not a FHIR object
 
@@ -142,17 +143,59 @@ The general lesson: where the translator does not insert a conversion, compare a
 
 ## Pitfall 4: a medicine can be a code or a reference
 
-`MedicationRequest.medication[x]` is a choice too: either `medicationCodeableConcept`, with the code in the order itself, or `medicationReference`, pointing at a separate **Medication** resource that holds the code. Many systems use the second. `[MedicationRequest: "Diabetes Medications"]` filters on the `medication` code path, and what happens to an order written the second way depends on the engine:
-
-- The reference JavaScript engine used in this guide follows the reference inside the test data and finds the order.
-- On a FHIR server, the retrieve becomes a search with the `code` parameter, and in R4 that parameter matches only the CodeableConcept form. Orders that point at a Medication are not found, with no error (the [FHIR guide's Part 3](../../fhir/anatomy-of-a-resource/#medicines-four-resources-not-one) shows it on HAPI).
-
-So write logic that works either way: find the orders that carry the code, and the orders whose Medication carries it, and combine them. The examples are in `libraries/FhirWork.cql`; `data/faisal.json` is a patient whose metformin order points at a Medication:
+`MedicationRequest.medication[x]` is a choice too: either `medicationCodeableConcept`, with the code in the order itself, or `medicationReference`, pointing at a separate **Medication** resource that holds the code. Many systems use the second. `data/faisal.json` is a patient whose metformin order points at a Medication. The examples are in `libraries/FhirWork.cql`:
 
 ```cql
 define "Orders By Code":
   [MedicationRequest: "Diabetes Medications"]
+```
 
+The retrieve filters on MedicationRequest's primary code path, `medication`, yet for Faisal `"Orders By Code"` holds his order, `mr-f1`. The translator did this, and the ELM shows it: `node elm.mjs FhirWork "Orders By Code"` prints (trimmed here to the lines that matter):
+
+<!-- check-output dir=examples/cql run="node elm.mjs FhirWork 'Orders By Code'" -->
+```text
+...
+    "type": "Union",
+...
+        "type": "Retrieve",
+...
+        "dataType": "{http://hl7.org/fhir}MedicationRequest",
+        "templateId": "http://hl7.org/fhir/StructureDefinition/MedicationRequest",
+        "codeProperty": "medication",
+        "codeComparator": "in",
+...
+        "type": "Query",
+...
+            "alias": "MR",
+...
+            "type": "With",
+...
+            "alias": "M",
+...
+              "dataType": "{http://hl7.org/fhir}Medication",
+...
+                          "path": "id",
+...
+                      "type": "Last",
+...
+                              "path": "medication.reference",
+...
+                  "type": "InValueSet",
+...
+```
+
+Translator 5.9.0 turned the retrieve into a `Union` of two lists. The first is the retrieve as written, matching orders whose `medication` code is in the value set. The second is a query that reads, in CQL:
+
+```cql
+[MedicationRequest] MR
+  with [Medication] M
+    such that M.id = Last(Split(MR.medication.reference, '/'))
+      and M.code in "Diabetes Medications"
+```
+
+that is, every order whose reference, after its last `/`, is the id of a Medication whose code is in the value set. Two things follow. The Medication must be in the data the engine can retrieve: here it is in Faisal's Bundle. And the work is done by the translator, so look at the ELM your own translator writes ([Part 17](../under-the-hood/#what-elm-looks-like)) before you rely on it. If the union is not there, write the join yourself:
+
+```cql
 define "Orders By Reference":
   from [MedicationRequest] M, [Medication: "Diabetes Medications"] Med
     where M.medication is Reference
@@ -163,7 +206,7 @@ define "Diabetes Orders":
   "Orders By Code" union "Orders By Reference"
 ```
 
-For Faisal, `"Orders By Reference"` and `"Diabetes Orders"` each hold his order; for Amina, whose order carries its code, `"Orders By Reference"` is empty and `"Diabetes Orders"` still has hers. The [CDS Hooks guide](../../cds-hooks/designing-safe-cards/) meets the same trap when it looks for current medicines.
+For Faisal, `"Orders By Code"`, `"Orders By Reference"` and `"Diabetes Orders"` each hold his one order (`union` removes the duplicate); for Amina, whose order carries its code, `"Orders By Reference"` is empty and the other two have hers. A decision support service has to get the Medication resources into its data first; the [CDS Hooks guide](../../cds-hooks/prefetch/#medicines-in-real-records) shows how a service does that.
 
 ## Navigating FHIR structures
 
@@ -275,7 +318,7 @@ The HL7 [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG defines the conve
 
    </details>
 
-2. Work on a copy of `data/faisal.json`: change the not-done Procedure's status to `completed`. What do `"Retinal Exam Not Done"` and `"Retinal Exam Refused"` return? Undo with `git checkout data/faisal.json`.
+2. Work on a copy: `mkdir -p ~/my-cql && cp data/faisal.json ~/my-cql/`, change the not-done Procedure's status to `completed` in the copy, and run `node run.mjs FhirWork ~/my-cql/faisal.json valuesets.json`. What do `"Retinal Exam Not Done"` and `"Retinal Exam Refused"` return?
 
    <details><summary>What you should see</summary>
 
@@ -288,4 +331,5 @@ The HL7 [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG defines the conve
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on FHIRHelpers, model info and choice types.
 - HL7, [QI-Core](https://hl7.org/fhir/us/qicore/) IG, negation profiles and model info; HL7, [Common CQL Assets for FHIR (US-Based)](https://hl7.org/fhir/us/cql/).
 - HL7, [cqf-notDoneValueSet extension](https://hl7.org/fhir/extensions/StructureDefinition-cqf-notDoneValueSet.html).
-- `examples/cql/libraries/FhirWork.cql`, `data/faisal.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- The ELM of `"Orders By Code"`, from `node elm.mjs FhirWork "Orders By Code"` with translator 5.9.0.
+- `examples/cql/libraries/FhirWork.cql`, `data/faisal.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

@@ -64,6 +64,7 @@ const elmCache = new Map();
 export function translate(name) {
   if (elmCache.has(name)) return elmCache.get(name);
   const file = findLibrary(name, "4.0.1");
+  if (!file) throw new Error(`No library ${name}: looked for ${name}.cql in ${LIB_DIRS.join(", ")}`);
   const t = CqlTranslator.fromText(readFileSync(file, "utf8"), libraryManager);
   const list = (x) => Array.from(x.asJsReadonlyArrayView ? x.asJsReadonlyArrayView() : x);
   const fmt = (e) => `${name}: ${e.message}`;

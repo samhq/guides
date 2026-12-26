@@ -5,23 +5,23 @@
   {
    "resource": {
     "resourceType": "Patient",
-    "id": "karim-02",
+    "id": "purnima-03",
     "name": [
      {
-      "family": "Hossain",
+      "family": "Das",
       "given": [
-       "Karim"
+       "Purnima"
       ]
      }
     ],
-    "gender": "male",
-    "birthDate": "1974-02-20"
+    "gender": "female",
+    "birthDate": "1946-08-01"
    }
   },
   {
    "resource": {
     "resourceType": "Condition",
-    "id": "dm-k",
+    "id": "dm-p",
     "clinicalStatus": {
      "coding": [
       {
@@ -39,14 +39,14 @@
      ]
     },
     "subject": {
-     "reference": "Patient/karim-02"
+     "reference": "Patient/purnima-03"
     }
    }
   },
   {
    "resource": {
     "resourceType": "Observation",
-    "id": "a1c-k1",
+    "id": "a1c-p1",
     "status": "final",
     "code": {
      "coding": [
@@ -57,11 +57,11 @@
      ]
     },
     "subject": {
-     "reference": "Patient/karim-02"
+     "reference": "Patient/purnima-03"
     },
-    "effectiveDateTime": "2026-05-10T09:00:00+06:00",
+    "effectiveDateTime": "2026-06-01T09:00:00+06:00",
     "valueQuantity": {
-     "value": 7.0,
+     "value": 10.2,
      "unit": "%",
      "system": "http://unitsofmeasure.org",
      "code": "%"
@@ -71,7 +71,7 @@
   {
    "resource": {
     "resourceType": "Encounter",
-    "id": "enc-k1",
+    "id": "enc-p1",
     "status": "finished",
     "class": {
      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
@@ -88,11 +88,11 @@
      }
     ],
     "subject": {
-     "reference": "Patient/karim-02"
+     "reference": "Patient/purnima-03"
     },
     "period": {
-     "start": "2026-05-10T08:30:00+06:00",
-     "end": "2026-05-10T09:00:00+06:00"
+     "start": "2026-06-01T08:30:00+06:00",
+     "end": "2026-06-01T09:00:00+06:00"
     }
    }
   }

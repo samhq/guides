@@ -8,6 +8,8 @@ sidebar:
 
 FHIR stores health data as small, typed JSON documents called **resources**, linked by references and labelled with standard codes. That is most of what CQL needs to know. This part covers the essentials; the FHIR guide covers each topic in depth.
 
+The site's shared primer, [FHIR for the other guides](../../fhir-primer/), covers the same ground in a few more pages, and [Words that change meaning](../../words/) lists words, such as *transaction* and *population*, that mean different things in different guides.
+
 ## Resources
 
 A resource is one unit of health data with a fixed structure. Here are a patient and one of her lab results:
@@ -55,7 +57,7 @@ Coded fields use a **CodeableConcept**: one or more **Codings**, each a `system`
 
 ```json
 "code": {
-  "coding": [{ "system": "http://snomed.info/sct", "code": "44054006", "display": "Diabetes mellitus type 2" }],
+  "coding": [{ "system": "http://snomed.info/sct", "code": "44054006", "display": "Type 2 diabetes mellitus" }],
   "text": "Type 2 diabetes"
 }
 ```
@@ -65,6 +67,8 @@ Common code systems: **LOINC** for tests and measurements, **SNOMED CT** for cli
 ## References
 
 Resources point to each other with references such as `"subject": {"reference": "Patient/amina-01"}`. Clinical resources point *to* the patient. That is how a CQL engine knows which Observations belong to which patient. See [FHIR guide, Part 5](../../fhir/references/).
+
+A resource can also carry another inside it, in its **`contained`** list, when the inner one has no life of its own; a reference to it starts with `#`. [Part 15](../worked-example/#known-limits-of-hapi-900) meets one: a MeasureReport with an error report contained in it.
 
 ## Choice elements: `[x]`
 
@@ -113,16 +117,18 @@ The running example in this guide is Amina Rahman, born 12 April 1988, with type
 | Observation | `a1c-mar` | HbA1c 8.1 % on 14 March 2026, final |
 | Observation | `a1c-oct` | HbA1c 9.4 % on 2 October 2026, final |
 | Observation | `a1c-err` | HbA1c 5.0 % on 1 November 2026, **entered in error** |
-| Observation | `bp-period` | Blood pressure panel (LOINC 85354-9), systolic 128 mmHg, with an `effectivePeriod` instead of a date |
+| Observation | `bp-period` | Blood pressure panel (LOINC 85354-9), systolic 128 mmHg (the higher number, the pressure while the heart beats), with an `effectivePeriod` instead of a date |
 | Encounter | `enc-mar` | Check-up (SNOMED CT 185349003) on 14 March 2026, finished |
 | Encounter | `enc-jul` | Check-up on 20 July 2026, finished |
-| MedicationRequest | `metformin` | Metformin 500 mg tablets (RxNorm 861007), active order from 14 March 2026 |
+| MedicationRequest | `metformin` | Metformin 500 mg tablets (RxNorm 861007), a medicine for type 2 diabetes; active order from 14 March 2026 |
 
-Three rows are traps on purpose: the entered-in-error test, the blood pressure with a period, and the 2025 test that falls outside a 2026 measurement period. Her most recent valid HbA1c in 2026 is 9.4 %, above 9 %, which is why she lands in the numerator of the measure in [Part 15](../worked-example/). Times carry Dhaka’s offset, `+06:00`. The other test patients (Karim, Rina, Jamal, Nadia, Salma and Faisal) are smaller files beside hers, each built to test one rule.
+Three rows are traps on purpose: the entered-in-error test, the blood pressure with a period, and the 2025 test that falls outside a 2026 measurement period. Her most recent valid HbA1c in 2026 is 9.4 %, above 9 %, which is why she lands in the measure's numerator, the patients it counts as having poor control, in [Part 15](../worked-example/) ([Part 14](../cql-in-the-fhir-ecosystem/#the-populations-of-a-measure) explains the populations of a measure). Times carry Dhaka’s offset, `+06:00`. The other test patients (Tariq, Purnima, Zahid, Nadia, Salma and Faisal) are smaller files beside hers, each built to test one rule.
 
 ## Servers and search
 
-FHIR data usually lives on a FHIR server with a REST API. When a CQL engine runs a **retrieve** such as `[Observation: "HbA1c"]`, it often turns it into a FHIR search like `GET /Observation?subject=Patient/amina-01&code=http://loinc.org|4548-4`. See FHIR guide, Parts 7 and 8.
+FHIR data usually lives on a FHIR server with a REST API. Requests are written against the server's base address, shown as **`[base]`**: in the workbench, `[base]` is `http://localhost:8080/fhir`, so `GET [base]/Patient/amina-01` reads Amina's Patient resource. When a CQL engine runs a **retrieve** such as `[Observation: "HbA1c"]`, it often turns it into a FHIR search like `GET [base]/Observation?subject=Patient/amina-01&code=http://loinc.org|4548-4`. See the FHIR guide's [Part 7](../../fhir/the-rest-api/) and [Part 8](../../fhir/search/).
+
+Work that is not a plain read, search or write is an **operation**, named with a `$`, such as `$cql` ([Part 3](../first-library/#running-cql-on-a-local-fhir-server)) or `$evaluate-measure` ([Part 15](../worked-example/)). An operation takes its input as a **Parameters** resource, a list of named values, or, when every input is a simple value, in the URL of a `GET`. It returns a Parameters resource too, except when its only output is one resource, which comes back on its own: `$evaluate-measure` returns a MeasureReport. When a request fails, the server answers with an **OperationOutcome**, a resource that lists what went wrong; read it, because it usually names the problem.
 
 ## Profiles and IGs
 
@@ -134,17 +140,11 @@ CQL names the FHIR version explicitly: `using FHIR version '4.0.1'`. That loads 
 
 ## Things to try
 
-1. Using the table of Amina's record, how many of her Observations have status `final`? Write a definition that counts them, and run it.
+1. Using the table of Amina's record, predict how many of her Observations have status `final`. You will write a definition that counts them, and run it, in [Part 3](../first-library/#things-to-try).
 
    <details><summary>What you should see</summary>
 
-   Four: the three valid HbA1c results and the blood pressure. The fifth, `a1c-err`, is entered in error. In `Exercises.cql`:
-
-   ```cql
-   define "P2 Final Observations": Count([Observation] O where O.status = 'final')
-   ```
-
-   `node run.mjs Exercises amina.json valuesets.json` prints `P2 Final Observations → 4`.
+   Four: the three valid HbA1c results and the blood pressure. The fifth, `a1c-err`, is entered in error.
 
    </details>
 
@@ -160,4 +160,4 @@ CQL names the FHIR version explicitly: `using FHIR version '4.0.1'`. That loads 
 
 - HL7, [FHIR R4](https://hl7.org/fhir/R4/): the Bundle, Patient, Observation, Condition, Encounter and MedicationRequest resource pages.
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on FHIRHelpers and model info.
-- `examples/cql/data/amina.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- `examples/cql/data/amina.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

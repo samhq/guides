@@ -80,6 +80,8 @@ define "P9 Values": "P7 Valid HbA1c Values Descending"
 define "P9 Highest": Max("P9 Values")
 define "P9 Lowest": Min("P9 Values")
 define "P9 Average": Round(Avg("P9 Values"), 2)
+define "P9 Empty Sum": Sum(List<Integer> { })
+define "P9 Empty Count": Count(List<Integer> { })
 
 // Part 10
 define "P10 ICD10 E11 In Diabetes": "E11" in "Diabetes"

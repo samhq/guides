@@ -8,7 +8,7 @@ sidebar:
 
 Functions package logic you need with different inputs. Libraries package definitions and functions for sharing across measures and rules. Together they let a whole programme of measures and guidelines share one tested set of building blocks.
 
-The examples in this part are in `examples/cql/libraries/Reuse.cql`; run one with `node run.mjs Reuse amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+The examples in this part are in `examples/cql/libraries/Reuse.cql`, except `"Double"` and `"Doubled"`, which are in `libraries/Anatomy.cql`; run them with `node run.mjs Reuse amina.json valuesets.json` and `node run.mjs Anatomy amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## Defining functions
 
@@ -131,4 +131,4 @@ Before writing a helper, check whether your IG already provides one. Shared, tes
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on functions, fluent functions and libraries.
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on shared libraries (FHIRHelpers, FHIRCommon).
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

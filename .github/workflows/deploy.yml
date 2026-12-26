@@ -152,12 +152,13 @@ jobs:
       - run: .github/scripts/wb 'cd examples/cql && npm test'
       - run: .github/scripts/wb 'cd examples/cql && npm run mutate'
       # Part 15's counts and strata from the local engine; Part 20's CQL 2.0 features in this translator.
-      - run: .github/scripts/wb 'cd examples/cql && node tally.mjs && node cql2.mjs && node tooling/translate.mjs DiabetesCare && node tooling/execute.mjs && python3 vscode_layout.py /tmp/vscode-layout && python3 make_library.py DiabetesCare 1.0.0 libraries/DiabetesCare.cql http://example.org/fhir tooling/elm/DiabetesCare.json > /dev/null'
+      # (Part 15's Step 6 commands run as the pages print them, in check-outputs below.)
+      - run: .github/scripts/wb 'cd examples/cql && node tally.mjs && node cql2.mjs && node tooling/translate.mjs DiabetesCare && node tooling/execute.mjs && python3 vscode_layout.py /tmp/vscode-layout'
       # Parts 3 and 15: $cql, $evaluate-measure, $data-requirements and $care-gaps on the workbench HAPI server, twice.
       - name: Wait for the FHIR server
         run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
       - run: .github/scripts/wb 'cd examples/cql && python3 server/run.py && python3 server/run.py >/dev/null && echo "second run ok" && python3 tooling/evaluate.py'
-      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      # Printed outputs on the pages, compared with a real run (CQL is in scripts/strict-guides.txt, so a difference fails).
       - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide cql'
 
   verify-dhis2:

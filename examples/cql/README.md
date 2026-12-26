@@ -5,7 +5,7 @@ the sample patients and value sets they run against.
 
 - `libraries/` – the CQL libraries, plus FHIRHelpers 4.0.1
 - `models/` – the System and FHIR R4 model info used by the translator
-- `data/` – FHIR Bundles for the test patients (Amina, Karim, Rina, Jamal, Nadia, Salma, Faisal) and value set expansions
+- `data/` – FHIR Bundles for the test patients (Amina, Tariq, Purnima, Zahid, Nadia, Salma, Faisal) and value set expansions
 - `cases.json` – which library runs against which data
 - `snapshots/` – the expected results for each case
 - `cql.mjs` – helpers: translate CQL to ELM with the reference translator
@@ -26,7 +26,7 @@ npm run verify                                         # compile everything and 
 npm test                                               # the measure's tests (testing/), with Node's test runner
 npm run mutate                                         # break the libraries on purpose; every mistake must fail a test
 node run.mjs DiabetesCare amina.json valuesets.json    # run one library and print its results
-node run.mjs DiabetesHbA1cPoorControl amina.json,karim.json,rina.json,jamal.json,nadia.json valuesets.json
+node run.mjs DiabetesHbA1cPoorControl amina.json,tariq.json,purnima.json,zahid.json,nadia.json,salma.json valuesets.json
 ```
 
 Evaluations use a fixed "now" of 18 December 2026 (+06:00), so results are the same
@@ -42,9 +42,10 @@ on every machine.
 
 - `cql-execution` does not support some CQL features, such as cross-context
   (Unfiltered) references to Patient-context expressions, which the guide mentions where
-  it matters. It also follows references inside the test data that a FHIR server's search
-  would not (Part 11, pitfall 4).
-- `node run.mjs path/to/MyLibrary.cql` runs a library of your own; `node elm.mjs <Library>`
+  it matters. A retrieve of MedicationRequest by code also finds orders that point to a
+  Medication resource, because translator 5.9.0 writes that into the ELM (Part 11, pitfall 4).
+- `node run.mjs path/to/MyLibrary.cql` runs a library of your own, and a data or value set file
+  given with a `/` in its name is read from that path instead of `data/`; `node elm.mjs <Library>`
   prints its ELM; `node tally.mjs` counts Part 15's measure; `node cql2.mjs` tries the CQL 2.0
   features of Part 20.
 - FHIRHelpers and the model info files come from the

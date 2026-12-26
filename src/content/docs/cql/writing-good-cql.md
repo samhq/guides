@@ -38,7 +38,7 @@ Treat CQL like code: every important definition needs tests.
 3. **Run and compare** automatically. The VS Code CQL extension can run a library against test patients stored in a folder next to the CQL. The HAPI server can evaluate libraries and measures against loaded data. Measure authoring tools, such as CMS’s MADiE, have test case features built in.
 4. **Measure coverage.** The reference Java/Kotlin engine can report which CQL lines were evaluated during a test run, in the standard LCOV format ([its documentation](https://github.com/cqframework/clinical_quality_language/blob/main/engine/cql-code-coverage.md)); the JavaScript engine this guide uses cannot. Lines never reached by any test patient are untested logic.
 
-[Part 16](../testing-your-cql/) does all of this for the measure in Part 15, with Node's built-in test runner, and adds mutation testing to check the tests themselves.
+[Part 16](../testing-your-cql/) does all of this for the measure in [Part 15](../worked-example/), with Node's built-in test runner, and adds mutation testing to check the tests themselves.
 
 Amina’s test data in this guide contains a result outside the period, an entered-in-error result, results in the “wrong” order and an observation with an `effectivePeriod`. Each of those caught or guarded against a real mistake while the examples were being prepared.
 
@@ -79,11 +79,16 @@ A practical pattern is guarding an assumption. This define in `Reuse.cql` passes
 
 ```cql
 define "Checked HbA1c Value":
-  Message(DC."Most Recent HbA1c Value", DC."Most Recent HbA1c Value".unit != '%',
+  Message(DC."Most Recent HbA1c Value",
+    DC."Most Recent HbA1c Value" is not null
+      and (DC."Most Recent HbA1c Value".system = 'http://unitsofmeasure.org'
+        and DC."Most Recent HbA1c Value".code = '%') is not true,
     'HBA1C-UNIT', 'Error', 'The most recent HbA1c is not in %')
 ```
 
-Run against a copy of Amina’s data with the October result changed to 75 mmol/mol, the runner prints `Error: [HBA1C-UNIT] The most recent HbA1c is not in %` and then, because this engine does not stop, the rest of the results.
+The guard reads the coded unit, the Quantity's `system` and `code`, which is also what FHIRHelpers converts for `> 9 '%'` when the system is UCUM. A FHIR Quantity's `unit` is only a label for people, and a valid result in % may carry `"unit": "percent"`; matching on it would be matching on display text, which [Part 10](../terminology-in-cql/#good-terminology-habits) warns against. `is not true` makes the guard fail closed: a result with no `system` or no `code` raises the error too, instead of passing as `null`. With no HbA1c at all, the value is `null` and nothing is reported.
+
+To see it fire, work on a copy: `mkdir -p ~/my-cql && cp data/amina.json ~/my-cql/`, change the October result (`a1c-oct`) in the copy to `"value": 75`, with `"unit"` and `"code"` both `"mmol/mol"`, and run `node run.mjs Reuse ~/my-cql/amina.json valuesets.json`. The runner prints `Error: [HBA1C-UNIT] The most recent HbA1c is not in %` and then, because this engine does not stop, the rest of the results.
 
 ## Performance habits
 
@@ -114,4 +119,4 @@ Run against a copy of Amina’s data with the October result changed to 75 mmol/
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on Message and on formatting.
 - HL7, [CQL formatting and usage wiki](https://github.com/cqframework/CQL-Formatting-and-Usage-Wiki/wiki), for conventions.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

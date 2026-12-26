@@ -10,7 +10,7 @@ CQL 2.0, published on 29 July 2026 as trial use, adds features without breaking 
 
 You can skip this part on a first read: everything earlier is CQL 1.5, which is what you will write today.
 
-The examples on this page come from the specification. None of them runs in the tooling this guide uses: `node cql2.mjs` in `examples/cql` tries each one in translator 5.9.0, and CI runs it so the table below changes when a newer translator accepts them.
+The examples on this page come from the specification. None of them runs in the tooling this guide uses: `node cql2.mjs` in `examples/cql` tries each one in translator 5.9.0, and CI runs it on every change: if a newer translator accepts one, the run fails and asks for the table below to be updated.
 
 | Feature | Translator 5.9.0 |
 | --- | --- |
@@ -19,8 +19,6 @@ The examples on this page come from the specification. None of them runs in the 
 | Parameter binding (`bind`) | not yet: syntax error |
 | `~in`, `~contains` | not yet: syntax error |
 | `Round` on a quantity, `MatchesFull`, `Slice` | not yet: no such operator |
-
-Translator 5.10.0, released on 23 December 2026, may accept some of these; check its release notes before you rely on any.
 
 ## Directives
 
@@ -108,4 +106,4 @@ The [CQL specification](https://cql.hl7.org) marks every 2.0 addition as trial u
 ## Sources
 
 - HL7, [CQL 2.0.0](https://cql.hl7.org/) and its [change log](https://cql.hl7.org/v2.0-changelog.html).
-- `examples/cql/cql2.mjs`, run with translator 5.9.0 on 24 December 2026.
+- `examples/cql/cql2.mjs`, run with translator 5.9.0 on 26 December 2026.

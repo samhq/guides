@@ -1,6 +1,6 @@
 ---
 title: "CQL in the FHIR ecosystem"
-description: "In FHIR, CQL travels inside a Library resource. Other knowledge resources point to definitions in that library by name: Measure for quality measures, PlanDefinition for decision support and..."
+description: "In FHIR, CQL travels in a Library resource, and Measure, PlanDefinition and Questionnaire resources point to its definitions by name. Standard operations evaluate them on a server."
 sidebar:
   order: 14
   label: "14. CQL in the FHIR world"
@@ -9,6 +9,19 @@ sidebar:
 In FHIR, CQL travels inside a **Library** resource. Other knowledge resources point to definitions in that library by name: **Measure** for quality measures, **PlanDefinition** for decision support and workflows, and **Questionnaire** for smart forms. Standard FHIR operations then evaluate them on a server.
 
 The examples in this part are in `examples/cql/libraries/HbA1cReminder.cql`; run one with `node run.mjs HbA1cReminder amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+
+## The populations of a measure
+
+A **quality measure** counts patients, or events such as visits, in a few named groups, its **populations**, and turns the counts into a **score**. The most common kind, a **proportion** measure, divides one count by another. The FHIR code system `measure-population` defines the populations it uses; in short:
+
+- **Initial population**: everyone the measure looks at at all. Every other population is drawn from it. In the measure of [Part 15](../worked-example/): adults aged 18 to 75 with diabetes and an office visit in the year.
+- **Denominator**: the lower part of the fraction, either the whole initial population or a narrower part of it, when the measure's question applies to only some of the patients it looks at. In the worked example it is the same as the initial population.
+- **Denominator exclusion**: patients taken out of the denominator before anyone is checked against the numerator, such as patients receiving palliative care.
+- **Denominator exception**: patients taken out of the denominator *only if* they are not in the numerator, such as a patient who refused the test.
+- **Numerator**: the upper part of the fraction: the patients in the denominator who have what the measure looks for. In the worked example, poor HbA1c control.
+- **Numerator exclusion**: patients taken out of the numerator, used in some proportion and ratio measures.
+
+The **score** of a proportion measure is the number of patients in the numerator (and not excluded from it) divided by the number in the denominator after exclusions and exceptions. In the worked example that is 2 / (4 − 1) = 0.667. Whether a higher score is better is the measure's **improvement notation**: `increase` means higher is better, `decrease` lower.
 
 ```mermaid
 flowchart LR
@@ -116,55 +129,90 @@ This is the Measure `server/build.py` writes for [Part 15](../worked-example/), 
 - **improvementNotation** says whether a higher or lower score is better. For “poor control,” lower is better, so `decrease`.
 - **Stratifiers** break results down by group, such as age band, and **supplementalData** asks for extra facts per patient. Both also point to CQL definitions. Before publishing stratified results, check that small groups cannot identify patients ([analytics guide, Part 10](../../analytics/releasing-aggregates/)).
 
+The analytics guide's [Part 6](../../analytics/indicators/#the-same-indicator-in-sql-and-in-cql) writes a public health indicator as a CQL library behind a Measure, and compares its result child by child with the same indicator in SQL.
+
 ## Evaluating a measure
 
-```
-GET [base]/Measure/diabetes-hba1c-poor-control/$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31&subject=Patient/amina-01
+:::caution[Run these requests after Part 15, Step 7]
+The two `curl` requests in this part need the libraries, the Measure and the test patients on the server. Nothing has loaded them yet: [Part 15, Step 7](../worked-example/#step-7-load-and-evaluate-on-hapi) does. Before that, the server answers `Resource Measure/diabetes-hba1c-poor-control is not known`. Read on now, and run them once you have done Step 7, which points back here.
+:::
+
+A server evaluates a measure with the `$evaluate-measure` operation, `GET [base]/Measure/<id>/$evaluate-measure`, where `[base]` is the server's base address. On the workbench server, for Amina:
+
+```bash
+curl -s "http://localhost:8080/fhir/Measure/diabetes-hba1c-poor-control/\$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31&subject=Patient/amina-01"
 ```
 
-The server evaluates the library for the subject. It sets `"Measurement Period"` from `periodStart` and `periodEnd`, and returns a **MeasureReport**:
+The server evaluates the library for the subject. It sets `"Measurement Period"` from `periodStart` and `periodEnd`, and returns a **MeasureReport**, trimmed here to its main lines:
 
-```json
+<!-- check-output dir=examples/cql run="python3 pages/run_block.py cql-in-the-fhir-ecosystem.md 'subject=Patient/amina-01'" -->
+```text
 {
   "resourceType": "MeasureReport",
+...
   "status": "complete",
   "type": "individual",
   "measure": "http://example.org/fhir/Measure/diabetes-hba1c-poor-control|1.0.0",
-  "subject": { "reference": "Patient/amina-01" },
-  "period": { "start": "2026-01-01T00:00:00+00:00", "end": "2026-12-31T23:59:59+00:00" },
-  "group": [{
-    "population": [
-      { "id": "initial-population", "count": 1 },
-      { "id": "denominator", "count": 1 },
-      { "id": "denominator-exclusion", "count": 0 },
-      { "id": "numerator", "count": 1 }
-    ],
-    "measureScore": { "value": 0.0 }
-  }]
-}
+  "subject": {
+    "reference": "Patient/amina-01"
+  },
+...
+      "id": "initial-population",
+...
+      "count": 1
+    }, {
+      "id": "denominator",
+...
+      "count": 1
+    }, {
+      "id": "denominator-exclusion",
+...
+      "count": 0
+    }, {
+      "id": "numerator",
+...
+      "count": 1
+    } ],
+    "measureScore": {
+      "value": 0.0
+    },
+...
 ```
 
-This is HAPI FHIR 9.0.0’s report for Amina, trimmed; real reports also list the resources that were evaluated. She is in the numerator, so her proportion is 1, but HAPI 9.0.0 reports 0.0: it inverts the score when `improvementNotation` is *decrease*. That and other limits of HAPI 9.0.0, which the [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/#read-the-answer-carefully) and the [SMART Guidelines guide](../../smart/indicators/) also met, are recorded in [Part 15](../worked-example/#known-limits-of-hapi-900). Always compute a score from the counts yourself. Leave out `subject` and set `reportType=population` to evaluate everyone on the server and get counts across the population. Use `reportType=subject-list` to also get the lists of patients in each population.
+This is HAPI FHIR 9.0.0’s report for Amina. The full report also has the report's id and date, which change on every run, the stratifier, and a list of the resources that were evaluated. She is in the numerator, so her proportion is 1, but HAPI 9.0.0 reports 0.0: it inverts the score when `improvementNotation` is *decrease*. That and other limits of HAPI 9.0.0, which the [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/#read-the-answer-carefully) and the [SMART Guidelines guide](../../smart/indicators/) also met, are recorded in [Part 15](../worked-example/#known-limits-of-hapi-900). Always compute a score from the counts yourself. Leave out `subject` and set `reportType=population` to evaluate everyone on the server and get counts across the population. Use `reportType=subject-list` to also get the lists of patients in each population.
 
 ## Evaluating any library
 
-To evaluate definitions without a Measure, use `Library/$evaluate`:
+To evaluate definitions without a Measure, use `Library/$evaluate`, `POST [base]/Library/<id>/$evaluate`, with a Parameters resource that names the subject and the definitions:
 
-```
-POST [base]/Library/DiabetesCare/$evaluate
-Content-Type: application/fhir+json
-
-{
+```bash
+curl -s -X POST "http://localhost:8080/fhir/Library/DiabetesCare/\$evaluate" -H "Content-Type: application/fhir+json" -d '{
   "resourceType": "Parameters",
   "parameter": [
     { "name": "subject", "valueString": "Patient/amina-01" },
     { "name": "expression", "valueString": "Poor Control" },
     { "name": "expression", "valueString": "Average HbA1c" }
   ]
+}'
+```
+
+The response is a Parameters resource with one entry per expression:
+
+<!-- check-output dir=examples/cql run="python3 pages/run_block.py cql-in-the-fhir-ecosystem.md 'Library/DiabetesCare'" -->
+```json
+{
+  "resourceType": "Parameters",
+  "parameter": [ {
+    "name": "Average HbA1c",
+    "valueDecimal": 8.75
+  }, {
+    "name": "Poor Control",
+    "valueBoolean": true
+  } ]
 }
 ```
 
-The response is a Parameters resource with one entry per expression. The `$cql` operation ([Part 3](../first-library/)) evaluates a single ad hoc expression. Both operations are defined in the *Using CQL with FHIR* implementation guide (2.0.0), and HAPI implements them in its clinical reasoning module.
+The `$cql` operation ([Part 3](../first-library/)) evaluates a single ad hoc expression. Both operations are defined in the *Using CQL with FHIR* implementation guide (2.0.0), and HAPI implements them in its clinical reasoning module.
 
 ## PlanDefinition: decision support and workflows
 
@@ -210,9 +258,14 @@ define "Recent HbA1c":
 
 define "Needs HbA1c":
   DC."Has Diabetes" and not exists "Recent HbA1c"
+
+define "Recommendation":
+  if "Needs HbA1c"
+    then 'Order an HbA1c test: none recorded in the last 6 months.'
+  else null
 ```
 
-Run on 18 December 2026, `"Needs HbA1c"` is `false` for Amina, because her October test is recent. The library is simplified to show the shape: it measures “recent” from `Now()`, so the answer changes with the day you run it (from early April 2027, six months after her 2 October test, it is `true` for Amina), and it does not check that the test has a value. A real rule would take the evaluation date from the request, reuse `DC."HbA1c Tests"` with its checks, and say what happens with an HbA1c ordered but not yet resulted. `PlanDefinition/$apply` evaluates the conditions for a patient and returns the proposed actions, as a CarePlan in R4. A CDS Hooks service can wrap the same logic and return the actions as cards when a clinician opens the patient’s chart. The [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/) builds such a service, and also runs CQL directly inside one.
+Run on 18 December 2026, `"Needs HbA1c"` is `false` for Amina, because her October test is recent, so `"Recommendation"` is `null`. The library is simplified to show the shape: it measures “recent” from `Now()`, so the answer changes with the day you run it (from early April 2027, six months after her 2 October test, it is `true` for Amina), and it does not check that the test has a value. A real rule would take the evaluation date from the request, reuse `DC."HbA1c Tests"` with its checks, and say what happens with an HbA1c ordered but not yet resulted. `PlanDefinition/$apply` evaluates the conditions for a patient and returns the proposed actions, as a CarePlan in R4. A CDS Hooks service can wrap the same logic and return the actions as cards when a clinician opens the patient’s chart. The [CDS Hooks guide](../../cds-hooks/plandefinition-and-apply/) builds such a service, and also runs CQL directly inside one.
 
 ## Questionnaire: smart forms
 
@@ -256,6 +309,7 @@ WHO’s digital adaptation kits turn guidelines into FHIR IGs. Decision tables b
 ## Sources
 
 - HL7, [FHIR R4 Measure](https://hl7.org/fhir/R4/measure.html), [MeasureReport](https://hl7.org/fhir/R4/measurereport.html), [Library](https://hl7.org/fhir/R4/library.html) and [PlanDefinition](https://hl7.org/fhir/R4/plandefinition.html).
-- HL7, [Quality Measure IG](https://hl7.org/fhir/us/cqfmeasures/), on population types.
+- HL7, [Quality Measure IG](https://hl7.org/fhir/us/cqfmeasures/measure-conformance.html), "Proportion measure scoring", on population types and how they combine into the score.
+- HL7, FHIR R4 code systems [measure-population](https://hl7.org/fhir/R4/codesystem-measure-population.html), [measure-scoring](https://hl7.org/fhir/R4/codesystem-measure-scoring.html) and [measure-improvement-notation](https://hl7.org/fhir/R4/codesystem-measure-improvement-notation.html), read on 26 December 2026.
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG.
-- The Measure from `server/build.py`, evaluated on HAPI FHIR 9.0.0 on 24 December 2026.
+- The Measure from `server/build.py`, evaluated on HAPI FHIR 9.0.0 on 26 December 2026.

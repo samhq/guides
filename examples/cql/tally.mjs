@@ -3,7 +3,7 @@
 //   node tally.mjs
 import { evaluate, plain, readJson } from "./cql.mjs";
 
-const files = ["amina", "karim", "rina", "jamal", "nadia", "salma"];
+const files = ["amina", "tariq", "purnima", "zahid", "nadia", "salma"];
 const { patients } = await evaluate("DiabetesHbA1cPoorControl", {
   bundles: files.map((f) => readJson(`data/${f}.json`)), valueSets: readJson("data/valuesets.json"),
 });

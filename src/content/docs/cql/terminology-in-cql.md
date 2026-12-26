@@ -18,7 +18,7 @@ codesystem "ICD10": 'http://hl7.org/fhir/sid/icd-10'
 
 valueset "Diabetes": 'http://example.org/fhir/ValueSet/diabetes'
 
-code "Type 2 diabetes": '44054006' from "SNOMEDCT" display 'Diabetes mellitus type 2'
+code "Type 2 diabetes": '44054006' from "SNOMEDCT" display 'Type 2 diabetes mellitus'
 code "E11": 'E11' from "ICD10"
 
 concept "T2DM": { "Type 2 diabetes", "E11" } display 'Type 2 diabetes'
@@ -29,7 +29,7 @@ concept "T2DM": { "Type 2 diabetes", "E11" } display 'Type 2 diabetes'
 - A **code** declaration names one specific code, called a **direct reference code**. Use it when exactly one code is meant, such as LOINC `4548-4` for HbA1c.
 - A **concept** groups codes from different systems that mean the same thing.
 
-In US measures, value sets often come from the Value Set Authority Center (VSAC) and are identified by OID-based URLs, such as `'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.103.12.1001'`. Downloading or expanding them needs a free UMLS licence from the US National Library of Medicine. Elsewhere, value sets are usually published in an IG with readable canonical URLs. The [clinical terminologies guide](../../terminology/value-set-design/) covers how to design, version and test them.
+The terminologies guide's [Part 12](../../terminology/terminology-in-practice/#decision-support-value-sets-in-cql) uses a value set in a CQL decision the same way, and its capstone runs one. In US measures, value sets often come from the Value Set Authority Center (VSAC) and are identified by OID-based URLs, such as `'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.103.12.1001'`. Downloading or expanding them needs a free UMLS licence from the US National Library of Medicine. Elsewhere, value sets are usually published in an IG with readable canonical URLs. The [clinical terminologies guide](../../terminology/value-set-design/) covers how to design, version and test them.
 
 ## Matching data against terminology
 
@@ -62,10 +62,12 @@ FHIRHelpers turns the FHIR code into a String for you. Fields typed as CodeableC
 codesystem "ConditionClinicalStatus": 'http://terminology.hl7.org/CodeSystem/condition-clinical'
 code "Active": 'active' from "ConditionClinicalStatus"
 
-define "Active Diabetes":
+define "Clinically Active Diabetes":
   [Condition: "Diabetes"] C
     where C.clinicalStatus ~ "Active"
 ```
+
+This shows only how to compare a coded status. It is not yet a safe rule for “has diabetes”: the `"Active Diabetes"` of [Part 15](../worked-example/#step-2-a-reusable-clinical-library) also accepts the statuses `recurrence` and `relapse` and leaves out diagnoses whose verification status is `refuted` or `entered-in-error`, as [Part 11](../working-with-fhir-data/#always-respect-status) says a rule must, and [Part 16](../testing-your-cql/#2-recurrences-missing-refuted-diagnoses-counted) shows the tests that catch the difference.
 
 ## How value sets get expanded
 
@@ -97,7 +99,7 @@ Two consequences follow. First, **results depend on the expansion**. A value set
    define "P10 ICD10 E11 In Diabetes": "E11" in "Diabetes"
    ```
 
-   `false` with `data/valuesets.json`, which lists only SNOMED CT 44054006 for that value set. Part 15's server value set (`data/valuesets-diabetes.json`) adds E11. Membership depends on the expansion you load, not on what the codes mean.
+   `false` with `data/valuesets.json`, which lists only SNOMED CT 44054006 for that value set. The server value set of [Part 15](../worked-example/#step-5-terminology-resources) (`data/valuesets-diabetes.json`) adds E11. Membership depends on the expansion you load, not on what the codes mean.
 
    </details>
 
@@ -113,4 +115,4 @@ Two consequences follow. First, **results depend on the expansion**. A value set
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on terminology.
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG, on terminology and value set expansion.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

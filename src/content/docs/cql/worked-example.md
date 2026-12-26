@@ -1,6 +1,6 @@
 ---
 title: "Worked example: a quality measure end to end"
-description: "This part builds a complete proportion measure: “Adults aged 18 to 75 with diabetes whose most recent HbA1c in the year is above 9%, or who had no HbA1c test.” It covers the clinical definition, the libraries, tests, an exclusion, a stratifier and a run on a FHIR server."
+description: "Build a complete proportion measure for HbA1c control in diabetes: the definition in words, two CQL libraries, an exclusion, a stratifier, test patients and a run on a FHIR server."
 sidebar:
   order: 15
   label: "15. Worked example: a measure"
@@ -12,7 +12,9 @@ This part builds a complete proportion measure: “Adults aged 18 to 75 with dia
 This measure is simplified for teaching. It resembles published HbA1c poor-control measures, but leaves out most of their criteria and exclusions, uses made-up value sets, and has not been validated. Do not use it, or the reminder rule built on it in [Part 14](../cql-in-the-fhir-ecosystem/), for reporting or for patient care.
 :::
 
-The libraries are `libraries/DiabetesCare.cql` and `libraries/DiabetesHbA1cPoorControl.cql` in `examples/cql`; `node run.mjs DiabetesHbA1cPoorControl amina.json,karim.json,rina.json,jamal.json,nadia.json,salma.json valuesets.json` runs the measure on all six test patients.
+This part is the guide's capstone: it uses most of what [Part 4](../anatomy-of-a-library/) to [Part 14](../cql-in-the-fhir-ecosystem/) teach, with every command and its output. [Part 16](../testing-your-cql/) then tests the measure it builds.
+
+The libraries are `libraries/DiabetesCare.cql` and `libraries/DiabetesHbA1cPoorControl.cql` in `examples/cql`; `node run.mjs DiabetesHbA1cPoorControl amina.json,tariq.json,purnima.json,zahid.json,nadia.json,salma.json valuesets.json` runs the measure on all six test patients.
 
 ## Step 1: the clinical definition in words
 
@@ -20,7 +22,7 @@ The libraries are `libraries/DiabetesCare.cql` and `libraries/DiabetesHbA1cPoorC
 | --- | --- |
 | Initial population | Patients aged 18 to 75 at the start of the year, with active diabetes and at least one finished office visit during the year |
 | Denominator | Same as the initial population |
-| Denominator exclusion | Patients who received palliative care (a completed procedure) during the year |
+| Denominator exclusion | Patients who received palliative care (a completed procedure) during the year. Palliative care treats the discomfort, symptoms and stress of serious illness |
 | Numerator | Patients whose most recent valid HbA1c in the year is above 9%, or who had no valid HbA1c in the year |
 | Stratifier | Age at the start of the year: 18–44, 45–64, 65–75 |
 
@@ -160,9 +162,9 @@ Two things are worth a second look. The measure computes the age itself instead 
 | Patient | Situation | Initial population | Numerator | Counted in numerator? |
 | --- | --- | --- | --- | --- |
 | Amina, 37 | Diabetes, two visits, latest valid HbA1c 9.4% | true | true | Yes |
-| Karim, 51 | Diabetes, one visit, HbA1c 7.0% | true | false | No |
-| Rina, 79 | Diabetes, HbA1c 10.2%, but over 75 | false | true | No: not in the denominator |
-| Jamal, 35 | Diabetes, one visit, no HbA1c test | true | true | Yes: a missing test counts as poor control |
+| Tariq, 51 | Diabetes, one visit, HbA1c 7.0% | true | false | No |
+| Purnima, 79 | Diabetes, HbA1c 10.2%, but over 75 | false | true | No: not in the denominator |
+| Zahid, 35 | Diabetes, one visit, no HbA1c test | true | true | Yes: a missing test counts as poor control |
 | Nadia, 30 | No diabetes, one visit | false | true | No: not in the denominator |
 | Salma, 67 | Diabetes, one visit, HbA1c 10.4%, palliative care in August | true | true | No: excluded from the denominator |
 
@@ -170,30 +172,32 @@ Ages are at 1 January 2026. Every row was run through the engine and matched exp
 
 `node tally.mjs` counts the measure the way a measure engine does, from the per-patient results, overall and for each age group:
 
+<!-- check-output dir=examples/cql run="node tally.mjs" -->
 ```text
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 all patients  {"ip":4,"denominator":4,"exclusion":1,"numerator":2,"score":0.667}
 age 18-44      {"ip":2,"denominator":2,"exclusion":0,"numerator":2,"score":1}
 age 45-64      {"ip":1,"denominator":1,"exclusion":0,"numerator":0,"score":0}
 age 65-75      {"ip":1,"denominator":1,"exclusion":1,"numerator":0,"score":null}
 ```
 
-A stratum is the same measure for a subgroup: here everyone aged 18 to 44 is in poor control, and the 65 to 75 group has no one left once Salma is excluded, so it has no score. With real numbers, strata this small would also identify people; the [analytics guide](../../analytics/) covers suppressing them.
+A stratum is the same measure for a subgroup: here everyone aged 18 to 44 is in poor control, and the 65 to 75 group has no one left once Salma is excluded, so it has no score. In the per-patient results, Purnima, aged 79, also gets `"Age Group"` `'65-75'`, because the stratifier's `else` takes everyone from 65 up; no count includes her, because she is not in the initial population. With real numbers, strata this small would also identify people; the [analytics guide](../../analytics/) covers suppressing them.
 
-Five patients show that the logic works for typical cases. They do not test the edges. [Part 16](../testing-your-cql/) writes tests for every phrase of the definition, and those found three bugs in the first version of these libraries: a birthday on the first day of the year gave no answer, refuted diagnoses counted, and an HbA1c with no result made the patient look well controlled. The libraries above are the fixed versions.
+Six patients show that the logic works for typical cases. They do not test the edges. [Part 16](../testing-your-cql/) writes tests for every phrase of the definition, and those found three bugs in the first version of these libraries: a birthday on the first day of the year gave no answer, refuted diagnoses counted, and an HbA1c with no result made the patient look well controlled. The libraries above are the fixed versions.
 
 ```mermaid
 flowchart TD
-  All["6 test patients"] --> IP["Initial population: 4<br/>Amina, Karim, Jamal, Salma"]
-  All -. "Rina: aged 79" .-> Out1["Not in population"]
+  All["6 test patients"] --> IP["Initial population: 4<br/>Amina, Tariq, Zahid, Salma"]
+  All -. "Purnima: aged 79" .-> Out1["Not in population"]
   All -. "Nadia: no diabetes" .-> Out1
   IP --> Den["Denominator: 4"]
   Den -. "Salma: palliative care" .-> Ex["Denominator exclusion: 1"]
-  Den --> Num["Numerator: 2<br/>Amina (9.4%), Jamal (no test)"]
-  Den --> NotNum["Not in numerator: 1<br/>Karim (7.0%)"]
+  Den --> Num["Numerator: 2<br/>Amina (9.4%), Zahid (no test)"]
+  Den --> NotNum["Not in numerator: 1<br/>Tariq (7.0%)"]
   Num --> Score["Score: 2 / 3 = 66.7%<br/>(lower is better)"]
 ```
 
-Rina and Nadia show something important. CQL evaluates each population definition independently, so `"Numerator"` is `true` for them. The **measure evaluator** applies the population rules afterwards: a patient counts in the numerator only if they are also in the denominator. You do not need to repeat `"Denominator" and ...` inside the numerator, although some authors do for clarity.
+Purnima and Nadia show something important. CQL evaluates each population definition independently, so `"Numerator"` is `true` for them. The **measure evaluator** applies the population rules afterwards: a patient counts in the numerator only if they are also in the denominator. You do not need to repeat `"Denominator" and ...` inside the numerator, although some authors do for clarity.
 
 ## Step 5: terminology resources
 
@@ -241,17 +245,28 @@ library = {
 From `examples/cql`:
 
 ```bash
-python3 make_library.py DiabetesCare 1.0.0 libraries/DiabetesCare.cql http://example.org/fhir > Library-DiabetesCare.json
-python3 make_library.py DiabetesHbA1cPoorControl 1.0.0 libraries/DiabetesHbA1cPoorControl.cql http://example.org/fhir > Library-DiabetesHbA1cPoorControl.json
+mkdir -p server/out
+python3 make_library.py DiabetesCare 1.0.0 libraries/DiabetesCare.cql http://example.org/fhir > server/out/Library-DiabetesCare.json
+python3 make_library.py DiabetesHbA1cPoorControl 1.0.0 libraries/DiabetesHbA1cPoorControl.cql http://example.org/fhir > server/out/Library-DiabetesHbA1cPoorControl.json
 ```
 
-`server/build.py` makes the same two Libraries into `server/out/`, which Step 7 loads.
+`server/out/` is ignored by git. `server/build.py`, which Step 7 runs, writes the same two files there.
 
 The HAPI clinical reasoning module translates CQL to ELM itself and ships FHIRHelpers built in, so these minimal Library resources are enough to start. For engines that cannot translate CQL, and for published libraries generally, include the compiled ELM too: translate with `node tooling/translate.mjs DiabetesCare` ([Part 18](../existing-tooling/#in-javascript)), then give the ELM file as a fifth argument, and the Library gets a second `content` entry of type `application/elm+json`:
 
 ```bash
-python3 make_library.py DiabetesCare 1.0.0 libraries/DiabetesCare.cql http://example.org/fhir tooling/elm/DiabetesCare.json > Library-DiabetesCare.json
+node tooling/translate.mjs DiabetesCare
+python3 make_library.py DiabetesCare 1.0.0 libraries/DiabetesCare.cql http://example.org/fhir tooling/elm/DiabetesCare.json > server/out/Library-DiabetesCare-elm.json
 ```
+
+<!-- check-output dir=examples/cql run="python3 pages/run_block.py worked-example.md 'mkdir -p server/out' 'node tooling/translate.mjs DiabetesCare'" -->
+```text
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
+wrote tooling/elm/DiabetesCare.json
+wrote tooling/elm/FHIRHelpers.json
+```
+
+The translator writes the ELM of `DiabetesCare` and of the library it includes, FHIRHelpers, to `tooling/elm/`; the Library with both `content` entries is `server/out/Library-DiabetesCare-elm.json`.
 
 In a published IG, the IG Publisher does this for you: CQL files in `input/cql` are translated, checked and attached to their Library resources as part of the build (the [FHIR guide's Part 12](../../fhir/writing-an-ig/) builds an IG).
 
@@ -266,7 +281,7 @@ Now run the same measure inside a FHIR server, with the server from [Part 3](../
 | `Measure-diabetes-hba1c-poor-control.json` | The Measure from [Part 14](../cql-in-the-fhir-ecosystem/#measure-quality-measures), with an `id` on its group and each population, the exclusion and the stratifier |
 | `amina-transaction.json` and five more | Each test patient's record as a transaction Bundle |
 
-`server/build.py` writes them all. Load them, printing each status so that a failure shows:
+`server/build.py` writes them all. Load them, printing each status so that a failure shows. From the root of the guides repository:
 
 ```bash
 cd examples/cql
@@ -279,40 +294,76 @@ for r in ValueSet-diabetes ValueSet-office-visit ValueSet-palliative-care Librar
   echo "$r $(curl -s -o /dev/null -w '%{http_code}' -X PUT "$BASE/$type/$id" -H "$JSON" --data @server/out/$r.json)"
 done
 
-for p in amina karim rina jamal nadia salma; do
+for p in amina tariq purnima zahid nadia salma; do
   echo "$p $(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE" -H "$JSON" --data @server/out/$p-transaction.json)"
 done
 ```
 
-Each line ends in `201` (created) or `200`. Then evaluate, for one patient and for everyone:
+<!-- check-output dir=. run="python3 examples/cql/pages/run_block.py worked-example.md 'for r in ValueSet-diabetes'" mask=" 20[01]$" -->
+```text
+...
+ValueSet-diabetes 201
+ValueSet-office-visit 201
+ValueSet-palliative-care 201
+Library-DiabetesCare 201
+Library-DiabetesHbA1cPoorControl 201
+Measure-diabetes-hba1c-poor-control 201
+amina 200
+tariq 200
+purnima 200
+zahid 200
+nadia 200
+salma 200
+```
+
+The first lines, trimmed here, are the files `server/build.py` writes. Each `PUT` line ends in `201` (created), or `200` when you run it again and it replaces what is there; each transaction answers `200`. The two requests of [Part 14](../cql-in-the-fhir-ecosystem/#evaluating-a-measure) work from now on, if you skipped them there. Then evaluate, for one patient and for everyone:
 
 ```bash
 curl -s "$BASE/Measure/diabetes-hba1c-poor-control/\$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31&subject=Patient/amina-01"
 curl -s "$BASE/Measure/diabetes-hba1c-poor-control/\$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31&reportType=population"
 ```
 
-The answer is a **MeasureReport**. The population report, trimmed:
+The answer is a **MeasureReport**, one for each request. Trimmed to the population report's main lines:
 
-```json
-{
-  "resourceType": "MeasureReport",
+<!-- check-output dir=. run="python3 examples/cql/pages/run_block.py worked-example.md 'for r in ValueSet-diabetes' 'reportType=population'" -->
+```text
+...
   "status": "complete",
   "type": "summary",
   "measure": "http://example.org/fhir/Measure/diabetes-hba1c-poor-control|1.0.0",
-  "period": { "start": "2026-01-01T00:00:00+00:00", "end": "2026-12-31T23:59:59+00:00" },
-  "improvementNotation": { "coding": [ { "code": "decrease", "...": "..." } ] },
-  "group": [ {
-    "id": "main",
-    "population": [
-      { "id": "initial-population", "count": 4, "...": "..." },
-      { "id": "denominator", "count": 4, "...": "..." },
-      { "id": "denominator-exclusion", "count": 1, "...": "..." },
-      { "id": "numerator", "count": 2, "...": "..." }
-    ],
-    "measureScore": { "value": 0.33333333333333337 },
-    "stratifier": [ { "stratum": [ { "population": [ { "count": 0, "...": "..." }, "..." ] } ] } ]
-  } ]
-}
+...
+  "period": {
+    "start": "2026-01-01T00:00:00+00:00",
+    "end": "2026-12-31T23:59:59+00:00"
+  },
+  "improvementNotation": {
+...
+      "code": "decrease"
+...
+      "id": "initial-population",
+...
+      "count": 4
+    }, {
+      "id": "denominator",
+...
+      "count": 4
+    }, {
+      "id": "denominator-exclusion",
+...
+      "count": 1
+    }, {
+      "id": "numerator",
+...
+      "count": 2
+    } ],
+    "measureScore": {
+      "value": 0.33333333333333337
+    },
+    "stratifier": [ {
+      "id": "age-group",
+...
+          "count": 0
+...
 ```
 
 The counts are what the local engine found in Step 4: 4 in the denominator, 1 excluded and 2 in the numerator. The score is not the 0.667 you might expect, and the stratifier is empty: see the next section.
@@ -323,13 +374,31 @@ The **measurement period** the server uses is not the library's default. HAPI bu
 
 A measure has a life after its first evaluation. Two more operations from the clinical reasoning module cover the common next questions.
 
-**What data does it read?** Before a site can report a measure, its team must know which resources, codes and value sets the logic touches. `$data-requirements` works this out from the compiled logic:
+**What data does it read?** Before a site can report a measure, its team must know which resources, codes and value sets the logic touches. `$data-requirements` works this out from the compiled logic. In the same shell as Step 7, which set `BASE` and `JSON`:
 
 ```bash
 curl -s "$BASE/Measure/diabetes-hba1c-poor-control/\$data-requirements?periodStart=2026-01-01&periodEnd=2026-12-31"
 ```
 
-The answer is a Library of type `module-definition`. Its `dataRequirement` list names Condition (filtered by the diabetes value set, reading `code`, `clinicalStatus` and `verificationStatus`), Encounter (office-visit value set), Observation (LOINC 4548-4, reading `code`, `status`, `effective` and `value`), Patient and Procedure (palliative-care value set). Its `relatedArtifact` list names every library, code system and value set the measure depends on, and `parameter` lists the populations and the measurement period. A data team can map that list to their own system before anything runs; the IG Publisher and measure tooling put the same content into published measures as an *effective data requirements* Library.
+<!-- check-output dir=. run="python3 examples/cql/pages/run_block.py worked-example.md 'for r in ValueSet-diabetes' 'data-requirements?periodStart'" -->
+```text
+...
+      "code": "module-definition"
+...
+    "type": "Observation",
+...
+    "mustSupport": [ "code", "status", "effective", "value" ],
+...
+    "type": "Condition",
+    "profile": [ "http://hl7.org/fhir/StructureDefinition/Condition" ],
+    "mustSupport": [ "code", "clinicalStatus", "verificationStatus" ],
+    "codeFilter": [ {
+      "path": "code",
+      "valueSet": "http://example.org/fhir/ValueSet/diabetes"
+...
+```
+
+The answer is a Library of type `module-definition`, shown here trimmed to a few lines. Its `dataRequirement` list names Condition (filtered by the diabetes value set, reading `code`, `clinicalStatus` and `verificationStatus`), Encounter (office-visit value set), Observation (LOINC 4548-4, reading `code`, `status`, `effective` and `value`), Patient and Procedure (palliative-care value set). Its `relatedArtifact` list names every library, code system and value set the measure depends on, and `parameter` lists the populations and the measurement period. A data team can map that list to their own system before anything runs; the IG Publisher and measure tooling put the same content into published measures as an *effective data requirements* Library.
 
 **Who has a gap?** A quality team wants a worklist more than a score: which patients still need action this year. The [Da Vinci DEQM](https://hl7.org/fhir/us/davinci-deqm/) IG (Data Exchange for Quality Measures, a US IG) defines `$care-gaps` for this, and HAPI implements it:
 
@@ -338,15 +407,32 @@ curl -s -X PUT "$BASE/Organization/default" -H "$JSON" --data '{"resourceType":"
 curl -s "$BASE/Measure/\$care-gaps?periodStart=2026-01-01&periodEnd=2026-12-31&subject=Patient/amina-01&status=open-gap&status=closed-gap&measureId=diabetes-hba1c-poor-control"
 ```
 
-The first line creates the Organization HAPI names as the report's author by default; without it the operation fails with `Resource Organization/default is not known`. The answer is a Parameters resource holding a gaps report: a document Bundle with a Composition, the patient's MeasureReport, the evidence resources, and a **DetectedIssue** whose gap status is `open-gap` or `closed-gap`. Because this measure's improvement notation is *decrease*, being in the numerator is the gap: Amina and Jamal (HbA1c above 9%) get `open-gap`; Karim (controlled) and Salma (excluded) get `closed-gap`. Rina and Nadia are not in the initial population; DEQM calls that `not-applicable`, and with only the two statuses asked for they get no report. `server/run.py` checks all of this.
+<!-- check-output dir=. run="python3 examples/cql/pages/run_block.py worked-example.md 'for r in ValueSet-diabetes' 'Organization/default'" -->
+```text
+...
+  "name": "Example clinic"
+...
+  "resourceType": "Parameters",
+...
+      "type": "document",
+...
+          "resourceType": "DetectedIssue",
+...
+                "code": "open-gap",
+...
+```
+
+Trimmed to a few lines again: the first command prints the Organization it stored, the second the gaps report. The first line creates the Organization HAPI names as the report's author by default; without it the operation fails with `Resource Organization/default is not known`. The answer is a Parameters resource holding a gaps report: a document Bundle with a Composition, the patient's MeasureReport, the evidence resources, and a **DetectedIssue** whose gap status is `open-gap` or `closed-gap`. Because this measure's improvement notation is *decrease*, being in the numerator is the gap: Amina (HbA1c above 9%) and Zahid (no HbA1c test) get `open-gap`; Tariq (controlled) and Salma (excluded) get `closed-gap`. Purnima and Nadia are not in the initial population; DEQM calls that `not-applicable`, and with only the two statuses asked for they get no report. `server/run.py` checks all of this.
 
 Beyond these, a measure is versioned and published like any IG content, and DEQM also defines how a reporter submits MeasureReports and data to a receiver. Those are exchange questions; the [HIE guide](../../hie/) covers exchange in general.
 
 ## Known limits of HAPI 9.0.0
 
-Two things in HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`, the newest release in December 2026) affect every guide on this site that runs CQL on it. This section is the one place they are recorded; when a newer release fixes them, the site moves to it.
+Five things in HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`, checked on 26 and 27 December 2026) affect every guide on this site that runs CQL on it. This section is the one place they are recorded; when a newer release fixes them, the site moves to it.
 
 **CQL fails against the server's own data.** With HAPI's default settings, `$evaluate-measure` on this measure gives every count as 0, and the report's contained OperationOutcome says, once per patient:
+
+This output is from a run with HAPI's default settings on 24 December 2026; CI runs the server with the setting described below, so it does not reproduce it.
 
 ```text
 Exception for subjectId: Patient/amina-01, Message: class ca.uhn.fhir.rest.param.CompositeParam cannot be cast to class ca.uhn.fhir.rest.param.DateParam ...
@@ -359,6 +445,8 @@ The CQL compiler's *date range optimisation* turns a date filter in a retrieve i
 **Stratifiers come back empty.** The report has the stratifier, but as one stratum with no value and every count 0, where the local tally above has three. The [SMART Guidelines guide](../../smart/indicators/) found the same with its indicators. Until a release fixes it, compute strata from per-patient results, as `tally.mjs` does, or with `reportType=subject` per patient.
 
 **A value set it could not find stays missing.** If you evaluate the measure before loading a value set it uses, HAPI 9.0.0 reports `Unable to locate ValueSet ...`, and keeps reporting it after you load the value set, until the server restarts. Load every value set before the first evaluation; the commands above do.
+
+**A question asked too early keeps its old answer for about a minute.** HAPI's JPA server reuses the result of an identical search for one minute by default, and the clinical reasoning operations read the data by searching. So if you ask `$cql` or `$evaluate-measure` before a patient is loaded, the answer stays the same for about a minute after that first question, even after the load succeeds, with HTTP status 200 and no error. In our runs `$cql` kept answering `unknown`, and a population report kept its old counts (1 patient where 2 were loaded), until 61 to 69 seconds after the first question. Load everything before the first evaluation, as the commands above do. If you asked too early, wait a little over a minute and ask again, or send the request with the header `Cache-Control: no-cache`: with it, both operations answered from the new data at once. `server/run.py` sends that header with every request.
 
 ## Population basis: counting encounters, not patients
 
@@ -380,6 +468,18 @@ A patient with three qualifying visits then adds 3 to the count. The numerator a
 - **A profile model** such as QI-Core, with its common libraries.
 - **Hundreds of test cases,** reviewed by clinicians, and a written specification.
 
+## Cleaning up
+
+When you are done with this guide, these are safe to delete, in `examples/cql`; every lab writes them again:
+
+- `node_modules/`: the translator and the engine, which `npm ci` installs again.
+- `server/out/`: the resources `server/build.py` and Step 6 write.
+- `tooling/elm/`: the ELM files `tooling/translate.mjs` writes.
+- `vscode/`: the folder layout `vscode_layout.py` writes ([Part 16](../testing-your-cql/#the-folder-layout-igs-and-vs-code-use)).
+- `~/my-cql/`, if you made it: your own libraries and copies of the test data.
+
+Git ignores all of these. To stop the FHIR server and delete everything loaded into it, run `docker compose --profile cql down -v` in the repository's `workbench` folder, or, if you started the server with the `docker run` command of [Part 3](../first-library/#running-cql-on-a-local-fhir-server), `docker rm -f fhir-cr`.
+
 ## Things to try
 
 1. Run `node tally.mjs`. Salma, born in March 1958, is 67 at the start of 2026 and in the 65-75 group, yet that group's score is `null`. Why?
@@ -390,11 +490,11 @@ A patient with three qualifying visits then adds 3 to the count. The numerator a
 
    </details>
 
-2. Ask `$care-gaps` about Rina with `status=not-applicable`. What comes back?
+2. Ask `$care-gaps` about Purnima (`Patient/purnima-03`) with `status=not-applicable`. What comes back?
 
    <details><summary>What you should see</summary>
 
-   A gaps report whose DetectedIssue has gap status `not-applicable`: Rina is not in the initial population, so the measure does not apply to her. With only `open-gap` and `closed-gap` asked for, she gets no report.
+   A gaps report whose DetectedIssue has gap status `not-applicable`: Purnima is not in the initial population, so the measure does not apply to her. With only `open-gap` and `closed-gap` asked for, she gets no report.
 
    </details>
 
@@ -402,5 +502,7 @@ A patient with three qualifying visits then adds 3 to the count. The numerator a
 
 - HL7, [FHIR R4 Measure operations](https://hl7.org/fhir/R4/measure-operations.html), including `$evaluate-measure` and `$data-requirements`.
 - HL7, [Da Vinci DEQM](https://hl7.org/fhir/us/davinci-deqm/) IG, for `$care-gaps` and the gap status codes.
+- HAPI FHIR, [JPA server configuration](https://hapifhir.io/hapi-fhir/docs/server_jpa/configuration.html), on search result caching (one minute by default, and `Cache-Control: no-cache`), read on 27 December 2026; measured on `hapiproject/hapi:v9.0.0-1` the same day.
 - cqframework, [clinical-reasoning](https://github.com/cqframework/clinical-reasoning) source, for HAPI's operations and their defaults.
-- `examples/cql/server/run.py`, run against `hapiproject/hapi:v9.0.0-1` on 24 December 2026; `tally.mjs` with the workbench engine.
+- `examples/cql/server/run.py` and the commands on this page, run against `hapiproject/hapi:v9.0.0-1` on 26 December 2026; `tally.mjs` with the workbench engine.
+- HL7, [Quality Measure IG](https://hl7.org/fhir/us/cqfmeasures/measure-conformance.html), "Proportion measure scoring", for how the populations combine into the score.

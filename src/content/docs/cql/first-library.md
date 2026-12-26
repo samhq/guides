@@ -85,11 +85,15 @@ node run.mjs Hello
 node run.mjs FirstPatient amina.json
 ```
 
+<!-- check-output dir=examples/cql run="node run.mjs Hello && node run.mjs FirstPatient amina.json" -->
 ```text
 Greeting → "Hello, CQL!"
 Two Plus Two → 4
 Is Adult Age → true
-...
+
+Patient p0
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
+
 Patient amina-01
   Birth Date → "1988-04-12"
   Age On 18 Dec 2026 → 38
@@ -97,7 +101,16 @@ Patient amina-01
   Observation Count → 5
 ```
 
-The second argument names test data in `data/` (several files, comma-separated); a third names value sets, as later parts use. `run.mjs` prints each result as JSON, so strings get double quotes, dates appear as text, and `9.0` prints as `9`. Today's date is fixed at 18 December 2026, so results do not change with the day you run them.
+The second argument names the test data: a name such as `amina.json` is read from `data/`, and a name with a `/` in it, such as `~/my-cql/amina.json`, is a path to a file of your own. Give several files with commas between them; `run.mjs` reads a `~/` at the start of each as your home folder, also after a comma, where the shell does not expand it. A third argument names value sets, in the same way, as later parts use. A library name, or a file, that does not exist, and a file that is not valid JSON, each stop the run with one line, such as `run.mjs: no such file: data/amina2.json`.
+
+`run.mjs` prints each result as JSON, so strings get double quotes, dates appear as text, `9.0` prints as `9`, and a Long such as `42L` prints as `"42"`, in quotes, because the workbench engine (`cql-execution` 3.3.2) has no Long type and passes the literal through as the text the ELM holds. A result longer than 200 characters, such as a list of resources, is cut there and ends in `...`. Today's date is fixed at 18 December 2026, so results do not change with the day you run them.
+
+The other lines in the output:
+
+- **Results with no `Patient` heading** come from definitions outside a patient context: `Hello` has no `context` statement, so its definitions are evaluated once, for no patient in particular ([Part 6](../retrieves-and-contexts/#context) explains contexts).
+- **`Patient p0`, with nothing under it.** The runner then lists each patient in the data. With no data file it uses `data/empty.json`, which holds one empty patient, `p0`, and `Hello` has no definitions to evaluate for a patient.
+- **`kotlin-logging: initializing...`** is printed by the translator the first time it logs anything. It is not a result.
+- **A line such as `Warning: [NUMBER-1] checked the number`** is a message the library itself reports with CQL's `Message` function ([Part 13](../writing-good-cql/#raising-a-warning-or-an-error)); `Basics.cql`, in [Part 5](../types-and-null/), has one.
 
 To write your own, put a library anywhere and give `run.mjs` its path:
 
@@ -105,16 +118,17 @@ To write your own, put a library anywhere and give `run.mjs` its path:
 mkdir -p ~/my-cql && cat > ~/my-cql/Scratch.cql <<'END'
 library Scratch version '1.0.0'
 define "Hello": 'hi'
-define "Broken": hello + 1
+define "Broken": hello + ' there'
 END
 node run.mjs ~/my-cql/Scratch.cql
 ```
 
+<!-- check-output dir=examples/cql run="python3 pages/run_block.py first-library.md Scratch.cql" exit=1 -->
 ```text
 Scratch 3:18: Could not resolve identifier hello. Consider whether the identifier Hello (differing only in case) was intended.
 ```
 
-Errors come with the line and column (`3:18`). Fix the name and run it again. `node elm.mjs <library> [define]` prints the compiled ELM, which [Part 17](../under-the-hood/) explains. Each part from here on says which library file holds its examples.
+Errors come with the line and column (`3:18`). Fix the name (`Hello`) and run it again: `"Broken"` is then `"hi there"`. `node elm.mjs <library> [define]` prints the compiled ELM, which [Part 17](../under-the-hood/) explains. Each part from here on says which library file holds its examples.
 
 ## Other tools for running CQL
 
@@ -139,7 +153,7 @@ docker run -d --name fhir-cr -p 127.0.0.1:8080:8080 \
   hapiproject/hapi:v9.0.0-1
 ```
 
-`HAPI_FHIR_CR_ENABLED` sets the server's `hapi.fhir.cr.enabled` setting. The second setting works around a bug in this version that stops measures from running against the server's own data ([Part 15](../worked-example/#known-limits-of-hapi-900) explains); you do not need it for this part, but keep it so the same server works for Part 15.
+`HAPI_FHIR_CR_ENABLED` sets the server's `hapi.fhir.cr.enabled` setting. The second setting works around a bug in this version that stops measures from running against the server's own data ([Part 15](../worked-example/#known-limits-of-hapi-900) explains); you do not need it for this part, but keep it so the same server works for [Part 15](../worked-example/).
 
 This server has no authentication, and `$cql` runs whatever expression it is sent, against every record on the server. Keep it on your own computer (the command publishes it on `127.0.0.1` only), and never put real data on it.
 
@@ -169,6 +183,7 @@ curl -s -X POST "http://localhost:8080/fhir/\$cql" -H "Content-Type: application
 
 The answer is a Parameters resource too:
 
+<!-- check-output dir=examples/cql run="python3 pages/run_block.py first-library.md \$cql" mask="\"valueInteger\": \d+" -->
 ```json
 {
   "resourceType": "Parameters",
@@ -179,11 +194,11 @@ The answer is a Parameters resource too:
 }
 ```
 
-Amina was born on 12 April 1988, so the number depends on the day you run it: 38 in December 2026. If the server does not have the patient you name, the answer is not an error but an empty result marked `unknown`, so if you see that, check that the load printed `200`. `server/run.py` runs this step and the server part of [Part 15](../worked-example/) with checks, and CI runs it on every change. [Part 14](../cql-in-the-fhir-ecosystem/) shows how to store whole libraries and measures on the server and evaluate them.
+Amina was born on 12 April 1988, so the number depends on the day you run it: 38 in December 2026. If the server does not have the patient you name, the answer is not an error but an empty result marked `unknown`, so if you see that, check that the load printed `200`. If you asked about the patient *before* loading it, HAPI keeps giving the old `unknown` for about a minute, even after the load succeeds: it reuses the result of an identical search for one minute, and the CQL engine looks the patient up by searching. In our runs the right answer came 61 to 69 seconds after the first question. Wait a little over a minute and ask again, or add `-H "Cache-Control: no-cache"` to the `curl` command, which tells HAPI not to reuse a cached search ([Part 15](../worked-example/#known-limits-of-hapi-900) records this). `server/run.py` runs this step and the server part of [Part 15](../worked-example/) with checks, and CI runs it on every change. [Part 14](../cql-in-the-fhir-ecosystem/) shows how to store whole libraries and measures on the server and evaluate them.
 
 ## Things to try
 
-1. Add a definition to a copy of `FirstPatient.cql` that counts Amina's Encounters, and run it. What is the count?
+1. Add a definition to a copy of `FirstPatient.cql` that counts Amina's Encounters, and run it (for example `cp libraries/FirstPatient.cql ~/my-cql/`, then `node run.mjs ~/my-cql/FirstPatient.cql amina.json`). What is the count?
 
    <details><summary>What you should see</summary>
 
@@ -197,11 +212,25 @@ Amina was born on 12 April 1988, so the number depends on the day you run it: 38
 
    </details>
 
-2. Run `node run.mjs FirstPatient karim.json` and compare `"Observation Count"` with Amina's 5. Why is it different?
+2. Run `node run.mjs FirstPatient tariq.json` and compare `"Observation Count"` with Amina's 5. Why is it different?
 
    <details><summary>What you should see</summary>
 
-   Karim's record (`data/karim.json`) has one Observation, a single HbA1c result, so the count is 1. A retrieve returns whatever the current patient's record holds; nothing in the library is specific to Amina.
+   Tariq's record (`data/tariq.json`) has one Observation, a single HbA1c result, so the count is 1. A retrieve returns whatever the current patient's record holds; nothing in the library is specific to Amina.
+
+   </details>
+
+3. Check the prediction you made in [Part 2](../just-enough-fhir/#things-to-try): run `node run.mjs Exercises amina.json valuesets.json`, which holds the answers to every part's exercises, and find `P2 Final Observations`.
+
+   <details><summary>What you should see</summary>
+
+   `P2 Final Observations → 4`: the three valid HbA1c results and the blood pressure. `a1c-err` is entered in error. The definition in `Exercises.cql` is:
+
+   ```cql
+   define "P2 Final Observations": Count([Observation] O where O.status = 'final')
+   ```
+
+   The `where` keeps only the Observations whose status is `final`; [Part 7](../queries/#source-alias-and-where) explains queries like this one.
 
    </details>
 
@@ -209,4 +238,5 @@ Amina was born on 12 April 1988, so the number depends on the day you run it: 38
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html).
 - HAPI FHIR, [hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter) configuration, for clinical reasoning and `$cql`.
-- npm packages `@cqframework/cql` 5.9.0, `cql-execution` 3.3.2 and `cql-exec-fhir` 2.2.0. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- HAPI FHIR, [JPA server configuration](https://hapifhir.io/hapi-fhir/docs/server_jpa/configuration.html), on search result caching (one minute by default, and `Cache-Control: no-cache`), read on 27 December 2026; measured on `hapiproject/hapi:v9.0.0-1` the same day.
+- npm packages `@cqframework/cql` 5.9.0, `cql-execution` 3.3.2 and `cql-exec-fhir` 2.2.0. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

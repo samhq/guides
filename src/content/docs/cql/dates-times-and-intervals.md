@@ -1,6 +1,6 @@
 ---
 title: "Dates, times and intervals"
-description: "Time is at the centre of clinical logic: “in the measurement period,” “within 30 days of discharge,” “before the age of two.” CQL has precise date arithmetic, a rich set of timing phrases and a full interval algebra."
+description: "Time is at the centre of clinical logic. CQL has precise date arithmetic, timing phrases such as “within 30 days of”, a full interval type and a clear rule for partial dates."
 sidebar:
   order: 8
   label: "8. Dates, times and intervals"
@@ -8,7 +8,7 @@ sidebar:
 
 Time is at the centre of clinical logic: “in the measurement period,” “within 30 days of discharge,” “before the age of two.” CQL has precise date arithmetic, a rich set of timing phrases and a full interval type. It also handles **partial dates**, which are common in health records, through a clear rule about uncertainty.
 
-The examples in this part are in `examples/cql/libraries/Dates.cql` and `libraries/Timing.cql`; run one with `node run.mjs Dates amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+The examples in this part are in `examples/cql/libraries/Dates.cql` and `libraries/Timing.cql`; run them with `node run.mjs Dates` and `node run.mjs Timing amina.json valuesets.json` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## Date and time values
 
@@ -153,7 +153,7 @@ These come up less often, but you will meet them in published libraries. Each on
 
 | Expression | Result |
 | --- | --- |
-| `collapse { Interval[@2026-01-01, @2026-01-03], Interval[@2026-01-04, @2026-01-06] } per day` | one interval, 1 to 6 January: with `per day`, intervals one day apart count as touching |
+| `collapse { Interval[@2026-01-01T00:00:00.0, @2026-01-03T00:00:00.0], Interval[@2026-01-04T00:00:00.0, @2026-01-06T00:00:00.0] } per day` | one interval, midnight on 1 January to midnight on 6 January: counted in whole days, the two intervals meet. Without `per day` the engine returns both, because their boundaries are at millisecond precision and a day separates them |
 | `expand { Interval[@2026-01-01, @2026-01-03] } per day` | three one-day intervals, one per day |
 | `Interval[1, 10] properly includes Interval[1, 10]` | `false`: “properly” means the included interval must be strictly smaller (`includes` gives `true`) |
 | `successor of @2026-12-31` | `@2027-01-01`, the next value at the same precision |
@@ -217,4 +217,4 @@ Read them aloud and they say exactly what they do. That is one of CQL’s real s
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on date and time, intervals and timing phrases.
 - HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), on date/time and interval operators.
-- The cql-execution 3.3.2 source, for `point from`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- The cql-execution 3.3.2 source, for `point from`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

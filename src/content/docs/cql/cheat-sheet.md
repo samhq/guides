@@ -58,4 +58,4 @@ C.code in "Value Set"     C.code ~ "Code"     C.clinicalStatus ~ "Active"
 Message(X, true, 'CODE-1', 'Trace', 'text')        // returns X, reports the text
 ```
 
-From `examples/cql`: `node run.mjs Library data.json valuesets.json` runs a library, `node elm.mjs Library "Name"` prints one definition's ELM, `npm run verify`, `npm test` and `npm run mutate` check everything.
+From `examples/cql`: `node run.mjs Library data.json valuesets.json` runs a library (a file name with a `/`, such as `~/my-cql/patient.json` or `~/my-cql/Mine.cql`, is a path to your own file), `node elm.mjs Library "Name"` prints one definition's ELM, `npm run verify`, `npm test` and `npm run mutate` check everything.

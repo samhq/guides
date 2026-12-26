@@ -7,3 +7,4 @@ cds-hooks
 dhis2
 hie
 dicom
+cql

@@ -16,7 +16,7 @@
   {"library": "DiabetesCare", "data": ["amina.json"], "valueSets": "valuesets.json"},
   {"library": "HbA1cReminder", "data": ["amina.json"], "valueSets": "valuesets.json"},
   {"library": "CheatSheet", "data": ["amina.json"], "valueSets": "valuesets.json"},
-  {"library": "DiabetesHbA1cPoorControl", "data": ["amina.json", "karim.json", "rina.json", "jamal.json", "nadia.json", "salma.json"], "valueSets": "valuesets.json"},
+  {"library": "DiabetesHbA1cPoorControl", "data": ["amina.json", "tariq.json", "purnima.json", "zahid.json", "nadia.json", "salma.json"], "valueSets": "valuesets.json"},
   {"library": "Reuse", "data": ["amina.json"], "valueSets": "valuesets.json"},
   {"library": "MeasureShapes", "data": ["amina.json"], "valueSets": "valuesets.json"},
   {"library": "Exercises", "data": ["amina.json"], "valueSets": "valuesets.json"}

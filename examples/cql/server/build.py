@@ -1,5 +1,5 @@
 """Build the FHIR resources the CQL guide's server labs load (Part 3 and Part 15, Step 7):
-the two value sets, the two libraries, the Measure, and one transaction Bundle per test patient.
+the three value sets, the two libraries, the Measure, and one transaction Bundle per test patient.
 
     python3 server/build.py        # from examples/cql; writes server/out/
 
@@ -14,7 +14,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 CQL = HERE.parent
 OUT = HERE / "out"
 BASE = "http://example.org/fhir"
-PATIENTS = ["amina", "karim", "rina", "jamal", "nadia", "salma"]
+PATIENTS = ["amina", "tariq", "purnima", "zahid", "nadia", "salma"]
 
 
 def write(name, resource):

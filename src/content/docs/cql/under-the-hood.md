@@ -6,6 +6,8 @@ sidebar:
   label: "17. Under the hood"
 ---
 
+CQL runs in two stages. A **translator** turns CQL text into ELM, a typed expression tree, checking and resolving everything it can ahead of time. An **engine** then walks that tree for each patient, calling out to a data provider for retrieves and a terminology provider for value sets. Knowing this pipeline helps you debug CQL, and it is essential if you want to build tooling.
+
 ```mermaid
 flowchart TD
   CQL["CQL text (.cql files)"] --> T
@@ -20,9 +22,6 @@ flowchart TD
 ```
 
 *Translation happens once, when the logic is published. Evaluation happens every time it runs.*
-
-CQL runs in two stages. A **translator** turns CQL text into ELM, a typed expression tree, checking and resolving everything it can ahead of time. An **engine** then walks that tree for each patient, calling out to a data provider for retrieves and a terminology provider for value sets. Knowing this pipeline helps you debug CQL, and it is essential if you want to build tooling.
-
 
 The ELM in the middle is the portable artefact: publish it once, and any conforming engine can run it with its own providers.
 
@@ -187,4 +186,4 @@ The most common causes, in order: a `null` that a `where` silently dropped, a st
 - HL7, CQL specification, [Logical specification (ELM)](https://cql.hl7.org/04-logicalspecification.html).
 - HL7, CQL specification, [Developer's Guide](https://cql.hl7.org/03-developersguide.html).
 - cqframework, [clinical\_quality\_language](https://github.com/cqframework/clinical_quality_language), release 5.9.0, for translator options.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

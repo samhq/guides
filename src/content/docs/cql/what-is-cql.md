@@ -1,6 +1,6 @@
 ---
 title: "What CQL is and why it exists"
-description: "CQL is a standard language from HL7 (Health Level Seven International, which also publishes FHIR) for writing clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%,” in a form that both people and computers can read."
+description: "CQL is an HL7 standard language for clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%,” written so that both people and computers can read it."
 sidebar:
   order: 1
   label: "1. What CQL is"
@@ -65,7 +65,7 @@ define "Poor Control":
   ("Most Recent HbA1c".value as Quantity) > 9 '%'
 ```
 
-Even without training, you can probably guess what it does. It finds this year’s final HbA1c test results (4548-4 is the test’s code in LOINC, the standard code system for laboratory tests), picks the most recent one, and checks whether it is above 9%. For Amina, “Poor Control” evaluates to `true`, because her October result was 9.4%. That readability is the point: clinicians can review the logic, and computers can run it exactly.
+Even without training, you can probably guess what it does. It finds this year’s final HbA1c test results (HbA1c is a blood test that shows average blood sugar over the past two to three months; 4548-4 is the test’s code in LOINC, the standard code system for laboratory tests), picks the most recent one, and checks whether it is above 9%. For Amina, “Poor Control” evaluates to `true`, because her October result was 9.4%. That readability is the point: clinicians can review the logic, and computers can run it exactly.
 
 ## Key properties of the language
 
@@ -128,7 +128,7 @@ You may know **FHIRPath**, the path language used inside FHIR ([FHIR guide, Part
 
    </details>
 
-2. Work on a copy: change the default `"Measurement Period"` in `Taste.cql` to 2025 and run it again. What changes, and why? Undo the change with `git checkout libraries/Taste.cql` afterwards.
+2. Work on a copy: `mkdir -p ~/my-cql && cp libraries/Taste.cql ~/my-cql/`, change the copy's default `"Measurement Period"` to 2025, and run it with `node run.mjs ~/my-cql/Taste.cql amina.json valuesets.json` (a path to a `.cql` file runs that file). What changes, and why?
 
    <details><summary>What you should see</summary>
 
@@ -140,4 +140,4 @@ You may know **FHIRPath**, the path language used inside FHIR ([FHIR guide, Part
 
 - HL7, [Clinical Quality Language specification](https://cql.hl7.org/), Introduction and Author's Guide.
 - HL7, [Using CQL with FHIR](https://hl7.org/fhir/uv/cql/) IG.
-- `examples/cql/libraries/Taste.cql` and `data/amina.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- `examples/cql/libraries/Taste.cql` and `data/amina.json`. Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.

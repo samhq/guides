@@ -35,14 +35,15 @@ export const visit = (start, { end, status = "finished", code = "185349003" } = 
   };
 };
 
-/** An HbA1c result. value: a number in %, or null for a result with no value. */
-export const hba1c = (when, value, { status = "final", unit = "%" } = {}) => (pid) => ({
+/** An HbA1c result. value: a number in %, or null for a result with no value.
+ *  unit: the UCUM code; label: the unit text people read, the code unless given. */
+export const hba1c = (when, value, { status = "final", unit = "%", label = unit } = {}) => (pid) => ({
   resourceType: "Observation", id: id("a1c"), status, subject: ref(pid),
   code: { coding: [{ system: "http://loinc.org", code: "4548-4" }] },
   effectiveDateTime: when.includes("T") ? when : `${when}T09:00:00+06:00`,
   ...(value === null
     ? { dataAbsentReason: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/data-absent-reason", code: "error" }] } }
-    : { valueQuantity: { value, unit, system: "http://unitsofmeasure.org", code: unit } }),
+    : { valueQuantity: { value, unit: label, system: "http://unitsofmeasure.org", code: unit } }),
 });
 
 /** A palliative care procedure: performed at a time (performedDateTime) or over a period. */

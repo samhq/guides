@@ -5,23 +5,23 @@
   {
    "resource": {
     "resourceType": "Patient",
-    "id": "jamal-04",
+    "id": "tariq-02",
     "name": [
      {
-      "family": "Uddin",
+      "family": "Hossain",
       "given": [
-       "Jamal"
+       "Tariq"
       ]
      }
     ],
     "gender": "male",
-    "birthDate": "1990-11-11"
+    "birthDate": "1974-02-20"
    }
   },
   {
    "resource": {
     "resourceType": "Condition",
-    "id": "dm-j",
+    "id": "dm-t",
     "clinicalStatus": {
      "coding": [
       {
@@ -39,14 +39,39 @@
      ]
     },
     "subject": {
-     "reference": "Patient/jamal-04"
+     "reference": "Patient/tariq-02"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "a1c-t1",
+    "status": "final",
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "4548-4"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/tariq-02"
+    },
+    "effectiveDateTime": "2026-05-10T09:00:00+06:00",
+    "valueQuantity": {
+     "value": 7.0,
+     "unit": "%",
+     "system": "http://unitsofmeasure.org",
+     "code": "%"
     }
    }
   },
   {
    "resource": {
     "resourceType": "Encounter",
-    "id": "enc-j1",
+    "id": "enc-t1",
     "status": "finished",
     "class": {
      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
@@ -63,11 +88,11 @@
      }
     ],
     "subject": {
-     "reference": "Patient/jamal-04"
+     "reference": "Patient/tariq-02"
     },
     "period": {
-     "start": "2026-09-15T10:00:00+06:00",
-     "end": "2026-09-15T10:20:00+06:00"
+     "start": "2026-05-10T08:30:00+06:00",
+     "end": "2026-05-10T09:00:00+06:00"
     }
    }
   }

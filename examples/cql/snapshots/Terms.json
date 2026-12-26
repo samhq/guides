@@ -6,7 +6,34 @@
       "Concept In VS": true,
       "FHIR Concept In VS": true,
       "FHIR Concept Equiv Code": true,
-      "Inline Code": true
+      "Inline Code": true,
+      "Clinically Active Diabetes": [
+        {
+          "resourceType": "Condition",
+          "id": "dm",
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                "code": "active"
+              }
+            ]
+          },
+          "code": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "44054006",
+                "display": "Type 2 diabetes mellitus"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/amina-01"
+          },
+          "onsetDateTime": "2021-05-10"
+        }
+      ]
     }
   }
 }

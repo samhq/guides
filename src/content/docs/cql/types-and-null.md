@@ -8,7 +8,7 @@ sidebar:
 
 CQL is strongly typed: every value has a type, and the compiler checks that operators fit their operands. It also treats missing data as a first-class idea, using `null` and a three-valued logic. Getting comfortable with both is the foundation for everything else.
 
-The examples in this part are in `examples/cql/libraries/Basics.cql` and `libraries/EqualityAndNull.cql`; run one with `node run.mjs Basics` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
+The examples in this part are in `examples/cql/libraries/Basics.cql` and `libraries/EqualityAndNull.cql`; run them with `node run.mjs Basics` and `node run.mjs EqualityAndNull` from `examples/cql` ([Part 3](../first-library/#run-it-in-the-workbench) explains the runner).
 
 ## The built-in types
 
@@ -27,7 +27,7 @@ The examples in this part are in `examples/cql/libraries/Basics.cql` and `librar
 | Code | `Code '4548-4' from "LOINC"` | A single code |
 | Concept | `Concept { Code ..., Code ... }` | One or more codes meaning the same thing |
 | List\<T> | `{ 1, 2, 3 }` | Ordered; may contain duplicates and nulls |
-| Interval\<T> | `Interval[1, 10)` | A range of ordered values (Part 8) |
+| Interval\<T> | `Interval[1, 10)` | A range of ordered values ([Part 8](../dates-times-and-intervals/#intervals)) |
 | Tuple | `Tuple { name: 'Amina', age: 38 }` | A structure with named fields |
 | Choice\<A, B> | (from models) | A value that may be one of several types |
 | Any |  | The supertype of everything |
@@ -182,4 +182,4 @@ define "Summary Age": "Summary".age
 
 - HL7, CQL specification, [Author's Guide](https://cql.hl7.org/02-authorsguide.html), on types and missing information.
 - HL7, CQL specification, [Appendix B, CQL reference](https://cql.hl7.org/09-b-cqlreference.html), for the logical operators, `Coalesce`, `=` and `~`.
-- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 24 December 2026.
+- Checked with the workbench engine (reference translator 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0) on 26 December 2026.
