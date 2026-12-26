@@ -70,27 +70,30 @@ code systems that keep their own licences:
 - SNOMED CT: concept identifiers, fully specified names and preferred terms
   are copyright SNOMED International, from the SNOMED CT Global Patient Set
   (https://www.snomed.org/gps), used under the Creative Commons
-  Attribution-NoDerivatives 4.0 International licence. The Global Patient Set
-  does not include synonyms, relationships or the hierarchy. The guides do
-  not reproduce them: for synonyms and defining relationships, the clinical
-  terminologies guide gives the commands that show them on a public
-  terminology server, not the results. To explain how SNOMED CT works, it
-  states a few individual facts, such as that one concept is a kind of
-  another, and the sizes of some query results; the analytics guide's OMOP
-  parts show a few hierarchy query results from OHDSI's samples. These are
-  short quotations for teaching, are not covered by the Global Patient Set
-  licence, and may not be reused from here. The terminology capstone's
-  expected/codes.json lists only the few SNOMED CT codes its records and map
-  use, with the size of each list; it does not publish value set expansions
-  derived from the hierarchy, which the scripts fetch when they run. The Global
-  Patient Set's licence forbids distributing modified versions: the guides
-  quote individual identifiers and terms unchanged and do not redistribute the
-  set or a subset of it. That is this site's reading of the licence; SNOMED
-  International has not been asked to confirm it. SNOMED CT was originally created by the
-  College of American Pathologists. "SNOMED" and "SNOMED CT" are registered
-  trademarks of SNOMED International. Using SNOMED CT's hierarchy,
-  relationships or reference sets in a system of your own needs an Affiliate
-  Licence (see the clinical terminologies guide, Part 4).
+  Attribution-NoDerivatives 4.0 International licence. The rule this site
+  follows: The site quotes only Global Patient Set content (a concept
+  identifier with its fully specified name or preferred term, and its status,
+  under CC BY-ND 4.0), as single facts. It does not quote synonyms,
+  relationships or attribute values, and does not print or commit lists of
+  codes worked out from the hierarchy; code that needs such a list builds it
+  at run time. Labs teach hierarchy, subsumption, relationships and roll-up on
+  the site's invented teaching code system, not on SNOMED CT. A lab may still
+  run a hierarchy query (ECL) on SNOMED CT through a public server; the page
+  then prints only the number of concepts and the edition, never the codes.
+  The site does not describe any use as exempt from the licence (evaluation,
+  learning, teaching), and using SNOMED CT's hierarchy in a system needs an
+  Affiliate Licence. The terminology capstone's expected/codes.json holds no
+  SNOMED CT codes, only the size of each SNOMED CT list; its scripts fetch the
+  lists when they run. The Global Patient Set's licence forbids distributing
+  modified versions: the guides quote individual identifiers and terms
+  unchanged and do not redistribute the set or a subset of it. That is this
+  site's reading of the licence; SNOMED International has not been asked to
+  confirm it. SNOMED CT was originally created by the College of American
+  Pathologists. "SNOMED" and "SNOMED CT" are registered trademarks of SNOMED
+  International. The invented teaching codes (T-1000 and so on,
+  https://healthdataguides.com/terminology/CodeSystem/teaching-codes, in
+  examples/terminology/teaching-codes.tsv) are this site's own work and are
+  not SNOMED CT.
 - This material contains content from LOINC (https://loinc.org). LOINC is
   copyright Regenstrief Institute, Inc. and the Logical Observation Identifiers
   Names and Codes (LOINC) Committee and is available at no cost under the
@@ -99,7 +102,8 @@ code systems that keep their own licences:
 - International Classification of Diseases, Eleventh Revision (ICD-11), World
   Health Organization (WHO) 2019, used under the Creative Commons
   Attribution-NoDerivatives 3.0 IGO licence (https://icd.who.int/en/docs/ICD11-license.pdf).
-  Codes are shown with their titles. Mappings, crosswalks and translations of
+  Codes are shown with their titles; the terminology capstone's
+  expected/codes.json keeps each ICD-11 code with its title and URI. Mappings, crosswalks and translations of
   ICD-11 need a separate written agreement with WHO; the guides describe WHO's
   own mapping tables but do not reproduce them.
 - ICD-10 is copyright World Health Organization and is not openly licensed.

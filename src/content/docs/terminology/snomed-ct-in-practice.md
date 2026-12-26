@@ -1,6 +1,6 @@
 ---
 title: "SNOMED CT in practice"
-description: "Working with SNOMED CT: the Expression Constraint Language (ECL) with real queries, reference sets, inactive concepts, extensions, editions and versions, how to search it, and its licence, including what it means for low- and middle-income countries."
+description: "Working with SNOMED CT: ECL queries, reference sets, inactive concepts, editions and versions, searching, and its licence, including what it means for low- and middle-income countries."
 sidebar:
   order: 4
   label: "4. SNOMED CT in practice"
@@ -17,16 +17,16 @@ Every example below was run on tx.fhir.org against the July 2026 International E
 ```bash
 curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\$expand" \
   --data-urlencode "url=http://snomed.info/sct?fhir_vs=ecl/<< 398254007" \
-  | python3 -c "import json,sys; e=json.load(sys.stdin)['expansion']; print(e['total']); [print(c['code'], c['display']) for c in e['contains']]"
+  | python3 -c "import json,sys; e=json.load(sys.stdin)['expansion']; print('total:', e.get('total'), ' in this answer:', len(e.get('contains', []))); [print('edition:', p['valueUri'].split('|')[1]) for p in e.get('parameter', []) if p['name'] == 'used-codesystem']"
 ```
 
+<!-- check-output dir=examples/terminology run='curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\$expand" --data-urlencode "url=http://snomed.info/sct?fhir_vs=ecl/<< 398254007" | python3 -c "import json,sys; e=json.load(sys.stdin)['"'"'expansion'"'"']; print('"'"'total:'"'"', e.get('"'"'total'"'"'), '"'"' in this answer:'"'"', len(e.get('"'"'contains'"'"', []))); [print('"'"'edition:'"'"', p['"'"'valueUri'"'"'].split('"'"'|'"'"')[1]) for p in e.get('"'"'parameter'"'"', []) if p['"'"'name'"'"'] == '"'"'used-codesystem'"'"']"' live='(?<=total: )\d+' live='(?<=in this answer: )\d+' live='(?<=version/)\d+' -->
 ```text
-8
-398254007 Pre-eclampsia
-…
+total: 8  in this answer: 8
+edition: http://snomed.info/sct/900000000000207008/version/20260701
 ```
 
-The first line is the total: pre-eclampsia itself and its seven subtypes, one code and preferred term per line. (Run it to see them. The guide does not list the results of hierarchy queries, because the hierarchy is not part of the free Global Patient Set: see [Licensing](#licensing).)
+The first line gives the total, pre-eclampsia itself and its seven subtypes, and the number of codes in this answer, which is smaller when you ask for one page (`count`). The second is the SNOMED CT edition and version that answered. The command prints only these, not the codes: the guide does not list the results of hierarchy queries, because the hierarchy is not part of the free Global Patient Set (see [Licensing](#licensing), and [Following this guide's labs](#following-this-guides-labs) on whether you may run them).
 
 `--data-urlencode` takes care of the spaces and symbols in the expression. Change the ECL after `ecl/` to try the other examples. Terms between vertical bars, such as `<< 398254007 |Pre-eclampsia|`, are allowed in ECL and make it readable, but tx.fhir.org does not accept them in this URL: it answers `ValueSet not found`, which does not point to the cause. **Remove everything between bars, bars included, before you paste an example**; the examples below give the line to paste where they show terms. (tx.fhir.org does accept terms when the value set is sent in a request body, as the capstone does.)
 
@@ -41,7 +41,7 @@ The first line is the total: pre-eclampsia itself and its seven subtypes, one co
 | `> 398254007` | Its ancestors | Every concept above it, up to the root |
 | `>> 398254007` | Itself and its ancestors | 20 concepts |
 | `>! 398254007` | Its parents only | 1 concept |
-| `<! 138875005` | The root's children | The 19 top-level concepts of [Part 3](../snomed-ct-the-model/#relationships-and-the-hierarchy) |
+| `<! 138875005` | The root's children | 19 concepts, the top-level concepts of [Part 3](../snomed-ct-the-model/#relationships-and-the-hierarchy) |
 
 `<<` is the one you will use most. A value set for a condition almost always means “this concept and every kind of it”. For that common case FHIR also defines a shorter implicit value set without ECL, `http://snomed.info/sct?fhir_vs=isa/398254007`, which gives the same 8 concepts.
 
@@ -64,7 +64,7 @@ A **refinement**, after a colon, selects concepts by their attributes. All clini
 < 404684003 |Clinical finding| : 246075003 |Causative agent| = 52584002 |Measles morbillivirus|
 ```
 
-To paste: `< 404684003 : 246075003 = 52584002`. This returns 16 concepts: the disease itself and complications of it in several organs. They sit in different branches of the hierarchy, so no single `<<` could have found them all.
+To paste: `< 404684003 : 246075003 = 52584002`. This returns 16 concepts.
 
 Attribute queries are powerful, and they are also where most ECL mistakes happen. Compare two ways to ask for measles-containing vaccines:
 
@@ -74,15 +74,15 @@ Attribute queries are powerful, and they are also where most ECL mistakes happen
 | `< 787859002 |Vaccine product| : 127489000 |Has active ingredient| = 120997001 |Measles morbillivirus Ag|` | 7 |
 | `< 787859002 : 127489000 = << 120997001` | 11 |
 
-The second query misses the four live attenuated vaccines. Their active ingredient is not `120997001` itself but a more specific concept, a *subtype* of it. Adding `<<` before the attribute value, as in the third query, finds them. The lesson: use `<<` on attribute values unless you really mean one exact value, and always check an attribute query against a hierarchy query, or against the concepts you expect.
+The second query finds 7 of the 11. An attribute value written without `<<` matches only concepts whose attribute has exactly that value, not a more specific concept below it. Adding `<<` before the attribute value, as in the third query, gives all 11. The lesson: use `<<` on attribute values unless you really mean one exact value, and always check an attribute query against a hierarchy query, or against the concepts you expect.
 
 ### More operators
 
 A few more parts of ECL that you will meet:
 
-- **Dotted attributes** follow an attribute from a concept: `14189004 |Measles| . 246075003 |Causative agent|` returns whatever measles is caused by, here the virus.
-- **Member of**, `^`, selects the members of a reference set: `^ 723264001 |Lateralizable body structure reference set|`. That refset is large: tx.fhir.org refuses to expand more than 10,000 codes, so add `--data-urlencode "count=10"` to the command to see the first ten.
-- **Filters**, in double braces, restrict by description, module and more: `<< 398254007 {{ term = "sev" }}` returns the pre-eclampsia concepts that have a description with a word starting *sev*: on tx.fhir.org, in December 2026, just *Severe pre-eclampsia*. By default the term filter matches the start of words, in any order, across all of a concept's descriptions in the server's language, not just the preferred term.
+- **Dotted attributes** follow an attribute from a concept: `14189004 |Measles| . 246075003 |Causative agent|` returns the values of that attribute for measles: 1 concept on tx.fhir.org in December 2026.
+- **Member of**, `^`, selects the members of a reference set: `^ 723264001 |Lateralizable body structure reference set|`. That refset is large: tx.fhir.org refuses to expand more than 10,000 codes, so add `--data-urlencode "count=10"` to the command to ask for the first ten. The answer then says `total: None  in this answer: 10`: for this expansion the server reports no total.
+- **Filters**, in double braces, restrict by description, module and more: `<< 398254007 {{ term = "sev" }}` returns the pre-eclampsia concepts that have a description with a word starting *sev*: 1 concept on tx.fhir.org in December 2026. By default the term filter matches the start of words, in any order, across all of a concept's descriptions in the server's language, not just the preferred term.
 - **Cardinality** and **groups** constrain how many times an attribute appears, and whether attributes share a group: `[1..1]`, `{ … }`.
 
 The full specification has many more examples. ECL is precise, so read it carefully before you use a feature you have not tested.
@@ -139,7 +139,7 @@ http://snomed.info/sct/83821000000107/version/20261021        UK edition, 21 Oct
 http://snomed.info/sct/11000146104/version/20260930           Netherlands edition, 30 September 2026
 ```
 
-tx.fhir.org hosts all three, among others. Ask for an edition with the `system-version` parameter of `$expand`. Expanding `<< 398254007` in the UK edition gives the same eight concepts, but some displays use British spelling (*haemolysis* for *hemolysis*), chosen by the UK edition's language refset.
+tx.fhir.org hosts all three, among others. Ask for an edition with the `system-version` parameter of `$expand`. Expanding `<< 398254007` in the UK edition (21 October 2026) also gives 8 concepts. An edition's displays can differ from the International Edition's, because each edition's language reference set chooses its preferred terms.
 
 Some things to know about versions:
 
@@ -163,7 +163,7 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\
   --data-urlencode "filter=preeclampsia" --data-urlencode "count=10"
 ```
 
-That finds *Pre-eclampsia*, although its preferred term has a hyphen: the server searches the synonyms too. Restricting the hierarchy matters: without it, a search for “measles” returns vaccines, organisms, antibody tests and disorders all mixed together. Text matching differs between servers, so test your searches on the server you will use.
+On tx.fhir.org in December 2026 this finds 1 concept; the same search for `pre-eclampsia`, with the hyphen, finds 14. How a server splits text into words decides what a search finds. Restricting the hierarchy matters: without it, a search for “measles” returns vaccines, organisms, antibody tests and disorders all mixed together. Text matching differs between servers, so test your searches on the server you will use.
 
 ## Licensing
 
@@ -209,24 +209,24 @@ For a system in a country without a licence, the GPS is the legal route, so it i
 
 ### Following this guide's labs
 
-Many labs in this guide ask tx.fhir.org to use SNOMED CT's hierarchy: ECL queries, `$subsumes`, and value sets defined by *is a*. Be clear about what that means:
+A few labs in this guide ask tx.fhir.org to use SNOMED CT's hierarchy: the ECL examples on this page, the expansion in [Part 8](../value-set-design/#expansions), the paging exercise in [Part 10](../terminology-server-operations/#things-to-try), the type-ahead search and the run with the server's expansion in [Part 12](../terminology-in-practice/#forms-capturing-codes-at-the-source), and the capstone's SNOMED CT rules ([Part 13](../capstone/)). The pages print only counts and the edition. Hierarchy, subsumption and attributes are taught on the guide's invented teaching codes, on your own server ([How to use this guide](../#the-teaching-codes)). Be clear about what the labs on tx.fhir.org mean:
 
 - **tx.fhir.org gives you no licence** to the content it serves. Its terms cover the service, not SNOMED CT.
 - **SNOMED International publishes no exemption for learning or evaluation.** Its [fee exemptions](https://www.snomed.org/fee-exemptions) page (checked 24 December 2026) lists low-income countries, development licences, qualifying research projects, and humanitarian or charitable uses, most of them by application. This guide cannot tell you that following its labs is covered in your country.
 - **In a member country or a low-income country**, register for the free Affiliate Licence (through MLDS or your national release centre), and the labs are covered by it.
 - **Elsewhere**, explore the hierarchy in SNOMED International's own [SNOMED CT Browser](https://browser.ihtsdotools.org/), which is offered for reference use under its own terms, and read the labs' commands and the sizes of their results on these pages. If you need more, ask SNOMED International.
 
-The labs that use only codes and their names (looking a code up, validating that a code exists) stay within the Global Patient Set.
+The labs that use only codes and their names (looking a code up, validating that a code exists) stay within the Global Patient Set, and the teaching-code labs use no SNOMED CT content at all.
 
 Licence terms change. Read the current Affiliate Licence and fee schedule on [snomed.org](https://www.snomed.org/licensing), and talk to SNOMED International or your national release centre before you decide.
 
 ## Things to try
 
-1. How many concepts does `<< 46764007` (severe pre-eclampsia and every kind of it) give? Paste it after `ecl/` in the first command of this part.
+1. How many concepts does `<< 46764007` give (the concept `46764007 |Severe pre-eclampsia|` and every concept below it)? Paste it after `ecl/` in the first command of this part.
 
    <details><summary>What you should see</summary>
 
-   3 concepts. Run it to see which: severe pre-eclampsia and its subtypes. (The guide gives the size, not the list, for the licence reason in [Licensing](#licensing).)
+   `total: 3`, in the July 2026 edition. (The guide gives the size, not the list, for the licence reason in [Licensing](#licensing).)
 
    </details>
 
@@ -234,7 +234,7 @@ Licence terms change. Read the current Affiliate Licence and fee schedule on [sn
 
    <details><summary>What you should see</summary>
 
-   22 concepts, the first `14189004 Measles`, then complications such as measles keratitis and pneumonia due to measles. Restricting the hierarchy is what keeps vaccines and laboratory tests out of the answer.
+   22 concepts, in the July 2026 edition. The disease itself is `14189004 |Measles|`: look it up with `property=semanticTag`, as in [Part 3](../snomed-ct-the-model/#things-to-try), and its tag is `disorder`. Restricting the hierarchy is what keeps vaccines and laboratory tests out of the answer.
 
    </details>
 

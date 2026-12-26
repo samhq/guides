@@ -54,7 +54,7 @@ LOINC began with laboratory tests and has grown well beyond them. Every term has
 | 1 Laboratory | Tests on specimens | `35276-5` Measles virus IgM; `20454-5` Protein [Presence] in Urine by Test strip |
 | 2 Clinical | Vital signs, body measurements, clinical documents, findings | `8480-6` Systolic blood pressure; `29463-7` Body weight; `18842-5` Discharge summary |
 | 3 Claims attachments | Insurance claim attachments (mostly used in the United States) | |
-| 4 Surveys | Standardised questionnaires and their questions | `44249-1` PHQ-9 quick depression assessment panel |
+| 4 Surveys | Standardised questionnaires and their questions | `44249-1` PHQ-9 quick depression assessment panel [Reported.PHQ] |
 
 For clinical observations, the *system* is often the patient or a body system rather than a specimen. Systolic blood pressure is `Intravascular systolic : Pres : Pt : Arterial system : Qn`. LOINC also tells you the expected unit: for `8480-6`, the example UCUM unit is `mm[Hg]` ([Part 7](../other-code-systems/#ucum-units-of-measure) explains UCUM).
 
@@ -107,6 +107,20 @@ Each part of a LOINC name has its own code, starting with `LP`: `LP39008-5` is t
 ```json
 { "system": "http://loinc.org",
   "filter": [{ "property": "COMPONENT", "op": "=", "value": "LP39008-5" }] }
+```
+
+To expand the rule, wrap it in a `ValueSet` and send it with the examples' `tx.py` client ([Part 10](../terminology-server-operations/#using-operations-from-code)). From `examples/terminology`:
+
+```python
+import tx
+vs = {"resourceType": "ValueSet", "compose": {"include": [{"system": "http://loinc.org",
+      "filter": [{"property": "COMPONENT", "op": "=", "value": "LP39008-5"}]}]}}
+print(tx.expand(vs)["expansion"]["total"])
+```
+
+<!-- check-output dir=examples/terminology run='python3 -c "import tx; vs = {'"'"'resourceType'"'"': '"'"'ValueSet'"'"', '"'"'compose'"'"': {'"'"'include'"'"': [{'"'"'system'"'"': '"'"'http://loinc.org'"'"', '"'"'filter'"'"': [{'"'"'property'"'"': '"'"'COMPONENT'"'"', '"'"'op'"'"': '"'"'='"'"', '"'"'value'"'"': '"'"'LP39008-5'"'"'}]}]}}; print(tx.expand(vs)['"'"'expansion'"'"']['"'"'total'"'"'])"' live='^\d+$' -->
+```text
+17
 ```
 
 On tx.fhir.org that rule expands to 17 codes in LOINC 2.83: IgM in serum, in saliva, in cerebrospinal fluid, as presence, as titre, as units per volume. The capstone uses this kind of rule, and [Part 8](../value-set-design/) discusses when it is a good idea. LOINC also publishes **part hierarchies** and **LOINC Groups** (`LG` codes), which gather related terms for analysis, such as all the terms for one analyte that can be treated as equivalent.

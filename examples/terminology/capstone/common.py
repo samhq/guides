@@ -44,46 +44,64 @@ def classification_code(contains):
     return None
 
 
+def used_versions(expansion):
+    """{system: version} from the expansion's used-codesystem parameters."""
+    out = {}
+    for p in expansion["expansion"].get("parameter", []):
+        if p["name"] == "used-codesystem":
+            system, _, version = (p.get("valueUri") or p.get("valueString") or "").partition("|")
+            out[system] = version
+    return out
+
+
 def code_list(expansion):
     """Reduce an expansion to {system: sorted codes}, the form kept in expected/codes.json.
 
-    For ICD-11 both the entity id and the short code are listed, because records use either."""
-    codes = {}
+    ICD-11 entries keep code, title and URI together, as WHO's ICD-11 licence asks: the short code
+    (such as JA24.1), the entity id the server uses as the code (479404771), the title, and the
+    entity's URI in the release that was expanded. Records use either the short code or the entity id."""
+    release = used_versions(expansion).get(ICD11)
+    codes, icd11 = {}, {}
     for c in expansion["expansion"].get("contains", []):
-        found = codes.setdefault(c["system"], set())
-        found.add(c["code"])
-        if c["system"] == ICD11 and classification_code(c):
-            found.add(classification_code(c))
-    return {system: sorted(found) for system, found in sorted(codes.items())}
+        if c["system"] == ICD11:
+            icd11[c["code"]] = {"code": classification_code(c) or c["code"], "entity": c["code"],
+                                "title": c.get("display"),
+                                "uri": f"http://id.who.int/icd/release/11/{release}/mms/{c['code']}" if release else None}
+        else:
+            codes.setdefault(c["system"], set()).add(c["code"])
+    out = {system: sorted(found) for system, found in codes.items()}
+    if icd11:
+        out[ICD11] = sorted(icd11.values(), key=lambda e: e["code"])
+    return dict(sorted(out.items()))
+
+
+def members(entries):
+    """The codes a list from code_list() accepts: for ICD-11, both the short code and the entity id."""
+    found = set()
+    for e in entries:
+        found |= {e["code"], e["entity"]} if isinstance(e, dict) else {e}
+    return found
 
 
 SNOMED = "http://snomed.info/sct"
-ABOUT = ("Codes only. For SNOMED CT, only the codes this capstone's records and map use are listed, "
-         "with the size of each SNOMED CT part in _snomed_counts: the full lists come from SNOMED CT's "
-         "hierarchy, which is outside the free Global Patient Set, so expand.py fetches them at run time "
-         "instead of keeping them here.")
-
-
-def used_snomed_codes():
-    """The SNOMED CT codes the capstone's records and clinic map use."""
-    used = {r["code"] for r in load("records.json") if r["system"] == SNOMED}
-    for group in load("local/conceptmap.json")["group"]:
-        if group["target"] == SNOMED:
-            used |= {t["code"] for e in group["element"] for t in e.get("target", []) if t.get("code")}
-    return used
+NOT_CHECKED = "not checked offline (SNOMED CT: run online)"
+ABOUT = ("Codes only, written by expand.py --update-expected. No SNOMED CT codes: which concepts a SNOMED CT "
+         "rule takes in comes from SNOMED CT's hierarchy, which is outside the free Global Patient Set, so this "
+         "file keeps only the size of each SNOMED CT part (_snomed_counts), and the offline checks answer "
+         "'" + NOT_CHECKED + "' for every SNOMED CT code. Each ICD-11 entry keeps its code, entity id, "
+         "title and URI together, as WHO's ICD-11 licence asks.")
 
 
 def published(all_codes):
-    """What expected/codes.json keeps: every code, except that SNOMED CT keeps only the used codes."""
-    used = used_snomed_codes()
+    """What expected/codes.json keeps: every code, except SNOMED CT, of which it keeps only the count."""
     kept = {"_about": ABOUT, "_snomed_counts": {}}
     for vs_id, codes in all_codes.items():
         kept[vs_id] = {}
         for system, found in codes.items():
             if system == SNOMED:
                 kept["_snomed_counts"][vs_id] = len(found)
-                found = [c for c in found if c in used]
-            kept[vs_id][system] = found
+            else:
+                kept[vs_id][system] = found
     return kept
 
 

@@ -29,7 +29,7 @@ Every code system has a **system URI** that you put in `Coding.system`. Use exac
 | HL7 code systems | Small lists defined by HL7, such as observation categories | `http://terminology.hl7.org/CodeSystem/...` |
 | FHIR code systems | Lists built into the spec, such as gender | `http://hl7.org/fhir/...` (e.g. `http://hl7.org/fhir/administrative-gender`) |
 
-Two cautions. **Licensing:** SNOMED CT's identifiers and terms are free worldwide through its Global Patient Set (CC BY-ND 4.0), but the full terminology, with its hierarchy and relationships, is free only in member countries and needs a licence elsewhere; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
+Two cautions. **Licensing:** SNOMED CT's identifiers and terms are free worldwide through its Global Patient Set (CC BY-ND 4.0), but using the full terminology, with its hierarchy and relationships, needs an Affiliate Licence: free in member countries and in low-income countries, with annual fees in many others; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
 
 ## CodeSystem, ValueSet and ConceptMap
 
@@ -160,7 +160,7 @@ curl -s "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs&filter=type%20
 190389009  Type 2 diabetes mellitus with ulcer
 ```
 
-Choose the concept that says what the clinician means, at the detail they mean it: 44054006 for a plain diagnosis of type 2 diabetes. The more specific ones are real choices when the record should say more; a rule that looks for "any type 2 diabetes" then needs the hierarchy to find them all ([CQL](../../cql/) and the terminology guide show how). Searching by name and looking codes up use only SNOMED CT's identifiers and terms, which the Global Patient Set makes free worldwide; using its hierarchy is covered by the [terminology guide's licence note](../../terminology/snomed-ct-in-practice/#following-this-guides-labs).
+Choose the concept that says what the clinician means, at the detail they mean it: 44054006 for a plain diagnosis of type 2 diabetes. The others are real choices when the record should say more; a rule that looks for "any type 2 diabetes" then needs SNOMED CT's hierarchy to find every code that counts ([CQL](../../cql/) and the terminology guide show how). Searching by name and looking codes up use only SNOMED CT's identifiers and terms, which the Global Patient Set makes free worldwide; using its hierarchy is covered by the [terminology guide's licence note](../../terminology/snomed-ct-in-practice/#following-this-guides-labs).
 
 The body weight is LOINC again: search `body weight`, skip the `LP` parts, and take **29463-7** *Body weight*, with the unit `kg`. `try/codes.sh` runs all of these and checks the codes; CI runs it.
 
@@ -180,7 +180,7 @@ The routine, in short: search by name in the right code system; skip parts and n
 
    <details><summary>What you should see</summary>
 
-   A plain search for `hypertension` returns a mix (hypertensive retinopathy, hypertension screening…), because the server matches words, not meaning. Search for `hypertensive disorder` and the first result is **38341003** *Hypertensive disorder*, the general concept; `essential hypertension` gives **59621000** *Essential hypertension*, the more specific diagnosis used in [Part 30](../consent-and-provenance/). Choose by what the clinician means, as with diabetes. `display` is the code system's own term for the code, so a reader, or a validator, can check that the code says what the record means. Keep the clinician's words in `CodeableConcept.text`.
+   A plain search for `hypertension` returns a mix (hypertensive retinopathy, hypertension screening…), because the server matches words, not meaning. Search for `hypertensive disorder` and the first result is **38341003** *Hypertensive disorder*; `essential hypertension` gives **59621000** *Essential hypertension*, the diagnosis used in [Part 30](../consent-and-provenance/). Choose by what the clinician means, as with diabetes. `display` is the code system's own term for the code, so a reader, or a validator, can check that the code says what the record means. Keep the clinician's words in `CodeableConcept.text`.
 
    </details>
 

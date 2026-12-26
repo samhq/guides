@@ -9,3 +9,4 @@ hie
 dicom
 cql
 smart
+terminology

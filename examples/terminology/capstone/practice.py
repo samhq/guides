@@ -10,7 +10,7 @@ import csv
 import json
 import sys
 
-from common import HERE, code_list, short, valuesets
+from common import HERE, code_list, members, short, valuesets
 import tx
 
 
@@ -18,10 +18,12 @@ def check_valueset(path):
     mine = json.loads(open(path).read())
     target = valuesets()["preeclampsia-conditions"]
     got, want = code_list(tx.expand(mine, excludeNested=True)), code_list(tx.expand(target, excludeNested=True))
+    got = {system: members(entries) for system, entries in got.items()}  # ICD-11: short code and entity id
+    want = {system: members(entries) for system, entries in want.items()}
     same = True
     for system in sorted(set(got) | set(want), key=short):
-        extra = sorted(set(got.get(system, [])) - set(want.get(system, [])))
-        missing = sorted(set(want.get(system, [])) - set(got.get(system, [])))
+        extra = sorted(got.get(system, set()) - want.get(system, set()))
+        missing = sorted(want.get(system, set()) - got.get(system, set()))
         print(f"{short(system):9} yours {len(got.get(system, [])):3}  capstone {len(want.get(system, [])):3}")
         if extra:
             print(f"          only in yours: {', '.join(extra)}")

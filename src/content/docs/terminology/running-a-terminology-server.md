@@ -1,6 +1,6 @@
 ---
 title: "Running a terminology server"
-description: "When you need your own terminology server, the main open-source and commercial options, running HAPI FHIR with your own code systems and maps, loading SNOMED CT and LOINC, and working offline with expansions done in advance."
+description: "When you need your own terminology server, the main options, running HAPI FHIR with your own code systems and maps, loading SNOMED CT, LOINC and ICD, and working offline."
 sidebar:
   order: 11
   label: "11. Running a server"
@@ -27,12 +27,12 @@ The servers you are most likely to meet, as of December 2026:
 
 | Server | From | Licence | Strengths | Notes |
 |---|---|---|---|---|
-| **HAPI FHIR JPA server** | HAPI FHIR community, Smile Digital Health | Open source (Apache 2.0) | A full FHIR server with terminology operations; easy to run; loads your own code systems, value sets and maps; command-line loaders for SNOMED CT, LOINC and ICD-10 | Handles `is-a` filters on code systems loaded into it, but its terminology documentation does not mention ECL (December 2026). This guide's SNOMED CT value sets are written in ECL, so use Snowstorm, Snowstorm Lite or Ontoserver for them |
+| **HAPI FHIR JPA server** | HAPI FHIR community, Smile Digital Health | Open source (Apache 2.0) | A full FHIR server with terminology operations; easy to run; loads your own code systems, value sets and maps; command-line loaders for SNOMED CT, LOINC and ICD-10 | Handles `is-a` filters and `$subsumes` on code systems loaded into it, once its search index is switched on (below), but its terminology documentation does not mention ECL (December 2026). This guide's SNOMED CT value sets are written in ECL, so use Snowstorm, Snowstorm Lite or Ontoserver for them |
 | **Snowstorm** | SNOMED International | Open source (Apache 2.0) | Built for SNOMED CT: full ECL, multiple editions and extensions side by side, multilingual search; also hosts LOINC and ICD-10 | Powers the SNOMED CT browser; needs Elasticsearch; community support only |
 | **Snowstorm Lite** | SNOMED International | Open source | A small, fast FHIR terminology server for SNOMED CT, aimed at search and offline use; supports a subset of ECL | Can download a release from MLDS automatically if you have access; check its repository for the software licence |
 | **Ontoserver** | CSIRO (Australia) | Commercial | Full ECL, fast search, **syndication** to keep content up to date automatically; widely used for national services | Licence needed |
 | **Open Concept Lab** (OCL) | Open Concept Lab | Open source (MPL 2.0) | Terminology *management*: authoring and publishing code systems, value sets and maps, with a FHIR interface; a digital public good; used with OpenMRS and national programmes | More a management platform than a high-performance SNOMED CT reasoner |
-| **FHIRsmith** | Health Intersections | Open source (BSD 3-clause, Node.js) | The software behind tx.fhir.org (version 1.2.1 in December 2026); hosts a very wide range of code systems | Built to support the FHIR community's tooling |
+| **FHIRsmith** | Health Intersections | Open source (BSD 3-clause, Node.js) | The software behind tx.fhir.org (its `metadata` reported version 1.2.4 on 26 December 2026); hosts a very wide range of code systems | Built to support the FHIR community's tooling |
 
 Others exist, including commercial products from health IT vendors. HL7's FHIR Terminology Ecosystem implementation guide publishes a set of test cases for terminology servers, and a list of servers that have passed them; it is a good place to start a comparison. Whichever you consider, test it with your own value sets and data: the operations are standard, but support for ECL, ICD-11, LOINC filters, text search and expansion parameters varies.
 
@@ -41,9 +41,13 @@ Others exist, including commercial products from health IT vendors. HL7's FHIR T
 HAPI FHIR is the quickest way to see a terminology server you control. With Docker:
 
 ```bash
-docker run -d --name hapi -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
+docker run -d --name hapi -p 127.0.0.1:8080:8080 \
+  -e SPRING_APPLICATION_JSON='{"spring":{"jpa":{"properties":{"hibernate.search.enabled":true,"hibernate.search.backend.type":"lucene","hibernate.search.backend.analysis.configurer":"ca.uhn.fhir.jpa.search.HapiHSearchAnalysisConfigurers$HapiLuceneAnalysisConfigurer","hibernate.search.backend.directory.type":"local-heap","hibernate.search.backend.lucene_version":"lucene_current"}}}}' \
+  hapiproject/hapi:v9.0.0-1
 # wait until http://localhost:8080/fhir/metadata answers (about a minute)
 ```
+
+`SPRING_APPLICATION_JSON` switches on HAPI's search index (Hibernate Search, kept in memory). HAPI FHIR 9.0.0 needs it for `$subsumes` and for `$expand` with an `is-a` filter on the code systems you load: without it, both answer with an `OperationOutcome` whose message ends `HSEARCH800001: Hibernate Search was not initialized.` (December 2026). After you load a code system, the index takes a moment to catch up: about 2 seconds for the guide's teaching codes in December 2026, but give it up to a minute before you rely on it. The workbench's `terminology` profile sets the same value.
 
 :::note[In the workbench]
 The `terminology` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
@@ -113,7 +117,8 @@ Plan for updates from the start. The SNOMED CT International Edition is released
 
 Some systems cannot reach any terminology server: a mobile app used in villages without coverage, a clinic system during a network outage. They can still use terminology correctly, if the work is done in advance:
 
-- **Expand value sets in advance**, on a server, and ship the expansions with the application. The application checks membership and shows displays from the stored expansion. The capstone's `validate.py --offline` works this way, from a file of expected codes.
+- **Expand value sets in advance**, on a server, and ship the expansions with the application. The application checks membership and shows displays from the stored expansion. The capstone's `validate.py --offline` works this way, from a file of expected codes. It keeps no SNOMED CT lists, because they come from SNOMED CT's hierarchy ([Part 4](../snomed-ct-in-practice/#licensing)), so for a SNOMED CT code it answers *not checked* rather than guessing.
+- **Keep ICD-11 codes with their titles and URIs.** An ICD-11 expansion kept offline keeps each code with its title and its URI, as WHO's licence asks ([Part 6](../icd-10-and-icd-11/#licence)). The capstone's `expected/codes.json` stores each ICD-11 entry as its short code, entity id, title and URI.
 - **Store the expansion's metadata** with it: the timestamp and the `used-codesystem` versions. Then you know what the application is using, and when it is stale.
 - **Refresh on a schedule**, whenever the device is online, and when the value set or a code system changes.
 - **Know the limits.** An expansion answers “is this code in the set?” and “what is its display?”. It cannot answer questions about codes outside it, check a post-coordinated expression, or test subsumption for arbitrary codes.
@@ -133,7 +138,7 @@ Do not assume a FHIR server will use a stored expansion for you. HAPI FHIR 9.0.0
      http://localhost:8080/fhir/CodeSystem/riverside-clinic > /dev/null
    curl -s -G -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$lookup" \
      --data-urlencode "system=https://healthdataguides.com/terminology/CodeSystem/riverside-clinic" \
-     --data-urlencode "code=MR" --data-urlencode "displayLanguage=bn" | python3 -m json.tool
+     --data-urlencode "code=MR" --data-urlencode "displayLanguage=bn" | python3 -m json.tool --no-ensure-ascii
    ```
 
    Undo by loading the original again with the `PUT` from this part.
@@ -148,7 +153,7 @@ Do not assume a FHIR server will use a stored expansion for you. HAPI FHIR 9.0.0
 
    <details><summary>What you should see</summary>
 
-   The first request returns an ordinary `CapabilityStatement`: HAPI 9.0.0 ignores `mode=terminology` and lists no code systems, unlike tx.fhir.org ([Part 10](../terminology-server-operations/#first-ask-the-server-what-it-has)). The search answers the question: `total` 1, the clinic's code system at version 1.0.0, and no LOINC. A fresh HAPI server knows only what was loaded into it; for LOINC, SNOMED CT or ICD you would load their releases as described below. That is why the capstone's `expand.py` fails against this server ([Part 13](../capstone/#things-to-try)).
+   The first request returns an ordinary `CapabilityStatement`: HAPI 9.0.0 ignores `mode=terminology` and lists no code systems, unlike tx.fhir.org ([Part 10](../terminology-server-operations/#first-ask-the-server-what-it-has)). The search answers the question: `total` 2, the clinic's code system and the guide's teaching codes, and no LOINC. A fresh HAPI server knows only what was loaded into it; for LOINC, SNOMED CT or ICD you would load their releases as described above. That is why the capstone's `expand.py` fails against this server ([Part 13](../capstone/#things-to-try)).
 
    </details>
 
@@ -158,8 +163,8 @@ Do not assume a FHIR server will use a stored expansion for you. HAPI FHIR 9.0.0
 - SNOMED International, *Snowstorm* ([github.com/IHTSDO/snowstorm](https://github.com/IHTSDO/snowstorm)) and its FHIR API guide; *Snowstorm Lite* ([github.com/IHTSDO/snowstorm-lite](https://github.com/IHTSDO/snowstorm-lite)); *Terminology services* ([implementation.snomed.org](https://www.implementation.snomed.org/terminology-services)).
 - CSIRO, *Ontoserver* ([ontoserver.csiro.au](https://ontoserver.csiro.au/)); Metke-Jimenez A, et al. *Ontoserver: a syndicated terminology server.* J Biomed Semantics 2018;9:24 ([PMC6142703](https://pmc.ncbi.nlm.nih.gov/articles/PMC6142703/)).
 - Open Concept Lab ([openconceptlab.org](https://openconceptlab.org/), [github.com/OpenConceptLab](https://github.com/OpenConceptLab)); Digital Public Goods Alliance registry entry ([digitalpublicgoods.net](https://digitalpublicgoods.net/r/open-concept-lab)).
-- tx.fhir.org `metadata`, reporting FHIRsmith 1.2.1, December 2026; FHIRsmith source ([github.com/HealthIntersections/FHIRsmith](https://github.com/HealthIntersections/FHIRsmith)).
+- tx.fhir.org `metadata`, reporting FHIRsmith 1.2.4 on 26 December 2026; FHIRsmith source ([github.com/HealthIntersections/FHIRsmith](https://github.com/HealthIntersections/FHIRsmith)).
 - HL7, *FHIR Terminology Ecosystem IG*, approved servers and test cases ([build.fhir.org](https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/en/approved-servers.html)).
 - Australian Digital Health Agency and CSIRO, which deliver the National Clinical Terminology Service together, *National Terminology Server* ([healthterminologies.gov.au](https://www.healthterminologies.gov.au/implementing-in-software/terminology-as-a-service/national-terminology-server/)).
 - Bangladesh Core FHIR Implementation Guide, terminology infrastructure ([fhir.dghs.gov.bd](https://fhir.dghs.gov.bd/core/spec2.html)).
-- The capstone's code system and map loaded on HAPI FHIR v9.0.0, and the stored-expansion test, December 2026.
+- The capstone's code system and map loaded on HAPI FHIR v9.0.0, the stored-expansion test, and the search index setting (with and without it), December 2026.

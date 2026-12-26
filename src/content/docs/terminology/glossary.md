@@ -41,6 +41,7 @@ sidebar:
 | Display | The human-readable text for a code, as given by the code system |
 | DORIS | WHO's tool that selects the underlying cause of death from a death certificate with ICD-11's mortality rules |
 | ECL | Expression Constraint Language: SNOMED CT's query language for sets of concepts, such as `<< 398254007` ([Part 4](../snomed-ct-in-practice/#the-expression-constraint-language)) |
+| Eclampsia | Pre-eclampsia with seizures; the capstone's pre-eclampsia value set leaves it out on purpose ([Part 8](../value-set-design/#document-the-value-set)) |
 | Edition | A SNOMED CT release for a country or organisation: the International Edition plus that country's extensions |
 | ELISA | Enzyme-linked immunosorbent assay, a common immunoassay |
 | Entity id (ICD-11) | The numeric identifier of an ICD-11 entity in the foundation, such as `479404771`; some FHIR guidance puts it in `Coding.code` |
@@ -54,7 +55,7 @@ sidebar:
 | Foundation (ICD-11) | The large underlying collection of ICD-11 entities, from which linearisations are drawn |
 | Fully specified name (FSN) | The unique, unambiguous description of a SNOMED CT concept, ending in a semantic tag such as `(disorder)` |
 | Global Patient Set (GPS) | A free subset of SNOMED CT (identifiers, fully specified names and preferred terms, without the hierarchy), under CC BY-ND 4.0 |
-| HELLP syndrome | A severe form of pre-eclampsia: haemolysis, elevated liver enzymes and low platelets |
+| HELLP syndrome | A form of pre-eclampsia with haemolysis, elevated liver enzymes and low platelets; ICD-10 and ICD-11 give it its own code, beside severe pre-eclampsia |
 | Hierarchy | The structure of *is a* relationships that places each concept under more general ones |
 | History supplement | An ECL filter, such as `{{ +HISTORY-MIN }}`, that adds inactive concepts associated with the results |
 | HL7 version 2 (HL7 v2) | The older, pipe-delimited messaging standard still used inside most hospitals for admissions, orders and results |
@@ -69,7 +70,7 @@ sidebar:
 | Implicit value set | A value set defined by a URL pattern rather than a resource, such as `http://snomed.info/sct?fhir_vs=ecl/…` |
 | Inactive concept | A concept withdrawn from active use; it keeps its code, so old records stay readable ([Part 4](../snomed-ct-in-practice/#inactive-concepts)) |
 | Intensional definition | A value set defined by rules, such as “Pre-eclampsia and everything under it”, so its contents follow the code system ([Part 2](../core-ideas/)) |
-| Is a | The subtype relationship: Severe pre-eclampsia *is a* Pre-eclampsia |
+| Is a | The subtype relationship: in the guide's invented teaching codes, `T-1213` *Severe form of example disorder A* *is a* `T-1211` *Example disorder A* |
 | JSON-LD | JSON for linked data; the format of the WHO ICD-API's answers |
 | Linearisation (ICD-11) | A classification drawn from the foundation for one purpose; the MMS is the main one |
 | Linguistic variant | A LOINC translation of names into another language |
@@ -87,12 +88,16 @@ sidebar:
 | NAA | Nucleic acid amplification, the LOINC method class for tests such as PCR that detect a germ's genetic material |
 | Namespace | A seven-digit number SNOMED International gives an organisation, so the identifiers it creates in its extension never clash with anyone else's |
 | National release centre | The body that manages SNOMED CT in a member country |
+| Normal form | The standard way a terminology server writes an expression, so that two ways of writing the same meaning compare equal, such as `80146002:{260870009=25876001}` ([Part 3](../snomed-ct-the-model/#post-coordinated-expressions)) |
 | Normalised code | The form a terminology server converts a code into, such as an ICD-11 entity id for a short code |
 | OMOP | The OHDSI Common Data Model for observational research, which maps source codes to standard concepts ([analytics guide](../../analytics/omop-vocabularies/)) |
+| Option set | DHIS2's list of the allowed coded answers for a data element: a local code list ([Part 12](../terminology-in-practice/#forms-capturing-codes-at-the-source)) |
 | Panel | A LOINC code that groups other LOINC codes, for a set of tests or a form |
 | Parameters | The FHIR resource that carries an operation's inputs and outputs as named values |
+| Polyhierarchy | A hierarchy in which a concept can have more than one parent, as in SNOMED CT; not a tree ([Part 2](../core-ideas/#hierarchies-and-subsumption)) |
 | Post-coordination | Combining codes to express a meaning that has no single code ([Part 2](../core-ideas/)) |
 | Pre-coordination | One code that holds a whole meaning, such as *Severe pre-eclampsia* |
+| Pre-eclampsia | High blood pressure in pregnancy with signs of organ damage, often protein in the urine; one of the guide's two running examples |
 | Preferred term | The description of a SNOMED CT concept shown to users in a given language |
 | Proteinuria | Protein in the urine, one of the signs of pre-eclampsia |
 | Puerperium | The weeks after childbirth |
@@ -100,6 +105,7 @@ sidebar:
 | Refinement | In SNOMED CT, the part of an expression or ECL query after `:` that adds or requires attribute values |
 | Residual category | An ICD category for “other specified” or “unspecified” cases; in ICD-11 codes ending in `Y` or `Z` |
 | RF2 | Release Format 2: the tab-separated files SNOMED CT is distributed in |
+| Roll-up | Grouping coded data by hierarchy, so that a count for a concept includes every kind of it ([Part 12](../terminology-in-practice/#analytics-grouping-by-hierarchy)) |
 | SCTID | A SNOMED CT identifier: up to 18 digits, with a partition identifier and a check digit |
 | SDC | Structured Data Capture, the HL7 FHIR implementation guide for forms built on `Questionnaire` |
 | Semantic tag | The word in brackets at the end of an FSN that says which hierarchy the concept is in |
@@ -108,8 +114,9 @@ sidebar:
 | SNOMED CT | The most comprehensive clinical terminology, with more than 360,000 concepts ([Part 3](../snomed-ct-the-model/)) |
 | Stem code (ICD-11) | An ICD-11 code that can be used alone, such as `JA24.1` |
 | `$subsumes` | The FHIR operation that says whether one code is a kind of another |
-| Subsumption | One concept containing another through the hierarchy: Pre-eclampsia subsumes Severe pre-eclampsia |
+| Subsumption | One concept containing another through the hierarchy: in the guide's invented teaching codes, `T-1211` *Example disorder A* subsumes `T-1213` *Severe form of example disorder A* |
 | Synonym | Another accepted term for a SNOMED CT concept |
+| Teaching codes | The guide's invented code system (`T-1000` and so on), with made-up names such as *Example disorder A*, that copies only the structure of a clinical terminology, to teach hierarchy, subsumption and attributes on a local server; not SNOMED CT ([How to use this guide](../#the-teaching-codes)) |
 | Terminology | A code system whose concepts are defined and related to each other; often used for any code system |
 | Terminology server | A server that knows code systems, value sets and maps, and answers standard operations about them ([Part 10](../terminology-server-operations/), [Part 11](../running-a-terminology-server/)) |
 | TerminologyCapabilities | The resource a FHIR server returns for `metadata?mode=terminology`, listing the code systems and versions it holds |

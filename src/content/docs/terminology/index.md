@@ -28,7 +28,7 @@ The running examples use a few clinical and laboratory words. The guide explains
 - **Antigen**: the part of a germ or vaccine the immune system recognises. **Live attenuated** vaccines contain a weakened living virus; **monovalent** ones protect against one disease, combination vaccines (MMR, MMRV) against several.
 - **Antibody**, **IgM** and **IgG**: proteins the body makes against an infection. IgM appears early and shows a recent infection, which is why it confirms measles; IgG lasts and shows immunity, from vaccination or past infection.
 - **Immunoassay** (IA) and **ELISA**: laboratory methods that detect antibodies; a **titre** is a measured amount, reported as a number, not positive or negative. **Serum** is the liquid part of blood. **NAA** (nucleic acid amplification, of which PCR is one kind) detects the virus's genetic material.
-- **Pre-eclampsia**: high blood pressure in pregnancy with signs of organ damage, often **proteinuria** (protein in the urine). **Eclampsia** is the same condition with seizures. **HELLP syndrome** is a severe form (haemolysis, elevated liver enzymes, low platelets). The **puerperium** is the weeks after birth.
+- **Pre-eclampsia**: high blood pressure in pregnancy with signs of organ damage, often **proteinuria** (protein in the urine). **Eclampsia** is pre-eclampsia that has led to seizures; the capstone's pre-eclampsia value set leaves it out on purpose, a design decision that [Part 8](./value-set-design/#document-the-value-set) explains. **HELLP syndrome** is a form of pre-eclampsia with haemolysis, elevated liver enzymes and low platelets. The **puerperium** is the weeks after birth.
 
 The [glossary](./glossary/) has these and the guide's other terms.
 
@@ -56,15 +56,15 @@ The guide follows two clinical topics from start to finish.
 
 **Measles vaccination.** One dose of measles-containing vaccine can be recorded in at least five code systems, plus whatever local code a clinic uses. It is also the running example of the [DHIS2 guide](../dhis2/) and the [WHO SMART Guidelines guide](../smart/), so you can see the same codes from three directions. Measles laboratory tests bring in LOINC.
 
-**Pre-eclampsia.** A pregnancy condition with a clear hierarchy (mild, severe, HELLP syndrome), a neighbour that is easy to confuse with it (eclampsia), codes in SNOMED CT, ICD-10 and ICD-11, and observations recorded with LOINC: blood pressure and urine protein.
+**Pre-eclampsia.** A pregnancy condition with several kinds (ICD names mild to moderate, severe, and HELLP syndrome), a neighbour that is easy to confuse with it (eclampsia), codes in SNOMED CT, ICD-10 and ICD-11, and observations recorded with LOINC: blood pressure and urine protein.
 
 ## Setting up
 
 :::tip[Nothing to install]
-Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile terminology up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the HAPI FHIR server for Part 11, and WHO's ICD-API for Part 6 once you accept WHO's licence.
+Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile terminology up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. The profile starts the HAPI FHIR server that holds the guide's teaching codes (below) and that Part 11 uses. WHO's ICD-API, for Part 6, starts only if you accept WHO's licence: read the [ICD-11 licence agreement](https://icd.who.int/en/docs/icd11-license.pdf) and [Running the ICD-API yourself](./icd-10-and-icd-11/#running-the-icd-api-yourself) first. No other lab needs it.
 :::
 
-Most parts need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.11 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. Docker is optional, for running a terminology server yourself in [Part 11](./running-a-terminology-server/).
+Most parts need only `curl` and `python3`, which you use to pretty-print JSON. The capstone needs Python 3.11 or later and nothing else: its scripts use only the standard library. Its CQL step (Step 5, which runs Clinical Quality Language, the HL7 language for clinical logic) also needs Node.js 22. The teaching-code labs in Parts 2, 3, 10 and 12, and Part 11, need the local HAPI FHIR server: the workbench's, or one you start with Docker as [Part 11](./running-a-terminology-server/#running-hapi-fhir-with-your-own-code-systems) shows.
 
 The hands-on parts use **tx.fhir.org**, the public FHIR terminology server run by HL7, which hosts SNOMED CT, LOINC, ICD-10, ICD-11, UCUM, ATC, CVX and more. You need no account. Try it now:
 
@@ -74,6 +74,7 @@ curl -s -H "Accept: application/fhir+json" \
   | python3 -m json.tool | head -20
 ```
 
+<!-- check-output dir=examples/terminology run='curl -s -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup?system=http://loinc.org&code=8480-6" | python3 -m json.tool | head -20' live='(?<="valueString": ")2\.\d+' -->
 ```json
 {
     "resourceType": "Parameters",
@@ -101,6 +102,28 @@ The answer is a FHIR `Parameters` resource: a list of named values. Further down
 
 The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell will treat it as a variable. Every request in this guide does that. tx.fhir.org is a shared service run for the FHIR community: use it for learning and testing, not as the terminology server for a production system ([Part 11](./running-a-terminology-server/) covers what to use instead).
 
+### The teaching codes
+
+SNOMED CT's hierarchy and relationships are not in its free Global Patient Set, the part of SNOMED CT that anyone may use: each concept's identifier, fully specified name and preferred term ([Part 4](./snomed-ct-in-practice/#licensing)). So this guide teaches hierarchy, subsumption, attributes and grouping by hierarchy on **invented teaching codes**: a small code system of the site's own, under the system URI `https://healthdataguides.com/terminology/CodeSystem/teaching-codes`, with made-up names such as `T-1211` *Example disorder A* and `T-1213` *Severe form of example disorder A*. They copy only the structure of a clinical terminology (kinds at the top, *is a* links, a concept with two parents, attributes with values); they are **not SNOMED CT**, and their names and links say nothing about real medicine. Every page that uses them says so. They run on the local HAPI FHIR server. Load them once, after starting the server, from the root of the guides repository:
+
+```bash
+cd examples/terminology
+python3 teaching_codes.py
+```
+
+<!-- check-output dir=examples/terminology run="python3 teaching_codes.py" -->
+```text
+loaded 15 invented teaching codes (https://healthdataguides.com/terminology/CodeSystem/teaching-codes|1.0.0) into http://localhost:8080/fhir
+waiting until the server's search index has them (up to three minutes) ...
+ready: $subsumes and is-a filters answer for the teaching codes
+```
+
+The script builds a FHIR `CodeSystem` from `teaching-codes.tsv`, where each code is listed with its display, its parents and its attributes, and loads it with a `PUT`. The server then has to index the codes before `$subsumes` and `is-a` filters work, and the script waits for that: on a fresh workbench server the whole script took 2.3 seconds in December 2026, and it waits up to three minutes if the server is slower. Load them again whenever you start a fresh server.
+
+:::note[Labs that still query SNOMED CT's hierarchy]
+A few labs ask tx.fhir.org to use SNOMED CT's real hierarchy: the ECL examples and exercises of [Part 4](./snomed-ct-in-practice/#the-expression-constraint-language), the expansion in [Part 8](./value-set-design/#expansions), the paging exercise in [Part 10](./terminology-server-operations/#things-to-try), the type-ahead search and the run with the server's expansion in [Part 12](./terminology-in-practice/#forms-capturing-codes-at-the-source), and the capstone's steps that expand or check its SNOMED CT rules ([Part 13](./capstone/)). The pages print only counts and the edition. tx.fhir.org gives you no licence to SNOMED CT, so read [Following this guide's labs](./snomed-ct-in-practice/#following-this-guides-labs) before you run them: whether you may depends on where you are.
+:::
+
 ## Conventions
 
 - **Versions.** Everything here was checked in December 2026. The terminology server results come from tx.fhir.org, which at the time hosted:
@@ -112,7 +135,8 @@ The `$` in `$lookup` must be escaped as `\$` inside double quotes, or your shell
   Code systems release new versions often: SNOMED CT International every month, LOINC twice a year, ICD-11 every year. Your results may differ slightly from those printed here. That is not an error, and [Part 8](./value-set-design/) explains how to design for it.
 - **Licences.** SNOMED CT, LOINC and ICD-11 each have their own licence. This guide quotes only short examples of their content, to explain how they work, and points you to the official browsers for the rest. [Part 4](./snomed-ct-in-practice/#licensing) covers SNOMED CT's licence in detail, and each code system's part covers its own.
 
-  The codes and terms quoted here are not covered by this site's CC BY 4.0 licence; they remain under their owners' licences. SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under CC BY-ND 4.0; the few relationships and hierarchy query results shown to explain SNOMED CT are quoted for teaching and are not licensed for reuse; SNOMED CT was originally created by the College of American Pathologists, and “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org); LOINC is copyright © Regenstrief Institute, Inc. and the LOINC Committee and is available at no cost under the license at https://loinc.org/license; LOINC® is a registered United States trademark of Regenstrief Institute, Inc. ICD-10 and ICD-11 content is © World Health Organization; ICD-11 is cited as International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under CC BY-ND 3.0 IGO. ATC codes are © WHO Collaborating Centre for Drug Statistics Methodology; UCUM is © Regenstrief Institute, Inc.
+  The codes and terms quoted here are not covered by this site's CC BY 4.0 licence; they remain under their owners' licences. SNOMED CT concept identifiers, fully specified names and preferred terms are © SNOMED International, from the SNOMED CT Global Patient Set, used under CC BY-ND 4.0. The rule this site follows: The site quotes only Global Patient Set content (a concept identifier with its fully specified name or preferred term, and its status, under CC BY-ND 4.0), as single facts. It does not quote synonyms, relationships or attribute values, and does not print or commit lists of codes worked out from the hierarchy; code that needs such a list builds it at run time. Labs teach hierarchy, subsumption, relationships and roll-up on the site's invented teaching code system, not on SNOMED CT. A lab may still run a hierarchy query (ECL) on SNOMED CT through a public server; the page then prints only the number of concepts and the edition, never the codes. The site does not describe any use as exempt from the licence (evaluation, learning, teaching), and using SNOMED CT's hierarchy in a system needs an Affiliate Licence. SNOMED CT was originally created by the College of American Pathologists, and “SNOMED” and “SNOMED CT” are registered trademarks of SNOMED International. This material contains content from LOINC (https://loinc.org); LOINC is copyright © Regenstrief Institute, Inc. and the LOINC Committee and is available at no cost under the license at https://loinc.org/license; LOINC® is a registered United States trademark of Regenstrief Institute, Inc. ICD-10 and ICD-11 content is © World Health Organization; ICD-11 is cited as International Classification of Diseases, Eleventh Revision (ICD-11), World Health Organization (WHO) 2019, used under CC BY-ND 3.0 IGO. ATC codes are © WHO Collaborating Centre for Drug Statistics Methodology; UCUM is © Regenstrief Institute, Inc.
+- **Teaching codes.** Codes that start with `T-`, such as `T-1211`, are the guide's invented teaching codes, not SNOMED CT ([The teaching codes](#the-teaching-codes)).
 - **Code examples** in the text look like `398254007 |Pre-eclampsia|`: the code, then its name between vertical bars. This is how SNOMED CT writes them, and the guide uses it for other code systems too where it helps.
 - **Sources.** Every page ends with the sources it relies on. The [sources page](./sources/) collects them all.
 

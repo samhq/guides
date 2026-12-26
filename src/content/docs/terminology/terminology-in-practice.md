@@ -1,6 +1,6 @@
 ---
 title: "Terminology in practice"
-description: "Where terminology work meets real systems: coded questions and answers in forms, value sets in CQL decision support, indicators that stay comparable over time, checking codes in a data pipeline, and grouping coded data by hierarchy for analytics."
+description: "Terminology in real systems: coded forms, value sets in CQL decision support, codes and their context, languages, indicators over time, checks in a data pipeline, and grouping by hierarchy."
 sidebar:
   order: 12
   label: "12. Terminology in practice"
@@ -20,7 +20,7 @@ Most coded data starts in a form. Coding at the source is cheaper and more accur
 
 - `answerOption` lists the answers inside the questionnaire. Use it for short lists that belong to this form only.
 - `answerValueSet` points to a value set by URL. Use it for anything shared, long or maintained elsewhere: the form then follows updates to the value set.
-- `answerExpression` (an SDC extension) computes the answers at run time.
+- `answerExpression`, an extension from HL7's Structured Data Capture (SDC) implementation guide for forms, computes the answers at run time.
 
 ```json
 {
@@ -31,7 +31,7 @@ Most coded data starts in a form. Coding at the source is cheaper and more accur
 }
 ```
 
-**Use one code system per pick-list.** The capstone's pre-eclampsia value set holds SNOMED CT, ICD-10 and ICD-11 codes, because records arrive coded in all three. That is right for checking incoming data, and wrong for a pick-list: a clinician would see “Severe pre-eclampsia” three times, once from each system. A form should offer one system's codes. Where data from several systems has to be accepted, use a separate value set for checking ([Part 8](../value-set-design/#one-code-system-or-several)).
+**Use one code system per pick-list.** The capstone's pre-eclampsia value set holds SNOMED CT, ICD-10 and ICD-11 codes, because records arrive coded in all three. That is right for checking incoming data, and wrong for a pick-list: a clinician could see the same condition up to three times, once from each system. A form should offer one system's codes. Where data from several systems has to be accepted, use a separate value set for checking ([Part 8](../value-set-design/#one-code-system-or-several)).
 
 **Search long lists as the user types.** Nobody scrolls through thousands of SNOMED CT concepts. A form can call `$expand` with a `filter` parameter on each keystroke and show the matches. Here “sev” typed into a field bound to the pre-eclampsia hierarchy:
 
@@ -40,7 +40,7 @@ curl -s -H "Accept: application/fhir+json" \
   "https://tx.fhir.org/r4/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20398254007&filter=sev&count=5"
 ```
 
-The expansion holds one match, `46764007` Severe pre-eclampsia. Without the filter it holds eight concepts. The Structured Data Capture (SDC) implementation guide lets a questionnaire name the server to ask, with the core extension `http://hl7.org/fhir/StructureDefinition/preferredTerminologyServer`. SDC's own `sdc-questionnaire-preferredTerminologyServer` extension, used in older questionnaires, is now deprecated in favour of it.
+The expansion holds one match; without the filter it holds eight concepts. (It is a query on SNOMED CT's hierarchy, so the guide gives the counts, not the codes: see [Following this guide's labs](../snomed-ct-in-practice/#following-this-guides-labs).) The Structured Data Capture (SDC) implementation guide lets a questionnaire name the server to ask, with the core extension `http://hl7.org/fhir/StructureDefinition/preferredTerminologyServer`. SDC's own `sdc-questionnaire-preferredTerminologyServer` extension, used in older questionnaires, is now deprecated in favour of it.
 
 **Store what was chosen, in full.** Save the system, the code and the display shown to the user, and the code system version if you have it. Keep the display as it was: it records what the clinician saw, even if the official display changes later. If the user could not find a code and typed text instead, store the text with no coding rather than forcing the nearest code. A wrong code is harder to find and fix than an honest gap.
 
@@ -68,41 +68,47 @@ The `where` clause is not about terminology, and that is the point: the code say
 
 The CQL engine does not read the value set's rules. It needs the list of codes: an expansion, from a terminology server or shipped with the logic ([CQL guide](../../cql/terminology-in-cql/#how-value-sets-get-expanded)). It then compares each record's system and code with that list, exactly, as text. Whatever is wrong with the expansion is wrong with the decision.
 
-The capstone's `decision.mjs` runs this library against five patients, using the CQL tools from the CQL guide. The first run gives the engine the capstone's own code list, which holds each ICD-11 code in both forms: the entity id and the short code ([Part 6](../icd-10-and-icd-11/#icd-11-in-fhir)).
+The capstone's `decision.mjs` runs this library against five patients, using the CQL tools from the CQL guide. The first run gives the engine the capstone's own code list, `expected/codes.json`, which holds each ICD-11 code in both forms: the entity id and the short code ([Part 6](../icd-10-and-icd-11/#icd-11-in-fhir)). It holds no SNOMED CT codes, because those lists come from SNOMED CT's hierarchy ([Part 13](../capstone/#expand-them)), so for the two patients coded in SNOMED CT the script does not decide: it says *not checked offline* rather than answering `false`. From `examples/terminology/capstone` (outside the workbench, first install the CQL tools once, as in [Part 13, step 5](../capstone/#step-5-use-a-value-set-in-a-decision)):
 
 ```bash
 node decision.mjs
 ```
 
+<!-- check-output dir=examples/terminology/capstone run='node decision.mjs' -->
 ```text
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 value set codes from expected/codes.json
 
-pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOMED CT
+pt-1  SNOMED CT 46764007   not checked offline (SNOMED CT: run online)  Severe pre-eclampsia, SNOMED CT
 pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
 pt-3  ICD-11 JA24.1        Has pre-eclampsia: true   Severe pre-eclampsia, ICD-11 short code
-pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
-pt-5  SNOMED CT 46764007   Has pre-eclampsia: false  Severe pre-eclampsia, ruled out (refuted)
+pt-4  SNOMED CT 15938005   not checked offline (SNOMED CT: run online)  Eclampsia
+pt-5  ICD-10 O14.1         Has pre-eclampsia: false  Severe pre-eclampsia, ICD-10, ruled out (refuted)
+
+2 patient(s) not checked: run expand.py, then node decision.mjs --expansion.
 ```
 
-The second run gives the engine tx.fhir.org's expansion, as it is:
+The second run gives the engine tx.fhir.org's expansion, as it is. From `examples/terminology/capstone`, after `python3 expand.py` (it needs the network):
 
 ```bash
 node decision.mjs --expansion
 ```
 
+<!-- check-output dir=examples/terminology/capstone run='python3 expand.py > /dev/null && node decision.mjs --expansion' exit=1 -->
 ```text
+kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 value set codes from out/preeclampsia-conditions.json (the server's expansion)
 
-pt-1  SNOMED CT 46764007   Has pre-eclampsia: true   Severe pre-eclampsia, SNOMED CT
+...
 pt-2  ICD-10 O14.1         Has pre-eclampsia: true   Severe pre-eclampsia, ICD-10
 pt-3  ICD-11 JA24.1        Has pre-eclampsia: false  Severe pre-eclampsia, ICD-11 short code
-pt-4  SNOMED CT 15938005   Has pre-eclampsia: false  Eclampsia
-pt-5  SNOMED CT 46764007   Has pre-eclampsia: false  Severe pre-eclampsia, ruled out (refuted)
+...
+pt-5  ICD-10 O14.1         Has pre-eclampsia: false  Severe pre-eclampsia, ICD-10, ruled out (refuted)
 
 1 patient(s) did not get the expected answer.
 ```
 
-The script exits with an error status here on purpose, so that a test run would fail. (Both runs also print a logging line from the CQL tools first, `kotlin-logging: initializing...`, which you can ignore.)
+The lines for the two SNOMED CT patients, `pt-1` and `pt-4`, are left out here (`...`): whether a SNOMED CT code falls under the value set's rule comes from SNOMED CT's hierarchy, which the guide does not print. Your run shows them. The script exits with an error status here on purpose, so that a test run would fail. (Both runs start with a logging line from the CQL tools, `kotlin-logging: initializing...`, which you can ignore.)
 
 The server's expansion lists ICD-11 codes as entity ids (`479404771` for severe pre-eclampsia), with the short code only in an extension (R4's way of carrying the R5 expansion property `classificationCode`). The patient's record says `JA24.1`. Both mean the same thing, but the engine compares text, so the patient with severe pre-eclampsia is missed, and nothing reports an error. A server's `$validate-code` would have accepted `JA24.1`, because the server knows both forms. A plain list does not.
 
@@ -119,7 +125,28 @@ A code says what a record is about. It does not say whether the thing is true, w
 | Her mother had pre-eclampsia | A `FamilyMemberHistory` resource, not a `Condition` | A relative's diagnosis is counted as the patient's |
 | No known allergies, no history of pre-eclampsia | An absence: a specific "no history" code, or an empty list with an `emptyReason` | A "no" is stored as if it were a "yes", or lost |
 
-SNOMED CT can also put this context inside the code. Its **situation with explicit context** hierarchy (`243796009`) holds concepts such as `700190003 |Family history of pre-eclampsia|` and `161807003 |Past pregnancy history of severe pre-eclampsia|`. These are not kinds of pre-eclampsia: `$subsumes` with `398254007` and `700190003` answers `not-subsumed`. So `<< 398254007` does not pick them up, which is right, and a value set built by searching names for "pre-eclampsia" would, which is wrong.
+SNOMED CT can also put this context inside the code, with concepts such as `700190003 |Family history of pre-eclampsia|` and `161807003 |Past pregnancy history of severe pre-eclampsia|`. Their semantic tag, `situation`, marks the **situation with explicit context** hierarchy (`243796009`). The guide's teaching codes, which are invented, have made-up names and are not SNOMED CT ([How to use this guide](../#the-teaching-codes)), have one concept of this sort, `T-5100` *Family history of example disorder A*, under `T-5000` *Example situations*. Is it a kind of *Example disorder A*? Ask the local server:
+
+```bash
+curl -s -H "Accept: application/fhir+json" \
+  "http://localhost:8080/fhir/CodeSystem/\$subsumes?system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes&codeA=T-1211&codeB=T-5100" \
+  | python3 -m json.tool
+```
+
+<!-- check-output dir=examples/terminology run='curl -s -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$subsumes?system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes&codeA=T-1211&codeB=T-5100" | python3 -m json.tool' -->
+```json
+{
+    "resourceType": "Parameters",
+    "parameter": [
+        {
+            "name": "outcome",
+            "valueCode": "not-subsumed"
+        }
+    ]
+}
+```
+
+`not-subsumed`: a family history of a disorder is not the disorder. So a rule for "A and every kind of A" leaves such a concept out, which is right, while a value set built by searching names for the disorder's name would take it in, which is wrong.
 
 The two ways of saying the same thing can also collide. A `Condition` coded *family history of pre-eclampsia* with `verificationStatus` *refuted* is a double negative that few readers, human or machine, will get right. Three rules keep this manageable:
 
@@ -142,6 +169,7 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem
   | python3 -c "import json,sys; print([p['valueString'] for p in json.load(sys.stdin)['parameter'] if p['name'] == 'display'])"
 ```
 
+<!-- check-output dir=examples/terminology run='curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup" --data-urlencode "system=http://loinc.org" --data-urlencode "code=8480-6" --data-urlencode "displayLanguage=es-MX" | python3 -c "import json,sys; print([p['"'"'valueString'"'"'] for p in json.load(sys.stdin)['"'"'parameter'"'"'] if p['"'"'name'"'"'] == '"'"'display'"'"'])"' live='^\[.*\]$' -->
 ```text
 ['Sistólica intravascular:Sistema arterial :Punto temporal:Pres:Cuantitativo:']
 ```
@@ -177,6 +205,7 @@ for version in ["2.77", "2.83"]:
     print(version, e["expansion"]["total"])
 ```
 
+<!-- check-output dir=examples/terminology run='python3 -c "import json, tx; vs = json.load(open('"'"'capstone/valuesets/measles-confirmation-tests.json'"'"')); [print(version, tx.expand(vs, **{'"'"'system-version'"'"': '"'"'http://loinc.org|'"'"' + version})['"'"'expansion'"'"']['"'"'total'"'"']) for version in ['"'"'2.77'"'"', '"'"'2.83'"'"']]"' live='(?<= )\d+$' -->
 ```text
 2.77 21
 2.83 28
@@ -205,48 +234,49 @@ Data arriving from other systems should be checked before it is used. Checking c
 
 Decide in advance what each failure does. Rejecting the whole record loses good data along with the bad. Accepting everything hides problems until analysis. A common middle way: reject records whose codes do not exist, flag wrong displays and inactive codes for review, and count each kind of failure by source system. A sudden rise in failures from one source usually means its configuration changed.
 
-The capstone's `validate.py` makes checks 2, 4 and 5 on its sample records, online with `$validate-code` (which also reports inactive codes), and checks membership offline from stored expansions ([Part 13, step 2](../capstone/#step-2-validate-coded-records)). Cache the server's answers: in most data, the same few hundred codes appear again and again.
+The capstone's `validate.py` makes checks 2, 4 and 5 on its sample records, online with `$validate-code` (which also reports inactive codes), and checks membership offline from stored code lists, answering *not checked* for SNOMED CT codes, whose lists it does not keep ([Part 13, step 2](../capstone/#step-2-validate-coded-records)). Cache the server's answers: in most data, the same few hundred codes appear again and again.
 
 ## Analytics: grouping by hierarchy
 
 Analysis rarely wants each code counted separately. It wants groups: all pre-eclampsia, severe pre-eclampsia of any kind. A terminology with a hierarchy makes these groups reliable, because “all kinds of X” is a query, not a list someone typed. (The [analytics guide](../../analytics/) builds a whole pipeline around value sets like these; its [Part 5](../../analytics/research-data-models/) shows how OMOP stores standard concepts for research.)
 
-The example folder's `rollup.py` defines each reporting group as an ECL expression ([Part 4](../snomed-ct-in-practice/#the-expression-constraint-language)), expands each one once, and counts seven diagnosis records:
+Grouping by SNOMED CT's hierarchy uses its relationships, which are outside the free Global Patient Set ([Part 4](../snomed-ct-in-practice/#licensing)), so the example folder's `rollup.py` works on the guide's teaching codes, which are invented, have made-up names and are not SNOMED CT ([How to use this guide](../#the-teaching-codes)), on the local HAPI FHIR server. It defines each reporting group as "this concept and every kind of it", an `is-a` filter, expands each group once, and counts seven diagnosis records:
 
 ```python
 GROUPS = {
-    "Any pre-eclampsia": "<< 398254007 |Pre-eclampsia|",
-    "Severe pre-eclampsia (any kind)": "<< 46764007 |Severe pre-eclampsia|",
-    "Eclampsia": "<< 15938005 |Eclampsia|",
+    "Any example disorder A": "T-1211",       # Example disorder A
+    "Severe form of A (any kind)": "T-1213",  # Severe form of example disorder A
+    "Example disorder B": "T-1230",           # Example disorder B
 }
 ```
 
-Run it from the `examples/terminology` folder:
+With the teaching codes loaded, run it from the `examples/terminology` folder:
 
 ```bash
 python3 rollup.py
 ```
 
+<!-- check-output dir=examples/terminology run='python3 rollup.py' -->
 ```text
-46764007   Any pre-eclampsia, Severe pre-eclampsia (any kind)
-95605009   Any pre-eclampsia, Severe pre-eclampsia (any kind)
-41114007   Any pre-eclampsia
-398254007  Any pre-eclampsia
-46764007   Any pre-eclampsia, Severe pre-eclampsia (any kind)
-15938005   Eclampsia
-38341003   (no group)
+T-1213   Any example disorder A, Severe form of A (any kind)
+T-1214   Any example disorder A, Severe form of A (any kind)
+T-1212   Any example disorder A
+T-1211   Any example disorder A
+T-1213   Any example disorder A, Severe form of A (any kind)
+T-1230   Example disorder B
+T-1200   (no group)
 
-Any pre-eclampsia                5
-Severe pre-eclampsia (any kind)  3
-Eclampsia                        1
+Any example disorder A           5
+Severe form of A (any kind)      3
+Example disorder B               1
 ```
 
 Four things are worth noticing.
 
-- **HELLP syndrome (95605009) counts as severe pre-eclampsia.** Its name does not say so, but in SNOMED CT it is a child of Severe pre-eclampsia. A group made by searching names for “severe” would miss it.
-- **Eclampsia is not in “Any pre-eclampsia”.** SNOMED CT does not place it under pre-eclampsia, although clinically it usually follows it. If your report needs both, say so in the group's definition. Do not assume the hierarchy matches your report's intention.
-- **The groups nest, so the counts do not add up.** Five records with any pre-eclampsia include the three severe ones. Present nested groups as nested, or define groups that do not overlap.
-- **Some codes fall outside every group.** `38341003` is Hypertensive disorder, an ancestor of pre-eclampsia, two levels up. The record says less than the groups need, and no grouping can add detail that was never recorded. Report these as “unspecified” rather than dropping them.
+- **`T-1214` *Example syndrome S* counts as a severe form of A.** Its name does not say so, but the code system places it under *Severe form of example disorder A*. A group made by searching names for “severe” would miss it.
+- **B is not in “Any example disorder A”.** The code system places it beside A, not under it. In a real code system, check where each concept you care about sits: if your report needs a neighbour too, say so in the group's definition, as the capstone does for eclampsia. Do not assume a hierarchy matches your report's intention.
+- **The groups nest, so the counts do not add up.** Five records of A include the three severe ones. Present nested groups as nested, or define groups that do not overlap.
+- **Some codes fall outside every group.** `T-1200` *Example group Q* is an ancestor of A, two levels up. The record says less than the groups need, and no grouping can add detail that was never recorded. Report these as “unspecified” rather than dropping them.
 
 Other code systems group differently. ICD-10 groups by code structure: everything starting with O14 is pre-eclampsia, and chapters and blocks give larger groups ([Part 6](../icd-10-and-icd-11/#icd-10)). ICD-11 has chapters and blocks too, but its post-coordinated clusters mean a code can carry detail that a simple prefix test ignores. LOINC groups through its parts and its hierarchy ([Part 5](../loinc/)). When data arrives in several systems, map to one system before grouping ([Part 9](../mapping/)), or define each group in every system you receive.
 
@@ -265,11 +295,11 @@ Two practical points for analytics:
 
    </details>
 
-2. In `examples/terminology/rollup.py`, add a group `"Mild pre-eclampsia": "<< 41114007 |Mild pre-eclampsia|"` and run `python3 rollup.py`. How many of the seven records fall in it? Undo with `git checkout rollup.py`.
+2. In `examples/terminology/rollup.py`, add a group `"Mild form of A": "T-1212",` (the teaching code *Mild form of example disorder A*) and run `python3 rollup.py`. How many of the seven records fall in it? Undo with `git checkout rollup.py`.
 
    <details><summary>What you should see</summary>
 
-   One: the record coded `41114007`. The other pre-eclampsia records are severe, HELLP or unspecified pre-eclampsia (`398254007`), and a record that says only “pre-eclampsia” cannot be counted as mild or severe.
+   One: the record coded `T-1212`, which now shows `Any example disorder A, Mild form of A`, and a new last line, `Mild form of A`, with the count 1. The other records of A are severe, *Example syndrome S* or plain `T-1211`, and a record that says only “example disorder A” cannot be counted as mild or severe.
 
    </details>
 
@@ -280,4 +310,4 @@ Two practical points for analytics:
 - HL7, *Clinical Quality Language* specification, terminology and value sets ([cql.hl7.org](https://cql.hl7.org/)).
 - CSIRO, *Smart Forms* documentation, terminology binding ([smartforms.csiro.au](https://smartforms.csiro.au/docs/sdc/terminology)).
 - SNOMED International, *Data Analytics with SNOMED CT* ([docs.snomed.org](https://docs.snomed.org/snomed-ct-practical-guides/snomed-ct-data-analytics-guide)).
-- Results from tx.fhir.org (FHIRsmith 1.2.1; SNOMED CT International Edition 20260701; LOINC 2.77 and 2.83; ICD-11 MMS 2026-01) and from the CQL reference tools used in the CQL guide, December 2026.
+- Results from tx.fhir.org (FHIRsmith 1.2.4 on 26 December 2026; SNOMED CT International Edition 20260701; LOINC 2.77 and 2.83; ICD-11 MMS 2026-01), from HAPI FHIR v9.0.0 with the guide's invented teaching codes, and from the CQL reference tools used in the CQL guide, December 2026.

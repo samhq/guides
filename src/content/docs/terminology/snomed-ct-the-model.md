@@ -1,6 +1,6 @@
 ---
 title: "SNOMED CT: the model"
-description: "How SNOMED CT is built: concepts and their identifiers, descriptions, relationships, the concept model and its attributes, the 19 top-level hierarchies, defined and primitive concepts, and post-coordinated expressions."
+description: "How SNOMED CT is built: identifiers, descriptions, relationships and the hierarchy, the concept model and its attributes, defined and primitive concepts, and post-coordinated expressions."
 sidebar:
   order: 3
   label: "3. SNOMED CT: the model"
@@ -33,11 +33,13 @@ Every concept has a **SNOMED CT identifier** (SCTID), such as `398254007` for *P
 | Namespace identifier | Seven digits before the partition, in long format only | The organisation that created the component, such as a national extension |
 | Item identifier | Everything before that | A sequence number |
 
-So `398254007` ends in `00` + `7`: a concept in short format, created by SNOMED International. `2231000221105`, a measles-rubella vaccine concept, ends in `10` + `5`: a concept in long format, created in namespace `1000221`. Concepts keep their identifiers when they move between extensions and the International Edition, which is why some long-format identifiers appear in the International Edition.
+So `398254007` ends in `00` + `7`: a concept in short format, created by SNOMED International. `2231000221105`, a measles-rubella vaccine concept, ends in `10` + `5`: a concept in long format, created in namespace `1000221`. Concepts keep their identifiers when they move between **extensions** (content that a member country or an organisation adds in its own namespace; [Part 4](../snomed-ct-in-practice/#modules-extensions-editions-and-versions)) and the International Edition, which is why some long-format identifiers appear in the International Edition.
 
-The check digit is useful in practice. Before you send a code to a server, check it locally:
+The check digit is useful in practice. Before you send a code to a server, check it locally. The examples folder's `sctid.py` does that for the identifiers you give it:
 
 ```python
+import sys
+
 # Verhoeff check, as used for SNOMED CT identifiers
 D = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],
      [4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],
@@ -45,23 +47,36 @@ D = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,
 P = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
      [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]]
 
+
 def valid_sctid(sctid: str) -> bool:
+    if not (sctid.isdigit() and 6 <= len(sctid) <= 18):
+        return False
     c = 0
     for i, digit in enumerate(reversed(sctid)):
         c = D[c][P[i % 8][int(digit)]]
     return c == 0
 
+
 def describe(sctid: str) -> str:
     partition = sctid[-3:-1]
-    kind = {"0": "concept", "1": "description", "2": "relationship"}[partition[1]]
+    kind = {"0": "concept", "1": "description", "2": "relationship"}.get(partition[1], "unknown kind")
     if partition[0] == "0":
         return f"{kind}, short format"
     return f"{kind}, long format, namespace {sctid[-10:-3]}"
 
-for s in ["398254007", "2231000221105", "398254008"]:
+
+for s in sys.argv[1:]:
     print(s, valid_sctid(s), describe(s) if valid_sctid(s) else "")
 ```
 
+From the root of the guides repository:
+
+```bash
+cd examples/terminology
+python3 sctid.py 398254007 2231000221105 398254008
+```
+
+<!-- check-output dir=examples/terminology run="python3 sctid.py 398254007 2231000221105 398254008" -->
 ```text
 398254007 True concept, short format
 2231000221105 True concept, long format, namespace 1000221
@@ -84,52 +99,48 @@ Which synonym is shown is decided by a **language reference set**, one per langu
 
 **Relationships** link a source concept to a destination concept through a relationship type. The most important type is **is a** (`116680003`), which builds the hierarchy: a specific form of a disorder *is a* kind of the general disorder, which in turn *is a* kind of some broader group of disorders. A concept can have several parents, so the hierarchy is a **polyhierarchy**, not a tree: a syndrome can be a kind of one disorder and, at the same time, a kind of another.
 
-Below the single root concept, `138875005 |SNOMED CT Concept|`, sit **19 top-level concepts**. Each names a hierarchy, and every concept belongs to at least one:
+Below the single root concept, `138875005 |SNOMED CT Concept|`, sit **19 top-level concepts**. Each names a hierarchy, and every concept belongs to at least one. SNOMED International's [Editorial Guide](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-editorial-guide/readme/concept-model-overview/root-and-top-level-concepts) lists all of them and what each holds.
 
-| Top-level concept | What is in it |
+The guide's teaching codes, which are invented, have made-up names and are not SNOMED CT ([How to use this guide](../#the-teaching-codes)), copy the idea on a small scale, with four top-level concepts:
+
+| Top-level teaching code | What is under it |
 |---|---|
-| `404684003 |Clinical finding|` | Disorders, diseases and findings: *Pre-eclampsia*, *Measles* |
-| `71388002 |Procedure|` | Things done: *Appendectomy*, vaccination procedures |
-| `363787002 |Observable entity|` | Things that can be observed or measured: *Systolic blood pressure* |
-| `373873005 |Pharmaceutical / biologic product|` | Medicines and vaccines: *Measles-containing vaccine product* |
-| `105590001 |Substance|` | Chemicals, active ingredients, allergens |
-| `410607006 |Organism|` | Bacteria, viruses: *Measles morbillivirus* |
-| `123037004 |Body structure|` | Anatomy and morphology |
-| `123038009 |Specimen|` | Samples: *Serum specimen* |
-| `243796009 |Situation with explicit context|` | Findings and procedures with context: family history, absence, things planned |
-| `272379006 |Event|` | Occurrences such as accidents and outbreaks |
-| `362981000 |Qualifier value|` | Values for attributes: *Left*, *Severe*, *Emergency* |
-| `419891008 |Record artifact|` | Documents and record entries |
-| `48176007 |Social context|` | Occupations, family relationships, ethnic groups |
-| `308916002 |Environment or geographical location|` | Places and settings |
-| `260787004 |Physical object|` | Devices and other objects |
-| `78621006 |Physical force|` | Forces such as heat and radiation |
-| `254291000 |Staging and scales|` | Assessment scales and staging systems |
-| `370115009 |Special concept|` | Navigational and inactive-concept groupers |
-| `900000000000441003 |SNOMED CT Model Component|` | Metadata: relationship types, reference sets, modules |
+| `T-1000` *Example findings* | *Example disorder A* and its kinds, *Example disorder B*, and the groups above them |
+| `T-3000` *Example measurements* | *Example measurement M* |
+| `T-4000` *Example qualifiers* | *Example value H*, a value for an attribute |
+| `T-5000` *Example situations* | *Family history of example disorder A* |
 
 The semantic tag usually tells you the hierarchy: `(disorder)` and `(finding)` are clinical findings, `(procedure)` is a procedure, `(medicinal product)` is a product.
 
 ## The concept model: defining meaning
 
-Apart from *is a*, relationships use **attributes** to state what a concept means. A terminology server returns them as **properties** when you look a concept up with `property=*`. Try it with pre-eclampsia:
+Apart from *is a*, relationships use **attributes** to state what a concept means. A terminology server returns them as **properties** when you look a concept up. SNOMED CT's attributes are relationships, outside the free Global Patient Set ([Part 4](../snomed-ct-in-practice/#licensing)), so this lab uses the teaching codes, which have three invented attributes with made-up names. With the teaching codes loaded ([How to use this guide](../#the-teaching-codes)), look up `T-1211` *Example disorder A* on the local server, from `examples/terminology`:
 
 ```bash
-curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem/\$lookup" \
-  --data-urlencode "system=http://snomed.info/sct" --data-urlencode "code=398254007" \
-  --data-urlencode "property=*" \
-  | python3 -c "import json,sys; [print(p['part'][0]['valueCode'], next(v for k, v in p['part'][1].items() if k.startswith('value'))) for p in json.load(sys.stdin)['parameter'] if p['name'] == 'property' and len(p['part']) > 1]"
+curl -s -G -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$lookup" \
+  --data-urlencode "system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes" \
+  --data-urlencode "code=T-1211" \
+  | python3 -c "import json,sys; d=json.load(sys.stdin)['parameter']; [print('display', p['valueString']) for p in d if p['name'] == 'display']; [print(p['part'][0]['valueCode'], next(v for k, v in p['part'][1].items() if k.startswith('value'))) for p in d if p['name'] == 'property']"
 ```
 
-Each line is a property code and its value, whatever its type: a code, a date, a true or false. In the answer you will see:
+<!-- check-output dir=examples/terminology run='curl -s -G -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$lookup" --data-urlencode "system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes" --data-urlencode "code=T-1211" | python3 -c "import json,sys; d=json.load(sys.stdin)['"'"'parameter'"'"']; [print('"'"'display'"'"', p['"'"'valueString'"'"']) for p in d if p['"'"'name'"'"'] == '"'"'display'"'"']; [print(p['"'"'part'"'"'][0]['"'"'valueCode'"'"'], next(v for k, v in p['"'"'part'"'"'][1].items() if k.startswith('"'"'value'"'"'))) for p in d if p['"'"'name'"'"'] == '"'"'property'"'"']"' -->
+```text
+display Example disorder A
+parent T-1210
+child T-1212
+child T-1213
+exampleMeasurement T-3100
+exampleValue T-4100
+```
 
-- `parent` and `child`: the concepts directly above and below it in the hierarchy (one parent and four children, in the July 2026 International Edition);
-- a few **attributes**, named by the code of the attribute concept: `363698007` (*Finding site*), `363714003` (*Interprets*), `363713009` (*Has interpretation*), `246454002` (*Occurrence*) and `42752001` (*Due to*), each with a concept as its value;
-- some bookkeeping: `inactive`, `moduleId`, `effectiveTime`, `sufficientlyDefined`, `semanticTag`, `notSelectable`.
+The first line is the display; each other line is a property code and its value:
 
-Look up each value code the same way to read its name. Put together, the parent and attributes read like a definition: what kind of disorder it is, which body system it affects, what it is about, when it occurs and what it is due to. That is a formal definition a computer can use. Do the same for `14189004` (*Measles*), whose attributes include `246075003` (*Causative agent*).
+- `parent` and `child`: the concepts directly above and below it in the hierarchy, `T-1210` *Example family F* above, and the mild and severe forms below. FHIR defines both as common concept properties that any code system can use; the code system's `hierarchyMeaning`, here `is-a`, says what the link means.
+- `exampleMeasurement` and `exampleValue`: two invented **attributes**, each with a concept as its value. Look up `T-3100` and `T-4100` with the same command to read their displays, *Example measurement M* and *Example value H*.
 
-This guide gives the commands and not the answers on purpose: relationships, like synonyms and the hierarchy, are not in the free Global Patient Set, so they are not reproduced here, and using them in a system of your own needs an Affiliate Licence ([Part 4](../snomed-ct-in-practice/#licensing)). tx.fhir.org shows them, but gives you no licence to use them; [Part 4](../snomed-ct-in-practice/#following-this-guides-labs) explains what that means for following the labs.
+Put together, the parent and attributes read like a definition: an example family F disorder, about measurement M, with value H. But look up `T-1230` *Example disorder B*: it has the same parent and the same two attribute values. So these attributes do not tell A from B. In the terms of the next section, both concepts are **primitive**: something that is not stated tells them apart. (HAPI FHIR 9.0.0 returns every property when the request names none, as here, and none for `property=*`, December 2026.)
+
+SNOMED CT concepts are defined the same way, with SNOMED CT's own attributes, such as `363698007 |Finding site|` and `246075003 |Causative agent|`. A server that holds SNOMED CT returns a concept's parents, children and attribute values with `$lookup`; they are not in the free Global Patient Set, so this guide does not show them, and using them in a system of your own needs an Affiliate Licence ([Part 4](../snomed-ct-in-practice/#licensing)).
 
 Some attributes take a **concrete value**, a number rather than a concept; SNOMED CT uses them for counts and strengths in the medicinal product model, such as how many active ingredients a vaccine product contains.
 
@@ -166,11 +177,11 @@ curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/CodeSystem
 
 The answer says `result: true`, with `normalized-code` `80146002:{260870009=25876001}`. Change the value to `7771000 |Left|`, which is not a priority, and the answer is `result: false`: the concept model does not allow *Left* as a value of *Priority*. The `message` just says “Unknown code”, but the same answer also has an `issues` parameter, an `OperationOutcome` whose text gives the exact reason: that the concept model does not allow `7771000 |Left|` as the value of `260870009 |Priority|`. Read `issues`, not just `message`; [Part 10](../terminology-server-operations/#validate-code-is-this-code-valid-here) comes back to it.
 
-Post-coordination lets a small terminology express a huge range of meanings, but every system that receives an expression must be able to parse it, check it against the concept model, and compare it with other expressions. Many systems cannot. Unless a national standard or an implementation guide you follow requires post-coordination, record pre-coordinated concepts, and request new concepts from your national release centre when they are missing.
+Post-coordination lets a small terminology express a huge range of meanings, but every system that receives an expression must be able to parse it, check it against the concept model, and compare it with other expressions. Many systems cannot. Unless a national standard or an implementation guide you follow requires post-coordination, record pre-coordinated concepts, and request new concepts from your national release centre (the body that manages SNOMED CT in a member country) when they are missing.
 
 ## Things to try
 
-1. Run the check-digit script above on `398245007` (the digits 5 and 4 of pre-eclampsia's identifier swapped) and on `16740331000119109`. What does each result tell you?
+1. Run `sctid.py` on `398245007` (the digits 5 and 4 of pre-eclampsia's identifier swapped) and on `16740331000119109`: `python3 sctid.py 398245007 16740331000119109`, from `examples/terminology`. What does each result tell you?
 
    <details><summary>What you should see</summary>
 
@@ -182,7 +193,7 @@ Post-coordination lets a small terminology express a huge range of meanings, but
 
    <details><summary>What you should see</summary>
 
-   The semantic tag is `medicinal product`, and the display *Measles morbillivirus antigen-containing vaccine product*. It is a product, not a disorder or a procedure, so it belongs in a vaccine value set, while `14189004 |Measles|` is the disease ([Concepts and their identifiers](#concepts-and-their-identifiers)).
+   The semantic tag is `medicinal product`, and the display *Measles morbillivirus antigen-containing vaccine product*. It is a product, not a disorder or a procedure, so it belongs in a vaccine value set, while `14189004 |Measles|` is the disease ([Descriptions](#descriptions)).
 
    </details>
 
@@ -194,5 +205,6 @@ Post-coordination lets a small terminology express a huge range of meanings, but
 - SNOMED International, *SNOMED CT Compositional Grammar* specification ([docs.snomed.org](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-compositional-grammar-specification/)).
 - SNOMED International, *Machine Readable Concept Model* FAQ ([docs.snomed.org](https://docs.snomed.org/snomed-ct-user-guides/authoring-user-guide/faqs/machine-readable-concept-model-mrcm)).
 - SNOMED International, *What is SNOMED CT?* ([snomed.org](https://www.snomed.org/what-is-snomed-ct)).
-- SNOMED CT International Edition, July 2026, through tx.fhir.org, including `$validate-code` of the two expressions: the 19 children of `138875005` (ECL `<! 138875005`), and `$lookup` of `14189004` and `398254007` with `property=*`, checked again on 23 December 2026.
+- SNOMED CT International Edition, July 2026, through tx.fhir.org, including `$validate-code` of the two expressions and the number of the root's children (ECL `<! 138875005`), checked again on 26 December 2026.
+- The guide's invented teaching codes (`examples/terminology/teaching-codes.tsv`), loaded into HAPI FHIR v9.0.0, December 2026; HL7 FHIR R4, *concept properties* `parent` and `child` ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/codesystem-concept-properties.html)).
 - HL7, *Using SNOMED CT with HL7 standards* ([terminology.hl7.org](https://terminology.hl7.org/SNOMEDCT.html)).

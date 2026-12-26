@@ -1,6 +1,6 @@
 ---
 title: "Cheat sheet"
-description: "Cheat sheet for the clinical terminologies guide: which code system for which data, system URIs, code formats, ECL operators, terminology server operations, binding strengths, map equivalences, UCUM traps and licences."
+description: "Cheat sheet for the clinical terminologies guide: which code system for which data, system URIs, code formats, ECL, server operations, bindings, map equivalences, UCUM and licences."
 sidebar:
   order: 21
   label: "Cheat sheet"
@@ -78,12 +78,13 @@ TX=https://tx.fhir.org/r4
 curl -s -H "Accept: application/fhir+json" "$TX/CodeSystem/\$lookup?system=http://loinc.org&code=8480-6"
 # Is this code valid?
 curl -s -H "Accept: application/fhir+json" "$TX/CodeSystem/\$validate-code?url=http://snomed.info/sct&code=46764007"
-# Which codes are in this set? (an implicit SNOMED CT value set from ECL)
-curl -s -H "Accept: application/fhir+json" "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20398254007"
-# Search as the user types
-curl -s -H "Accept: application/fhir+json" "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20398254007&filter=sev&count=10"
-# Is this a kind of that?
-curl -s -H "Accept: application/fhir+json" "$TX/CodeSystem/\$subsumes?system=http://snomed.info/sct&codeA=398254007&codeB=46764007"
+# How many codes are in this set? (an implicit SNOMED CT value set from ECL; counts only, see
+# "Following this guide's labs" in Part 4 before you query SNOMED CT's hierarchy)
+curl -s -H "Accept: application/fhir+json" "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20398254007" | python3 -c "import json,sys; e=json.load(sys.stdin)['expansion']; print('total:', e.get('total'), ' in this answer:', len(e.get('contains', [])))"
+# Search as the user types (the same, with a text filter and a page size)
+curl -s -H "Accept: application/fhir+json" "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs=ecl/%3C%3C%20398254007&filter=sev&count=10" | python3 -c "import json,sys; e=json.load(sys.stdin)['expansion']; print('total:', e.get('total'), ' in this answer:', len(e.get('contains', [])))"
+# Is this a kind of that? (the guide's invented teaching codes, which are not SNOMED CT, on the local HAPI FHIR server)
+curl -s -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$subsumes?system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes&codeA=T-1211&codeB=T-1213"
 # Translate with a map the server holds
 curl -s -H "Accept: application/fhir+json" "$TX/ConceptMap/\$translate?url=<map url>&system=<source system>&code=<code>"
 ```
@@ -132,8 +133,7 @@ FHIR R5 uses `equivalent`, `source-is-narrower-than-target`, `source-is-broader-
 | `mm[Hg]` | `mmHg` | Square brackets mark special units |
 | `mg/dL` | `MG/DL` | Case matters: `Mg` is a megagram |
 | `Cel` | `°C` | The degree sign is not UCUM |
-| `[iU]/L` | `IU/L` | International units are `[iU]` or `[IU]` |
-| `{beats}/min` | `bpm` | Braces are annotations, ignored in arithmetic |
+| `[iU]/L` | `IU/L` | International units are `[iU]` |
 
 ## Licences
 
@@ -156,10 +156,12 @@ cd examples/terminology/capstone
 python3 expand.py                    # expand the value sets on tx.fhir.org
 python3 expand.py --update-expected  # save the codes to expected/codes.json
 python3 validate.py                  # check 18 records with $validate-code
-python3 validate.py --offline        # the same, from expected/codes.json
+python3 validate.py --offline        # the same, from expected/codes.json (SNOMED CT: not checked)
 python3 map.py                       # translate and check the clinic's local codes
+python3 practice.py valueset /tmp/my-preeclampsia.json   # check your own value set
+python3 practice.py map /tmp/my-map.json                 # check your own map
 python3 verify.py                    # all offline checks (what CI runs)
-python3 verify.py --online           # also compare today's expansions
+LIVE_CHECKS=1 python3 verify.py --online   # also compare today's expansions
 node decision.mjs                    # the value set in CQL (needs npm ci in examples/cql)
 TX=https://other.server/fhir python3 validate.py   # use another terminology server
 ```

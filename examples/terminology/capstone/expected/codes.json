@@ -1,5 +1,5 @@
 {
-  "_about": "Codes only. For SNOMED CT, only the codes this capstone's records and map use are listed, with the size of each SNOMED CT part in _snomed_counts: the full lists come from SNOMED CT's hierarchy, which is outside the free Global Patient Set, so expand.py fetches them at run time instead of keeping them here.",
+  "_about": "Codes only, written by expand.py --update-expected. No SNOMED CT codes: which concepts a SNOMED CT rule takes in comes from SNOMED CT's hierarchy, which is outside the free Global Patient Set, so this file keeps only the size of each SNOMED CT part (_snomed_counts), and the offline checks answer 'not checked offline (SNOMED CT: run online)' for every SNOMED CT code. Each ICD-11 entry keeps its code, entity id, title and URI together, as WHO's ICD-11 licence asks.",
   "_snomed_counts": {
     "measles-vaccines": 11,
     "preeclampsia-conditions": 8
@@ -44,24 +44,42 @@
       "94"
     ],
     "http://id.who.int/icd/release/11/mms": [
-      "1165620955",
-      "14126832",
-      "173681028",
-      "2050849439",
-      "87842213",
-      "959348095",
-      "XM21H2",
-      "XM28X5",
-      "XM4AJ8",
-      "XM8L15",
-      "XM8TF3",
-      "XM9439"
-    ],
-    "http://snomed.info/sct": [
-      "2231000221105",
-      "2241000221103",
-      "836382004",
-      "871766009"
+      {
+        "code": "XM21H2",
+        "entity": "14126832",
+        "title": "Measles, combinations with rubella, live attenuated",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/14126832"
+      },
+      {
+        "code": "XM28X5",
+        "entity": "1165620955",
+        "title": "Measles vaccines",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/1165620955"
+      },
+      {
+        "code": "XM4AJ8",
+        "entity": "173681028",
+        "title": "Measles, combinations with mumps, rubella and varicella, live attenuated",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/173681028"
+      },
+      {
+        "code": "XM8L15",
+        "entity": "959348095",
+        "title": "Measles, live attenuated",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/959348095"
+      },
+      {
+        "code": "XM8TF3",
+        "entity": "87842213",
+        "title": "Measles, combinations with mumps and rubella, live attenuated",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/87842213"
+      },
+      {
+        "code": "XM9439",
+        "entity": "2050849439",
+        "title": "Measles, combinations with mumps, live attenuated",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/2050849439"
+      }
     ],
     "http://www.whocc.no/atc": [
       "J07BD",
@@ -82,22 +100,42 @@
       "O14.9"
     ],
     "http://id.who.int/icd/release/11/mms": [
-      "1748922908",
-      "1872761464",
-      "2044260215",
-      "229121159",
-      "229121159/unspecified",
-      "479404771",
-      "JA21",
-      "JA24",
-      "JA24.0",
-      "JA24.1",
-      "JA24.2",
-      "JA24.Z"
-    ],
-    "http://snomed.info/sct": [
-      "398254007",
-      "46764007"
+      {
+        "code": "JA21",
+        "entity": "1872761464",
+        "title": "Pre-eclampsia superimposed on chronic hypertension",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/1872761464"
+      },
+      {
+        "code": "JA24",
+        "entity": "229121159",
+        "title": "Pre-eclampsia",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/229121159"
+      },
+      {
+        "code": "JA24.0",
+        "entity": "2044260215",
+        "title": "Mild to moderate pre-eclampsia",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/2044260215"
+      },
+      {
+        "code": "JA24.1",
+        "entity": "479404771",
+        "title": "Severe pre-eclampsia",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/479404771"
+      },
+      {
+        "code": "JA24.2",
+        "entity": "1748922908",
+        "title": "HELLP syndrome",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/1748922908"
+      },
+      {
+        "code": "JA24.Z",
+        "entity": "229121159/unspecified",
+        "title": "Pre-eclampsia, unspecified",
+        "uri": "http://id.who.int/icd/release/11/2026-01/mms/229121159/unspecified"
+      }
     ]
   },
   "preeclampsia-observations": {

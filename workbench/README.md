@@ -32,7 +32,7 @@ docker compose exec tools bash          # a shell, in /workspace: your copy of t
 | `dhis2` | DHIS2 2.43.3 and PostgreSQL with PostGIS, empty (Part 15) | `localhost:8080` |
 | `smart` | HAPI FHIR 9.0.0 with clinical reasoning on (Part 13) | `localhost:8080/fhir` |
 | `cql` | the same server as `smart` (CQL guide, Parts 3 and 15) | `localhost:8080/fhir` |
-| `terminology` | HAPI FHIR 9.0.0 (Part 11), and WHO's ICD-API (Part 6) | `localhost:8080/fhir`, `localhost:8382` |
+| `terminology` | HAPI FHIR 9.0.0 with its search index on (the teaching codes, and Part 11), and WHO's ICD-API (Part 6) | `localhost:8080/fhir`, `localhost:8382` |
 
 Every server shares the tools container's network, so `localhost` inside the container is the
 server, exactly as the guides write it, and the same ports are published to your computer, so
@@ -43,7 +43,9 @@ docker compose --profile fhir down      # stop; add -v to delete the servers' da
 docker compose --profile dhis2 up -d    # then start another guide's
 ```
 
-- **WHO's ICD-API** starts only if you accept WHO's ICD-11 licence:
+- **WHO's ICD-API** starts only if you accept WHO's ICD-11 licence. Read the agreement first
+  (https://icd.who.int/en/docs/icd11-license.pdf; the terminologies guide, Part 6, "Running the
+  ICD-API yourself", says what the setting accepts), then, only if you accept it:
   `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d`.
 - **DHIS2** needs about 4 GB of memory for itself and its database. On Docker Desktop, raise
   the memory limit under Settings, Resources, if DHIS2 stops while starting.

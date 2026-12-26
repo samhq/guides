@@ -1,6 +1,6 @@
 ---
 title: "Mapping"
-description: "Mapping local codes to standard ones, and one standard to another: the mapping process, how to record the relationship between source and target, the FHIR ConceptMap and $translate, SNOMED CT to ICD-10 and its rules, maps that are not one-to-one, and keeping maps maintained."
+description: "Mapping local codes to standard ones, and one standard to another: the process, saying how source and target relate, ConceptMap and $translate, SNOMED CT to ICD-10, and maintaining maps."
 sidebar:
   order: 9
   label: "9. Mapping"

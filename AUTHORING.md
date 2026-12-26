@@ -145,6 +145,12 @@ stderr included, and compares the result with the block line by line:
   cannot be checked);
 - `mask="REGEX"` (repeatable, always quoted) hides values that change between runs, which the page
   also says in words;
+- `live="REGEX"` (repeatable, always quoted) hides values that come from a public server's current
+  release (counts, displays and edition dates on tx.fhir.org), which change when it loads a new
+  one. The deploy run masks them, so a release there does not block deploys; the weekly workflow
+  `live-outputs.yml` compares them with `--live` and fails when they have aged. The page names the
+  edition or date its values come from. A guide's own scripts that compare such values do so only
+  when `LIVE_CHECKS=1`, which the weekly workflow sets;
 - `exit=N` expects another exit status (`exit=any` accepts any); `timeout=SECONDS` (default 600).
 
 The comment must be alone on its line; `lint-pages.py` reports one it would skip. Each guide's CI
@@ -235,18 +241,24 @@ non-open licences such as MongoDB's SSPL). Reuse the shared wording in other gui
 Fixed rules:
 
 - **SNOMED CT.** The site quotes only Global Patient Set content (a concept identifier with its
-  fully specified name or preferred term, and its status, under CC BY-ND 4.0), as single facts.
-  It does not quote synonyms, relationships or attribute values, and does not print or commit
-  lists of codes worked out from the hierarchy; code that needs such a list builds it at run time.
-  Labs teach hierarchy, subsumption, relationships and roll-up on the teaching code system below.
-  A lab may still run a hierarchy query (ECL) on SNOMED CT through a public server; the page then
-  prints only the number of concepts and the edition, never the codes. The site does not describe any use as exempt from the licence (evaluation,
-  learning, teaching). Readers outside member countries are pointed to SNOMED International's own
-  browser and told that using the hierarchy in a system needs an Affiliate Licence. The site does
-  not ask SNOMED International for permissions.
-- **The teaching code system.** Invented codes that show what a clinical hierarchy looks like.
-  Every page that uses them says they are invented and are not SNOMED CT. Their ids (such as
-  `T-1001`) cannot be mistaken for SNOMED CT ids, and their system URI is the site's own. They run
+  fully specified name or preferred term, and its status, under CC BY-ND 4.0), as single facts. It
+  does not quote synonyms, relationships or attribute values, and does not print or commit lists of
+  codes worked out from the hierarchy; code that needs such a list builds it at run time. Labs teach
+  hierarchy, subsumption, relationships and roll-up on the site's invented teaching code system, not
+  on SNOMED CT. A lab may still run a hierarchy query (ECL) on SNOMED CT through a public server;
+  the page then prints only the number of concepts and the edition, never the codes. The site does
+  not describe any use as exempt from the licence (evaluation, learning, teaching), and using SNOMED
+  CT's hierarchy in a system needs an Affiliate Licence. Pages point readers outside member and
+  low-income countries to SNOMED International's own browser. The site does not ask SNOMED
+  International for permissions.
+- **The teaching code system.** Invented codes with plainly made-up names (*Example disorder A*,
+  *Severe form of example disorder A*) that copy only the structure of a clinical terminology:
+  top-level kinds, *is a* links, a concept with two parents, attributes with values. No display,
+  link or attribute matches a SNOMED CT concept or relationship (check each new display with a
+  search on tx.fhir.org), and none makes a clinical claim; pages explain the running examples
+  clinically, never through the teaching hierarchy. Every page that uses them says they are
+  invented and are not SNOMED CT. Their ids (such as `T-1001`) cannot be mistaken for SNOMED CT
+  ids, and their system URI is the site's own. They run
   on the workbench's HAPI server, so their labs run for real; anything HAPI cannot do with them is
   left out, not imitated.
 - **ICD-11.** Never accept WHO's licence on the reader's behalf (`ICD_ACCEPT_LICENSE`). Link the

@@ -166,11 +166,11 @@ Description: "SNOMED CT's hypertensive disorder of systemic arterial circulation
 * include codes from system $sct where concept is-a #38341003 "Hypertensive disorder, systemic arterial"
 ```
 
-`is-a` includes the concept and every descendant: essential hypertension, secondary hypertension, hypertension in pregnancy and the rest, including concepts SNOMED CT adds in future releases. The example diagnosis uses `59621000` *Essential hypertension*. The [terminologies guide](../../terminology/value-set-design/) covers when to use rules and when to list codes.
+`is-a` includes the concept and every concept below it in SNOMED CT's hierarchy, including concepts SNOMED CT adds in future releases. The example diagnosis uses `59621000` *Essential hypertension*. The [terminologies guide](../../terminology/value-set-design/) covers when to use rules and when to list codes.
 
 Two consequences:
 
-- **You need a terminology server.** No tool can check that `59621000` is a kind of `38341003` without SNOMED CT's hierarchy. For this IG, the validator uses HL7's public server, `tx.fhir.org`, which is meant for development and testing, not production. The Part 12 IG ran the validator with `-tx n/a`; this one cannot.
+- **You need a terminology server.** No tool can check whether a diagnosis code is in this value set without SNOMED CT's hierarchy. For this IG, the validator uses HL7's public server, `tx.fhir.org`, which is meant for development and testing, not production. The [Part 12](../writing-an-ig/) IG ran the validator with `-tx n/a`; this one cannot.
 - **Licensing.** SNOMED CT concept identifiers and terms are free worldwide through SNOMED International's Global Patient Set, but using the full terminology, including the hierarchy that expands an `is-a` rule, needs an Affiliate Licence: free in SNOMED International's member countries, with fees in many others ([terminologies guide](../../terminology/snomed-ct-in-practice/#licensing)). Settle this before a real system goes live.
 
 A diagnosis coded as type 2 diabetes now fails:

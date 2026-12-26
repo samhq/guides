@@ -5,7 +5,8 @@
     tx.validate_code(valueset, "http://snomed.info/sct", "14189004")
     tx.expand(valueset)
 
-The server is https://tx.fhir.org/r4 unless the TX environment variable says otherwise.
+The server is https://tx.fhir.org/r4 unless the TX environment variable says otherwise;
+expand() also takes a server for one call (rollup.py uses the local server's teaching codes).
 """
 import json
 import os
@@ -21,8 +22,8 @@ class TerminologyError(Exception):
     pass
 
 
-def _send(method, path, params=None, body=None):
-    url = f"{TX}/{path}"
+def _send(method, path, params=None, body=None, server=None):
+    url = f"{(server or TX).rstrip('/')}/{path}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
     data = None
@@ -78,7 +79,7 @@ def validate_code(valueset, system, code, display=None):
     return parameters(_send("POST", "ValueSet/$validate-code", body={"resourceType": "Parameters", "parameter": p}))
 
 
-def expand(valueset, **options):
+def expand(valueset, server=None, **options):
     """Expand a ValueSet resource. Options are expansion parameters, such as excludeNested=True."""
     p = [{"name": "valueSet", "resource": valueset}]
     for name, value in options.items():
@@ -87,7 +88,7 @@ def expand(valueset, **options):
         else:
             key = "valueBoolean" if isinstance(value, bool) else "valueInteger" if isinstance(value, int) else "valueString"
         p.append({"name": name, key: value})
-    result = _send("POST", "ValueSet/$expand", body={"resourceType": "Parameters", "parameter": p})
+    result = _send("POST", "ValueSet/$expand", body={"resourceType": "Parameters", "parameter": p}, server=server)
     if result.get("resourceType") != "ValueSet":
         raise TerminologyError(f"$expand returned {result.get('resourceType')}")
     return result

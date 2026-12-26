@@ -1,6 +1,6 @@
 ---
 title: "Value set design"
-description: "How to design value sets that stay correct: start from the purpose, choose binding strengths, decide between listing codes and writing rules, understand expansions, version and pin, document, and avoid the common mistakes."
+description: "Designing value sets that stay correct: purpose, binding strength, lists or rules, the compose element, expansions, versioning and pinning, documentation, and the common mistakes."
 sidebar:
   order: 8
   label: "8. Value set design"
@@ -14,7 +14,7 @@ The same clinical idea needs different value sets for different jobs:
 
 | Purpose | What the value set should be | Pre-eclampsia example |
 |---|---|---|
-| **Data capture**: a pick-list in a form | Short, clear, at the level clinicians record | *Pre-eclampsia*, *Severe pre-eclampsia*, *HELLP syndrome*, *Maternal postpartum pre-eclampsia* |
+| **Data capture**: a pick-list in a form | Short, clear, at the level clinicians record | A handful of entries, as ICD-10 has under `O14`: mild to moderate, severe, HELLP syndrome, unspecified |
 | **Validation**: what a field may contain | Everything that is correct, at any level of detail | All of `<< 398254007` |
 | **Decision support**: which patients a rule applies to | Everything that means the condition, however it was coded | `<< 398254007` in SNOMED CT, plus the matching ICD-10 and ICD-11 codes, because records arrive in all three |
 | **Indicators and analysis**: what to count | Exactly the definition in the indicator's specification | Whatever the indicator says; possibly including eclampsia, possibly not |
@@ -53,31 +53,74 @@ But the rule also brings in codes you may not want: IgM in cerebrospinal fluid, 
 
 You can combine the two: a rule, plus a few listed codes, minus a few excluded codes. FHIR's `compose` has `include` and `exclude` for that.
 
-### One code system or several?
+### A value set in FHIR
 
-The capstone's *Measles-containing vaccines* value set includes codes from four code systems: SNOMED CT, CVX, ATC and ICD-11. That is right for **validation and decision support**, where records arrive coded in different systems and all of them mean a measles-containing vaccine. It is wrong for **data capture**, where a form should offer one code system, so that the same choice is always recorded the same way. If you find yourself listing the same concept in three systems for a pick-list, you need a map, not a bigger value set ([Part 9](../mapping/)).
+Here is a small, complete `ValueSet`, `examples/terminology/measles-disease.json`: the disease measles and every kind of it, in three code systems. Each `include` names one code system and gives either a list of codes (`concept`) or a rule (`filter`). For SNOMED CT the rule is ECL, in a filter with the property `constraint` and the operator `=`. For ICD-10 and ICD-11 it is the property `concept` with the operator `is-a`: the code and everything under it. (The copyright text is shortened here.)
+
+```json
+{
+  "resourceType": "ValueSet",
+  "id": "measles-disease",
+  "url": "https://healthdataguides.com/terminology/ValueSet/measles-disease",
+  "version": "1.0.0",
+  "name": "MeaslesDisease",
+  "title": "Measles (the disease)",
+  "status": "draft",
+  "experimental": true,
+  "description": "The disease measles and every kind of it, in SNOMED CT, ICD-10 and ICD-11. ...",
+  "copyright": "SNOMED CT concept identifiers ... ICD-10 ... ICD-11 ...",
+  "compose": {
+    "include": [
+      { "system": "http://snomed.info/sct",
+        "filter": [{ "property": "constraint", "op": "=", "value": "<< 14189004 |Measles|" }] },
+      { "system": "http://hl7.org/fhir/sid/icd-10",
+        "filter": [{ "property": "concept", "op": "is-a", "value": "B05" }] },
+      { "system": "http://id.who.int/icd/release/11/mms",
+        "filter": [{ "property": "concept", "op": "is-a", "value": "1F03" }] }
+    ]
+  }
+}
+```
+
+`B05` and `1F03` are the measles categories of ICD-10 and ICD-11, and `is-a` brings in the categories below them too. The next section expands this value set.
 
 ## Expansions
 
-An **expansion** is the list of codes a value set definition produces, computed by a terminology server at a moment in time against particular code system versions. Expanding the capstone's pre-eclampsia value set on tx.fhir.org gives:
+An **expansion** is the list of codes a value set definition produces, computed by a terminology server at a moment in time against particular code system versions. A server that does not hold a value set can expand one sent in the request. From `examples/terminology`, send `measles-disease.json` to tx.fhir.org and print part of the answer (the value set uses SNOMED CT's hierarchy, so the licence note in [Part 4](../snomed-ct-in-practice/#following-this-guides-labs) applies):
 
-```json
-"expansion": {
-  "timestamp": "2026-12-19T18:29:25.500Z",
-  "parameter": [
-    { "name": "used-codesystem", "valueUri": "http://snomed.info/sct|http://snomed.info/sct/900000000000207008/version/20260701" },
-    { "name": "used-codesystem", "valueUri": "http://hl7.org/fhir/sid/icd-10|2019-covid-expanded" },
-    { "name": "used-codesystem", "valueUri": "http://id.who.int/icd/release/11/mms|2026-01" },
-    …
-  ],
-  "total": 20,
-  "contains": [
-    { "system": "http://snomed.info/sct", "code": "398254007", "display": "Pre-eclampsia" },
-    { "system": "http://snomed.info/sct", "code": "41114007", "display": "Mild pre-eclampsia" },
-    …
-  ]
-}
+```bash
+curl -s -X POST -H "Content-Type: application/fhir+json" -H "Accept: application/fhir+json" \
+  --data @measles-disease.json "https://tx.fhir.org/r4/ValueSet/\$expand?excludeNested=true" \
+  | python3 -c "
+import json,sys
+e = json.load(sys.stdin)['expansion']
+print('timestamp:', e['timestamp'])
+[print('used-codesystem:', p['valueUri']) for p in e['parameter'] if p['name'] == 'used-codesystem']
+print('total:', e['total'])
+[print(c['system'], c['code'], c['display']) for c in e['contains'] if c['system'] != 'http://snomed.info/sct']
+"
 ```
+
+<!-- check-output dir=examples/terminology run='curl -s -X POST -H "Content-Type: application/fhir+json" -H "Accept: application/fhir+json" --data @measles-disease.json "https://tx.fhir.org/r4/ValueSet/\$expand?excludeNested=true" | python3 -c "import json,sys; e=json.load(sys.stdin)['"'"'expansion'"'"']; print('"'"'timestamp:'"'"', e['"'"'timestamp'"'"']); [print('"'"'used-codesystem:'"'"', p['"'"'valueUri'"'"']) for p in e['"'"'parameter'"'"'] if p['"'"'name'"'"'] == '"'"'used-codesystem'"'"']; print('"'"'total:'"'"', e['"'"'total'"'"']); [print(c['"'"'system'"'"'], c['"'"'code'"'"'], c['"'"'display'"'"']) for c in e['"'"'contains'"'"'] if c['"'"'system'"'"'] != '"'"'http://snomed.info/sct'"'"']"' mask='\d{4}-\d{2}-\d{2}T[0-9:.]+Z' live='\|.*$' live='(?<=total: )\d+' live='(?<=icd-10 ).*$' live='(?<=mms ).*$' -->
+```text
+timestamp: 2026-12-26T19:41:11.922Z
+used-codesystem: http://snomed.info/sct|http://snomed.info/sct/900000000000207008/version/20260701
+used-codesystem: http://hl7.org/fhir/sid/icd-10|2019-covid-expanded
+used-codesystem: http://id.who.int/icd/release/11/mms|2026-01
+total: 28
+http://hl7.org/fhir/sid/icd-10 B05 Measles
+http://hl7.org/fhir/sid/icd-10 B05.0 Measles complicated by encephalitis[G05.1]
+http://hl7.org/fhir/sid/icd-10 B05.1 Measles complicated by meningitis[G02.0]
+http://hl7.org/fhir/sid/icd-10 B05.2 Measles complicated by pneumonia[J17.1]
+http://hl7.org/fhir/sid/icd-10 B05.3 Measles complicated by otitis media[H67.1]
+http://hl7.org/fhir/sid/icd-10 B05.4 Measles with intestinal complications
+http://hl7.org/fhir/sid/icd-10 B05.8 Measles with other complications
+http://hl7.org/fhir/sid/icd-10 B05.9 Measles without complication
+http://id.who.int/icd/release/11/mms 1826431497 Measles
+...
+```
+
+The timestamp changes with every run; the other values are tx.fhir.org's on 26 December 2026, from the code system versions on the `used-codesystem` lines. The total, 28, includes the value set's 15 SNOMED CT concepts, which are left out of the printed list: which concepts fall under `<< 14189004` comes from SNOMED CT's hierarchy, which is outside the free Global Patient Set ([Part 4](../snomed-ct-in-practice/#licensing)), so the guide prints only their number. Your own run's answer has them all. The ICD-11 entries are shortened here to the first (`...`): there were 5 on that day, and their number can change with each ICD-11 release. They carry their entity ids as codes ([Part 6](../icd-10-and-icd-11/#icd-11-in-fhir) explains why), and ICD-10's titles keep WHO's cross-references to other codes, such as `[G05.1]`.
 
 Read the `used-codesystem` parameters: they tell you exactly which version of each code system produced this list. Keep them whenever you store an expansion.
 
@@ -104,7 +147,7 @@ Separately, you must decide whether the value set **pins** the code system versi
 - **Not pinned**: the server uses whatever versions it has. The value set grows with the code systems. Good for validation and decision support that should accept new codes; risky for indicators, where a count must mean the same thing from one year to the next.
 - **Pinned**: each `compose.include` gives a `version`, or the expansion request passes `system-version`. The result is stable and reproducible. Good for indicators, regulatory reporting and anything you have tested and signed off.
 
-Whichever you choose, **test it**. The capstone keeps the expected codes of each value set in a file and has a check that re-expands the value sets and compares (`python3 verify.py --online`). When a new code system release changes an expansion, the check fails, and a person decides whether the change is welcome. That is cheap, and it catches the silent problems in both directions.
+Whichever you choose, **test it**. The capstone keeps the expected codes of each value set in a file (for SNOMED CT only the number of codes, because the lists come from the hierarchy) and has a check that re-expands the value sets and compares (`LIVE_CHECKS=1 python3 verify.py --online`). When a new code system release changes an expansion, the check fails, and a person decides whether the change is welcome. That is cheap, and it catches the silent problems in both directions.
 
 ## Document the value set
 
@@ -122,9 +165,9 @@ A value set should carry enough information for someone else to judge whether it
 These are the mistakes that turn up again and again:
 
 - **The wrong kind of concept.** Including `14189004 |Measles|`, the disease, in a vaccine value set; including a body structure where a finding is needed. Check the semantic tag or the hierarchy of every enumerated SNOMED CT code.
-- **Too narrow.** Listing only `398254007 |Pre-eclampsia|` and forgetting that records may say *Severe pre-eclampsia*. For conditions, start from `<<`.
+- **Too narrow.** Listing only `398254007 |Pre-eclampsia|` and forgetting that records may carry a more specific code. For conditions, start from `<<`.
 - **Too broad.** Writing `<< 404684003 |Clinical finding|` with a text filter, or a LOINC rule with no system restriction, and including things no one reviewed.
-- **Attribute values without `<<`.** An ECL refinement on an exact attribute value misses concepts whose value is a subtype, as [Part 4](../snomed-ct-in-practice/#queries-over-attributes) showed with live measles vaccines.
+- **Attribute values without `<<`.** An ECL refinement on an exact attribute value misses concepts whose value is a more specific concept: in [Part 4](../snomed-ct-in-practice/#queries-over-attributes), 7 measles vaccines instead of 11.
 - **Inactive codes in a list.** Enumerated value sets keep codes that the code system has since inactivated. Expand with `activeOnly` and review the warnings.
 - **Grouping codes that are not meant for recording.** ICD-10's `O14` has four-character subcategories; ICD-11 blocks have no codes at all. A value set for coding should usually list the codes coders must use; one for analysis can include the groupings.
 - **Mixing code system versions by accident.** An enumerated list built from one SNOMED CT edition and expanded against another may include codes the other does not have.
@@ -134,11 +177,11 @@ These are the mistakes that turn up again and again:
 
 ## Things to try
 
-1. Open the capstone's `examples/terminology/capstone/valuesets/preeclampsia-conditions.json`. Which ICD-10 code does it list by hand, rather than by a rule, and why is it there?
+1. Open the capstone's `examples/terminology/capstone/valuesets/measles-vaccines.json`. Which code system's codes does it list one by one, rather than by a rule, and why?
 
    <details><summary>What you should see</summary>
 
-   `O11`, *Pre-eclampsia superimposed on chronic hypertension*. SNOMED CT files that condition under pre-eclampsia, so `<< 398254007` includes it; ICD-10 files it outside `O14`. Listing it keeps the value set's meaning the same in each code system ([Part 13](../capstone/#write-the-value-sets)).
+   CVX: four codes, `03` MMR, `04` M/R, `05` measles and `94` MMRV. SNOMED CT, ATC and ICD-11 each have a hierarchy the value set can use with a rule (`<< 836382004`, `is-a J07BD`, `is-a XM28X5`); CVX has no useful hierarchy, so its codes can only be listed, and someone must add any new measles vaccine code by hand ([Enumerate or write rules?](#enumerate-or-write-rules)).
 
    </details>
 
@@ -155,4 +198,4 @@ These are the mistakes that turn up again and again:
 - HL7 FHIR R4: `ValueSet`, `ValueSet/$expand` and its parameters, binding strengths ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/valueset.html), [terminologies](https://hl7.org/fhir/R4/terminologies.html)).
 - HL7 FHIR Terminology Ecosystem IG, expansion parameters and server behaviour ([build.fhir.org](https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/)).
 - HL7, *Using LOINC with HL7 standards*, LOINC filters ([terminology.hl7.org](https://terminology.hl7.org/LOINC.html)), and *Using SNOMED CT with HL7 standards*, ECL in value sets ([terminology.hl7.org](https://terminology.hl7.org/SNOMEDCT.html)).
-- Expansions of the capstone's value sets on tx.fhir.org, including the measles confirmation tests value set against LOINC 2.77 and 2.83 (with the `system-version` parameter), December 2026.
+- Expansions of the capstone's value sets and of `measles-disease.json` on tx.fhir.org, including the measles confirmation tests value set against LOINC 2.77 and 2.83 (with the `system-version` parameter), December 2026.

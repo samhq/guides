@@ -1,6 +1,6 @@
 ---
 title: "Core ideas"
-description: "The ideas every later part uses: code systems, codes and displays, hierarchies and subsumption, pre- and post-coordination, versions, value sets (intensional and extensional), expansions, mappings, and the difference between a terminology and a classification."
+description: "The ideas every later part uses: codes and displays, hierarchies and subsumption, pre- and post-coordination, versions, value sets, expansions, mappings, terminologies and classifications."
 sidebar:
   order: 2
   label: "2. Core ideas"
@@ -22,7 +22,7 @@ The URIs of the common code systems are fixed by their owners and by HL7, and yo
 
 ## Displays and designations
 
-The **display** is the human-readable name of a code. It helps people, but it carries no authority: the code is the data. Many concepts have several names. SNOMED CT calls each name a **description**; FHIR calls the extra names **designations**. Pre-eclampsia, for example, has a fully specified name, *Pre-eclampsia (disorder)*, a preferred term, *Pre-eclampsia*, and a dozen synonyms: spelling variants, abbreviations and older names. The synonyms are not in SNOMED CT's free Global Patient Set, so this guide does not list them ([Part 4](../snomed-ct-in-practice/#licensing)).
+The **display** is the human-readable name of a code. It helps people, but it carries no authority: the code is the data. Many concepts have several names. SNOMED CT calls each name a **description**; FHIR calls the extra names **designations**. Pre-eclampsia, for example, has a fully specified name, *Pre-eclampsia (disorder)*, a preferred term, *Pre-eclampsia*, and a dozen synonyms: spelling variants, abbreviations and older names. The synonyms are not in SNOMED CT's free **Global Patient Set**, which holds each concept's identifier, fully specified name and preferred term and which anyone may use, so this guide does not list them ([Part 4](../snomed-ct-in-practice/#licensing)).
 
 Two rules follow:
 
@@ -31,28 +31,34 @@ Two rules follow:
 
 ## Hierarchies and subsumption
 
-Most clinical code systems arrange concepts in a **hierarchy**, from general to specific. In SNOMED CT the links are *is a* relationships, and a concept can have more than one parent:
+Most clinical code systems arrange concepts in a **hierarchy**, from general to specific. The links are *is a* relationships: a more specific concept *is a* kind of a more general one. In a clinical terminology such as SNOMED CT a concept can have more than one parent, so the hierarchy is a **polyhierarchy**, not a tree.
+
+SNOMED CT's hierarchy is not in the Global Patient Set either ([Part 4](../snomed-ct-in-practice/#licensing)). So this guide shows hierarchies with its own **teaching codes**: invented codes with made-up names such as *Example disorder A*, which are not SNOMED CT and say nothing about real medicine ([How to use this guide](../#the-teaching-codes)). Here is part of their hierarchy:
 
 ```mermaid
 flowchart BT
-  PE["398254007<br/>Pre-eclampsia"] -- "is a" --> PIH["48194001<br/>Pregnancy-induced hypertension"]
-  MILD["41114007<br/>Mild pre-eclampsia"] -- "is a" --> PE
-  SEV["46764007<br/>Severe pre-eclampsia"] -- "is a" --> PE
-  ECL["15938005<br/>Eclampsia"]
+  F["T-1210<br/>Example family F"] -- "is a" --> P["T-1100<br/>Example group P"]
+  F -- "is a" --> Q["T-1200<br/>Example group Q"]
+  A["T-1211<br/>Example disorder A"] -- "is a" --> F
+  MILD["T-1212<br/>Mild form of example disorder A"] -- "is a" --> A
+  SEV["T-1213<br/>Severe form of example disorder A"] -- "is a" --> A
+  S["T-1214<br/>Example syndrome S"] -- "is a" --> SEV
+  B["T-1230<br/>Example disorder B"] -- "is a" --> F
 ```
 
-A concept with more than one parent is common: a condition can be both a kind of pregnancy complication and a kind of blood disorder, for example, and sits in both branches. The diagram shows only a few links, on purpose: SNOMED CT's relationships are not in the free Global Patient Set, so this guide states a handful of them to explain the idea and gives you the commands to see the rest ([Part 3](../snomed-ct-the-model/#the-concept-model-defining-meaning)).
+*Example family F* has two parents: it is a kind of *Example group P* and a kind of *Example group Q*, and sits in both branches.
 
-**Subsumption** is the question “is B a kind of A?” If it is, A *subsumes* B. Everything below *Pre-eclampsia* is subsumed by it, so a rule or a count written for *Pre-eclampsia* can include all of them automatically. *Eclampsia* sits in a different branch: in SNOMED CT it is not a kind of pre-eclampsia, even though clinically it often follows it. Whether a pre-eclampsia value set should include it is a design decision, which [Part 8](../value-set-design/) comes back to.
+**Subsumption** is the question “is B a kind of A?” If it is, A *subsumes* B. Everything below *Example disorder A* is subsumed by it, so a rule or a count written for it can include all of them automatically, even *Example syndrome S*, whose name does not mention A. *Example disorder B* sits beside A, not under it, so “A and every kind of A” leaves B out. Real code systems make choices like this, and they do not always match what a user means: whether a value set for a condition should include a neighbouring condition is a design decision, which [Part 8](../value-set-design/) comes back to.
 
-A terminology server answers subsumption questions with the `$subsumes` operation:
+A terminology server answers subsumption questions with the `$subsumes` operation. Ask the workbench's HAPI FHIR server, which holds the teaching codes once you have loaded them:
 
 ```bash
 curl -s -H "Accept: application/fhir+json" \
-  "https://tx.fhir.org/r4/CodeSystem/\$subsumes?system=http://snomed.info/sct&codeA=398254007&codeB=46764007" \
+  "http://localhost:8080/fhir/CodeSystem/\$subsumes?system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes&codeA=T-1211&codeB=T-1213" \
   | python3 -m json.tool
 ```
 
+<!-- check-output dir=examples/terminology run='curl -s -H "Accept: application/fhir+json" "http://localhost:8080/fhir/CodeSystem/\$subsumes?system=https://healthdataguides.com/terminology/CodeSystem/teaching-codes&codeA=T-1211&codeB=T-1213" | python3 -m json.tool' -->
 ```json
 {
     "resourceType": "Parameters",
@@ -65,7 +71,7 @@ curl -s -H "Accept: application/fhir+json" \
 }
 ```
 
-*Pre-eclampsia* subsumes *Severe pre-eclampsia*. The other possible answers are `equivalent`, `subsumed-by` and `not-subsumed`.
+*Example disorder A* subsumes *Severe form of example disorder A*. The other possible answers are `equivalent`, `subsumed-by` and `not-subsumed`. (HAPI FHIR 9.0.0 answers `not-subsumed`, not `equivalent`, when both codes are the same, December 2026.) The same operation works on SNOMED CT on a server that holds it, under SNOMED CT's licence ([Part 4](../snomed-ct-in-practice/#licensing)).
 
 ## Pre-coordination and post-coordination
 
@@ -127,11 +133,11 @@ Record care in a terminology; report statistics in a classification; map from th
 
 ## Things to try
 
-1. Is eclampsia a kind of pre-eclampsia in SNOMED CT? Ask with `$subsumes`, as above, with `codeA=398254007` and `codeB=15938005`.
+1. Is *Example disorder B* a kind of *Example disorder A*? Ask with `$subsumes`, as above, with `codeA=T-1211` and `codeB=T-1230`.
 
    <details><summary>What you should see</summary>
 
-   `outcome` is `not-subsumed`. Clinically eclampsia often follows pre-eclampsia, but in the hierarchy it sits in another branch, so a rule written as “pre-eclampsia and every kind of it” does not include it. Whether it should is a design decision ([Part 8](../value-set-design/#document-the-value-set)).
+   `outcome` is `not-subsumed`. B sits beside A, so a rule written as “A and every kind of A” does not include it. Whether a value set should include such a neighbour is a design decision ([Part 8](../value-set-design/#document-the-value-set)).
 
    </details>
 
@@ -146,7 +152,7 @@ Record care in a terminology; report statistics in a classification; map from th
 ## Sources
 
 - SNOMED International, *SNOMED CT Starter Guide*: logical model, expressions and compositional grammar ([docs.snomed.org](https://docs.snomed.org/snomed-ct-practical-guides/snomed-ct-starter-guide)).
-- SNOMED CT International Edition, July 2026: the pre-eclampsia and eclampsia concepts and their parents, read through tx.fhir.org.
+- The guide's invented teaching codes (`examples/terminology/teaching-codes.tsv`), loaded into HAPI FHIR v9.0.0, December 2026.
 - ICD-11 MMS 2026-01: `NC72.2`, `NC72.2&XK8G`, validated on tx.fhir.org.
 - HL7 FHIR R4: `CodeSystem/$subsumes`, `ValueSet`, `ConceptMap` and the concept map equivalence codes ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/terminology-module.html)).
 - HL7 FHIR Terminology Ecosystem IG, ICD-11 page, for ICD-11 cluster syntax ([build.fhir.org](https://build.fhir.org/ig/HL7/fhir-tx-ecosystem-ig/en/icd-11.html)).

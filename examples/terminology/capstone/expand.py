@@ -5,8 +5,8 @@
 
 Each expansion is saved to out/<id>.json. out/ is not kept in git, because its SNOMED CT lists
 come from SNOMED CT's hierarchy, which is outside the free Global Patient Set (guide, Part 4).
-expected/codes.json keeps codes only, and for SNOMED CT only the codes the records and map use,
-with the size of each SNOMED CT list.
+expected/codes.json keeps the codes of the other code systems (each ICD-11 entry with its code,
+entity id, title and URI) and, for SNOMED CT, only the size of each list.
 """
 import sys
 from collections import Counter
@@ -40,4 +40,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except tx.TerminologyError as e:  # the server could not do it: say so in one line
+        sys.exit(f"expand.py: {e}")

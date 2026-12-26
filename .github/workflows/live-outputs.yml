@@ -1,0 +1,38 @@
+name: Check outputs from public servers
+
+# Some printed outputs come from a public server's current release: counts, displays and edition
+# dates on tx.fhir.org, in the terminologies guide. The deploy run masks those values (`live=` in a
+# check-output marker, LIVE_CHECKS unset for the guide's own scripts), so a new release there does
+# not block deploys. This weekly run compares them as printed. When it fails, a public server has
+# loaded a new release: rerun the commands and update the pages, with the edition they now show.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * 2" # Tuesdays, 03:23 UTC
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  terminology:
+    name: Terminologies guide, live values compared
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/workbench
+        with:
+          workbench-image: ghcr.io/samhq/guides-workbench:latest
+          postgis-image: ghcr.io/samhq/guides-postgis:16-3
+      - name: Start the terminology FHIR server (HAPI only; WHO's ICD-API needs its licence accepted)
+        working-directory: workbench
+        run: docker compose -f compose.yaml -f compose.ci.yaml --profile terminology up -d --no-build terminology-fhir
+      - run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
+      # The same sequence as the deploy run's terminology job, with live values compared.
+      # LIVE_CHECKS is set inside each command: .github/scripts/wb does not pass the runner's
+      # environment into the container.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'export LIVE_CHECKS=1 && cd examples/terminology/capstone && python3 verify.py --online && python3 practice.py valueset valuesets/preeclampsia-conditions.json && python3 map.py'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'export LIVE_CHECKS=1 && cd examples/terminology && python3 check_pages.py --hapi'
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'export LIVE_CHECKS=1 && python3 scripts/check-outputs.py --guide terminology --live'

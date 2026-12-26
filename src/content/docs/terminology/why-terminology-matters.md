@@ -57,20 +57,22 @@ Done well, terminology turns records into data you can use:
 - **Exchange without loss.** A receiving system recognises the code without a phone call to the sender.
 - **Safe decision support.** Rules fire for the patients they were written for, and only for them.
 - **Correct counts.** Indicators count every relevant record, however it was coded, because the value set behind them lists every relevant code.
-- **Analysis at any level of detail.** Because SNOMED CT knows that *severe pre-eclampsia* is a kind of *pre-eclampsia*, which is a kind of *pregnancy-induced hypertension*, you can count at whichever level a question needs ([Part 12](../terminology-in-practice/#analytics-grouping-by-hierarchy)).
+- **Analysis at any level of detail.** Because a terminology with a hierarchy records which concepts are kinds of which, you can count at whichever level a question needs ([Part 12](../terminology-in-practice/#analytics-grouping-by-hierarchy)).
 
 None of this happens by itself. Someone has to choose the code system for each data element, design the value sets, map the local codes, and check the data. That someone is often a developer who was never taught terminology. The rest of this guide is for them.
 
 ## Things to try
 
-1. “PE” means pre-eclampsia on an antenatal ward. Search SNOMED CT's clinical findings for what it means in an emergency department:
+1. “PE” means pre-eclampsia on an antenatal ward. Search SNOMED CT for what it means in an emergency department:
 
    ```bash
    curl -s -G -H "Accept: application/fhir+json" "https://tx.fhir.org/r4/ValueSet/\$expand" \
-     --data-urlencode "url=http://snomed.info/sct?fhir_vs=ecl/< 404684003" \
+     --data-urlencode "url=http://snomed.info/sct?fhir_vs" \
      --data-urlencode "filter=pulmonary embolism" --data-urlencode "count=3" \
      | python3 -c "import json,sys; [print(c['code'], c['display']) for c in json.load(sys.stdin)['expansion']['contains']]"
    ```
+
+   The request asks the server for the codes in `http://snomed.info/sct?fhir_vs`, which means all of SNOMED CT, whose names match the words in `filter`, at most three of them; [Part 10](../terminology-server-operations/#expand-which-codes-are-in-this-value-set) explains `$expand`.
 
    <details><summary>What you should see</summary>
 

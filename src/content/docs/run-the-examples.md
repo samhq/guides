@@ -37,7 +37,7 @@ Then follow the guide as written: every command works unchanged, including the `
 | DHIS2 | `dhis2` | an empty DHIS2 2.43.3 at `localhost:8080`, for Part 15; the other parts use the public demo |
 | DHIS2, optional | `dhis2-demo` | a copy of the public demo (Sierra Leone, 2.43.3) at `localhost:8080`, for Parts 2 to 14 when the demo's analytics are down or you want to write data; about 9 GB of disk and 6 to 8 GB of memory ([DHIS2 guide](../dhis2/#a-copy-of-the-demo-on-your-computer)) |
 | WHO SMART Guidelines | `smart` | HAPI FHIR with clinical reasoning, at `localhost:8080/fhir`, for Part 13 |
-| Clinical terminologies | `terminology` | HAPI FHIR at `localhost:8080/fhir`, for Part 11, and WHO's ICD-API at `localhost:8382`, for Part 6 |
+| Clinical terminologies | `terminology` | HAPI FHIR at `localhost:8080/fhir`, for the invented teaching codes (Parts 2, 3, 10 and 12) and Part 11, and WHO's ICD-API at `localhost:8382`, for Part 6 |
 | Analytics and privacy | none: `docker compose up -d` | the tools only |
 | CDS Hooks | `cds` | HAPI FHIR with clinical reasoning, at `localhost:8080/fhir`; you start the CDS service yourself, on `localhost:3300` |
 | DICOM | `dicom` | Orthanc at `localhost:8042`, with the OHIF viewer at `localhost:8042/ohif/` and classic DICOM on port 4242, and HAPI FHIR at `localhost:8080/fhir`, for Part 12 |
@@ -52,7 +52,7 @@ docker compose --profile dhis2 up -d
 
 Good to know:
 
-- **WHO's ICD-API** starts only once you accept WHO's ICD-11 licence: `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d`.
+- **WHO's ICD-API** starts only once you accept WHO's ICD-11 licence. Read the [ICD-11 licence agreement](https://icd.who.int/en/docs/icd11-license.pdf) first, and the terminologies guide's [Running the ICD-API yourself](../terminology/icd-10-and-icd-11/#running-the-icd-api-yourself) on what the setting accepts; then, only if you accept it: `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d`. The guide's other labs do not need it.
 - **DHIS2** needs about 4 GB of memory. On Docker Desktop, raise the limit under Settings, Resources, if DHIS2 stops while it starts.
 - **Ports.** The workbench uses ports 8080, 8090, 9000, 8000, 8382, 3300, 8042, 4242, 8084, 8085, 5001, 5443 and 9010 on your computer. Stop anything else using them first. They are open only to your own computer (`127.0.0.1`), not to the rest of your network: the lab servers have no real access control and hold whatever you load into them. Keep it that way, and keep the same rule for servers you start with `docker run` (`-p 127.0.0.1:8080:8080`).
 - **Linux.** Files you create from the workbench belong to user id 1000. If yours is different (`id -u`), start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d`.

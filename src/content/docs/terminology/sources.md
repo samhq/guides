@@ -6,7 +6,7 @@ sidebar:
   label: "Sources"
 ---
 
-Checked in December 2026. Every code, count, request and response in the guide comes from the releases and tools below, run or read between 18 and 20 December 2026, with the additions after the review run on 24 and 25 December 2026. Each page lists the sources it relies on; this page collects them.
+Checked in December 2026. Every code, count, request and response in the guide comes from the releases and tools below, run or read between 18 and 20 December 2026, on 24 and 25 December 2026, and again on 26 and 27 December 2026. Each page lists the sources it relies on; this page collects them.
 
 ## Versions used
 
@@ -21,9 +21,10 @@ Checked in December 2026. Every code, count, request and response in the guide c
 | CVX | 15 July 2025 |
 | ECL | 2.3 |
 | FHIR | R4 (4.0.1) |
-| tx.fhir.org | FHIRsmith 1.2.1 |
+| tx.fhir.org | FHIRsmith 1.2.4 (its `metadata`, 26 December 2026) |
 | WHO ICD-API container | `whoicd/icd-api:2.6.0`, 2026-01 English release |
-| HAPI FHIR | `hapiproject/hapi:v9.0.0-1` |
+| HAPI FHIR | `hapiproject/hapi:v9.0.0-1`, with its search index (Hibernate Search) on |
+| Teaching codes | The guide's invented code system, version 1.0.0 (`examples/terminology/teaching-codes.tsv`); not SNOMED CT |
 | CQL tools | The reference translator and engine used in the [CQL guide](../../cql/) |
 
 ## SNOMED CT
@@ -87,10 +88,11 @@ Checked in December 2026. Every code, count, request and response in the guide c
 
 - Requests to tx.fhir.org, 18 to 20 December 2026, as printed on each page.
 - WHO ICD-API container 2.6.0, run locally with the 2026-01 English release.
-- HAPI FHIR v9.0.0, run locally with the capstone's code system and concept map.
+- HAPI FHIR v9.0.0, run locally with its search index on, with the guide's invented teaching codes and the capstone's code system and concept map.
 - The capstone in [examples/terminology/capstone](https://github.com/samhq/guides/tree/main/examples/terminology/capstone). The site's CI runs it offline and online on every change: `verify.py` with and without `--online`, `decision.mjs`, `map.py` and `practice.py` against tx.fhir.org.
-- `examples/terminology/check_pages.py`, which runs the requests the pages print (ECL counts, lookups, validations, the association and status lookups, `metadata`) against tx.fhir.org, and those of [Part 11](../running-a-terminology-server/) against a local HAPI FHIR server, and checks each result; it runs in CI. Requests against WHO's ICD-API are not in CI, because they need WHO's licence to be accepted.
-- Requests made for the review fixes, 24 and 25 December 2026, on tx.fhir.org and HAPI FHIR v9.0.0.
+- Printed outputs: CI reruns every output block that the pages mark as checked (`scripts/check-outputs.py`), against tx.fhir.org and a local HAPI FHIR server holding the teaching codes, and compares it line by line. Values that come from tx.fhir.org's current releases (counts, displays, versions) are compared every week, by the site's live-outputs workflow, rather than on every change, so that a new release there shows up as a page to update. `examples/terminology/check_pages.py` also runs requests whose answers the pages describe in words (ECL counts, lookups, validations, the association and status lookups, `metadata`), and those of [Part 11](../running-a-terminology-server/) on HAPI FHIR, and checks each result.
+- What CI does not run: the requests to WHO's ICD-API in [Part 6](../icd-10-and-icd-11/#the-who-icd-11-api), local or hosted (they need WHO's licence accepted, or a WHO account); the `docker run` commands (the workbench runs the servers); outputs of edited files, such as Part 13's “Try breaking it” and the exercises that edit files; the JSON answers that the pages condense or shorten (in Parts 4, 10, 11 and 13); and the answers in “What you should see” blocks. These come from runs made on the dates above.
+- Requests made for the review fixes, 24 to 27 December 2026, on tx.fhir.org and HAPI FHIR v9.0.0. On 27 December 2026 each teaching code's display was searched for in SNOMED CT on tx.fhir.org: none is a SNOMED CT preferred term.
 
 ## Licences and terms of use
 
@@ -98,7 +100,7 @@ This guide links to, quotes from and shows you how to use the resources below. T
 
 | Resource | Terms | What it means for you |
 |---|---|---|
-| SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. This guide does not reproduce synonyms or defining relationships, and states only a few *is a* links to explain the hierarchy; it gives the commands that show the rest. Its capstone does not publish value set expansions that come from the hierarchy. The Global Patient Set is licensed NoDerivatives: the guide quotes identifiers and terms unchanged and does not redistribute the set, which is this site's reading of the licence, not a ruling from SNOMED International. See [Part 4](../snomed-ct-in-practice/#licensing) |
+| SNOMED CT | Free in member countries and low-income countries with an Affiliate Licence; annual fees in other non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. The rule this site follows: The site quotes only Global Patient Set content (a concept identifier with its fully specified name or preferred term, and its status, under CC BY-ND 4.0), as single facts. It does not quote synonyms, relationships or attribute values, and does not print or commit lists of codes worked out from the hierarchy; code that needs such a list builds it at run time. Labs teach hierarchy, subsumption, relationships and roll-up on the site's invented teaching code system, not on SNOMED CT. A lab may still run a hierarchy query (ECL) on SNOMED CT through a public server; the page then prints only the number of concepts and the edition, never the codes. The site does not describe any use as exempt from the licence (evaluation, learning, teaching), and using SNOMED CT's hierarchy in a system needs an Affiliate Licence. The Global Patient Set is licensed NoDerivatives: the guide quotes identifiers and terms unchanged and does not redistribute the set, which is this site's reading of the licence, not a ruling from SNOMED International. See [Part 4](../snomed-ct-in-practice/#licensing) |
 | SNOMED CT Browser (SNOMED International) | Free to anyone for reference purposes, after accepting its licence agreement; its interface and APIs are not for production systems | Look things up; do not build a system on it |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See [Part 5](../loinc/#licence) |
 | ICD-11 and ICD-10 (WHO) | ICD-11: CC BY-ND 3.0 IGO and WHO's ICD-11 licence agreement; systems must show code, title and URI; mappings, crosswalks and translations need a separate written agreement with WHO. ICD-10: copyright WHO, not openly licensed; WHO licenses it for commercial products, for internal use in an organisation's systems, and for non-commercial research, and some national bodies sublicense it | ICD-11 can be used in any system with attribution, but not modified and redistributed. Building ICD-10 into a system needs a licence from WHO or a national body. See [Part 6](../icd-10-and-icd-11/#licence) |

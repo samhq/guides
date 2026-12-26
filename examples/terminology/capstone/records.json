@@ -34,6 +34,7 @@
     "valueSet": "measles-vaccines",
     "system": "http://id.who.int/icd/release/11/mms",
     "code": "XM8TF3",
+    "display": "Measles, combinations with mumps and rubella, live attenuated",
     "note": "MMR, ICD-11 extension code"
   },
   {
@@ -100,6 +101,7 @@
     "valueSet": "preeclampsia-conditions",
     "system": "http://id.who.int/icd/release/11/mms",
     "code": "JA24.1",
+    "display": "Severe pre-eclampsia",
     "note": "Severe pre-eclampsia, ICD-11"
   },
   {

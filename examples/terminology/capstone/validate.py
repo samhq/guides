@@ -3,11 +3,13 @@
     python3 validate.py            # ask the terminology server ($validate-code), one call per record
     python3 validate.py --offline  # use the code lists in expected/codes.json, no network
 
-The server checks the display too; the offline check can only check membership.
+The server checks the display too; the offline check can only check membership. Offline, a SNOMED CT
+code is "not checked": expected/codes.json holds no SNOMED CT lists (they come from SNOMED CT's
+hierarchy, outside the free Global Patient Set), and a check that cannot tell must not answer.
 """
 import sys
 
-from common import ICD11, load, short, valuesets
+from common import SNOMED, load, members, short, valuesets
 import tx
 
 
@@ -27,7 +29,9 @@ def online(record, vs):
 
 
 def offline(record, codes):
-    in_set = record["code"] in codes.get(record["system"], [])
+    if record["system"] == SNOMED:
+        return "not checked", "SNOMED CT: run online"
+    in_set = record["code"] in members(codes.get(record["system"], []))
     return ("valid" if in_set else "not in value set"), ""
 
 
@@ -43,9 +47,8 @@ def main():
         else:
             outcome, detail = offline(r, expected_codes[r["valueSet"]])
         results[r["id"]] = outcome
-        print(f"{r['id']:6} {short(r['system']):9} {r['code']:14} {outcome:17} {r['note']}")
-        if detail:
-            print(f"{'':31}{detail}")
+        # One line per record, whatever the server answers, with any detail in brackets at the end.
+        print(f"{r['id']:6} {short(r['system']):9} {r['code']:14} {outcome:17} {r['note']}" + (f"  ({detail})" if detail else ""))
     return results
 
 

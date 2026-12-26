@@ -1,6 +1,6 @@
 ---
 title: "ICD-10 and ICD-11"
-description: "WHO's International Classification of Diseases: what a classification is for, ICD-10's structure, ICD-11's foundation and linearisations, stem codes, extension codes and post-coordination, the ICD-11 API, how ICD-11 codes go into FHIR, and how ICD relates to SNOMED CT."
+description: "WHO's ICD: what a classification is for, ICD-10's structure, ICD-11's foundation, linearisations, stem and extension codes, the ICD-11 API, ICD-11 codes in FHIR, and ICD next to SNOMED CT."
 sidebar:
   order: 6
   label: "6. ICD-10 and ICD-11"
@@ -106,7 +106,7 @@ Keep the client secret out of your code and your repository; read it from the en
 
 ### Running the ICD-API yourself
 
-WHO also publishes the ICD-API as a Docker container, which needs no account:
+WHO also publishes the ICD-API as a Docker container, which needs no account. Its setting `acceptLicense=true` accepts WHO's ICD-11 licence agreement on your behalf, so read the [ICD-11 licence agreement](https://icd.who.int/en/docs/icd11-license.pdf) first. That one agreement covers both the classification (its section 1) and WHO's classifications software, the ICD-API among it (section 2), and it says that installing or using the software means accepting it. Its conditions are summarised under [Licence](#licence) below. In one line: you may use ICD-11 in any system, with attribution and with code, title and URI kept together, but you may not distribute changed versions, mappings or translations without WHO's written agreement. If you accept it, start the container:
 
 ```bash
 docker run -d --name icdapi -p 127.0.0.1:8382:80 \
@@ -118,7 +118,7 @@ docker run -d --name icdapi -p 127.0.0.1:8382:80 \
 The `terminology` profile runs the ICD-API at `localhost:8382`, once you accept WHO's licence: start it with `ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d` and skip this command. See [running the examples](../../run-the-examples/).
 :::
 
-`acceptLicense=true` accepts WHO's ICD-11 licence on your behalf, so read it first: the [ICD-11 licence agreement](https://icd.who.int/en/docs/icd11-license.pdf), with the conditions summarised under [Licence](#licence) below. In one line: you may use ICD-11 in any system, with attribution and with code, title and URI kept together, but you may not distribute changed versions, mappings or translations without WHO's written agreement. Without the setting, the container stops at once (its log says `Accept license is not provided`) and `localhost:8382` does not answer: that is expected, not a fault. If you would rather accept nothing and register for nothing, skip the ICD-API requests and read their printed answers; the two requests to tx.fhir.org under [ICD-11 in FHIR](#icd-11-in-fhir) need neither.
+Without the setting, the container stops at once (its log says `Accept license is not provided`) and `localhost:8382` does not answer: that is expected, not a fault. If you would rather accept nothing and register for nothing, skip the ICD-API requests and read their printed answers; the request to tx.fhir.org under [ICD-11 in FHIR](#icd-11-in-fhir) needs neither.
 
 `acceptLicense=true` is the acceptance; `include` chooses the release and languages, such as `2026-01_en` or `2026-01_ar-en`; `saveAnalytics=false` stops the container sending anonymous search statistics to WHO. On its first start the container downloads the chosen release from WHO, so it needs internet access once; after that it runs offline. The local API needs no token, and the browser and coding tool run locally too, at `/browse` and `/ct`. This is how a national system can use ICD-11 inside a closed network.
 
@@ -225,7 +225,7 @@ ICD-11 is distributed under the Creative Commons Attribution-NoDerivatives 3.0 I
 
 - **Keep code, title and URI together.** A system that shows ICD-11 codes shows each with its WHO title, and keeps the entity's URI, so that a code cannot drift away from its meaning.
 - **Mappings, crosswalks and translations need a written agreement with WHO.** A table from your local codes, from ICD-10 or from another code system to ICD-11 that you publish or distribute counts as one, and so does a translation of the titles into another language ([Part 9](../mapping/)).
-- **The API is software with its own licence**, separate from the classification. Accepting it is what `acceptLicense=true` does in the local container ([Running the ICD-API yourself](#running-the-icd-api-yourself)).
+- **The API is covered by the same agreement.** Its section 2 licenses WHO's classifications software, which includes the ICD-API. Accepting the agreement is what `acceptLicense=true` does in the local container ([Running the ICD-API yourself](#running-the-icd-api-yourself)).
 
 How to request permission for translations and national modifications is in the same agreement. ICD-10 is not under an open licence: it is copyright WHO, and using it in a product or distributing it needs WHO's permission, or a licence from a national body that holds one (the NHS, for example, sublicenses ICD-10 for use in the United Kingdom). National modifications such as ICD-10-CM have their own terms.
 

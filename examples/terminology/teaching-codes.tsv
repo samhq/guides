@@ -1,0 +1,25 @@
+# Health Data Guides teaching codes: INVENTED for teaching. These are NOT SNOMED CT codes, and
+# the names are made up on purpose ("Example disorder A"): no name, link or attribute here is
+# meant to say anything about real medicine or about SNOMED CT. They show the structure of a
+# clinical hierarchy (top-level kinds, is-a links, a concept with two parents, attributes with
+# values), so that the guide's labs can teach hierarchy, subsumption, attributes and grouping on a
+# local server. teaching_codes.py builds a FHIR CodeSystem from this file and loads it into HAPI FHIR.
+#
+# Columns, separated by tabs: code, display, parents (space-separated codes; the first is where the
+# concept is nested), attributes (space-separated name=code pairs). Lines starting with # are comments.
+code	display	parents	attributes
+T-1000	Example findings
+T-1100	Example group P	T-1000
+T-1200	Example group Q	T-1000	exampleMeasurement=T-3100 exampleValue=T-4100
+T-1210	Example family F	T-1100 T-1200	exampleMeasurement=T-3100 exampleValue=T-4100
+T-1211	Example disorder A	T-1210	exampleMeasurement=T-3100 exampleValue=T-4100
+T-1212	Mild form of example disorder A	T-1211	exampleMeasurement=T-3100 exampleValue=T-4100
+T-1213	Severe form of example disorder A	T-1211	exampleMeasurement=T-3100 exampleValue=T-4100
+T-1214	Example syndrome S	T-1213	exampleMeasurement=T-3100 exampleValue=T-4100
+T-1230	Example disorder B	T-1210	exampleMeasurement=T-3100 exampleValue=T-4100
+T-3000	Example measurements
+T-3100	Example measurement M	T-3000
+T-4000	Example qualifiers
+T-4100	Example value H	T-4000
+T-5000	Example situations
+T-5100	Family history of example disorder A	T-5000	exampleSubject=T-1211

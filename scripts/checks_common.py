@@ -14,7 +14,7 @@ MARK = re.compile(r"^\s*<!--\s*check-output\s+(.*?)\s*-->\s*$")
 # Anything that looks like an attempt at one, to catch misspelt or malformed markers.
 MARK_LIKE = re.compile(r"<!--.*check[-_ ]?outputs?\b", re.I)
 FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
-OPTIONS = ("dir", "run", "mask", "exit", "timeout")
+OPTIONS = ("dir", "run", "mask", "live", "exit", "timeout")
 
 
 def strict_guides() -> set[str]:
@@ -95,21 +95,21 @@ def parse_options(text: str) -> dict:
         items = shlex.split(text)
     except ValueError as e:
         raise ValueError(f"cannot read the options ({e})")
-    opts = {"mask": []}
-    raw_masks = re.findall(r'\bmask=(\S)', text)
+    opts = {"mask": [], "live": []}
+    raw_masks = re.findall(r'\b(?:mask|live)=(\S)', text)
     if any(q not in "\"'" for q in raw_masks):
-        raise ValueError("mask= values must be quoted: mask=\"REGEX\"")
+        raise ValueError("mask= and live= values must be quoted: mask=\"REGEX\"")
     for item in items:
         key, sep, value = item.partition("=")
         if not sep:
             raise ValueError(f"option {item!r} has no value")
         if key not in OPTIONS:
             raise ValueError(f"unknown option {key!r} (use {', '.join(OPTIONS)})")
-        if key == "mask":
+        if key in ("mask", "live"):
             try:
-                opts["mask"].append(re.compile(value))
+                opts[key].append(re.compile(value))
             except re.error as e:
-                raise ValueError(f"mask {value!r} is not a valid regular expression ({e})")
+                raise ValueError(f"{key} {value!r} is not a valid regular expression ({e})")
         elif key == "exit":
             if value != "any" and not value.isdigit():
                 raise ValueError(f"exit={value!r} must be a number or 'any'")

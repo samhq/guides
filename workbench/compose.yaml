@@ -188,6 +188,9 @@ services:
     image: hapiproject/hapi:v9.0.0-1
     network_mode: service:tools
     depends_on: [tools]
+    environment:
+      # HAPI's search index (Hibernate Search, in memory): $subsumes and is-a filters on loaded code systems need it.
+      SPRING_APPLICATION_JSON: '{"spring":{"jpa":{"properties":{"hibernate.search.enabled":true,"hibernate.search.backend.type":"lucene","hibernate.search.backend.analysis.configurer":"ca.uhn.fhir.jpa.search.HapiHSearchAnalysisConfigurers$$HapiLuceneAnalysisConfigurer","hibernate.search.backend.directory.type":"local-heap","hibernate.search.backend.lucene_version":"lucene_current"}}}}'
 
   icd-api:
     profiles: [terminology]
@@ -195,7 +198,9 @@ services:
     network_mode: service:tools
     depends_on: [tools]
     environment:
-      # WHO's ICD-API starts only once you accept WHO's ICD-11 licence. To accept it, start with:
+      # WHO's ICD-API starts only once you accept WHO's ICD-11 licence. Read it first:
+      #   https://icd.who.int/en/docs/icd11-license.pdf (the terminologies guide, Part 6, "Running the
+      #   ICD-API yourself", says what the setting accepts). To accept it, start with:
       #   ICD_ACCEPT_LICENSE=true docker compose --profile terminology up -d
       acceptLicense: "${ICD_ACCEPT_LICENSE:-false}"
       include: 2026-01_en

@@ -16,7 +16,12 @@ stdout. The block must match the output line for line, except that:
   real output line that is just `...` cannot be checked;
 - trailing spaces, and blank lines at the start and end, are ignored;
 - every `mask="REGEX"` (repeatable, quoted) is replaced by `<masked>` in both, for values that
-  change between runs (ids, times); the page says so next to the output.
+  change between runs (ids, times); the page says so next to the output;
+- every `live="REGEX"` (repeatable, quoted) is masked the same way, for values that come from a
+  public server's current release (counts, displays, edition dates on tx.fhir.org) and change when
+  it loads a new one. With `--live` they are compared as printed instead: a scheduled run uses it to
+  report pages whose numbers have aged, without blocking deploys. Set LIVE_CHECKS=1 with it, so the
+  guides' own scripts that the blocks run also print their live comparisons.
 
 Other options: `exit=N` (the exit status expected, default 0; `exit=any` accepts any),
 `timeout=SECONDS` (default 600). Blocks with the same `dir` and `run` share one run. Pages are
@@ -27,6 +32,7 @@ must show what a rerun prints, or mask the values that differ.
     python3 scripts/check-outputs.py --guide dhis2 --dir examples/dhis2/capstone
     python3 scripts/check-outputs.py --guide dhis2 --not-dir examples/dhis2/capstone
     python3 scripts/check-outputs.py --list            # count checked and unchecked blocks per page
+    LIVE_CHECKS=1 python3 scripts/check-outputs.py --guide terminology --live   # live values unmasked
 
 A failing block (different output, wrong exit status, timeout, or a marker with bad options) fails
 the run (exit 1) only for guides listed in scripts/strict-guides.txt; for the others it is
@@ -142,6 +148,9 @@ def main() -> int:
     ap.add_argument("--not-dir", action="append", default=[],
                     help="skip blocks whose dir= is this folder or inside it (repeatable)")
     ap.add_argument("--list", action="store_true", help="count checked and unchecked text blocks")
+    ap.add_argument("--live", action="store_true",
+                    help="compare live= values as printed instead of masking them")
+    ap.add_argument("--only-live", action="store_true", help="only blocks that have a live= option")
     args = ap.parse_args()
     strict = strict_guides()
     chosen = []
@@ -166,11 +175,13 @@ def main() -> int:
                 problems.append(f"the check-output marker is wrong: {opts}")
             else:
                 if (args.dir and not any(under(opts["dir"], d) for d in args.dir)) or \
-                        any(under(opts["dir"], d) for d in args.not_dir):
+                        any(under(opts["dir"], d) for d in args.not_dir) or \
+                        (args.only_live and not opts["live"]):
                     continue
                 status, actual = run(opts, cache)
                 want_exit = opts.get("exit", "0")
-                exp, act = normalise(body, opts["mask"]), normalise(actual, opts["mask"])
+                masks = opts["mask"] + ([] if args.live else opts["live"])
+                exp, act = normalise(body, masks), normalise(actual, masks)
                 if status is None:
                     problems.append("the command timed out")
                 elif want_exit != "any" and status != int(want_exit):

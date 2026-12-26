@@ -6,16 +6,15 @@
     </defs>
   <rect width="600" height="300" fill="url(#bg)" />
   <g opacity="0.12" fill="#fff"><circle cx="530" cy="30" r="95" /><circle cx="40" cy="290" r="110" /></g>
-  <text x="22" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fff" opacity="0.85">&lt;&lt; 398254007 |Pre-eclampsia|</text>
+  <text x="22" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fff" opacity="0.85">teaching codes (invented): is-a T-1211</text>
   <g stroke="#fee2e2" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.9">
     <path d="M70 92 V170 M70 120 H92 M70 170 H92 M150 189 V215 H168" />
-    <path d="M262 171 C290 171 296 150 318 150" stroke-dasharray="5 6" />
   </g>
   <g transform="translate(0 1.0)" opacity="0.05">
     <rect x="34" y="54" width="170" height="38" rx="11" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
     <rect x="92" y="103" width="170" height="34" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
     <rect x="92" y="153" width="170" height="36" rx="10" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
-    <rect x="168" y="200" width="118" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
+    <rect x="168" y="200" width="142" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
     <rect x="318" y="62" width="250" height="186" rx="16" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
     <g font-size="11.5" fill="#334155">
       <line x1="338" y1="120" x2="548" y2="120" stroke="#2a0a0f" fill="#2a0a0f" stroke-width="10.0" stroke-linejoin="round" />
@@ -28,7 +27,7 @@
     <rect x="34" y="54" width="170" height="38" rx="11" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
     <rect x="92" y="103" width="170" height="34" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
     <rect x="92" y="153" width="170" height="36" rx="10" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
-    <rect x="168" y="200" width="118" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
+    <rect x="168" y="200" width="142" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
     <rect x="318" y="62" width="250" height="186" rx="16" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
     <g font-size="11.5" fill="#334155">
       <line x1="338" y1="120" x2="548" y2="120" stroke="#2a0a0f" fill="#2a0a0f" stroke-width="6.0" stroke-linejoin="round" />
@@ -41,7 +40,7 @@
     <rect x="34" y="54" width="170" height="38" rx="11" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
     <rect x="92" y="103" width="170" height="34" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
     <rect x="92" y="153" width="170" height="36" rx="10" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
-    <rect x="168" y="200" width="118" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
+    <rect x="168" y="200" width="142" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
     <rect x="318" y="62" width="250" height="186" rx="16" fill="#2a0a0f" stroke="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
     <g font-size="11.5" fill="#334155">
       <line x1="338" y1="120" x2="548" y2="120" stroke="#2a0a0f" fill="#2a0a0f" stroke-width="3.0" stroke-linejoin="round" />
@@ -54,7 +53,7 @@
     <rect x="34" y="54" width="170" height="38" rx="11" fill="#2a0a0f" stroke="none" />
     <rect x="92" y="103" width="170" height="34" rx="10" fill="#2a0a0f" opacity="0.322" stroke="none" />
     <rect x="92" y="153" width="170" height="36" rx="10" fill="#2a0a0f" stroke="none" />
-    <rect x="168" y="200" width="118" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="none" />
+    <rect x="168" y="200" width="142" height="30" rx="10" fill="#2a0a0f" opacity="0.322" stroke="none" />
     <rect x="318" y="62" width="250" height="186" rx="16" fill="#2a0a0f" stroke="none" />
     <g font-size="11.5" fill="#334155">
       <line x1="338" y1="120" x2="548" y2="120" stroke="none" fill="#2a0a0f" />
@@ -65,13 +64,13 @@
     </g>
   <g font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
     <rect x="34" y="54" width="170" height="38" rx="11" fill="#fff" />
-    <text x="119" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">Pre-eclampsia</text>
+    <text x="119" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">Example disorder A</text>
     <rect x="92" y="103" width="170" height="34" rx="10" fill="#fee2e2" opacity="0.92" />
-    <text x="177" y="125" text-anchor="middle" font-size="12.5" font-weight="600" fill="#7f1d1d">Mild pre-eclampsia</text>
+    <text x="177" y="125" text-anchor="middle" font-size="12.5" font-weight="600" fill="#7f1d1d">Mild form of A</text>
     <rect x="92" y="153" width="170" height="36" rx="10" fill="#fff" />
-    <text x="177" y="176" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d">Severe pre-eclampsia</text>
-    <rect x="168" y="200" width="118" height="30" rx="10" fill="#fee2e2" opacity="0.92" />
-    <text x="227" y="220" text-anchor="middle" font-size="12" font-weight="600" fill="#7f1d1d">HELLP syndrome</text>
+    <text x="177" y="176" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d">Severe form of A</text>
+    <rect x="168" y="200" width="142" height="30" rx="10" fill="#fee2e2" opacity="0.92" />
+    <text x="239" y="220" text-anchor="middle" font-size="12" font-weight="600" fill="#7f1d1d">Example syndrome S</text>
     <rect x="318" y="62" width="250" height="186" rx="16" fill="#fff" />
     <text x="338" y="90" font-size="14" font-weight="700" fill="#7f1d1d">Value set</text>
     <text x="338" y="108" font-size="11" fill="#64748b">One meaning, three code systems</text>
@@ -86,5 +85,5 @@
     <rect x="338" y="212" width="140" height="24" rx="12" fill="#b91c1c" />
     <text x="408" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Severe pre-eclampsia</text>
   </g>
-  <text x="578" y="284" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fff" opacity="0.85">$validate-code → true</text>
+  <text x="526" y="284" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fff" opacity="0.85">$validate-code → true</text>
 </svg>
