@@ -9,7 +9,7 @@ export const definition = {
   description: "Flags a patient whose last two blood pressure readings were at or above 140/90 and who has no active order for a blood pressure medicine.",
   prefetch: {
     patient: "Patient/{{context.patientId}}",
-    bloodPressure: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
+    bloodPressure: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&status=final,amended,corrected&_sort=-date&_count=10",
     medications: "MedicationRequest?subject=Patient/{{context.patientId}}&status=active&_include=MedicationRequest:medication",
   },
   usageRequirements: "Send the prefetch, or a FHIR server the service can read with the token you send.",

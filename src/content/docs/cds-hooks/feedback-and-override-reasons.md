@@ -1,6 +1,6 @@
 ---
 title: "Feedback and override reasons"
-description: "How the client tells the service what happened to each card, how override reasons capture why a card was dismissed, how the service checks and stores feedback without keeping patient data, and what to measure with it."
+description: "How the client reports what happened to each card, how override reasons say why a card was dismissed, how the service checks and stores feedback without patient data, and what to measure."
 sidebar:
   order: 9
   label: "9. Feedback and override reasons"
@@ -22,7 +22,7 @@ A card can list the reasons a clinician may give for dismissing it, as FHIR `Cod
 
 Good reasons are the ones you would act on. "Home readings are normal" tells the service's owners that clinic readings alone may not be enough to fire the rule. "Patient declined" says the rule was right and the patient chose otherwise. "Not relevant", with nothing else, tells you nothing.
 
-Keep the list short, three or four, so the clinician can pick one in a second. CDS Hooks 3.0 adds an example code system of common override reasons that services can share.
+Keep the list short, three or four, so the clinician can pick one in a second. The CDS Hooks 3.0 ballot adds an example value set and code system of common override reasons that services can share.
 
 ## The feedback request
 
@@ -40,7 +40,7 @@ The body holds a `feedback` array, one item per card:
 | `outcome` | yes | `accepted` or `overridden`. |
 | `acceptedSuggestions` | if accepted | The suggestions accepted, each as `{ "id": "<the suggestion's uuid>" }`. |
 | `overrideReason` | no | `reason`, one of the card's override reasons, and `userComment`, free text. |
-| `outcomeTimestamp` | yes | When the clinician acted, in ISO 8601 with a time zone. |
+| `outcomeTimestamp` | yes | When the clinician acted: an ISO 8601 date and time in UTC. |
 
 Accepting the paracetamol suggestion sends:
 
@@ -81,7 +81,7 @@ A card the clinician never acts on, because they closed the chart, produces no f
 
 ## See it work
 
-Run `seed.py` first: it empties the feedback log, so you see only these two lines. Then dismiss Dara's card with a reason, accept Asha's first suggestion, and read the log:
+Run `seed.py` first: it empties the feedback log, so you see only these two lines. Then dismiss Dara's card with a reason, accept Asha's first suggestion, and read the log. From the root of the repository:
 
 ```bash
 cd examples/cds/client
@@ -91,9 +91,13 @@ python3 ehr.py view cds-asha --accept 1
 cat ../service/feedback.jsonl
 ```
 
+The last two lines are the log; the ids and times are new on every run:
+
+<!-- check-output dir=examples/cds/client run='. ../pages/service.sh REQUIRE_AUTH=false; python3 seed.py; python3 ehr.py order cds-dara naproxen --dismiss short-course; python3 ehr.py view cds-asha --accept 1; cat ../service/feedback.jsonl' mask="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" mask="\d{4}-\d{2}-\d{2}T[0-9:]+\+00:00" -->
 ```json
-{"service":"nsaid-kidney","client":"http://localhost:8093","card":"70325ec0-1b90-4832-8aea-55e101bcd3e6","outcome":"overridden","acceptedSuggestions":[],"overrideReason":"short-course","comment":false,"at":"2026-12-24T19:13:45+00:00"}
-{"service":"bp-follow-up","client":"http://localhost:8093","card":"cf5b4437-f9a5-4a1e-ad48-1682a44f24a4","outcome":"accepted","acceptedSuggestions":["278955ba-123b-4d5f-9eac-dad5b6eadbed"],"overrideReason":null,"comment":false,"at":"2026-12-24T19:13:46+00:00"}
+...
+{"service":"nsaid-kidney","client":"http://localhost:8093","card":"51fae2a5-518a-4ccd-8106-832c3c20127a","outcome":"overridden","acceptedSuggestions":[],"overrideReason":"short-course","comment":false,"at":"2026-12-25T18:35:00+00:00"}
+{"service":"bp-follow-up","client":"http://localhost:8093","card":"c3bb75b8-0bc9-473c-8726-ead717a66666","outcome":"accepted","acceptedSuggestions":["96c14eda-2991-406d-8abe-19634d2824d9"],"overrideReason":null,"comment":false,"at":"2026-12-25T18:35:01+00:00"}
 ```
 
 ## Checking feedback
@@ -102,23 +106,28 @@ The service checks feedback before storing it, because bad data here gives wrong
 
 ```js
 for (const item of body.feedback) {
+  if (!item || typeof item !== "object") throw new BadRequest("Each feedback item must be an object");
   const card = issued.get(item.card);
   // Only the client the card was sent to may report on it.
   if (!card || card.service !== service.definition.id || card.iss !== client.iss) throw new BadRequest(`Unknown card ${item.card}`);
-  if (!item.outcomeTimestamp) throw new BadRequest("outcomeTimestamp is required");
+  // Checked, not stored as sent: the log must hold a time here, never whatever the client put in.
+  if (!isUtcInstant(item.outcomeTimestamp)) throw new BadRequest("outcomeTimestamp is required, as a date and time in UTC");
   if (item.outcome === "accepted") {
     if (!item.acceptedSuggestions?.length) throw new BadRequest("acceptedSuggestions is required when accepted");
     for (const s of item.acceptedSuggestions) if (!card.suggestions.has(s.id)) throw new BadRequest(`Unknown suggestion ${s.id}`);
   } else if (item.outcome === "overridden") {
-    const code = item.overrideReason?.reason?.code;
-    if (code && !card.reasons.some((r) => r.code === code)) throw new BadRequest(`Unknown override reason ${code}`);
+    // A reason is one of the card's own: the same code from the same code system.
+    const reason = item.overrideReason?.reason;
+    if (reason && !card.reasons.some((r) => r.code === reason.code && r.system === reason.system)) {
+      throw new BadRequest(`Unknown override reason ${reason.system}|${reason.code}`);
+    }
   } else {
     throw new BadRequest(`outcome must be accepted or overridden, not ${item.outcome}`);
   }
 }
 ```
 
-It keeps the cards in memory, for a day, and forgets older ones so the list does not grow for ever; feedback for a card sent before the service restarted, or more than a day ago, is refused. It also checks that the feedback comes from the client the card was sent to, so one trusted client cannot report on another's cards. A production service would keep the cards in a shared database, for as long as feedback may arrive.
+`isUtcInstant` accepts only a date and time in UTC, such as `2026-12-18T09:00:00Z` or `...+00:00`: anything else, a date without a time, another time zone or an object, would otherwise go into the log as it came. It keeps the cards in memory, for a day, and forgets older ones so the list does not grow for ever; feedback for a card sent before the service restarted, or more than a day ago, is refused. It also checks that the feedback comes from the client the card was sent to, so one trusted client cannot report on another's cards. A production service would keep the cards in a shared database, for as long as feedback may arrive.
 
 ## Keep ids, not patients
 
@@ -176,5 +185,5 @@ Look at these regularly with the clinicians who receive the cards. [Part 11](../
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- HL7, [CDS Hooks 3.0.0 continuous build](https://build.fhir.org/ig/HL7/cds-hooks/) and its [list of changes](https://build.fhir.org/ig/HL7/cds-hooks/en/changes.html), generated 24 November 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- HL7, [CDS Hooks 3.0.0-ballot](https://cds-hooks.hl7.org/2026Jan/en/changes.html) ("R3 Normative Ballot", generated 15 December 2025), its change log, checked 26 December 2026.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

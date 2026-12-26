@@ -10,13 +10,14 @@ The smallest useful CDS service answers two requests: **discovery**, which says 
 
 ## Run it
 
-The file is `examples/cds/service/hello.mjs`. Start it:
+The file is `examples/cds/service/hello.mjs`. Start it, from the root of the repository:
 
 ```bash
 cd examples/cds/service
 node hello.mjs
 ```
 
+<!-- check-output dir=examples/cds/service run='timeout 2 node hello.mjs' exit=124 -->
 ```text
 http://localhost:3300/cds-services
 ```
@@ -25,7 +26,7 @@ http://localhost:3300/cds-services
 Run it inside the tools container (`docker compose exec tools bash`). Port 3300 is published, so `curl` on your own computer reaches it too.
 :::
 
-Leave it running, and open a second terminal.
+Leave it running, and open a second terminal. The `curl` commands work from any folder.
 
 ## Ask what it offers
 
@@ -33,6 +34,7 @@ Leave it running, and open a second terminal.
 curl -s http://localhost:3300/cds-services | python3 -m json.tool
 ```
 
+<!-- check-output dir=examples/cds/service run='node hello.mjs > /dev/null & until curl -s -o /dev/null http://localhost:3300/cds-services; do sleep 0.1; done; curl -s http://localhost:3300/cds-services | python3 -m json.tool; kill $!' -->
 ```json
 {
     "services": [
@@ -62,6 +64,7 @@ curl -s -X POST http://localhost:3300/cds-services/hello \
   }' | python3 -m json.tool
 ```
 
+<!-- check-output dir=examples/cds/service run='node hello.mjs > /dev/null & until curl -s -o /dev/null http://localhost:3300/cds-services; do sleep 0.1; done; curl -s -X POST http://localhost:3300/cds-services/hello -H "Content-Type: application/json" -d "{\"hook\": \"patient-view\", \"hookInstance\": \"d1577c69-dfbe-44ad-ba6d-3e05e953b2ea\", \"context\": { \"userId\": \"Practitioner/example\", \"patientId\": \"cds-asha\" }}" | python3 -m json.tool; kill $!' -->
 ```json
 {
     "cards": [
@@ -95,7 +98,7 @@ Here is the whole service:
 ```js
 import { createServer } from "node:http";
 
-const PORT = Number(process.env.PORT ?? 3300);
+const PORT = Number(process.env.PORT ?? 3300);  // safety-ok: a setting, not a value from health data
 
 const discovery = {
   services: [{
@@ -149,7 +152,7 @@ The rest of the guide uses the real service, `examples/cds/service/server.mjs`, 
 
 ## Start the real service
 
-The real service needs the FHIR server and the example patients. Start the server, if it is not running:
+The real service needs the FHIR server and the example patients. Stop the hello service (Ctrl-C), and go back to the root of the repository (`cd ../../..`). From there, start the FHIR server, if it is not running:
 
 ```bash
 docker compose -f examples/cds/docker-compose.yml up -d
@@ -159,26 +162,30 @@ docker compose -f examples/cds/docker-compose.yml up -d
 The `cds` profile already runs this FHIR server; skip this command.
 :::
 
-Wait until `curl -s http://localhost:8080/fhir/metadata` answers (HAPI takes a minute or two to start), then load the patients and start the service. Until [Part 10](../security/), let it accept calls without a token, so you can use `curl`:
+Wait until `curl -s http://localhost:8080/fhir/metadata` answers (HAPI takes a minute or two to start), then load the patients and start the service. Until [Part 10](../security/), let it accept calls without a token, so you can use `curl`. From the root of the repository:
 
 ```bash
 cd examples/cds/client && python3 seed.py
 cd ../service && REQUIRE_AUTH=false node server.mjs
 ```
 
+<!-- check-output dir=. run='cd examples/cds/client && python3 seed.py && cd ../service && . ../pages/service.sh REQUIRE_AUTH=false && cat "$CDS_LOG"' mask="Loaded 28 resources into http://localhost:8080/fhir(; removed \d+ left by earlier runs)?" -->
 ```text
 Loaded 28 resources into http://localhost:8080/fhir
+...
 kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 CDS service at http://localhost:3300/cds-services (auth optional)
 ```
 
-The service takes a few seconds to start, because it compiles its CQL first; the `kotlin-logging` line comes from the CQL translator. Wait for the "CDS service at" line before you call it. Leave it running, and open a second terminal for the commands that follow. In the workbench, a second terminal is another `docker compose exec tools bash` from the repository's `workbench` folder ([Run the examples](../../run-the-examples/)).
+On a rerun, the first line also counts the resources it removed, and `seed.py` says it emptied the service's feedback log. The service takes a few seconds to start, because it compiles its CQL first; the `kotlin-logging` line comes from the CQL translator. Wait for the "CDS service at" line before you call it. Leave it running, and open a second terminal for the commands that follow. In the workbench, a second terminal is another `docker compose exec tools bash` from the repository's `workbench` folder ([Run the examples](../../run-the-examples/)).
 
 `seed.py` loads six patients, a clinician, a medicine, three value sets and the PlanDefinition from [Part 15](../plandefinition-and-apply/). It sets every date relative to today, so the rules always see the same picture; your dates will differ from the ones printed in this guide. Running it again resets the patients and empties the service's feedback log ([Part 9](../feedback-and-override-reasons/)).
 
 `REQUIRE_AUTH=false` is for learning only. With it, the service still checks a token if one is sent, but accepts calls without one.
 
 ## Things to try
+
+The first three use the hello service, on the same port as the real one. Stop the real service (Ctrl-C), and start `node hello.mjs` in its place, in `examples/cds/service`.
 
 1. With the hello service running, `POST` to `/cds-services/nope`. What comes back?
 
@@ -200,11 +207,11 @@ The service takes a few seconds to start, because it compiles its CQL first; the
 
    <details><summary>What you should see</summary>
 
-   The card comes back with `"indicator": "critical"`; nothing stops a service doing this. It is a bad idea: `critical` should be rare and mean harm is likely without action, or clinicians learn to ignore it ([Part 11](../designing-safe-cards/#how-loud)). Undo the change with `git checkout examples/cds/service/hello.mjs`.
+   The card comes back with `"indicator": "critical"`; nothing stops a service doing this. It is a bad idea: `critical` should be rare and mean harm is likely without action, or clinicians learn to ignore it ([Part 11](../designing-safe-cards/#how-loud)). Undo the change with `git checkout hello.mjs` (you are in `examples/cds/service`), then stop the hello service and start the real one again, as in [Start the real service](#start-the-real-service): Part 4 calls the real one.
 
    </details>
 
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

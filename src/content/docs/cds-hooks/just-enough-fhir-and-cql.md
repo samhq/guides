@@ -10,7 +10,7 @@ A CDS Hooks call carries FHIR data in and suggests FHIR data out. This part give
 
 ## FHIR in one page
 
-**FHIR** (Fast Healthcare Interoperability Resources) is HL7's standard for health data on the web. Data comes in **resources**: small JSON documents, each with a `resourceType` and an `id`. A FHIR server keeps them and offers a REST API: `GET /Patient/cds-asha` reads one, `POST /Observation` creates one. The [FHIR guide](../../fhir/) explains all of it; here is what this guide uses.
+**FHIR** (Fast Healthcare Interoperability Resources) is HL7's standard for health data on the web. Data comes in **resources**: small JSON documents, each with a `resourceType` and an `id`. A FHIR server keeps them and offers a REST API: `GET /Patient/cds-asha` reads one, `POST /Observation` creates one. The [FHIR guide](../../fhir/) explains all of it, and the site's shared primer, [FHIR for the other guides](../../fhir-primer/), covers the essentials on one page; here is what this guide uses.
 
 | Resource | What it holds | Where it appears here |
 |---|---|---|
@@ -22,7 +22,7 @@ A CDS Hooks call carries FHIR data in and suggests FHIR data out. This part give
 | `DetectedIssue` | a clinical problem found with an order | created by a system action |
 | `Bundle` | a list of resources: search results, or a set of draft orders | prefetch, and `order-sign`'s context |
 
-A blood pressure is an `Observation` with two **components**, systolic and diastolic, each with its own code:
+A blood pressure is an `Observation` with two **components**, each with its own code: **systolic**, the pressure as the heart beats, and **diastolic**, the pressure between beats (148/91 is a systolic of 148 and a diastolic of 91):
 
 ```json
 {
@@ -53,7 +53,7 @@ Four ideas carry you through the rest of the guide.
 
 A few more pieces appear in the examples:
 
-- A **`Coding`** is one code with its system (and usually a display); a **`CodeableConcept`** is a list of `Coding`s plus optional text, so one medicine can carry several codes. `code`, `vaccineCode` and `medicationCodeableConcept` are `CodeableConcept`s.
+- A **`Coding`** is one code with its system (and usually a display); a **`CodeableConcept`** is a list of `Coding`s plus optional text, so one medicine can carry several codes. `code` and `medicationCodeableConcept` are `CodeableConcept`s.
 - A **`Quantity`** is a number with a unit: `{"value": 148, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}`. The system is **UCUM**, the standard code system for units.
 - **`intent`** says what a request is for: `order` for an order, `plan` for a plan, `proposal` for a suggestion. [Part 6](../prefetch/#medicines-in-real-records) explains why it matters to the rules.
 - A **choice element** has a type in its name: `effectiveDateTime` in the JSON is `effective` in CQL, read as a date-time with `(O.effective as dateTime)`.

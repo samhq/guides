@@ -91,7 +91,7 @@ Checked against CDS Hooks **2.0.1** and the CDS Hooks Library 1.0.1, in December
 | `outcome` | required; `accepted` or `overridden` |
 | `acceptedSuggestions` | required when accepted; `[{ "id": "<suggestion uuid>" }]` |
 | `overrideReason` | optional; `reason` (a `Coding`), `userComment` |
-| `outcomeTimestamp` | required; ISO 8601 |
+| `outcomeTimestamp` | required; an ISO 8601 date and time in UTC |
 
 ## The JWT
 
@@ -124,6 +124,8 @@ Only 200 and 412 are defined by the specification; any other 4xx or 5xx is allow
 
 ## The example
 
+From the root of the repository:
+
 ```bash
 docker compose -f examples/cds/docker-compose.yml up -d     # the FHIR server (workbench: --profile cds)
 cd examples/cds/client && python3 seed.py                   # the patients and the PlanDefinition
@@ -141,3 +143,4 @@ cd ../client && python3 run.py                              # end to end (stop y
 | `cds-chen` | eGFR 24 | NSAID critical, and a system action |
 | `cds-dara` | eGFR 45 | NSAID warning |
 | `cds-eli` | one raised reading, eGFR 85 | none |
+| `cds-fay` | 150/95 and 144/92, on lisinopril recorded by reference to a `Medication` | none |

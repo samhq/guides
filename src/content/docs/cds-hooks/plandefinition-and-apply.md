@@ -1,6 +1,6 @@
 ---
 title: "Rules as FHIR content: PlanDefinition and $apply"
-description: "Keep a rule on a FHIR server as a PlanDefinition and a CQL Library, run it with $apply, and turn the result into cards. The same CQL as Part 12, in a second engine, and why the service must read $apply's answer carefully."
+description: "Keep a rule on a FHIR server as a PlanDefinition and a CQL Library, run it with $apply, and turn the result into cards: the same CQL in a second engine, and how to read its answer safely."
 sidebar:
   order: 15
   label: "15. PlanDefinition and $apply"
@@ -11,7 +11,7 @@ In Parts 12 to 14, the rules live inside the service, as CQL files beside its co
 This part puts the blood pressure rule on the FHIR server, unchanged, and adds a third service that runs it there.
 
 :::note[FHIR you need for this part]
-- A **canonical URL** is the permanent identifier of a piece of FHIR content, such as `http://example.org/fhir/Library/BloodPressureFollowUp`. A reference to content often adds a bar and a version: `...BloodPressureFollowUp|1.0.0`.
+- A **canonical URL** is the permanent identifier of a piece of FHIR content, such as `http://example.org/fhir/Library/BloodPressureFollowUp`. A reference to content often adds a bar and a version: `...BloodPressureFollowUp|1.0.1`.
 - A **contained** resource lives inside another one, with no id of its own on the server; the outer resource refers to it as `#id`.
 - An **extension** adds data that the base resource has no element for. It has a `url` saying what it means and a value; an extension can hold further extensions.
 - **`Parameters`** is the resource used to pass inputs to, and results from, an operation.
@@ -36,10 +36,10 @@ A PlanDefinition of type `eca-rule` ("event, condition, action") is exactly a de
   "resourceType": "PlanDefinition",
   "id": "bp-follow-up",
   "url": "http://example.org/fhir/PlanDefinition/bp-follow-up",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "active",
   "type": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/plan-definition-type", "code": "eca-rule" }] },
-  "library": ["http://example.org/fhir/Library/BloodPressureFollowUp|1.0.0"],
+  "library": ["http://example.org/fhir/Library/BloodPressureFollowUp|1.0.1"],
   "action": [
     {
       "title": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
@@ -69,7 +69,7 @@ A PlanDefinition of type `eca-rule` ("event, condition, action") is exactly a de
   "resourceType": "Library",
   "id": "BloodPressureFollowUp",
   "url": "http://example.org/fhir/Library/BloodPressureFollowUp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "active",
   "type": { "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/library-type", "code": "logic-library" }] },
   "content": [{ "contentType": "text/cql", "data": "bGlicmFyeSBCbG9vZFByZXNzdXJl..." }]
@@ -147,7 +147,7 @@ return {
 };
 ```
 
-Start the service with it switched on, and open Asha's chart:
+Start the service with it switched on, and open Asha's chart. Stop the service you have running first; then, from the root of the repository:
 
 ```bash
 cd examples/cds/service
@@ -238,17 +238,17 @@ Many real systems mix the two: guideline logic as shared content, with a service
 
 - **HL7 Clinical Practice Guidelines** (CPG), an implementation guide on how to write computable guidelines with these resources, including the condition result extension seen above. The [WHO SMART Guidelines guide](../../smart/decision-support/) shows it at scale: its capstone runs WHO's measles immunization PlanDefinitions with `$apply`, against a server's own data.
 - **The CDS Hooks profile of PlanDefinition** and the `cqf-cdsHooksEndpoint` extension, which say which PlanDefinition a CDS service runs.
-- **"Using FHIR Clinical Reasoning with CDS Hooks"**, a draft HL7 implementation guide that describes exactly this bridge: how prefetch maps to `$apply`'s data, and how a `RequestGroup` maps to cards.
+- **"Using FHIR Clinical Reasoning with CDS Hooks"**, a draft HL7 implementation guide (1.0.0-draft, dated 4 November 2025) on using CDS Hooks with FHIR. Its home page says it describes logical models of CDS Hooks requests, responses and discovery, mappings from them to FHIR resources, and how CDS Hooks can surface FHIR clinical reasoning services, as this part's service does.
 
 HAPI FHIR also has a built-in CDS Hooks module that serves PlanDefinitions as CDS services directly. In the `hapiproject/hapi:v9.0.0-1` image this guide uses, switching it on (`HAPI_FHIR_CDSHOOKS_ENABLED=true`) stops the server from starting, so the guide builds the bridge itself. That is also the better way to learn what such a module does.
 
 ## A changed library and the server's cache
 
-The FHIR server compiles a Library the first time it runs it and keeps the result. If you change the CQL and run `seed.py`, the server stores the new Library but may go on running the one it compiled, and a definition that exists only in the new text is "not found". Either restart the FHIR server (its data is lost, so run `seed.py` again), or raise the version: change `version '1.0.0'` in the CQL, the Library's `version`, and the `|1.0.0` at the end of the PlanDefinition's `library` reference, together. Raising the version is what a real knowledge server's users would do anyway.
+The FHIR server compiles a Library the first time it runs it and keeps the result. If you change the CQL and run `seed.py`, the server stores the new Library but may go on running the one it compiled, and a definition that exists only in the new text is "not found". Either restart the FHIR server (its data is lost, so run `seed.py` again), or raise the version: change `version '1.0.1'` on the first line of `BloodPressureFollowUp.cql` (`seed.py` gives the Library the version it finds there) and the `|1.0.1` at the end of the `library` reference in `examples/cds/plandefinition/bp-follow-up.json`, together. Raising the version is what a real knowledge server's users would do anyway, and what the guide does: the rule is at 1.0.1 because it changed after 1.0.0.
 
 ## Things to try
 
-1. Change `"priority": "urgent"` to `"routine"` in `examples/cds/plandefinition/bp-follow-up.json`, run `seed.py`, and open Asha's chart. Undo the change with `git checkout` and run `seed.py` again afterwards.
+1. Change `"priority": "urgent"` to `"routine"` in `examples/cds/plandefinition/bp-follow-up.json`, run `seed.py`, and open Asha's chart. Afterwards, in `examples/cds/client`, undo the change with `git checkout ../plandefinition/bp-follow-up.json` and run `seed.py` again.
 
    <details><summary>What you should see</summary>
 
@@ -264,11 +264,21 @@ The FHIR server compiles a Library the first time it runs it and keeps the resul
 
    </details>
 
-3. Add an `action.dynamicValue` that sets the action's description from a CQL definition, so the card shows the readings: `{"path": "description", "expression": {"language": "text/cql-identifier", "expression": "Card detail"}}`, with a definition `"Card detail"` in the CQL that returns text. Raise the library's version as [above](#a-changed-library-and-the-servers-cache), run `seed.py`, and open Asha's chart.
+3. Add an `action.dynamicValue` that sets the action's description from a CQL definition, so the card shows the readings: `{"path": "description", "expression": {"language": "text/cql-identifier", "expression": "Card detail"}}`, with a definition `"Card detail"` in the CQL that returns text. Raise the library's version as [above](#a-changed-library-and-the-servers-cache), run `seed.py`, and open Asha's chart. Afterwards, in `examples/cds/client`, undo both files with `git checkout ../service/cql/BloodPressureFollowUp.cql ../plandefinition/bp-follow-up.json` and run `seed.py` again.
 
    <details><summary>What you should see</summary>
 
-   The PlanDefinition card's detail now reads like "The last two readings were 148/91 on 2026-12-13 and 152/94 on 2026-11-13." (your dates differ). Without the version change, the server may run the library it compiled before and answer 500 with "Could not resolve expression reference 'Card detail'". [CQL Part 5](../../cql/types-and-null/) covers building strings.
+   The PlanDefinition card's detail now reads like "The last two readings were 148/91 on 2026-12-13 and 152/94 on 2026-11-13." (your dates differ). One definition that does it, using `"Reading values"`, which the library already has, and `Combine`, which joins a list of strings ([CQL Part 5](../../cql/types-and-null/) covers building strings):
+
+   ```cql
+   define "Card detail":
+     'The last two readings were '
+       + Combine("Reading values" R
+           return ToString(R.systolic) + '/' + ToString(R.diastolic) + ' on ' + ToString(R.date), ' and ')
+       + '.'
+   ```
+
+   Without the version change, the server may run the library it compiled before. `ehr.py` then shows only that the PlanDefinition service did not answer (`answered 500: ... "The service failed; see its log"`); the reason is in the service's log, in an error that starts `$apply reported:` and names the definition it could not find.
 
    </details>
 
@@ -276,6 +286,6 @@ The FHIR server compiles a Library the first time it runs it and keeps the resul
 
 - HL7, [FHIR R4 clinical reasoning module](https://hl7.org/fhir/R4/clinicalreasoning-module.html): PlanDefinition, `$apply`, Library, RequestGroup.
 - HL7, [Clinical Practice Guidelines 2.0.0](https://hl7.org/fhir/uv/cpg/), for `cpg-action-condition-result`.
-- HL7, [Using FHIR Clinical Reasoning with CDS Hooks](https://build.fhir.org/ig/HL7/cds-hooks-clinical-reasoning/en/index.html), 1.0.0-draft.
+- HL7, [Using FHIR Clinical Reasoning with CDS Hooks](https://build.fhir.org/ig/HL7/cds-hooks-clinical-reasoning/en/index.html), 1.0.0-draft (draft as of 4 November 2025), home page checked 26 December 2026.
 - [HAPI FHIR clinical reasoning documentation](https://hapifhir.io/hapi-fhir/docs/clinical_reasoning/overview.html), and the behaviour of `hapiproject/hapi:v9.0.0-1` observed in December 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

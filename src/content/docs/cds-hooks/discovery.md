@@ -16,6 +16,7 @@ Every CDS server answers `GET {baseUrl}/cds-services`. The base URL is wherever 
 curl -s http://localhost:3300/cds-services | python3 -m json.tool
 ```
 
+<!-- check-output dir=examples/cds/service run='. ../pages/service.sh REQUIRE_AUTH=false; curl -s http://localhost:3300/cds-services | python3 -m json.tool' -->
 ```json
 {
     "services": [
@@ -26,8 +27,8 @@ curl -s http://localhost:3300/cds-services | python3 -m json.tool
             "description": "Flags a patient whose last two blood pressure readings were at or above 140/90 and who has no active order for a blood pressure medicine.",
             "prefetch": {
                 "patient": "Patient/{{context.patientId}}",
-                "bloodPressure": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
-                "medications": "MedicationRequest?subject=Patient/{{context.patientId}}&status=active"
+                "bloodPressure": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&status=final,amended,corrected&_sort=-date&_count=10",
+                "medications": "MedicationRequest?subject=Patient/{{context.patientId}}&status=active&_include=MedicationRequest:medication"
             },
             "usageRequirements": "Send the prefetch, or a FHIR server the service can read with the token you send."
         },
@@ -38,7 +39,7 @@ curl -s http://localhost:3300/cds-services | python3 -m json.tool
             "description": "Warns when an NSAID order is being signed for a patient whose latest eGFR is below 60, and strongly when it is below 30.",
             "prefetch": {
                 "patient": "Patient/{{context.patientId}}",
-                "egfr": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|98979-8,http://loinc.org|62238-1&_sort=-date&_count=5"
+                "egfr": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|98979-8,http://loinc.org|62238-1&status=final,amended,corrected&_sort=-date&_count=5"
             },
             "usageRequirements": "Send the prefetch, or a FHIR server the service can read with the token you send."
         }
@@ -86,7 +87,7 @@ The specification lets a server require a signed token for discovery, just as fo
 
    </details>
 
-2. Change the `title` in `services/bp-follow-up.mjs`, restart the service, and run discovery again. Undo the change with `git checkout examples/cds/service/services/bp-follow-up.mjs` afterwards.
+2. Change the `title` in `services/bp-follow-up.mjs`, restart the service, and run discovery again. Afterwards, in `examples/cds/service`, undo the change with `git checkout services/bp-follow-up.mjs` and restart the service.
 
    <details><summary>What you should see</summary>
 
@@ -94,15 +95,15 @@ The specification lets a server require a signed token for discovery, just as fo
 
    </details>
 
-3. Start the server with `PLANDEFINITION=on REQUIRE_AUTH=false node server.mjs` and count the services.
+3. Stop the service, start it again in `examples/cds/service` with `PLANDEFINITION=on REQUIRE_AUTH=false node server.mjs`, and count the services.
 
    <details><summary>What you should see</summary>
 
-   Three: `bp-follow-up`, `nsaid-kidney` and `bp-follow-up-plandefinition` ([Part 15](../plandefinition-and-apply/)). Two of them answer `patient-view`, so an EHR that opens a chart calls both.
+   Three: `bp-follow-up`, `nsaid-kidney` and `bp-follow-up-plandefinition` ([Part 15](../plandefinition-and-apply/)). Two of them answer `patient-view`, so an EHR that opens a chart calls both. Then stop it and start it again as at the end of [Part 3](../your-first-service/#start-the-real-service), with `REQUIRE_AUTH=false node server.mjs`: the parts that follow expect one blood pressure service.
 
    </details>
 
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

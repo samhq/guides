@@ -1,6 +1,6 @@
 ---
 title: "Suggestions, actions and links"
-description: "How a card offers changes the clinician can accept in one click, what create, update and delete mean for draft orders and saved records, how links open a web page or a SMART app, and how system actions change things without a card."
+description: "Suggestions a clinician accepts in one click, what create, update and delete mean for draft orders and saved records, links to a web page or SMART app, and system actions."
 sidebar:
   order: 8
   label: "8. Suggestions, actions and links"
@@ -63,6 +63,8 @@ What "add" and "remove" mean depends on where the resource lives, and the client
 - **Draft orders** live in the EHR's ordering session, not on the FHIR server. Deleting `MedicationRequest/draft-1` takes it off the list of orders being signed; creating a `MedicationRequest` or `ServiceRequest` with status `draft` adds one to the list. Nothing reaches the FHIR server until the clinician signs.
 - **Other resources**, such as a `DetectedIssue`, are saved as the client normally saves them.
 
+A careful client goes further than the specification asks. It treats any order a suggestion creates as a draft, whatever status the suggestion gives it, and it refuses to `update` or `delete` anything that is not a draft in the current session. The guide's client does both.
+
 The rule that follows: **suggest drafts, not finished orders.** Both of the blood pressure card's suggestions create drafts: the review is a `ServiceRequest` with status `draft`, the amlodipine a `MedicationRequest` with status `draft`. The clinician reviews and signs each like any other order, and signing fires `order-sign`, so the other services see it too. A service should never be able to place an order on its own. A real EHR puts such drafts on the clinician's list of unsigned orders.
 
 Two more rules of thumb:
@@ -72,47 +74,62 @@ Two more rules of thumb:
 
 ### How the guide's client applies them
 
-`examples/cds/client/cds_client.py` keeps the draft orders in memory, as an EHR would, and writes everything else to the FHIR server:
+`examples/cds/client/cds_client.py` keeps the draft orders in memory, as an EHR would. An order is any resource type in `ORDER_TYPES`, the guide's own list of FHIR R4 request resources that order care. (The `order-sign` hook says only that `draftOrders` holds "FHIR request resources with a draft status"; for R4 it names `MedicationRequest` and `ServiceRequest`, and says its list is not complete.) A `resourceType` must also be one of FHIR R4's resource types (`FHIR_R4_TYPES`), because it becomes part of a URL on the FHIR server. The client checks every action first, and `apply` then holds each new order as a draft, writing only other new records to the FHIR server:
 
 ```python
-def apply(self, action: dict) -> str:
+ORDER_TYPES = {"MedicationRequest", "ServiceRequest", "DeviceRequest", "NutritionOrder", "VisionPrescription",
+               "SupplyRequest", "CommunicationRequest"}
+
+def check(self, action, *, system: bool = False, drafts: dict | None = None) -> None:
+    ...
+    if kind in ("create", "update"):
+        if not isinstance(resource, dict) or resource.get("resourceType") not in FHIR_R4_TYPES:
+            raise Refused(f"a {kind} whose resourceType is not a FHIR R4 resource type")
+    ...
+    elif kind == "update":
+        current = drafts.get(resource.get("id")) if isinstance(resource.get("id"), str) else None
+        if current is None or current["resourceType"] != resource["resourceType"]:
+            raise Refused(f"update of {resource['resourceType']}/{resource.get('id')}, which is not a draft")
+    elif kind == "delete":
+        ...
+            raise Refused(f"delete of {target}, which is not a draft")
+    ...
+
+def apply(self, action: dict, *, system: bool = False) -> str:
+    self.check(action, system=system)
     kind = action["type"]
-    fhir = self.client.fhir_server
     if kind == "create":
         resource = action["resource"]
-        if resource.get("status") == "draft":
+        if self._is_draft_create(action, system):   # an order, or (from a suggestion) anything marked draft
             return f"drafted {resource['resourceType']}/{self.draft(resource)['id']}"
-        r = requests.post(f"{fhir}/{resource['resourceType']}", json=resource, ...)
-        ...
-    if kind == "delete":
-        resource_type, _, resource_id = action["resourceId"].partition("/")
-        if resource_id in self.drafts:
-            del self.drafts[resource_id]
-            return f"removed draft {resource_id}"
+        r = requests.post(f"{self.client.fhir_server}/{resource['resourceType']}", json=resource, ...)
         ...
 ```
 
-Try it, with the service still running:
+`Chart.accept` checks a suggestion's actions in order against a copy of the drafts, each as the actions before it would leave them, and applies none if any is refused: a suggestion that removes a draft and then updates it is refused before the draft is touched. Try it, with the service still running. From the root of the repository:
 
 ```bash
 cd examples/cds/client
 python3 ehr.py order cds-chen naproxen --accept 1 --sign
 ```
 
+The draft ids, the `DetectedIssue`'s id and the date change from run to run:
+
+<!-- check-output dir=examples/cds/client run='. ../pages/service.sh REQUIRE_AUTH=false; python3 ehr.py order cds-chen naproxen --accept 1 --sign' mask="draft-[0-9a-f]{8}" mask="DetectedIssue/\d+" mask="\d{4}-\d{2}-\d{2}" -->
 ```text
 Signing an order for naproxen for cds-chen ...
 
   [!!] Avoid naproxen 500 MG Oral Tablet: latest eGFR is 24, below 30
        CRITICAL from Riverside Clinic decision support (example) (service nsaid-kidney, card 1)
-       The latest eGFR (24 mL/min/1.73 m², 2026-11-22) is below 30. NSAIDs can make kidney function worse; avoid them if you can.
+       The latest eGFR (24 mL/min/1.73 m², 2026-11-25) is below 30. NSAIDs can make kidney function worse; avoid them if you can.
        1. Replace with paracetamol (recommended)
        2. Remove naproxen 500 MG Oral Tablet
        Dismiss reasons: Specialist advised this medicine; Short course; benefit outweighs the risk; The eGFR result is out of date
-  system action: created DetectedIssue/1023
+  system action: created DetectedIssue/1021
 
   Accepted: Replace with paracetamol
-    removed draft draft-4a19caa6
-    drafted MedicationRequest/draft-bd2a30f5
+    removed draft draft-c0bab0d5
+    drafted MedicationRequest/draft-d364891a
   Feedback sent: 200
 
   Signed: MedicationRequest
@@ -125,6 +142,7 @@ curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/MedicationReque
   | python3 -c "import json,sys; [print(e['resource']['status'], e['resource']['medicationCodeableConcept']['text']) for e in json.load(sys.stdin).get('entry', [])]"
 ```
 
+<!-- check-output dir=examples/cds/client run='curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/MedicationRequest?subject=Patient/cds-chen" | python3 -c "import json,sys; [print(e[\"resource\"][\"status\"], e[\"resource\"][\"medicationCodeableConcept\"][\"text\"]) for e in json.load(sys.stdin).get(\"entry\", [])]"' -->
 ```text
 active acetaminophen 500 MG Oral Tablet
 ```
@@ -169,29 +187,49 @@ Links are the way to offer something that does not fit in a card: a chart of rea
 
 CDS Hooks 2.0 added `systemActions`: actions in the response, beside `cards`, that the client may apply **without showing them to anyone**. They use the same action format.
 
-The NSAID service sends one with its critical card, to record what it found:
+The NSAID service sends one with its critical card, to record what it found. Print the `systemActions` of Chen's answer:
 
+```bash
+curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney \
+  -H "Content-Type: application/json" -d @/tmp/cds/chen.json \
+  | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['systemActions'], indent=2))"
+```
+
+The times and dates change from run to run:
+
+<!-- check-output dir=examples/cds/service run='. ../pages/service.sh REQUIRE_AUTH=false; curl -s -X POST http://localhost:3300/cds-services/nsaid-kidney -H "Content-Type: application/json" -d @/tmp/cds/chen.json | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)[\"systemActions\"], indent=2))"' mask="\d{4}-\d{2}-\d{2}(T[0-9:.]+Z)?" -->
 ```json
-"systemActions": [
+[
   {
     "type": "create",
     "description": "Record the detected issue",
     "resource": {
       "resourceType": "DetectedIssue",
       "status": "preliminary",
-      "code": { "text": "NSAID ordered with eGFR below 30" },
+      "code": {
+        "text": "NSAID ordered with eGFR below 30"
+      },
       "severity": "high",
-      "patient": { "reference": "Patient/cds-chen" },
-      "identifiedDateTime": "2026-12-22T19:20:33.143Z",
-      "detail": "eGFR 24 on 2026-11-22; naproxen 500 MG Oral Tablet ordered."
+      "patient": {
+        "reference": "Patient/cds-chen"
+      },
+      "identifiedDateTime": "2026-12-25T18:34:05.532Z",
+      "detail": "eGFR 24 on 2026-11-25; naproxen 500 MG Oral Tablet ordered.",
+      "implicated": [
+        {
+          "reference": "Observation/cds-chen-egfr"
+        }
+      ]
     }
   }
 ]
 ```
 
-`DetectedIssue` is FHIR's resource for a clinical problem found with an action, such as a drug interaction or a contraindication. Saving one keeps a record in the chart that the issue was flagged, whatever the clinician then did.
+`DetectedIssue` is FHIR's resource for a clinical problem found with an action, such as a drug interaction or a contraindication (a reason not to give a treatment). Saving one keeps a record in the chart that the issue was flagged, whatever the clinician then did. `implicated` points at the eGFR result: the draft order has no id on the FHIR server yet, so the result is what the record can name.
 
-The client decides whether to apply system actions at all, and which ones. A real EHR would apply them only for services it trusts to do so, and only for kinds of change it has agreed to, because nobody reviews them. Real uses include adding coverage information to a draft order (the Da Vinci prior authorisation work does this) and recording that a check was done. A system action should never change clinical care: no orders, no stopped medicines.
+System actions repeat. The NSAID service sends its system action with every critical answer, and nothing tells it whether an earlier one was applied, so trying to sign the same naproxen twice records two `DetectedIssue`s for one problem. A service that sends one must make it harmless to repeat, for example by first looking for its own record, or the client must drop repeats.
+
+The client decides whether to apply system actions at all, and which ones. A real EHR would apply them only for services it trusts to do so, and only for kinds of change it has agreed to, because nobody reviews them. Real uses include adding coverage information to a draft order (the Da Vinci prior authorisation work does this) and recording that a check was done. A system action should never change clinical care: no orders, no stopped medicines. The guide's client applies only one kind: creating a `DetectedIssue`. It refuses any other system action and prints why.
 
 ## Things to try
 
@@ -222,4 +260,4 @@ The client decides whether to apply system actions at all, and which ones. A rea
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

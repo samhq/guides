@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -88,9 +89,11 @@ def knowledge() -> list[dict]:
     """The value sets, the CQL Library and the PlanDefinition the knowledge server needs."""
     out = [json.loads(f.read_text()) for f in sorted((EXAMPLES / "terminology").glob("*.json"))]
     cql = (EXAMPLES / "service" / "cql" / "BloodPressureFollowUp.cql").read_bytes()
+    # The Library carries the version written in the CQL's first line, so the two cannot disagree.
+    version = re.match(rb"library BloodPressureFollowUp version '([^']+)'", cql).group(1).decode()
     out.append({
         "resourceType": "Library", "id": "BloodPressureFollowUp",
-        "url": "http://example.org/fhir/Library/BloodPressureFollowUp", "version": "1.0.0",
+        "url": "http://example.org/fhir/Library/BloodPressureFollowUp", "version": version,
         "name": "BloodPressureFollowUp", "status": "active",
         "type": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/library-type", "code": "logic-library"}]},
         "content": [{"contentType": "text/cql", "data": base64.b64encode(cql).decode()}],

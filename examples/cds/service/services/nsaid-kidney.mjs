@@ -9,7 +9,7 @@ export const definition = {
   description: "Warns when an NSAID order is being signed for a patient whose latest eGFR is below 60, and strongly when it is below 30.",
   prefetch: {
     patient: "Patient/{{context.patientId}}",
-    egfr: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|98979-8,http://loinc.org|62238-1&_sort=-date&_count=5",
+    egfr: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|98979-8,http://loinc.org|62238-1&status=final,amended,corrected&_sort=-date&_count=5",
   },
   usageRequirements: "Send the prefetch, or a FHIR server the service can read with the token you send.",
 };

@@ -51,7 +51,7 @@ const { response, fetched } = await callService(service, body, client);
 
 ```js
 async function callService(service, request, client) {
-  checkRequest(service, request);                 // hook, hookInstance, context fields, draft order ids
+  checkRequest(service, request);                 // hook, hookInstance, context, fhirServer, draft orders
   // ... the fhirServer must be one this client may name
   const extra = service.contextResources?.(request) ?? [];
   const { resources, fetched, unresolved } = await gather(service.definition.prefetch, request, extra);
@@ -93,8 +93,8 @@ export const definition = {
   description: "Flags a patient whose last two blood pressure readings were at or above 140/90 ...",
   prefetch: {
     patient: "Patient/{{context.patientId}}",
-    bloodPressure: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
-    medications: "MedicationRequest?subject=Patient/{{context.patientId}}&status=active",
+    bloodPressure: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&status=final,amended,corrected&_sort=-date&_count=10",
+    medications: "MedicationRequest?subject=Patient/{{context.patientId}}&status=active&_include=MedicationRequest:medication",
   },
 };
 
@@ -126,7 +126,7 @@ The split is deliberate. **The CQL decides** whether there is something to say, 
 
 ## Running CQL inside the service
 
-`logic.mjs` runs a library with the CQL guide's engine, `examples/cql/cql.mjs`, which translates CQL to ELM with the HL7 reference translator and runs the ELM with `cql-execution`:
+`logic.mjs` runs a library with the CQL guide's engine, `examples/cql/cql.mjs`, which translates CQL to ELM (Expression Logical Model, the compiled JSON form of CQL that engines run) with the HL7 reference translator and runs the ELM with `cql-execution`:
 
 ```js
 import { addLibraryDir, evaluate, plain, translate } from "../../cql/cql.mjs";
@@ -135,6 +135,8 @@ addLibraryDir(join(here, "cql"));      // look for libraries in service/cql too
 const valueSets = loadValueSets();     // from examples/cds/terminology/*.json
 
 export async function run(library, resources, { parameters = {}, now = new Date().toISOString() } = {}) {
+  // Without the patient there is nothing to decide about: say the data is missing (412).
+  if (!resources.some((r) => r.resourceType === "Patient")) throw new DataMissing("No Patient resource for this call");
   const bundle = { resourceType: "Bundle", type: "collection", entry: resources.map((resource) => ({ resource })) };
   const { patients } = await evaluate(library, { bundles: [bundle], valueSets, parameters, now });
   const [results] = Object.values(patients);
@@ -177,9 +179,11 @@ The CQL returns a severity, and the JavaScript chooses the card's words and sugg
 
 ## Add a service of your own
 
-Try adding a third service: **potassium and ACE inhibitors** (`order-sign`). When a clinician signs an order for lisinopril, warn if the latest potassium result in the past three months is above 5.5 mmol/L.
+Try adding a third service: **potassium and ACE inhibitors** (`order-sign`). ACE inhibitors are a group of blood pressure medicines, such as lisinopril, that can raise the level of potassium in the blood. When a clinician signs an order for lisinopril, warn if the latest potassium result in the past three months is above 5.5 mmol/L.
 
-1. **Write the CQL**, in `cql/PotassiumAceInhibitor.cql`. Start from `NsaidKidneyCheck.cql`. Potassium's LOINC code is `2823-3`. Add an `ace-inhibitors` value set to `examples/cds/terminology/`, with lisinopril (`314076`): copy `nsaids.json`, and change both its `compose` and its `expansion`, because the service reads the codes from `expansion.contains`.
+This exercise changes the example's own files. The parts after it, [Part 14](../testing-a-service/) and the [capstone](../capstone/), expect the example as it ships: with a fourth service, `run.py` fails its "three services are listed" check, and `npm test` and `seed.py` print different counts. So step 6 puts the example back; copy your new files somewhere outside the repository first if you want to keep them.
+
+1. **Write the CQL**, in `cql/PotassiumAceInhibitor.cql`. Start from `NsaidKidneyCheck.cql`. Potassium's LOINC code is `2823-3`; `NsaidKidneyCheck.cql` finds its results by value set and declares no single code, so declare it as `BloodPressureFollowUp.cql` declares its LOINC codes: a `codesystem "LOINC"` line, then `code "Potassium": '2823-3' from "LOINC"`. Add an `ace-inhibitors` value set to `examples/cds/terminology/`, with lisinopril (`314076`): copy `nsaids.json`, and change both its `compose` and its `expansion`, because the service reads the codes from `expansion.contains`.
 2. **Write the module**, `services/potassium-ace.mjs`, with a `definition` (hook `order-sign`, a prefetch for potassium results), `LIBRARY`, `contextResources` and `handle`.
 3. **Register it** in `server.mjs`: import it, add it to `SERVICES`, and add its library to `checkLibraries`.
 4. **Test it**, as [Part 14](../testing-a-service/) shows (read it first, or come back to this step after it): a patient with potassium 5.6, one with 5.5, one with an old result, and one with no lisinopril among the drafts.
@@ -196,6 +200,7 @@ Try adding a third service: **potassium and ACE inhibitors** (`order-sign`). Whe
    ```
 
    Use a date within the past three months of today.
+6. **Put the example back.** Stop the service. From the root of the repository, `git checkout examples/cds` restores the files you changed (`server.mjs`, `ehr.py`), and `git clean -n examples/cds` lists the files you added; run it again with `-f` instead of `-n` to delete them. Neither touches the gitignored files (the client's key, the feedback log). Then start the service again as before. `lc-kay` and the `ace-inhibitors` value set stay on the FHIR server; they change nothing in the later parts.
 
 The clinical content is for practice only. A real rule would come from your clinicians and a guideline, and go through the review in [Part 11](../designing-safe-cards/#governance).
 
@@ -213,7 +218,7 @@ The clinical content is for practice only. A real rule would come from your clin
 
    <details><summary>What you should see</summary>
 
-   Your new tests pass with `npm test` (four of them, if you test the four cases the step lists), discovery lists the new service, and `python3 ehr.py order <your patient> lisinopril` shows its card for a patient whose latest potassium is high, and no card otherwise.
+   Your new tests pass with `npm test` (four of them, if you test the four cases the step lists), discovery lists the new service, and `python3 ehr.py order <your patient> lisinopril` shows its card for a patient whose latest potassium is high, and no card otherwise. One answer is in `examples/cds/solutions/potassium/`, with the files where they would go and the change to `server.mjs` as a diff. Its `check.sh` runs the guide's tests and five of its own on a scratch copy of the service, and CI runs it on every change.
 
    </details>
 
@@ -221,4 +226,4 @@ The clinical content is for practice only. A real rule would come from your clin
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
 - The [CQL guide](../../cql/) on this site, and the engine it uses (`@cqframework/cql` 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0).
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

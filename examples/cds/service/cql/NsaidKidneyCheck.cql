@@ -1,4 +1,4 @@
-library NsaidKidneyCheck version '1.0.0'
+library NsaidKidneyCheck version '1.0.1'
 
 // The rule behind the nsaid-kidney service (order-sign): warn when an order being signed is
 // for an NSAID and the patient's latest eGFR in the past year is low. Below 30 the card is
@@ -14,9 +14,11 @@ valueset "eGFR": 'http://example.org/fhir/ValueSet/egfr'
 context Patient
 
 // The draft orders arrive in the same data as everything else; a draft has status 'draft'.
+// A draft with doNotPerform true is an order not to give the medicine, so it does not count.
 define "NSAID orders being signed":
   [MedicationRequest: "NSAIDs"] M
     where M.status = 'draft'
+      and M.doNotPerform is not true
 
 define "Latest eGFR":
   Last(

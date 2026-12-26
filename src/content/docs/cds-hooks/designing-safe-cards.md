@@ -1,6 +1,6 @@
 ---
 title: "Designing safe, useful cards"
-description: "Why most alerts are ignored, the five rights of decision support, how to decide when a card should appear and how loud it should be, failing safely, governance, the regulations to know about, and how to watch a service once it is live."
+description: "Why most alerts are ignored, the five rights of decision support, when a card should appear and how loud, failing safely, governance, regulation, and watching a live service."
 sidebar:
   order: 11
   label: "11. Designing safe cards"
@@ -22,7 +22,7 @@ A widely used framework from the decision support literature says an interventio
 |---|---|---|
 | the **right information** | evidence-based, and enough to act on | the rule follows a guideline; the card says what was found and what to do |
 | to the **right person** | whoever can act | the right hook, and the client shows it to the right role |
-| in the **right format** | a card, an order set, a dashboard | is a card even the right tool? |
+| in the **right format** | a card, an order set (a ready-made group of orders for one situation), a dashboard | is a card even the right tool? |
 | through the **right channel** | the EHR, a patient portal, a phone | the client decides where cards appear |
 | at the **right time** in the workflow | when the decision is being made | the hook: [Part 5](../hooks-and-context/#choosing-the-hook) |
 
@@ -70,7 +70,7 @@ A rule that reaches clinicians' screens is a clinical intervention. Treat it lik
 - **Change control.** A change to the rule is reviewed, tested ([Part 14](../testing-a-service/)), and released with a version ([Part 17](../in-production/#versions)).
 - **A way to switch it off.** Fast, and without a release, for the day a rule turns out to be wrong.
 
-Hospitals usually have a committee for this, often the same one that looks after order sets and the drug formulary. A service sold to many hospitals needs its own process too, and each hospital will still want to review it.
+Hospitals usually have a committee for this, often the same one that looks after order sets and the drug formulary (the list of medicines the hospital stocks and recommends). A service sold to many hospitals needs its own process too, and each hospital will still want to review it.
 
 ## When the reader is a patient
 
@@ -78,10 +78,11 @@ Hospitals usually have a committee for this, often the same one that looks after
 
 ## Regulation
 
-Decision support software can be a medical device. Whether a particular service is one depends on what it does and where it is used, and this guide cannot tell you. Two starting points:
+Decision support software can be a medical device. Whether a particular service is one depends on what it does and where it is used, and this guide cannot tell you. This is not legal advice. Three starting points, checked in December 2026:
 
 - In the **United States**, the 21st Century Cures Act excludes some clinical decision support software from the definition of a device, if it meets four criteria. One of them is that the clinician can independently review the basis of the recommendation, which is one more reason to show it. The FDA's guidance on how it reads those criteria was revised on 6 January 2026. One change bears directly on card design: the FDA now says it will use enforcement discretion for software that gives a single recommendation, where only one recommendation is clinically appropriate and the other criteria are met. A card with one suggestion is no longer, by that fact alone, a sign of a regulated device; whether only one recommendation is "clinically appropriate" is a judgement the guidance leaves open.
-- In the **European Union and the United Kingdom**, software intended to support diagnosis or treatment decisions can fall under medical device regulation, where risk classes decide what is required.
+- In the **European Union**, Regulation (EU) 2017/745 on medical devices (2017) covers software intended for a medical purpose. Under Rule 11 of its Annex VIII, software that provides information used to take decisions for diagnosis or therapy is in class IIa, or in class IIb or III if such a decision could cause a serious deterioration of health, surgery, death or irreversible harm. The class decides what the maker must do before the software may be used.
+- In the **United Kingdom**, the Medical Devices Regulations 2002 (SI 2002/618) set the rules, including how general medical devices are classified.
 
 If you build a service for real patients, find out early which rules apply to it, and get advice.
 
@@ -128,5 +129,6 @@ Then act on what you find: tighten a rule that fires too often, fix a suggestion
 - van der Sijs H, Aarts J, Vulto A, Berg M. *Overriding of drug safety alerts in computerized physician order entry.* J Am Med Inform Assoc 2006;13(2):138–147 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/16357358/)).
 - Osheroff JA, Teich JM, Levick D, et al. *Improving Outcomes with Clinical Decision Support: An Implementer's Guide.* 2nd edition, HIMSS, 2012.
 - Bates DW, Kuperman GJ, Wang S, et al. *Ten commandments for effective clinical decision support.* J Am Med Inform Assoc 2003;10(6):523–530.
+- Regulation (EU) 2017/745 of 5 April 2017 on medical devices, [EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32017R0745), Annex VIII, Rule 11; and [The Medical Devices Regulations 2002](https://www.legislation.gov.uk/uksi/2002/618/contents) (SI 2002/618), legislation.gov.uk; both checked 26 December 2026.
 - US FDA, [*Clinical Decision Support Software*](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software), 6 January 2026; Covington, [5 key takeaways from FDA's revised CDS software guidance](https://www.cov.com/en/news-and-insights/insights/2026/01/5-key-takeaways-from-fdas-revised-clinical-decision-support-cds-software-guidance), January 2026, on the single-recommendation enforcement discretion.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

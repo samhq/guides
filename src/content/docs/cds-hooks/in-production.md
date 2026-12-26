@@ -1,12 +1,12 @@
 ---
 title: "From example to production"
-description: "What changes when a CDS service serves real clinicians: hosting, speed, scale, versions, onboarding with EHRs, monitoring and data protection. Then what CDS Hooks 3.0 changes, and where the standard is used today."
+description: "What changes when a CDS service serves real clinicians: hosting, speed, versions, onboarding with EHRs, monitoring and data protection. Then the 3.0 ballot, and where the standard is used."
 sidebar:
   order: 17
   label: "17. In production"
 ---
 
-The guide's service runs on your computer, for five made-up patients. This part lists what changes when one serves real clinicians, and what is coming in the next release of the standard.
+The guide's service runs on your computer, for six made-up patients. This part lists what changes when one serves real clinicians, and what is coming in the next release of the standard.
 
 ## Hosting and speed
 
@@ -30,7 +30,7 @@ A service id is a contract with every EHR that calls it ([Part 4](../discovery/#
 Getting a service into an EHR is rarely only technical:
 
 - **Each EHR has its own process** for registering a service, often through an app marketplace or a hospital's own administration screens. Expect a review of your security and your clinical content.
-- **Each EHR supports a subset.** Check, for each one, which hooks it fires, whether it fills prefetch (and with which tokens), whether it sends `fhirAuthorization` and with which scope syntax, whether it applies suggestions, `update` actions and system actions, how it renders Markdown and links, how it shows each indicator, whether it sends feedback, and whether it gives every service called for one event the same `hookInstance`. CDS Hooks 3.0 asks clients to publish this in plain words. Until each vendor does, the answers are in its developer documentation, under its own sign-up terms; write them down in a table per EHR, with the date you checked.
+- **Each EHR supports a subset.** Check, for each one, which hooks it fires, whether it fills prefetch (and with which tokens), whether it sends `fhirAuthorization` and with which scope syntax, whether it applies suggestions, `update` actions and system actions, how it renders Markdown and links, how it shows each indicator, whether it sends feedback, and whether it gives every service called for one event the same `hookInstance`. The CDS Hooks 3.0 ballot recommends that clients describe this in plain language. Until each vendor does, the answers are in its developer documentation, under its own sign-up terms; write them down in a table per EHR, with the date you checked.
 - **Services can be configured.** Some specifications let a client set options for a service through `extension` fields in discovery and requests: Da Vinci CRD, for example, defines configuration options a client can switch on per call. Use extensions for that kind of agreement, not new top-level fields.
 - **Test with each one**, at HL7 connectathons where possible, before a hospital's clinicians see a card.
 - **Agree who owns what.** The hospital owns the decision to switch a service on, and usually its local configuration. You own the rule's content and its correctness. Write it down, along with how to switch the service off quickly.
@@ -40,7 +40,7 @@ Getting a service into an EHR is rarely only technical:
 The service receives patient data on every call. Treat it as a system that processes health records, because it is:
 
 - **Keep nothing you do not need.** The guide's service keeps no patient data after a call; its log has ids and counts, and its feedback log has no patient ids ([Part 9](../feedback-and-override-reasons/#keep-ids-not-patients)).
-- **Know the law that applies**: in the United States, HIPAA and a business associate agreement with each covered entity; in Europe, the GDPR and a data processing agreement. Most countries now have a data protection law, often with special rules for health data and for sending it abroad; the service's owner must find the one that applies where it runs and where its patients are. The [analytics and privacy guide](../../analytics/privacy-principles/#the-main-legal-frameworks) covers the principles and the main laws.
+- **Know the law that applies**: in the United States, HIPAA (whose Privacy and Security Rules protect patients' health information) and a business associate agreement, the written contract HIPAA requires between a covered entity, such as a hospital, and a business that handles its patients' data for it; in Europe, the GDPR and a data processing agreement. Most countries now have a data protection law, often with special rules for health data and for sending it abroad; the service's owner must find the one that applies where it runs and where its patients are. The [analytics and privacy guide](../../analytics/privacy-principles/#the-main-legal-frameworks) covers the principles and the main laws.
 - **Protect secrets**: the private keys of any client, any FHIR credentials, the `jti` store. Rotate them.
 
 ## Monitoring
@@ -49,27 +49,13 @@ Watch the service the way [Part 11](../designing-safe-cards/#watch-it-after-laun
 
 ## CDS Hooks 3.0
 
-Release 3.0 is in development. Its continuous build (generated 24 November 2026) is titled "R3 Normative/Trial-Use": most of it is planned as **normative**, which means it will no longer be allowed to change in ways that break existing implementations, with some parts still for trial use. It is a build, not a published release. Its main changes from 2.0:
-
-| Change | What it means |
-|---|---|
-| **FHIRPath in prefetch tokens** | A limited subset of FHIRPath, for arithmetic and following references, and earlier prefetch results usable in later templates. This lifts the limit on single-value context tokens ([Part 6](../prefetch/#the-tokens)). |
-| **`suggestion.actionSelectionBehavior`** | Like the card's `selectionBehavior`, but for the actions inside one suggestion. Clients must say whether they support it. |
-| **Override reasons code system** | An example code system of common reasons for dismissing a card ([Part 9](../feedback-and-override-reasons/#override-reasons)). |
-| **Errors as OperationOutcome** | Services should return errors as FHIR `OperationOutcome`s, as the guide's service already does. |
-| **JWK Set URLs and key rotation** | Clients should publish a JWK Set URL and rotate keys ([Part 10](../security/#publishing-keys)). |
-| **Versions in discovery** | Services should say which CDS Hooks version they support, and `hookVersion` appears in discovery, with semantic versioning. |
-| **SMART App Launch 2** | `fhirAuthorization`'s scopes move to SMART App Launch 2 syntax. This is the one breaking change. |
-| **SMART App Launch Task profile** | A reference to SMART's profile of `Task` for asking a client to launch an app. |
-| **Clarifications** | How a service learns a client's capabilities, a prefetch pagination example, diagrams, and the role of the HL7 CDS work group in the hook maturity model. |
+CDS Hooks 2.0.1 (12 March 2025) is the current published release, and the one this guide teaches. Release 3.0 is in ballot: HL7 has published [`3.0.0-ballot`](https://cds-hooks.hl7.org/2026Jan/en/changes.html), the "R3 Normative Ballot", dated 15 December 2025. Its change log lists what it changes from 2.0; the parts of this guide that 3.0 affects say so where they come up.
 
 In the United States, certified EHRs are tied to **2.0.1** for now: the HTI-4 certification criterion for CDS Hooks clients names that version, so 3.0 will reach certified products only after a later rule.
 
-None of these changes the shape of what you built in this guide. To move the guide's service to 3.0, you would add version information to discovery, accept the new scope syntax, and, if you want them, use FHIRPath tokens and action selection behaviour.
-
 ## Where it is used
 
-- **Prior authorisation.** The HL7 Da Vinci project's **Coverage Requirements Discovery** (CRD) uses CDS Hooks so that a payer's rules appear while a clinician orders: whether prior authorisation is needed, what documentation to collect. It uses `order-select`, `order-sign`, `appointment-book` and the encounter hooks, and system actions to add coverage information to draft orders. In the United States it is driven by two rules. The CMS **Interoperability and Prior Authorization** final rule (CMS-0057-F, 17 January 2024) requires Medicare Advantage, Medicaid, CHIP and marketplace payers to run a FHIR prior authorisation API, generally from 1 January 2027. The ONC's **HTI-4** rule (effective 1 October 2025) added EHR certification criteria for the provider side: §170.315(j)(20), *Workflow triggers for decision support interventions: clients*, names CDS Hooks 2.0.1, and (g)(31) to (g)(33) name Da Vinci CRD, DTR and PAS 2.0.1. That makes CRD one of the most widely deployed uses of CDS Hooks, and the single biggest reason US EHRs ship CDS Hooks clients.
+- **Prior authorisation.** The HL7 Da Vinci project's **Coverage Requirements Discovery** (CRD) uses CDS Hooks so that a payer's rules appear while a clinician orders: whether prior authorisation is needed, what documentation to collect. It uses `order-select`, `order-sign`, `appointment-book` and the encounter hooks, and system actions to add coverage information to draft orders. In the United States it is driven by two rules. The CMS **Interoperability and Prior Authorization** final rule (CMS-0057-F, 17 January 2024) requires Medicare Advantage, Medicaid, CHIP and marketplace payers to run a FHIR prior authorisation API, generally from 1 January 2027. The ONC's **HTI-4** rule (effective 1 October 2025) added EHR certification criteria for the provider side: §170.315(j)(20), *Workflow triggers for decision support interventions: clients*, names CDS Hooks 2.0.1, and (g)(31) to (g)(33) name Da Vinci CRD, DTR (Documentation Templates and Rules) and PAS (Prior Authorization Support) 2.0.1. That makes CRD one of the most widely deployed uses of CDS Hooks, and the single biggest reason US EHRs ship CDS Hooks clients.
 - **Guidelines as content.** The US Centers for Disease Control and Prevention published its opioid prescribing guideline as computable content (CQL, PlanDefinitions and CDS Hooks services), and the [WHO SMART Guidelines](../../smart/) publish decision support the same way.
 - **Inside health systems and products**: drug safety, screening reminders, care gaps and risk scores, delivered to the EHR by teams who do not work for the EHR company.
 
@@ -96,8 +82,9 @@ None of these changes the shape of what you built in this guide. To move the gui
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- HL7, [CDS Hooks 3.0.0 continuous build](https://build.fhir.org/ig/HL7/cds-hooks/) and its [list of changes](https://build.fhir.org/ig/HL7/cds-hooks/en/changes.html), generated 24 November 2026.
+- HL7, [CDS Hooks 3.0.0-ballot](https://cds-hooks.hl7.org/2026Jan/en/changes.html) ("R3 Normative Ballot", generated 15 December 2025), its change log; and the specification's [list of published versions](https://cds-hooks.hl7.org/package-list.json), for the dates of 2.0.1 and the ballot; both checked 26 December 2026.
+- US Department of Health and Human Services, [Sample business associate agreement provisions](https://www.hhs.gov/hipaa/for-professionals/covered-entities/sample-business-associate-agreement-provisions/index.html), for what a business associate agreement is; checked 26 December 2026.
 - ASTP/ONC, [HTI-4 overview and key dates](https://healthit.gov/wp-content/uploads/2025/10/HTI-4-Overview-and-Key-Dates_OCT2025.pdf), October 2025.
 - CMS, [Interoperability and Prior Authorization final rule (CMS-0057-F)](https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-and-prior-authorization-final-rule-cms-0057-f), 17 January 2024.
 - HL7 Da Vinci, [Coverage Requirements Discovery](https://hl7.org/fhir/us/davinci-crd/).
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

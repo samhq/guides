@@ -4,7 +4,7 @@
 //   node hello.mjs        then: curl http://localhost:3300/cds-services
 import { createServer } from "node:http";
 
-const PORT = Number(process.env.PORT ?? 3300);
+const PORT = Number(process.env.PORT ?? 3300);  // safety-ok: a setting, not a value from health data
 
 const discovery = {
   services: [{

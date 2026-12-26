@@ -32,7 +32,7 @@ By the end you will be able to:
 
 **Hands-on.** You build the service in Node.js ([Part 12](./building-the-service/)) and the client in Python ([Part 13](./building-the-client/)), test both ([Part 14](./testing-a-service/)), and run the same rule as a FHIR PlanDefinition ([Part 15](./plandefinition-and-apply/)).
 
-**Putting it together.** [Part 16](./capstone/) is the capstone: the whole Riverside Clinic system end to end, with an optional section on the CDS Hooks sandbox. [Part 17](./in-production/) covers what changes when you run a service for real, and what is coming in CDS Hooks 3.0.
+**Putting it together.** [Part 16](./capstone/) is the capstone: the whole Riverside Clinic system end to end, with an optional section on the CDS Hooks sandbox. [Part 17](./in-production/) covers what changes when you run a service for real, and where CDS Hooks 3.0 stands.
 
 If you only have an afternoon, read Parts 1, 3, 7 and 10, then do the capstone.
 
@@ -44,7 +44,7 @@ The guide follows the Riverside Clinic, an imaginary clinic, and two decision su
 
 **NSAIDs and kidney function** (`order-sign`). When a clinician is about to sign an order for an NSAID (a painkiller such as naproxen), check the latest kidney function result, the eGFR. Below 30, show a critical card and suggest paracetamol instead; from 30 to under 60, show a warning.
 
-Six example patients exercise the rules: Asha, Ben, Chen, Dara, Eli and Fay. Fay's medicine is recorded as a reference to a Medication resource, as many record systems do it, so that the rules are tested on both forms. The examples load them into a local FHIR server.
+Six example patients exercise the rules: Asha, Ben, Chen, Dara, Eli and Fay; the capstone's clinic morning sees the first five. Fay's medicine is recorded as a reference to a Medication resource, as many record systems do it, so that the rules are tested on both forms. The examples load them into a local FHIR server.
 
 ## Setting up
 
@@ -60,11 +60,11 @@ Without the workbench, you need:
 
 All the code is in [`examples/cds`](https://github.com/samhq/guides/tree/main/examples/cds) in the guide's repository, and every example is checked on each change: the service's tests, and an end-to-end run of client, service and FHIR server.
 
-The specification this guide follows is **CDS Hooks 2.0.1**, the current published release (Standard for Trial Use 2). Where the next release, 3.0, changes something, the guide says so.
+The specification this guide follows is **CDS Hooks 2.0.1**, the current published release (Standard for Trial Use 2). The next release, 3.0, is in ballot; where its ballot changes something, the guide says so.
 
 ## Conventions
 
-- **Versions.** Everything here was run between 21 and 24 December 2026, against CDS Hooks 2.0.1 and the CDS Hooks Library 1.0.1, FHIR R4, HAPI FHIR 9.0.0 and Node.js 22. Where CDS Hooks 3.0 changes something, the page says so. The [sources page](./sources/) lists every version.
+- **Versions.** Everything here was run between 21 and 26 December 2026, against CDS Hooks 2.0.1 and the CDS Hooks Library 1.0.1, FHIR R4, HAPI FHIR 9.0.0 and Node.js 22. Where the CDS Hooks 3.0 ballot (15 December 2025) changes something, the page says so. The [sources page](./sources/) lists every version.
 - **Examples.** The service is JavaScript for Node.js in `examples/cds/service`; the client is Python in `examples/cds/client`; single requests are `curl` commands. All run in the workbench's `bash` shell, from the folder each block names.
 - **Values that change between runs.** Dates in the data are relative to the day you run the examples, and `hookInstance` values, tokens and times are new on every call. Card text, counts and decisions are not.
 - **Identifiers you will meet.** The services are `bp-follow-up`, `nsaid-kidney` and `bp-follow-up-plandefinition`; the patients are `cds-asha` to `cds-fay`; the client's signed tokens name it with the issuer `http://localhost:8093`.

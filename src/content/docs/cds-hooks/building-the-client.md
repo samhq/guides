@@ -1,12 +1,12 @@
 ---
 title: "Building the client in Python"
-description: "What an EHR does to call CDS services, built as a small Python client: keys and signing, discovery, prefetch, calling each service, showing cards, applying suggestions to draft orders and the FHIR server, and sending feedback."
+description: "What an EHR does to call CDS services, as a small Python client: keys and signing, discovery, prefetch, calling, showing cards, applying suggestions safely, and sending feedback."
 sidebar:
   order: 13
   label: "13. Building the client"
 ---
 
-Most people who use CDS Hooks build services, and EHR companies build clients. But building a client teaches you what a service can rely on, and many projects need one: an app that is not a full EHR, a test harness, a system that runs checks in bulk. The guide's client, in `examples/cds/client`, is about 300 lines of Python with two libraries, `requests` and `cryptography`.
+Most people who use CDS Hooks build services, and EHR companies build clients. But building a client teaches you what a service can rely on, and many projects need one: an app that is not a full EHR, a test harness, a system that runs checks in bulk. The guide's client, `examples/cds/client/cds_client.py`, is one file of Python with two libraries, `requests` and `cryptography`.
 
 | File | What it does |
 |---|---|
@@ -16,6 +16,8 @@ Most people who use CDS Hooks build services, and EHR companies build clients. B
 | `run.py` | the end-to-end check ([Part 14](../testing-a-service/)) |
 
 ## The EHR on the command line
+
+From the root of the repository:
 
 ```bash
 cd examples/cds/client
@@ -27,7 +29,7 @@ python3 ehr.py order cds-chen naproxen --accept 1 --sign
 python3 ehr.py view cds-asha --no-prefetch       # make the service fetch the data itself
 ```
 
-It reads three settings: `CDS_BASE` (default `http://localhost:3300`), `FHIR_BASE` (default `http://localhost:8080/fhir`) and `CLIENT_PORT` (default `8093`, where it publishes its public key).
+It reads three settings: `CDS_BASE` (default `http://localhost:3300`), `FHIR_BASE` (default `http://localhost:8080/fhir`) and `CLIENT_PORT` (default `8093`). `CLIENT_PORT` is where it publishes its public key, and it is part of its issuer too: the tokens it signs say `iss` is `http://localhost:<CLIENT_PORT>`, so changing it makes the client a different client to the service.
 
 ## Keys
 
@@ -132,11 +134,11 @@ Everything in a card comes from a third party, so showing it is where a client i
 - show only `https` links, and spell out the destination host next to the label, so "Hypertension guideline" cannot hide `evil.example`;
 - load `source.icon` only from hosts it has agreed for that service, or not at all.
 
-The specification's security section points to the OWASP guidance on exactly this. `show` does the link part: it prints a link only if it is `https` (or `http` to this computer, for the local examples), with its host in brackets, and prints `(link not shown: not https)` otherwise.
+The specification says nothing about rendering card content safely (its security section mentions OWASP only for CORS); the list above is this guide's own, following the Cross Site Scripting Prevention Cheat Sheet of OWASP, a non-profit foundation that publishes open guidance on software security. `show` does the link part: it prints a link only if it is `https` (or `http` to this computer, for the local examples), with its host in brackets, and prints `(link not shown: not https)` otherwise.
 
 ## Applying actions
 
-When the clinician accepts a suggestion, `Chart.accept` applies each of its actions in turn ([Part 8](../suggestions-actions-and-links/#how-the-guides-client-applies-them)). A `create` with status `draft` joins the draft orders; any other `create` is saved to the FHIR server. A `delete` of a draft takes it off the list. Signing then saves each draft to the FHIR server as an active order:
+When the clinician accepts a suggestion, `Chart.accept` checks all of its actions, in order, against a copy of the drafts, then applies each in turn ([Part 8](../suggestions-actions-and-links/#how-the-guides-client-applies-them)). A `create` of an order joins the draft orders, whatever status it says, and so does any `create` with status `draft`; any other `create` is saved to the FHIR server. An `update` or a `delete` must name a draft of the same type, and changes only the list of drafts. A `resourceType` must be one of FHIR R4's. Anything else is refused, and so is the whole suggestion, before anything is done; if applying fails part-way (the FHIR server is down, say), the drafts go back to how they were. Signing then saves each draft to the FHIR server as an active order:
 
 ```python
 def sign(self) -> list[str]:
@@ -151,14 +153,14 @@ def sign(self) -> list[str]:
     return done
 ```
 
-`ehr.py` applies system actions as soon as the response arrives, before the clinician sees the cards. A real EHR would apply them only for services it has agreed may do so.
+`ehr.py` applies system actions as soon as the response arrives, before the clinician sees the cards, through `chart.apply(action, system=True)`. That allows one kind only: creating a `DetectedIssue`. Anything else is refused, and `ehr.py` prints `system action refused:` and the reason. A real EHR would also apply them only for services it has agreed may do so.
 
 Note what a `create` with status `draft` means for the blood pressure card's review order: it joins the drafts like a medicine, and nothing reaches the FHIR server until the clinician signs (`python3 ehr.py view cds-asha --accept 1 --sign`). Signing an order is itself an `order-sign`, so `ehr.py` fires that hook before it signs.
 
 Two things this client does not do, and a real one must:
 
-- **Apply a suggestion's actions together.** If the second action fails, the first should be undone. Here, a failure part-way leaves things half done.
-- **Check the actions before applying them.** A client should refuse actions on resources outside this patient's record, or types of change it has not agreed to.
+- **Apply a suggestion's actions together, everywhere.** The drafts are put back if applying fails part-way, but a record already written to the FHIR server stays there.
+- **Check whose record an action is about.** It checks the kind of each action, but not its patient: a real client refuses actions on resources outside this patient's record.
 
 ## Feedback
 
@@ -199,5 +201,5 @@ def feedback(self, service, card, *, accepted=None, override=None, comment=None)
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- OWASP, [Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), referred to by the specification's security section.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- OWASP, [Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html): the guide's own choice for rendering cards. The specification is silent on it, and refers to OWASP only in its section on CORS.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

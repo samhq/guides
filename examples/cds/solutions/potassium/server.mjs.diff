@@ -1,0 +1,21 @@
+--- a/server.mjs
++++ b/server.mjs
+@@ -24,6 +24,7 @@
+ import { notChecked } from "./cards.mjs";
+ import * as bpFollowUp from "./services/bp-follow-up.mjs";
+ import * as nsaidKidney from "./services/nsaid-kidney.mjs";
++import * as potassiumAce from "./services/potassium-ace.mjs";
+ import * as bpPlanDefinition from "./services/bp-follow-up-plandefinition.mjs";
+ 
+ const here = dirname(fileURLToPath(import.meta.url));
+@@ -38,8 +39,8 @@
+   trusted.push({ iss: "https://sandbox.cds-hooks.org", jku: "https://sandbox.cds-hooks.org/.well-known/jwks.json", fhirServers: "*" });
+ }
+ 
+-const SERVICES = [bpFollowUp, nsaidKidney, ...(process.env.PLANDEFINITION === "on" ? [bpPlanDefinition] : [])];
+-checkLibraries(bpFollowUp.LIBRARY, nsaidKidney.LIBRARY);
++const SERVICES = [bpFollowUp, nsaidKidney, potassiumAce, ...(process.env.PLANDEFINITION === "on" ? [bpPlanDefinition] : [])];
++checkLibraries(bpFollowUp.LIBRARY, nsaidKidney.LIBRARY, potassiumAce.LIBRARY);
+ 
+ // The context fields each hook requires (from the hook definitions in the CDS Hooks Library).
+ const REQUIRED_CONTEXT = {

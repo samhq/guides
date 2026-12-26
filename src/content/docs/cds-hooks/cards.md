@@ -32,14 +32,22 @@ An empty array is the most common answer of all, and the right one whenever the 
 
 Call the blood pressure service for Asha, as in [Part 5](../hooks-and-context/#patient-view), and read the whole answer:
 
+```bash
+curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
+  -H "Content-Type: application/json" -d @/tmp/cds/asha.json | python3 -m json.tool
+```
+
+The `uuid`s are new on every call, and the dates are relative to the day you ran `seed.py`:
+
+<!-- check-output dir=examples/cds/service run='. ../pages/service.sh REQUIRE_AUTH=false; curl -s -X POST http://localhost:3300/cds-services/bp-follow-up -H "Content-Type: application/json" -d @/tmp/cds/asha.json | python3 -m json.tool' mask="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" mask="\d{4}-\d{2}-\d{2}" -->
 ```json
 {
     "cards": [
         {
-            "uuid": "d28e42bd-a4a5-43d2-b851-e874b6b7878b",
+            "uuid": "e95e1591-4900-431e-8369-1d8c6c20b685",
             "summary": "Blood pressure at or above 140/90 at the last two readings, with no treatment",
             "indicator": "warning",
-            "detail": "The last two readings were **148/91** on 2026-12-12 and **152/94** on 2026-11-12. There is no active order for a blood pressure medicine.",
+            "detail": "The last two readings were **148/91** on 2026-12-15 and **152/94** on 2026-11-15. There is no active order for a blood pressure medicine.",
             "source": {
                 "label": "Riverside Clinic decision support (example)",
                 "url": "https://healthdataguides.com/cds-hooks/",
@@ -52,27 +60,39 @@ Call the blood pressure service for Asha, as in [Part 5](../hooks-and-context/#p
             "suggestions": [
                 {
                     "label": "Book a blood pressure review in two weeks",
-                    "uuid": "4a778ad4-1bc3-474b-878e-da9841db1c83",
+                    "uuid": "242cb233-4291-44a0-ba7d-4f670bd538e8",
                     "isRecommended": true,
                     "actions": [
                         {
                             "type": "create",
-                            "description": "Order a blood pressure review",
+                            "description": "Draft a blood pressure review order for you to sign",
                             "resource": {
                                 "resourceType": "ServiceRequest",
-                                "status": "active",
+                                "status": "draft",
                                 "intent": "order",
-                                "code": { "coding": [{ "system": "http://snomed.info/sct", "code": "46973005", "display": "Blood pressure taking" }] },
-                                "subject": { "reference": "Patient/cds-asha" },
-                                "occurrenceDateTime": "2027-01-05",
-                                "requester": { "reference": "Practitioner/cds-dr-lee" }
+                                "code": {
+                                    "coding": [
+                                        {
+                                            "system": "http://snomed.info/sct",
+                                            "code": "46973005",
+                                            "display": "Blood pressure taking"
+                                        }
+                                    ]
+                                },
+                                "subject": {
+                                    "reference": "Patient/cds-asha"
+                                },
+                                "occurrenceDateTime": "2027-01-08",
+                                "requester": {
+                                    "reference": "Practitioner/cds-dr-lee"
+                                }
                             }
                         }
                     ]
                 },
                 {
                     "label": "Start amlodipine 5 mg once a day",
-                    "uuid": "396b53b3-308d-4dae-91f2-4bbb3605cb22",
+                    "uuid": "23e972e5-7e6b-4784-8c99-e0231f3b01f5",
                     "actions": [
                         {
                             "type": "create",
@@ -82,12 +102,26 @@ Call the blood pressure service for Asha, as in [Part 5](../hooks-and-context/#p
                                 "status": "draft",
                                 "intent": "order",
                                 "medicationCodeableConcept": {
-                                    "coding": [{ "system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "197361", "display": "amlodipine 5 MG Oral Tablet" }],
+                                    "coding": [
+                                        {
+                                            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                                            "code": "197361",
+                                            "display": "amlodipine 5 MG Oral Tablet"
+                                        }
+                                    ],
                                     "text": "amlodipine 5 MG Oral Tablet"
                                 },
-                                "subject": { "reference": "Patient/cds-asha" },
-                                "dosageInstruction": [{ "text": "5 mg by mouth once a day" }],
-                                "requester": { "reference": "Practitioner/cds-dr-lee" }
+                                "subject": {
+                                    "reference": "Patient/cds-asha"
+                                },
+                                "dosageInstruction": [
+                                    {
+                                        "text": "5 mg by mouth once a day"
+                                    }
+                                ],
+                                "requester": {
+                                    "reference": "Practitioner/cds-dr-lee"
+                                }
                             }
                         }
                     ]
@@ -95,13 +129,34 @@ Call the blood pressure service for Asha, as in [Part 5](../hooks-and-context/#p
             ],
             "selectionBehavior": "at-most-one",
             "overrideReasons": [
-                { "system": "http://example.org/fhir/CodeSystem/cds-override-reasons", "code": "home-readings-normal", "display": "Home readings are normal" },
-                { "system": "http://example.org/fhir/CodeSystem/cds-override-reasons", "code": "already-addressed", "display": "Already addressed at this visit" },
-                { "system": "http://example.org/fhir/CodeSystem/cds-override-reasons", "code": "patient-declined", "display": "Patient declined" }
+                {
+                    "system": "http://example.org/fhir/CodeSystem/cds-override-reasons",
+                    "code": "home-readings-normal",
+                    "display": "Home readings are normal"
+                },
+                {
+                    "system": "http://example.org/fhir/CodeSystem/cds-override-reasons",
+                    "code": "already-addressed",
+                    "display": "Already addressed at this visit"
+                },
+                {
+                    "system": "http://example.org/fhir/CodeSystem/cds-override-reasons",
+                    "code": "patient-declined",
+                    "display": "Patient declined"
+                }
             ],
             "links": [
-                { "label": "Hypertension in adults (NICE guideline NG136)", "url": "https://www.nice.org.uk/guidance/ng136", "type": "absolute" },
-                { "label": "Open the blood pressure app", "url": "http://localhost:8000/launch", "type": "smart", "appContext": "{\"view\":\"blood-pressure\"}" }
+                {
+                    "label": "Hypertension in adults (NICE guideline NG136)",
+                    "url": "https://www.nice.org.uk/guidance/ng136",
+                    "type": "absolute"
+                },
+                {
+                    "label": "Open the blood pressure app",
+                    "url": "http://localhost:8000/launch",
+                    "type": "smart",
+                    "appContext": "{\"view\":\"blood-pressure\"}"
+                }
             ]
         }
     ]
@@ -179,7 +234,7 @@ A builder like this keeps the rules of the specification in one place: every car
 
    </details>
 
-2. In `services/bp-follow-up.mjs`, lengthen the summary past 140 characters and run `npm test` in `examples/cds/service`. Undo the change with `git checkout examples/cds/service/services/bp-follow-up.mjs` afterwards.
+2. In `services/bp-follow-up.mjs`, lengthen the summary past 140 characters and run `npm test` in `examples/cds/service`. Afterwards, still in `examples/cds/service`, undo the change with `git checkout services/bp-follow-up.mjs`.
 
    <details><summary>What you should see</summary>
 
@@ -198,4 +253,4 @@ A builder like this keeps the rules of the specification in one place: every car
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

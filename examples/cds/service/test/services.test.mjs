@@ -158,3 +158,10 @@ test("nsaid-kidney: a draft that names its NSAID in a contained Medication still
   const response = await nsaidKidney.handle(req, { resources, now: NOW });
   assert.equal(response.cards[0].indicator, "critical");
 });
+
+test("doNotPerform: an order not to give a medicine is neither treatment nor an NSAID being signed", async () => {
+  const readings = [bp(40, 150, 95), bp(10, 150, 95)];
+  assert.equal((await viewCards(...readings, { ...order("amlodipine"), doNotPerform: true })).length, 1);
+  assert.equal((await viewCards(...readings, { ...order("amlodipine"), doNotPerform: false })).length, 0);
+  assert.equal((await signResponse([{ ...order("naproxen", { status: "draft" }), doNotPerform: true }], egfr(30, 24))).cards.length, 0);
+});

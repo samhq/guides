@@ -237,9 +237,56 @@ class CdsClient:
 
 # --- Applying actions ---------------------------------------------------------------------
 
+# The concrete resource types of FHIR R4 (4.0.1), from the StructureDefinitions in the
+# hl7.fhir.r4.core package. A resourceType a service sends becomes part of a URL on the FHIR
+# server, so only one of these names is accepted.
+FHIR_R4_TYPES = frozenset("""
+    Account ActivityDefinition AdverseEvent AllergyIntolerance Appointment AppointmentResponse
+    AuditEvent Basic Binary BiologicallyDerivedProduct BodyStructure Bundle CapabilityStatement
+    CarePlan CareTeam CatalogEntry ChargeItem ChargeItemDefinition Claim ClaimResponse
+    ClinicalImpression CodeSystem Communication CommunicationRequest CompartmentDefinition
+    Composition ConceptMap Condition Consent Contract Coverage CoverageEligibilityRequest
+    CoverageEligibilityResponse DetectedIssue Device DeviceDefinition DeviceMetric DeviceRequest
+    DeviceUseStatement DiagnosticReport DocumentManifest DocumentReference EffectEvidenceSynthesis
+    Encounter Endpoint EnrollmentRequest EnrollmentResponse EpisodeOfCare EventDefinition Evidence
+    EvidenceVariable ExampleScenario ExplanationOfBenefit FamilyMemberHistory Flag Goal
+    GraphDefinition Group GuidanceResponse HealthcareService ImagingStudy Immunization
+    ImmunizationEvaluation ImmunizationRecommendation ImplementationGuide InsurancePlan Invoice
+    Library Linkage List Location Measure MeasureReport Media Medication MedicationAdministration
+    MedicationDispense MedicationKnowledge MedicationRequest MedicationStatement MedicinalProduct
+    MedicinalProductAuthorization MedicinalProductContraindication MedicinalProductIndication
+    MedicinalProductIngredient MedicinalProductInteraction MedicinalProductManufactured
+    MedicinalProductPackaged MedicinalProductPharmaceutical MedicinalProductUndesirableEffect
+    MessageDefinition MessageHeader MolecularSequence NamingSystem NutritionOrder Observation
+    ObservationDefinition OperationDefinition OperationOutcome Organization OrganizationAffiliation
+    Parameters Patient PaymentNotice PaymentReconciliation Person PlanDefinition Practitioner
+    PractitionerRole Procedure Provenance Questionnaire QuestionnaireResponse RelatedPerson
+    RequestGroup ResearchDefinition ResearchElementDefinition ResearchStudy ResearchSubject
+    RiskAssessment RiskEvidenceSynthesis Schedule SearchParameter ServiceRequest Slot Specimen
+    SpecimenDefinition StructureDefinition StructureMap Subscription Substance SubstanceNucleicAcid
+    SubstancePolymer SubstanceProtein SubstanceReferenceInformation SubstanceSourceMaterial
+    SubstanceSpecification SupplyDelivery SupplyRequest Task TerminologyCapabilities TestReport
+    TestScript ValueSet VerificationResult VisionPrescription
+""".split())
+
+# The guide's own list of FHIR R4 request resources that order care. The order-sign hook says
+# only that draftOrders holds "FHIR request resources with a draft status" (naming
+# MedicationRequest and ServiceRequest for R4); a suggestion that creates one of these gets a
+# draft, whatever status it says.
+ORDER_TYPES = {"MedicationRequest", "ServiceRequest", "DeviceRequest", "NutritionOrder", "VisionPrescription",
+               "SupplyRequest", "CommunicationRequest"}
+# What a system action may do here, unseen by anyone: create a record of these types, nothing else.
+SYSTEM_ACTION_TYPES = {"DetectedIssue"}
+
+
+class Refused(Exception):
+    """An action this client will not carry out."""
+
+
 class Chart:
-    """The EHR's view of one patient: orders still being drafted stay here until signed;
-    everything else is written to the FHIR server."""
+    """The EHR's view of one patient. Orders stay here as drafts until the clinician signs them;
+    other records a suggestion creates are written to the FHIR server. Nothing on the server is
+    changed or deleted from a suggestion, and a system action may only record a DetectedIssue."""
 
     def __init__(self, client: CdsClient, patient_id: str, user_id: str):
         self.client = client
@@ -259,38 +306,82 @@ class Chart:
         self.drafts[resource["id"]] = resource
         return resource
 
-    def apply(self, action: dict) -> str:
-        """Carry out one action from a suggestion or a system action. Returns what was done."""
+    @staticmethod
+    def _is_draft_create(action: dict, system: bool) -> bool:
+        """A create that joins the drafts: any order, and (from a suggestion) anything marked draft."""
+        resource = action["resource"]
+        return resource["resourceType"] in ORDER_TYPES or (not system and resource.get("status") == "draft")
+
+    def check(self, action, *, system: bool = False, drafts: dict | None = None) -> None:
+        """Raise Refused for an action this client does not allow; see the class's description.
+        drafts: the draft orders to check against (accept passes the drafts as earlier actions leave them)."""
+        drafts = self.drafts if drafts is None else drafts
+        if not isinstance(action, dict):
+            raise Refused("an action that is not an object")
+        kind, resource = action.get("type"), action.get("resource")
+        if kind in ("create", "update"):
+            if not isinstance(resource, dict) or resource.get("resourceType") not in FHIR_R4_TYPES:
+                raise Refused(f"a {kind} whose resourceType is not a FHIR R4 resource type")
+        if system:
+            if kind != "create" or resource["resourceType"] not in SYSTEM_ACTION_TYPES:
+                shown = resource.get("resourceType") if isinstance(resource, dict) else action.get("resourceId")
+                raise Refused(f"a system action may only create a {' or '.join(sorted(SYSTEM_ACTION_TYPES))}, not {kind} {shown}")
+        elif kind == "create":
+            pass
+        elif kind == "update":
+            current = drafts.get(resource.get("id")) if isinstance(resource.get("id"), str) else None
+            if current is None or current["resourceType"] != resource["resourceType"]:
+                raise Refused(f"update of {resource['resourceType']}/{resource.get('id')}, which is not a draft")
+        elif kind == "delete":
+            target = action.get("resourceId")
+            resource_type, _, resource_id = target.partition("/") if isinstance(target, str) else ("", "", "")
+            if resource_id not in drafts or drafts[resource_id]["resourceType"] != resource_type:
+                raise Refused(f"delete of {target}, which is not a draft")
+        else:
+            raise Refused(f"unknown action type {kind}")
+
+    def apply(self, action: dict, *, system: bool = False) -> str:
+        """Carry out one action from a suggestion, or a system action. Returns what was done."""
+        self.check(action, system=system)
         kind = action["type"]
-        fhir = self.client.fhir_server
         if kind == "create":
             resource = action["resource"]
-            if resource.get("status") == "draft":
+            if self._is_draft_create(action, system):
                 return f"drafted {resource['resourceType']}/{self.draft(resource)['id']}"
-            r = requests.post(f"{fhir}/{resource['resourceType']}", json=resource,
+            r = requests.post(f"{self.client.fhir_server}/{resource['resourceType']}", json=resource,
                               headers={"Content-Type": "application/fhir+json"}, timeout=20)
             r.raise_for_status()
             return f"created {r.headers.get('Location', resource['resourceType']).split('/_history')[0].split('/fhir/')[-1]}"
         if kind == "update":
             resource = action["resource"]
-            if resource.get("id") in self.drafts:
-                self.drafts[resource["id"]] = resource
-                return f"updated draft {resource['id']}"
-            r = requests.put(f"{fhir}/{resource['resourceType']}/{resource['id']}", json=resource,
-                             headers={"Content-Type": "application/fhir+json"}, timeout=20)
-            r.raise_for_status()
-            return f"updated {resource['resourceType']}/{resource['id']}"
-        if kind == "delete":
-            resource_type, _, resource_id = action["resourceId"].partition("/")
-            if resource_id in self.drafts:
-                del self.drafts[resource_id]
-                return f"removed draft {resource_id}"
-            requests.delete(f"{fhir}/{resource_type}/{resource_id}", timeout=20).raise_for_status()
-            return f"deleted {action['resourceId']}"
-        raise ValueError(f"Unknown action type {kind}")
+            self.drafts[resource["id"]] = {**resource, "status": "draft"}
+            return f"updated draft {resource['id']}"
+        resource_id = action["resourceId"].partition("/")[2]
+        del self.drafts[resource_id]
+        return f"removed draft {resource_id}"
 
     def accept(self, suggestion: dict) -> list[str]:
-        return [self.apply(a) for a in suggestion.get("actions", [])]
+        """Apply a suggestion's actions together: one refused action refuses the lot, and nothing is done.
+        The actions are first checked in order against a copy of the drafts, each as the ones before
+        it would leave them, so a suggestion that deletes a draft and then updates it is refused
+        before anything changes."""
+        actions = suggestion.get("actions", []) if isinstance(suggestion, dict) else None
+        if not isinstance(actions, list):
+            raise Refused("a suggestion with no list of actions")
+        trial = dict(self.drafts)
+        for action in actions:
+            self.check(action, drafts=trial)
+            if action["type"] == "delete":
+                del trial[action["resourceId"].partition("/")[2]]
+            elif action["type"] == "update" or (action["type"] == "create" and self._is_draft_create(action, False)
+                                                and isinstance(action["resource"].get("id"), str)):
+                trial[action["resource"]["id"]] = action["resource"]
+        saved = dict(self.drafts)
+        try:
+            return [self.apply(a) for a in actions]
+        except Exception:
+            self.drafts = saved   # the drafts as they were; a record already written to the server stays
+            raise
 
     def sign(self) -> list[str]:
         """Sign the drafts: they become active orders on the FHIR server."""

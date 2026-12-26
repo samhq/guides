@@ -45,7 +45,7 @@ export async function handle(request, { resources, knowledgeServer, planDefiniti
     method: "POST",
     // $apply compiles and runs CQL, and its first call after a restart can take seconds; past
     // this the service gives up and the client carries on without its card.
-    signal: AbortSignal.timeout(Number(process.env.APPLY_TIMEOUT_MS ?? 5000)),
+    signal: AbortSignal.timeout(Number(process.env.APPLY_TIMEOUT_MS ?? 5000)),  // safety-ok: a setting, not a value from health data
     headers: { "Content-Type": "application/fhir+json", Accept: "application/fhir+json" },
     body: JSON.stringify(body),
   });

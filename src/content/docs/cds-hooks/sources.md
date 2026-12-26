@@ -6,13 +6,13 @@ sidebar:
   label: "Sources"
 ---
 
-Checked in December 2026. Every request, response and log line in the guide comes from running the examples in `examples/cds` against the versions below, between 21 and 24 December 2026; the token and feedback examples in Parts 9 and 10 were regenerated on 24 December 2026. Dates in the examples' output are relative to the day they were run, so yours will differ.
+Checked in December 2026. Every request, response and log line in the guide comes from running the examples in `examples/cds`, between 21 and 26 December 2026. Every printed output that CI can produce is marked on its page and compared with a fresh run, against the versions below, on every change ([Test runs](#test-runs)); the pages say which few it cannot produce. Dates in the examples' output are relative to the day they were run, so yours will differ.
 
 ## Versions used
 
 | What | Version |
 |---|---|
-| CDS Hooks | **2.0.1** (STU 2 Release 2); the 3.0.0 continuous build (24 November 2026) for the changes in Part 17 |
+| CDS Hooks | **2.0.1** (STU 2 Release 2, 12 March 2025); `3.0.0-ballot` ("R3 Normative Ballot", 15 December 2025) for the 3.0 changes the pages mention |
 | CDS Hooks Library | 1.0.1 |
 | FHIR | R4 (4.0.1) |
 | HAPI FHIR | Docker image `hapiproject/hapi:v9.0.0-1`, with `HAPI_FHIR_CR_ENABLED=true` and the CQL compiler's date range optimisation off ([CQL guide, Part 15](../../cql/worked-example/#known-limits-of-hapi-900)) |
@@ -24,7 +24,7 @@ Checked in December 2026. Every request, response and log line in the guide come
 ## Specifications
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/): discovery, calling a service, prefetch, responses, feedback, security and safety, and the hook maturity model. Its [change history](https://cds-hooks.hl7.org/changes.html) for releases 1.0 to 2.0.1.
-- HL7, [CDS Hooks 3.0.0 continuous build](https://build.fhir.org/ig/HL7/cds-hooks/), "R3 Normative/Trial-Use", generated 24 November 2026 (a build, not a published release), and its [list of changes](https://build.fhir.org/ig/HL7/cds-hooks/en/changes.html).
+- HL7, [CDS Hooks 3.0.0-ballot](https://cds-hooks.hl7.org/2026Jan/en/changes.html), "R3 Normative Ballot", generated 15 December 2025: its change log, for the 3.0 changes the pages mention; and the specification's [list of published versions](https://cds-hooks.hl7.org/package-list.json), for the dates of 2.0.1 and the ballot; checked 26 December 2026.
 - HL7, [CDS Hooks Library 1.0.1](https://cds-hooks.hl7.org/hooks/STU1/): the definitions of [patient-view](https://cds-hooks.hl7.org/hooks/STU1/patient-view.html), [order-select](https://cds-hooks.hl7.org/hooks/STU1/order-select.html), [order-sign](https://cds-hooks.hl7.org/hooks/STU1/order-sign.html) and the other hooks, with their maturity.
 - HL7, [FHIR R4](https://hl7.org/fhir/R4/): Observation, MedicationRequest, ServiceRequest, DetectedIssue, Bundle, OperationOutcome; and the [clinical reasoning module](https://hl7.org/fhir/R4/clinicalreasoning-module.html): PlanDefinition, `$apply`, Library, RequestGroup.
 - HL7, [Clinical Practice Guidelines 2.0.0](https://hl7.org/fhir/uv/cpg/), for the `cpg-action-condition-result` extension.
@@ -50,12 +50,15 @@ Checked in December 2026. Every request, response and log line in the guide come
 
 - ASTP/ONC, [HTI-4 overview and key dates](https://healthit.gov/wp-content/uploads/2025/10/HTI-4-Overview-and-Key-Dates_OCT2025.pdf), October 2025: §170.315(j)(20) names CDS Hooks 2.0.1; (g)(31) to (g)(33) name Da Vinci CRD, DTR and PAS 2.0.1; effective 1 October 2025.
 - CMS, [Interoperability and Prior Authorization final rule (CMS-0057-F)](https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-and-prior-authorization-final-rule-cms-0057-f), 17 January 2024: payers' prior authorisation APIs generally from 1 January 2027.
+- Regulation (EU) 2017/745 of 5 April 2017 on medical devices, on [EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32017R0745): Annex VIII, Rule 11, the classification of software; checked 26 December 2026.
+- [The Medical Devices Regulations 2002](https://www.legislation.gov.uk/uksi/2002/618/contents) (SI 2002/618), on legislation.gov.uk; checked 26 December 2026.
+- US Department of Health and Human Services, [Sample business associate agreement provisions](https://www.hhs.gov/hipaa/for-professionals/covered-entities/sample-business-associate-agreement-provisions/index.html), for what a business associate agreement is; checked 26 December 2026.
 - US Food and Drug Administration, [*Clinical Decision Support Software: Guidance for Industry and Food and Drug Administration Staff*](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software), issued 6 January 2026 and re-issued 29 January 2026, superseding the September 2022 guidance; on its single-recommendation enforcement discretion, Covington's [summary](https://www.cov.com/en/news-and-insights/insights/2026/01/5-key-takeaways-from-fdas-revised-clinical-decision-support-cds-software-guidance), January 2026.
 
 ## Browsers and web security
 
 - Chrome for Developers, [Local Network Access](https://developer.chrome.com/blog/local-network-access): the permission prompt from Chrome 142, replacing Private Network Access; checked 24 December 2026.
-- OWASP, [Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), for rendering cards safely.
+- OWASP, [Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), for rendering cards safely: the guide's own choice. The CDS Hooks specification says nothing on rendering card content, and mentions OWASP only in its section on CORS.
 
 ## Tools
 
@@ -67,8 +70,11 @@ Checked in December 2026. Every request, response and log line in the guide come
 
 On every change to the repository, CI starts the workbench with the `cds` profile and runs, inside it:
 
-- `npm test` in `examples/cds/service`: 56 tests of the rules, the token checks, prefetch and medicine references, the PlanDefinition bridge and the hello service;
-- `python3 run.py` in `examples/cds/client`, twice: 44 checks of discovery, both hooks, a shared `hookInstance`, medicines by reference, draft orders and signing, prefetch and fetching, suggestions, system actions, feedback, the PlanDefinition service and refused requests, against HAPI FHIR.
+- `npm test` in `examples/cds/service`: 74 tests of the rules, the token checks, prefetch and medicine references, requests the service must refuse, the PlanDefinition bridge and the hello service;
+- `bash check.sh` in `examples/cds/solutions/potassium`: the answer to [Part 12](../building-the-service/#add-a-service-of-your-own)'s exercise, with those tests and five of its own, on a scratch copy of the service;
+- `python3 run.py` in `examples/cds/client`, twice: 49 checks of discovery, both hooks, a shared `hookInstance`, medicines by reference, draft orders and signing, prefetch and fetching, suggestions, system actions, feedback, the PlanDefinition service, actions the client refuses and refused requests, against HAPI FHIR;
+- `python3 check.py` in `examples/cds/pages`: the pages' own commands, the capstone's clinic morning through `ehr.py`, the `curl` calls of [Parts 5](../hooks-and-context/) to [10](../security/) and the token of [Part 10](../security/#see-the-checks-work), with their key lines checked;
+- `python3 scripts/check-outputs.py --guide cds-hooks`: every marked output on the pages, compared with a fresh run of its command.
 
 ## Licences and terms of use
 

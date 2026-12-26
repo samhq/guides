@@ -19,6 +19,10 @@ client/           the client (Python)
   ehr.py          try the services by hand
   seed.py         load the example patients and the PlanDefinition
   run.py          check everything end to end
+pages/            CI's run of the guide pages' own commands
+  check.py        the capstone's morning, the pages' curl calls and Part 10's token
+  service.sh      starts the service in the background for a page's command
+solutions/        answers to exercises (potassium: Part 12's own service)
 terminology/      the value sets the rules use
 plandefinition/   the PlanDefinition the knowledge server runs
 ```
@@ -56,6 +60,7 @@ To check everything at once (stop your own service first; this starts its own):
 ```bash
 cd examples/cds/service && npm test          # the service's tests, no servers needed
 cd ../client && python3 run.py               # end to end, against the FHIR server
+cd ../pages && python3 check.py              # the pages' own commands, against the FHIR server
 ```
 
 ## The patients
@@ -67,6 +72,7 @@ cd ../client && python3 run.py               # end to end, against the FHIR serv
 | `cds-chen` | eGFR 24 | nsaid-kidney, for naproxen: critical, and a system action |
 | `cds-dara` | eGFR 45 | nsaid-kidney, for naproxen: a warning |
 | `cds-eli` | One raised reading, eGFR 85 | Nothing |
+| `cds-fay` | Raised readings, on lisinopril recorded by reference to a Medication | Nothing |
 
 `seed.py` sets dates relative to today, and running it again resets the patients.
 

@@ -15,7 +15,7 @@ A service lists its prefetch as named **templates**: FHIR read or search URLs, r
 ```json
 "prefetch": {
   "patient": "Patient/{{context.patientId}}",
-  "bloodPressure": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&_sort=-date&_count=10",
+  "bloodPressure": "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&status=final,amended,corrected&_sort=-date&_count=10",
   "medications": "MedicationRequest?subject=Patient/{{context.patientId}}&status=active&_include=MedicationRequest:medication"
 }
 ```
@@ -42,7 +42,7 @@ CDS Hooks 2.0 allows two kinds of placeholder:
 | `{{userPatientId}}` | the same, for a `Patient` |
 | `{{userRelatedPersonId}}` | the same, for a `RelatedPerson` |
 
-A context field can be used only if the hook's definition marks it as a prefetch token. `draftOrders` is not one: it is a Bundle, not a single value, and paths into it (`{{context.draftOrders.entry...}}`) are not allowed. CDS Hooks 3.0 adds a limited FHIRPath for such paths; until then, a service that needs, say, the medicines in the draft orders reads them from the context itself.
+A context field can be used only if the hook's definition marks it as a prefetch token. `draftOrders` is not one: it is a Bundle, not a single value, and paths into it (`{{context.draftOrders.entry...}}`) are not allowed. The CDS Hooks 3.0 ballot adds a limited subset of FHIRPath (FHIR's path language for picking values out of resources) for such paths; until then, a service that needs, say, the medicines in the draft orders reads them from the context itself.
 
 `userId: "Practitioner/cds-dr-lee"` gives `userPractitionerId` = `cds-dr-lee`, and leaves the other three user tokens empty. A template that uses an empty token cannot be filled.
 
@@ -107,13 +107,13 @@ export function render(template, context) {
 }
 ```
 
-A search `Bundle` may also hold `OperationOutcome` entries with warnings about the search; the service drops those before the CQL sees the data. `fetchQuery` follows a search result's `next` links for a few pages, because a server may split a search across pages. A `next` link is a URL found inside the data, so it follows one only if it is on the same FHIR server, under the same base; otherwise it refuses the call rather than send the client's token elsewhere ([Part 10](../security/#the-fhir-access-token)). The guide's client does the same when it fills the prefetch, up to five pages, so a template gives the same data whoever runs it; CDS Hooks 3.0 adds an example of such paging.
+A search `Bundle` may also hold `OperationOutcome` entries with warnings about the search; the service drops those before the CQL sees the data. `fetchQuery` follows a search result's `next` links for a few pages, because a server may split a search across pages. A `next` link is a URL found inside the data, so it follows one only if it is on the same FHIR server, under the same base; otherwise it refuses the call rather than send the client's token elsewhere ([Part 10](../security/#the-fhir-access-token)). The guide's client does the same when it fills the prefetch, up to five pages, so a template gives the same data whoever runs it; the CDS Hooks 3.0 ballot adds an example of such paging.
 
 Two things about search that a template's author should know. `_count` is a **page size**, not a limit: `_count=10` asks for pages of ten, and both the client and the service here follow `next` links, so up to fifty readings can arrive. And a server may ignore `_sort`, so the first page is not guaranteed to hold the newest readings; that is why the rule sorts the readings itself.
 
 ## See it work
 
-The service logs which keys it had to fetch. Send Asha's request from [Part 5](../hooks-and-context/#patient-view) with no prefetch: the log shows `fetched=[patient,bloodPressure,medications]`. Now let the guide's client fill the prefetch. It is a Python script; [Part 13](../building-the-client/) explains it.
+The service logs which keys it had to fetch. Send Asha's request from [Part 5](../hooks-and-context/#patient-view) with no prefetch: the log shows `fetched=[patient,bloodPressure,medications]`. Now let the guide's client fill the prefetch. It is a Python script; [Part 13](../building-the-client/) explains it. From the root of the repository:
 
 ```bash
 cd examples/cds/client
@@ -122,19 +122,26 @@ python3 ehr.py view cds-asha
 
 The service's log now shows `fetched=[]`: the client sent everything. Add `--no-prefetch`, and it fetches all three again. (The client signs its calls with a token, which the service checks even while it accepts calls without one; [Part 10](../security/) explains the token.)
 
-Remove `fhirServer` from `/tmp/cds/asha.json` and send it with `curl`, with no prefetch either:
+Now send Asha's request with neither a prefetch nor a `fhirServer`. As in [Part 5](../hooks-and-context/#patient-view), `sed` removes the `fhirServer` line on the way, so the saved file stays as it is; `-w` adds the status after the body:
 
-```json
-{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"incomplete","diagnostics":"No prefetch for \"patient\" and no FHIR server to fetch it from"}]}
+```bash
+sed '/"fhirServer"/d' /tmp/cds/asha.json | curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
+  -H "Content-Type: application/json" -d @- -w '\n%{http_code}\n'
 ```
 
-The status is 412.
+<!-- check-output dir=examples/cds/service run='. ../pages/service.sh REQUIRE_AUTH=false; sed "/\"fhirServer\"/d" /tmp/cds/asha.json | curl -s -X POST http://localhost:3300/cds-services/bp-follow-up -H "Content-Type: application/json" -d @- -w "\n%{http_code}\n"' -->
+```text
+{"resourceType":"OperationOutcome","issue":[{"severity":"error","code":"incomplete","diagnostics":"No prefetch for \"patient\" and no FHIR server to fetch it from"}]}
+412
+```
+
+The status is 412: the service cannot get the data it needs.
 
 ## Designing templates
 
-- **Ask for what you need, and no more.** Every template costs the client a query on every call, and every resource you receive is patient data you must protect. The blood pressure rule needs two readings; it asks for pages of ten, newest first, to leave room for readings it will discard (entered in error, or older than a year).
-- **Filter on the server.** `status=active` on the medication search keeps stopped orders out of the response. The rule checks status again anyway, because a client may fill a template from its own cache, and the CQL must be right whatever it is given.
-- **Expect the search to be imperfect.** Not every FHIR server supports every search parameter or `_sort`. The rules in this guide do their own filtering and sorting, and work whatever order the data arrives in.
+- **Ask for what you need, and no more.** Every template costs the client a query on every call, and every resource you receive is patient data you must protect. The blood pressure rule needs two readings; it asks for pages of ten, newest first, to leave room for readings it will discard (older than a year, or with no usable values).
+- **Filter on the server.** `status=active` on the medication search keeps stopped orders out of the response, and `status=final,amended,corrected` on the readings keeps out results entered in error or not yet final. The rules check status again anyway, because a client may fill a template from its own cache, and the CQL must be right whatever it is given.
+- **Expect the search to be imperfect.** Not every FHIR server supports every search parameter or `_sort`. The rules in this guide do their own filtering and sorting, and work whatever order the data arrives in. The specification recommends that templates keep to a small subset of FHIR search (reads; searches by reference; token parameters by equality, optionally with `:in`; date parameters with `eq`, `lt`, `gt`, `ge` and `le`; `_count`; `_sort`), and `_include` is outside it. So some clients will not fill the medication template; the service then fetches it, or reads the `Medication` itself.
 - **One template per kind of data.** If a client cannot run one query, the others still arrive.
 
 ## Medicines in real records
@@ -148,17 +155,18 @@ A CQL retrieve such as `[MedicationRequest: "Antihypertensives"]` matches only t
 
 - **contained** in the request, for a reference such as `#m1`;
 - **in the same data**: brought by the template's `_include`, or sent in the prefetch;
-- **on `fhirServer`**, for a reference `Medication/<id>`, or the same as a full URL under `fhirServer`'s base. The service reads it from there with the same token as the prefetch. This is how an `order-sign` draft order that points at a server `Medication` gets checked, because the NSAID service's prefetch has no medicine template.
+- **on `fhirServer`**, for a reference `Medication/<id>`, or the same as a full URL under `fhirServer`'s base. The service reads it from there with the same token as the prefetch, at most 20 for one call. This is how an `order-sign` draft order that points at a server `Medication` gets checked, because the NSAID service's prefetch has no medicine template.
 
-The service does not read a reference to another server, or one that is not a plain `Medication/<id>`, and reads nothing when the request has no `fhirServer`: the token goes only to `fhirServer` ([Part 10](../security/#the-fhir-access-token)). When it cannot find the medicine (for those reasons, because the read fails or times out, or because the `Medication`'s code has no `coding` with a `system` and a `code`, as when it holds only `text`), it does not stay silent. It adds an `info` card saying it could not check the medicine, and logs a line naming the order, the reference and the reason, each written as a JSON string so that a line break in the data cannot start a false log line. It does not answer 412 here: that would drop the whole answer, and to the clinician no answer looks the same as no problem.
+A full URL counts as a match for a `Medication` in the data only if it is under `fhirServer`'s base: the same id on another server is another medicine. The service does not read a reference to another server, or one that is not a plain `Medication/<id>`, and reads nothing when the request has no `fhirServer`: the token goes only to `fhirServer` ([Part 10](../security/#the-fhir-access-token)). When it cannot find the medicine (for those reasons, because the read fails or times out, because the call names more than 20 to read, or because the `Medication`'s code has no `coding` with a `system` and a `code`, as when it holds only `text`), it does not stay silent. It adds an `info` card saying it could not check the medicine, and logs a line naming the order, the reference and the reason, each written as a JSON string so that a line break in the data cannot start a false log line. It does not answer 412 here: that would drop the whole answer, and to the clinician no answer looks the same as no problem.
 
 Patient `cds-fay` is on lisinopril recorded by reference, with the `Medication` on the server; open her chart and there is no card.
 
 Draft orders have one more rule. The service refuses, with 400, an `order-sign` call whose draft orders have no `id`, or two with the same one: a suggestion names the draft it removes, and two drafts must never be taken for one.
 
-Three more things to check against the records you will really get:
+Four more things to check against the records you will really get:
 
-- **`intent`.** An order can be `order`, `original-order`, `filler-order`, `instance-order` and more, and some EHRs record medicines the patient reports taking with intent `plan` (US Core does). The blood pressure rule counts all of these as treatment; a `proposal` does not count.
+- **`intent`.** An order can be `order`, `original-order`, `filler-order`, `instance-order` and more, and some EHRs record medicines the patient reports taking with intent `plan` (US Core, the US baseline set of FHIR profiles, does). The blood pressure rule counts all of these as treatment; a `proposal` does not count. A request with `doNotPerform` set to `true` is an order *not* to give the medicine, so both rules leave it out.
+- **`effectivePeriod`.** A reading can carry its time as a period (`effectivePeriod`, a start and an end) instead of a moment (`effectiveDateTime`). Both rules read only `effectiveDateTime`, so they drop such readings without a word: two raised readings recorded with periods give no card. Find out which form your sources use.
 - **Other resources.** Some systems record current medicines as `MedicationStatement`, which neither rule reads.
 - **Value sets at the right level.** The example value sets list one product code each (a strength of one tablet). A real rule needs every product containing the ingredient, which is what an ingredient-level value set from a terminology service gives ([terminology guide](../../terminology/)).
 
@@ -180,17 +188,25 @@ Three more things to check against the records you will really get:
 
    </details>
 
-3. Add a template to a copy of `bp-follow-up.mjs` that uses `{{userPractitionerId}}` to read the clinician's `Practitioner` resource. What happens when `userId` is a `PractitionerRole`?
+3. In `examples/cds/service/services/bp-follow-up.mjs`, add a template to `prefetch` that uses `{{userPractitionerId}}` to read the clinician's `Practitioner` resource: `practitioner: "Practitioner/{{userPractitionerId}}",`. Restart the service, then send Asha's request with `userId` changed to a `PractitionerRole`, again with `sed` so the saved file stays as it is:
+
+   ```bash
+   sed 's|Practitioner/cds-dr-lee|PractitionerRole/cds-dr-lee|' /tmp/cds/asha.json | curl -s -X POST http://localhost:3300/cds-services/bp-follow-up \
+     -H "Content-Type: application/json" -d @-
+   ```
+
+   What happens? Afterwards, in `examples/cds/service`, undo the change with `git checkout services/bp-follow-up.mjs` and restart the service.
 
    <details><summary>What you should see</summary>
 
-   The whole call fails with 412 and `"diagnostics":"Cannot fill {{userPractitionerId}} from this call"`. The token is empty for a `PractitionerRole`, so the template cannot be filled, and the service cannot fetch it either. One template the service does not strictly need breaks every call from such users: give a template only for data the rule needs. Undo the change afterwards.
+   The whole call fails with 412 and `"diagnostics":"Cannot fill {{userPractitionerId}} from this call"`. The token is empty for a `PractitionerRole`, so the template cannot be filled, and the service cannot fetch it either. One template the service does not strictly need breaks every call from such users: give a template only for data the rule needs.
 
    </details>
 
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- HL7, [CDS Hooks 3.0.0-ballot](https://cds-hooks.hl7.org/2026Jan/en/changes.html) ("R3 Normative Ballot", generated 15 December 2025), its change log, checked 26 December 2026.
 - HL7, [FHIR R4 search](https://hl7.org/fhir/R4/search.html): `_count`, `_sort`, `_include` and paging links.
 - HL7, [US Core MedicationRequest](https://hl7.org/fhir/us/core/StructureDefinition-us-core-medicationrequest.html), for `intent` values such as `plan`.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

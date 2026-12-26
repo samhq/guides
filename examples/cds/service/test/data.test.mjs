@@ -20,7 +20,7 @@ test("render refuses tokens it cannot fill", () => {
   assert.equal(render("PractitionerRole/{{userPractitionerRoleId}}", context), "PractitionerRole/r1");
 });
 
-const templates = { patient: "Patient/{{context.patientId}}", bp: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9" };
+const templates = { patient: "Patient/{{context.patientId}}", bp: "Observation?subject=Patient/{{context.patientId}}&code=http://loinc.org|85354-9&status=final" };
 const context = { userId: "Practitioner/dr", patientId: "p1" };
 
 test("gather uses the prefetch when the client sent it all", async () => {
@@ -35,6 +35,7 @@ test("gather fetches what is missing, with the client's token, and follows next 
   const server = createServer((req, res) => {
     seen.push({ url: req.url, auth: req.headers.authorization });
     res.setHeader("Content-Type", "application/fhir+json");
+    // safety-ok: the stand-in server matching a path, not a search
     if (req.url.startsWith("/fhir/Observation?")) {
       const next = { relation: "next", url: `http://localhost:${server.address().port}/fhir/page2` };
       return res.end(JSON.stringify({ ...bundle(bp(40, 150, 95)), link: [next] }));
@@ -52,7 +53,7 @@ test("gather fetches what is missing, with the client's token, and follows next 
     });
     assert.deepEqual(fetched, ["bp"]);
     assert.equal(resources.filter((r) => r.resourceType === "Observation").length, 2);
-    assert.equal(seen[0].url, "/fhir/Observation?subject=Patient/p1&code=http://loinc.org%7C85354-9");
+    assert.equal(seen[0].url, "/fhir/Observation?subject=Patient/p1&code=http://loinc.org%7C85354-9&status=final");
     assert.ok(seen.every((s) => s.auth === "Bearer abc"));
   } finally {
     server.close();
@@ -82,8 +83,34 @@ test("a next link to another server is refused, and the token is not sent there"
   }
 });
 
+test("a redirect from the FHIR server is not followed: the other server is never called", async () => {
+  const elsewhere = [];
+  const other = createServer((req, res) => { elsewhere.push(req.url); res.end(JSON.stringify(bundle(bp(10, 150, 95)))); });
+  await new Promise((resolve) => other.listen(0, resolve));
+  const server = createServer((req, res) => {
+    res.writeHead(302, { Location: `http://127.0.0.1:${other.address().port}${req.url}` });
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    const request = { context, fhirServer: `http://localhost:${server.address().port}/fhir`, prefetch: { patient: patient() } };
+    await assert.rejects(gather(templates, request), (e) => e instanceof DataMissing && /redirect, not followed/.test(e.message));
+    assert.deepEqual(elsewhere, []);
+  } finally {
+    server.close(); other.close();
+  }
+});
+
+test("null entries in a prefetch Bundle are skipped, not a crash", async () => {
+  const reading = bp(10, 150, 95);
+  const sent = { resourceType: "Bundle", type: "searchset", entry: [null, { resource: null }, { resource: reading }] };
+  const { resources } = await gather(templates, { context, prefetch: { patient: patient(), bp: sent } });
+  assert.deepEqual(resources.map((r) => r.resourceType), ["Patient", "Observation"]);
+});
+
 test("onServer accepts only URLs under the FHIR server's base", () => {
   const base = "https://ehr.example/fhir";
+  // safety-ok: URLs for the origin check, not searches
   assert.ok(onServer("https://ehr.example/fhir/Observation?page=2", base));
   assert.ok(onServer("https://ehr.example/fhir?_getpages=abc", base));
   assert.ok(!onServer("https://ehr.example/fhirx/Observation", base));       // a different path

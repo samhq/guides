@@ -249,12 +249,17 @@ jobs:
           postgis-image: ${{ needs.plan.outputs.postgis }}
       # The service's own tests need no servers.
       - run: .github/scripts/wb 'cd examples/cds/service && npm test'
+      # The answer to Part 12's exercise, with the service's tests, in a scratch copy of the service.
+      - run: .github/scripts/wb 'cd examples/cds/solutions/potassium && bash check.sh'
       - name: Wait for the FHIR server
         run: .github/scripts/wb 'for i in $(seq 1 72); do curl -sf http://localhost:8080/fhir/metadata >/dev/null && exit 0; sleep 5; done; exit 1'
       # Seeds the patients and the PlanDefinition, starts the service, and runs the end-to-end checks twice
       # (the second run shows the example can be run again on the same server).
       - run: .github/scripts/wb 'cd examples/cds/client && python3 run.py && python3 run.py'
-      # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
+      # The pages' own commands: the capstone's clinic morning through ehr.py, Part 5's to Part 10's curl calls,
+      # and Part 10's token. It also saves the request files in /tmp/cds that the checked outputs below use.
+      - run: .github/scripts/wb 'cd examples/cds/pages && python3 check.py'
+      # Printed outputs on the pages, compared with a real run (each block starts the service it needs).
       - run: .github/scripts/wb 'python3 scripts/check-outputs.py --guide cds-hooks'
 
   verify-dicom:

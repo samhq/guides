@@ -21,7 +21,7 @@ import os
 import time
 from pathlib import Path
 
-from cds_client import CdsClient, Chart, ClientKey, serve_jwks, show
+from cds_client import CdsClient, Chart, ClientKey, Refused, serve_jwks, show
 
 HERE = Path(__file__).resolve().parent
 CDS_BASE = os.environ.get("CDS_BASE", "http://localhost:3300")
@@ -59,7 +59,10 @@ def respond(client: CdsClient, chart: Chart, results, accept: int | None, dismis
     """Act on the first card: accept a suggestion, or dismiss it with a reason. Send feedback either way."""
     for service, response in results:
         for action in response.get("systemActions", []):
-            print(f"  system action: {chart.apply(action)}")
+            try:
+                print(f"  system action: {chart.apply(action, system=True)}")
+            except Refused as refusal:
+                print(f"  system action refused: {refusal}")
     cards = [(s, c) for s, r in results for c in r.get("cards", [])]
     if not cards or (accept is None and dismiss is None):
         return
@@ -67,8 +70,13 @@ def respond(client: CdsClient, chart: Chart, results, accept: int | None, dismis
     if accept is not None:
         chosen = card["suggestions"][accept - 1]
         print(f"\n  Accepted: {chosen['label']}")
-        for done in chart.accept(chosen):
-            print(f"    {done}")
+        try:
+            done = chart.accept(chosen)
+        except Refused as refusal:
+            print(f"    refused, so nothing was done: {refusal}")
+            return
+        for line in done:
+            print(f"    {line}")
         r = client.feedback(service, card, accepted=[chosen])
     else:
         reason = next((x for x in card.get("overrideReasons", []) if x["code"] == dismiss), None)

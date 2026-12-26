@@ -5,7 +5,10 @@
 /** Thrown when the service cannot get data it needs; the server answers 412. */
 export class DataMissing extends Error {}
 
-const FHIR_TIMEOUT_MS = Number(process.env.FHIR_TIMEOUT_MS ?? 3000);
+const FHIR_TIMEOUT_MS = Number(process.env.FHIR_TIMEOUT_MS ?? 3000);  // safety-ok: a setting, not a value from health data
+// At most this many Medications are read for one call. A call naming more is not checked in full,
+// and says so: one request must not be able to make the service send hundreds of reads.
+const MAX_MEDICATION_READS = 20;
 
 /**
  * Fill in a prefetch template's tokens. CDS Hooks 2.0 allows {{context.<name>}} for a
@@ -33,7 +36,7 @@ export function render(template, context) {
 function isError(value) {
   if (value?.resourceType === "OperationOutcome") return true;
   const entries = value?.resourceType === "Bundle" ? value.entry ?? [] : [];
-  return entries.length > 0 && entries.every((e) => e.resource?.resourceType === "OperationOutcome");
+  return entries.length > 0 && entries.every((e) => e?.resource?.resourceType === "OperationOutcome");
 }
 
 /** A resource, or each resource in a Bundle (searchset or otherwise). */
@@ -41,9 +44,10 @@ function resourcesIn(value) {
   if (!value) return [];
   // A search Bundle can also hold OperationOutcomes (warnings); they are not patient data.
   if (value.resourceType === "Bundle") {
-    return (value.entry ?? []).map((e) => e.resource).filter((r) => r && r.resourceType !== "OperationOutcome");
+    const entries = Array.isArray(value.entry) ? value.entry : [];
+    return entries.map((e) => e?.resource).filter((r) => r && typeof r === "object" && r.resourceType !== "OperationOutcome");
   }
-  return [value];
+  return typeof value === "object" ? [value] : [];
 }
 
 async function fhirGet(url, authorization) {
@@ -52,12 +56,15 @@ async function fhirGet(url, authorization) {
   // A slow FHIR server must not hold the clinician up: give up after a few seconds.
   let response;
   try {
-    response = await fetch(url, { headers, signal: AbortSignal.timeout(FHIR_TIMEOUT_MS) });
+    // redirect "manual": a redirect is not followed. Only fhirServer, checked against the client's
+    // list, decides where the service reads from, and a redirect could point anywhere.
+    response = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(FHIR_TIMEOUT_MS) });
   } catch (error) {
     // Unreachable, or too slow: the service cannot get the data, which is a 412, not a crash.
     throw new DataMissing(`Could not read ${new URL(url).origin}: ${error.name === "TimeoutError" ? "timed out" : error.message}`);
   }
   if (response.status === 404) return null;
+  if (response.status >= 300 && response.status < 400) throw new DataMissing(`FHIR server answered ${response.status} (a redirect, not followed) for ${url}`);
   if (!response.ok) throw new DataMissing(`FHIR server answered ${response.status} for ${url}`);
   return response.json();
 }
@@ -96,8 +103,9 @@ async function fetchQuery(fhirServer, query, authorization, maxPages = 5) {
 /**
  * Resources for one call. templates: the service's prefetch templates. request: the hook
  * request. extra: resources from the context itself (such as draftOrders). Returns
- * { resources, fetched, unresolved }: fetched lists the keys the service had to get itself,
- * and unresolved the medicine orders whose medicine it could not find (see withMedicationCode).
+ * { resources, fetched, unresolved }: resources is what the rules see (every resource except
+ * Medications, whose codes are copied into the orders), fetched lists the keys the service had to
+ * get itself, and unresolved the medicine orders whose medicine it could not find (see withMedicationCode).
  */
 export async function gather(templates, request, extra = []) {
   const sent = request.prefetch ?? {};
@@ -122,7 +130,12 @@ export async function gather(templates, request, extra = []) {
   const resources = [];
   const unresolved = [];
   for (const r of byId.values()) {
-    const { resource, problem } = withMedicationCode(r, byId, read);
+    // A Medication has done its job once its code is copied into the orders that name it, and the
+    // rules never read one. It is left out of the rules' data: given a Medication beside an order
+    // that now carries the code inline, the CQL engine (cql-exec-fhir) tries to follow the order's
+    // medication as a reference and prints "Failed to locate element for CodeableConcept.reference".
+    if (r.resourceType === "Medication") continue;
+    const { resource, problem } = withMedicationCode(r, byId, read, request.fhirServer);
     resources.push(resource);
     if (problem) {
       unresolved.push({ resource: `MedicationRequest/${r.id ?? "(no id)"}`, reference: r.medicationReference?.reference, problem });
@@ -131,8 +144,16 @@ export async function gather(templates, request, extra = []) {
   return { resources, fetched, unresolved };
 }
 
-/** The key a Medication reference has in the gathered data: "Medication/<id>". */
-const medicationKey = (ref) => ref.replace(/^.*\/(Medication\/[^/]+)$/, "$1");
+/**
+ * The key a Medication reference has in the gathered data, "Medication/<id>", or null. A full URL
+ * counts only if it is on the client's FHIR server: the same id on another server is another
+ * medicine, so it must not be matched with a Medication that came from this one.
+ */
+function medicationKey(ref, fhirServer) {
+  if (/^Medication\/[^/]+$/.test(ref)) return ref;
+  const url = typeof fhirServer === "string" ? medicationUrl(ref, fhirServer) : null;
+  return url ? url.replace(/^.*\/(Medication\/[^/]+)$/, "$1") : null;
+}
 
 /**
  * The URL to read a referenced Medication from, or null. Only a plain read of one Medication
@@ -159,10 +180,14 @@ async function readMedications(resources, byId, { fhirServer, fhirAuthorization 
   const wanted = new Set();
   for (const r of resources) {
     const ref = r.resourceType === "MedicationRequest" && !r.medicationCodeableConcept && r.medicationReference?.reference;
-    if (typeof ref === "string" && !ref.startsWith("#") && !byId.has(medicationKey(ref))) wanted.add(ref);
+    if (typeof ref === "string" && !ref.startsWith("#") && !byId.has(medicationKey(ref, fhirServer))) wanted.add(ref);
   }
   const read = new Map();
-  await Promise.all([...wanted].map(async (ref) => {
+  const refs = [...wanted];
+  for (const ref of refs.slice(MAX_MEDICATION_READS)) {
+    read.set(ref, { problem: `more than ${MAX_MEDICATION_READS} Medications to read for one call; not read` });
+  }
+  await Promise.all(refs.slice(0, MAX_MEDICATION_READS).map(async (ref) => {
     if (!fhirServer) return read.set(ref, { problem: "no FHIR server to read it from" });
     const url = medicationUrl(ref, fhirServer);
     if (!url) return read.set(ref, { problem: "not on the FHIR server, or not a plain Medication reference; not read" });
@@ -187,13 +212,13 @@ async function readMedications(resources, byId, { fhirServer, fhirAuthorization 
  * when the medicine cannot be found, or its code has no coding with a system and a code: then
  * the rule cannot see it, and the server says so.
  */
-export function withMedicationCode(resource, byId, read = new Map()) {
+export function withMedicationCode(resource, byId, read = new Map(), fhirServer = undefined) {
   if (resource.resourceType !== "MedicationRequest" || resource.medicationCodeableConcept) return { resource };
   const ref = resource.medicationReference?.reference;
   if (typeof ref !== "string") return { resource, problem: "the order names no medicine" };
   const medication = ref.startsWith("#")
     ? (resource.contained ?? []).find((c) => c.resourceType === "Medication" && c.id === ref.slice(1))
-    : byId.get(medicationKey(ref)) ?? read.get(ref)?.medication;
+    : byId.get(medicationKey(ref, fhirServer)) ?? read.get(ref)?.medication;
   if (!medication) {
     return { resource, problem: read.get(ref)?.problem ?? (ref.startsWith("#") ? "no contained Medication with that id" : "not in the data") };
   }

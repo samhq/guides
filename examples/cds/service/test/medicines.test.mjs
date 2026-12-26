@@ -108,13 +108,53 @@ test("Fay's shape: an included Medication is used and nothing is read; without i
   } });
   const included = await gather(bpFollowUp.definition.prefetch, withInclude);
   assert.deepEqual([included.unresolved, fhir.seen], [[], []]);
-  assert.equal((await bpFollowUp.handle(withInclude, { resources: included.resources, now: NOW, appLaunchUrl: APP })).cards.length, 0);
+  // The Medication's code is in the order now, and the Medication itself is not passed to the rules,
+  // so the CQL engine has no reference to try to follow (and prints nothing about one).
+  assert.ok(!included.resources.some((r) => r.resourceType === "Medication"));
+  const errors = [];
+  const consoleError = console.error;
+  console.error = (...args) => errors.push(args.join(" "));
+  try {
+    assert.equal((await bpFollowUp.handle(withInclude, { resources: included.resources, now: NOW, appLaunchUrl: APP })).cards.length, 0);
+  } finally {
+    console.error = consoleError;
+  }
+  assert.deepEqual(errors, []);
 
   const without = request("patient-view", { prefetch: { patient: patient(), bloodPressure: readings, medications: bundle(lisinopril) } });
   const missing = await gather(bpFollowUp.definition.prefetch, without);
   assert.deepEqual(missing.unresolved.map((u) => u.reference), ["Medication/lis-10"]);
   // The rule wrongly sees no treatment; the server adds the info card beside its card.
   assert.equal((await bpFollowUp.handle(without, { resources: missing.resources, now: NOW, appLaunchUrl: APP })).cards.length, 1);
+});
+
+test("a full URL on another server is not matched with a Medication of the same id from this one", async (t) => {
+  const fhir = await fhirServer();
+  t.after(fhir.close);
+  // The prefetch brings Medication/m1 from the client's server; the draft names m1 on another server.
+  const draft = draftByReference("naproxen", "http://other.example/fhir/Medication/m1");
+  const req = signRequest([draft], { fhirServer: fhir.url });
+  req.prefetch.egfr = bundle(egfr(30, 24), medicationResource("naproxen", "m1"));
+  const { unresolved } = await gather(nsaidKidney.definition.prefetch, req, nsaidKidney.contextResources(req));
+  assert.deepEqual(unresolved.map((u) => u.reference), ["http://other.example/fhir/Medication/m1"]);
+  assert.match(unresolved[0].problem, /not on the FHIR server/);
+  // The same id as a full URL on the client's server is the one in the data: matched, not read.
+  const local = signRequest([draftByReference("naproxen", `${fhir.url}/Medication/m1`)], { fhirServer: fhir.url });
+  local.prefetch.egfr = bundle(egfr(30, 24), medicationResource("naproxen", "m1"));
+  assert.equal((await sign(local)).cards[0].indicator, "critical");
+  assert.deepEqual(fhir.seen, []);
+});
+
+test("at most 20 Medications are read for one call; the rest are reported, not read", async (t) => {
+  const medications = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`m${i}`, medicationResource("amlodipine", `m${i}`)]));
+  const fhir = await fhirServer(medications);
+  t.after(fhir.close);
+  const drafts = Object.keys(medications).map((mid) => draftByReference("amlodipine", `Medication/${mid}`));
+  const req = signRequest(drafts, { fhirServer: fhir.url });
+  const { unresolved } = await gather(nsaidKidney.definition.prefetch, req, nsaidKidney.contextResources(req));
+  assert.equal(fhir.seen.length, 20);
+  assert.equal(unresolved.length, 5);
+  assert.match(unresolved[0].problem, /more than 20 Medications/);
 });
 
 test("a Medication whose code has text but no coding is reported, not taken as checked", async (t) => {

@@ -1,4 +1,4 @@
-library BloodPressureFollowUp version '1.0.0'
+library BloodPressureFollowUp version '1.0.1'
 
 // The rule behind the bp-follow-up service (patient-view): raise a card when the last two
 // blood pressure readings in the past year are both at or above the limit, and the patient
@@ -45,12 +45,14 @@ define "Raised twice":
     and AllTrue("Last two readings" O return "Is raised"(O))
 
 // Any active request counts as treatment: an order in any of its forms, or a plan, which is how
-// some EHRs record medicines the patient reports taking (US Core, for example). Only requests
+// some EHRs record medicines the patient reports taking (US Core, for example). A request with
+// doNotPerform true says the medicine must not be given, so it is not treatment. Only requests
 // coded inline match the retrieve; the service copies the code in from a referenced Medication.
 define "Active antihypertensive orders":
   [MedicationRequest: "Antihypertensives"] M
     where M.status = 'active'
       and M.intent in { 'order', 'original-order', 'reflex-order', 'filler-order', 'instance-order', 'plan' }
+      and M.doNotPerform is not true
 
 define "On treatment":
   exists "Active antihypertensive orders"

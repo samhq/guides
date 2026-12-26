@@ -1,6 +1,6 @@
 ---
 title: "What CDS Hooks is"
-description: "The problem CDS Hooks solves, the three parties in every exchange, what a hook call looks like from start to end, and where CDS Hooks fits beside SMART apps, CQL and FHIR's clinical reasoning resources."
+description: "The problem CDS Hooks solves, the three parties in every exchange, one hook call from start to end, and where CDS Hooks fits beside SMART apps, CQL and FHIR's clinical reasoning."
 sidebar:
   order: 1
   label: "1. What CDS Hooks is"
@@ -10,7 +10,7 @@ sidebar:
 
 **CDS Hooks** separates the two. The EHR keeps doing what it does, and at certain moments in the clinician's work it calls out, over HTTP, to a decision support service that anyone can build. The service answers with **cards**, and the EHR shows them. The same service can work with any EHR that speaks CDS Hooks.
 
-CDS Hooks is an HL7 standard. (HL7 International is the standards body that also publishes FHIR.) It began in the SMART on FHIR community, and HL7 published its first release, 1.0, as a **Standard for Trial Use** (STU): a standard ready for real use, that may still change between releases after feedback. Release 2.0 added system actions, feedback, override reasons and a few smaller fields. The current published version is **2.0.1** ("STU 2 Release 2"), which changed only the way the specification is published. Release 3.0 is in development, and is planned to be largely **normative**: parts that will no longer change in ways that break existing implementations. HL7 tests a draft by **ballot**, a formal round of review and voting. [Part 17](../in-production/#cds-hooks-30) lists what 3.0 changes.
+CDS Hooks is an HL7 standard. (HL7 International is the standards body that also publishes FHIR.) It began in the SMART on FHIR community, and HL7 published its first release, 1.0, as a **Standard for Trial Use** (STU): a standard ready for real use, that may still change between releases after feedback. Release 2.0 added system actions, feedback, override reasons and a few smaller fields. The current published version is **2.0.1** ("STU 2 Release 2"), which changed only the way the specification is published. HL7 tests a draft by **ballot**, a formal round of review and voting, and release 3.0 is in ballot: HL7 has published `3.0.0-ballot`, the "R3 Normative Ballot", dated 15 December 2025. It is largely **normative**: parts that will no longer change in ways that break existing implementations. [Part 17](../in-production/#cds-hooks-30) says what that means for this guide.
 
 ## The three parties
 
@@ -45,8 +45,10 @@ sequenceDiagram
     S-->>EHR: cards
     EHR->>C: shows the card
     C->>EHR: accepts a suggestion
-    EHR->>F: creates a ServiceRequest
+    EHR->>EHR: drafts a ServiceRequest
     EHR->>S: POST .../feedback
+    C->>EHR: signs the draft order
+    EHR->>F: saves the signed ServiceRequest
 ```
 
 1. **Discovery.** Ahead of time, the client asks the service what it offers. The answer lists each service, the **hook** it answers to, and the data it would like sent with each call.
@@ -54,7 +56,7 @@ sequenceDiagram
 3. **Prefetch.** The client reads the data the service asked for from its FHIR server, so the service does not have to.
 4. **The call.** The client sends a POST with the hook's name, its **context** (who the user is, which patient, which draft orders), the prefetched data, and a signed token proving who is calling.
 5. **Cards.** The service runs its logic and answers with zero or more cards. No cards is a normal answer: it means there is nothing to say.
-6. **Acting on a card.** The clinician reads the card, and can accept a **suggestion** (here, an order for a review), follow a **link**, or dismiss the card with a reason.
+6. **Acting on a card.** The clinician reads the card, and can accept a **suggestion** (here, a draft order for a review, which the clinician then signs like any other order), follow a **link**, or dismiss the card with a reason.
 7. **Feedback.** The client tells the service what happened to its card, so the service's owners can see whether it helps.
 
 The whole exchange must be quick. The specification says a service should answer in about 500 milliseconds, because the clinician is waiting.
@@ -104,7 +106,7 @@ CDS Hooks says nothing about *how* the service decides. A service can use CQL, o
 
 CDS Hooks is supported by major EHR systems and used in production. A few examples you will meet:
 
-- **Payers' rules at the point of ordering.** The Da Vinci project's Coverage Requirements Discovery specification uses the `order-sign` and `order-select` hooks to tell a clinician, while ordering, whether a payer needs prior authorisation or more documentation. In the United States this is now regulation: the CMS Interoperability and Prior Authorization rule (CMS-0057-F) requires many payers to run prior authorisation APIs from 1 January 2027, and the ONC's HTI-4 rule added certification criteria for EHRs that name CDS Hooks 2.0.1 and Da Vinci's specifications ([Part 17](../in-production/#where-it-is-used)).
+- **Payers' rules at the point of ordering.** The Da Vinci project (an HL7 project of US payers and providers) has a Coverage Requirements Discovery specification that uses the `order-sign` and `order-select` hooks to tell a clinician, while ordering, whether a payer (an insurer or a public programme that pays for care) needs prior authorisation (its approval before the care is given) or more documentation. In the United States this is now regulation: the Interoperability and Prior Authorization rule of CMS (the Centers for Medicare & Medicaid Services, CMS-0057-F) requires many payers to run prior authorisation APIs from 1 January 2027, and the HTI-4 rule of the ONC (the Office of the National Coordinator for Health Information Technology) added certification criteria for EHRs that name CDS Hooks 2.0.1 and Da Vinci's specifications ([Part 17](../in-production/#where-it-is-used)).
 - **Public health and guidelines.** The US Centers for Disease Control and Prevention published its opioid prescribing guideline as computable content that CDS Hooks services can run.
 - **Drug safety, screening reminders and care gaps,** inside hospitals and from decision support companies.
 
@@ -149,6 +151,6 @@ By [Part 16](../capstone/) you will have:
 
 ## Sources
 
-- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
+- HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026; [CDS Hooks 3.0.0-ballot](https://cds-hooks.hl7.org/2026Jan/en/changes.html) ("R3 Normative Ballot", generated 15 December 2025), its change log, checked 26 December 2026.
 - ASTP/ONC, [HTI-4 overview and key dates](https://healthit.gov/wp-content/uploads/2025/10/HTI-4-Overview-and-Key-Dates_OCT2025.pdf), October 2025; CMS, [Interoperability and Prior Authorization final rule (CMS-0057-F) fact sheet](https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-and-prior-authorization-final-rule-cms-0057-f), 17 January 2024.
 - HL7 Da Vinci, [Coverage Requirements Discovery](https://hl7.org/fhir/us/davinci-crd/); CDC, [opioid prescribing implementation guide](https://fhir.org/guides/cdc/opioid-cds/).

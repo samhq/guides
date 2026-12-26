@@ -23,7 +23,7 @@ from pathlib import Path
 
 import requests
 
-from cds_client import CdsClient, Chart, ClientKey, serve_jwks
+from cds_client import CdsClient, Chart, ClientKey, Refused, serve_jwks
 from seed import seed
 
 HERE = Path(__file__).resolve().parent
@@ -228,6 +228,43 @@ def run_checks(client: CdsClient, fhir: str, workdir: Path, proxy_seen: list) ->
     check("Asha gets the same card from the PlanDefinition",
           [c["summary"] for c in cards_of(asha, "bp-follow-up-plandefinition")] == [card["summary"]])
     check("Ben gets none from it either", cards_of(view("cds-ben"), "bp-follow-up-plandefinition") == [])
+
+    print("\nActions the client refuses")
+    def refused(action) -> bool:
+        try:
+            action()
+        except Refused:
+            return True
+        return False
+    eli = Chart(client, "cds-eli", USER)
+    active = {"type": "create", "description": "Order naproxen", "resource": {
+        "resourceType": "MedicationRequest", "status": "active", "intent": "order", "subject": {"reference": "Patient/cds-eli"},
+        "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "198014"}]}}}
+    done = eli.accept({"label": "Order naproxen", "actions": [active]})
+    eli_orders = requests.get(f"{fhir}/MedicationRequest", params={"subject": "Patient/cds-eli"}, headers={"Cache-Control": "no-cache"}).json()
+    check("an active order in a suggestion is held as a draft, and nothing is written",
+          done[0].startswith("drafted MedicationRequest/") and [d["status"] for d in eli.drafts.values()] == ["draft"]
+          and not eli_orders.get("entry"), str(done))
+    ben = Chart(client, "cds-ben", USER)
+    check("a delete or update of a record that is not a draft is refused",
+          refused(lambda: ben.accept({"label": "Stop", "actions": [{"type": "delete", "description": "Stop amlodipine",
+                                                                      "resourceId": "MedicationRequest/cds-ben-amlodipine"}]}))
+          and refused(lambda: ben.accept({"label": "Change", "actions": [{"type": "update", "description": "Stop amlodipine",
+                                                                         "resource": {"resourceType": "MedicationRequest", "id": "cds-ben-amlodipine", "status": "stopped"}}]}))
+          and requests.get(f"{fhir}/MedicationRequest/cds-ben-amlodipine", headers={"Cache-Control": "no-cache"}).json().get("status") == "active")
+    check("a system action may only create a DetectedIssue",
+          refused(lambda: eli.apply(active, system=True))
+          and refused(lambda: ben.apply({"type": "delete", "description": "x", "resourceId": "MedicationRequest/cds-ben-amlodipine"}, system=True)))
+    draft_id = next(iter(eli.drafts))
+    before = dict(eli.drafts)
+    check("a suggestion with one refused action changes nothing",
+          refused(lambda: eli.accept({"label": "Remove, then change", "actions": [
+              {"type": "delete", "description": "Remove it", "resourceId": f"MedicationRequest/{draft_id}"},
+              {"type": "update", "description": "Change it", "resource": {**before[draft_id], "status": "draft"}}]}))
+          and eli.drafts == before, str(eli.drafts))
+    check("a resourceType that is not a FHIR resource type is refused, so it never reaches a URL",
+          refused(lambda: eli.accept({"label": "x", "actions": [{"type": "create", "description": "x", "resource": {
+              "resourceType": "Patient/cds-ben/$everything?x=", "status": "active"}}]})))
 
     print("\nRequests the service refuses")
     url = f"{CDS}/cds-services/bp-follow-up"

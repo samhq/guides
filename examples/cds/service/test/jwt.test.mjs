@@ -28,11 +28,12 @@ function token({ header = {}, claims = {}, key = ec, alg = "ES384" } = {}) {
   return `Bearer ${input}.${sign(hash, Buffer.from(input), options).toString("base64url")}`;
 }
 
-function verifier(keys = jwks) {
+function verifier(keys = jwks, { clock } = {}) {
   let fetches = 0;
   const check = makeVerifier({
     trusted: [{ iss: ISS, jku: JKU }],
     fetchJson: async (url) => { assert.equal(url, JKU); fetches++; return keys; },
+    ...(clock && { clock }),
   });
   check.fetches = () => fetches;
   return check;
@@ -84,6 +85,46 @@ test("an unknown kid makes the service fetch the key set again before refusing",
   const check = verifier();
   await refused(check(token({ header: { kid: "rotated" } }), { audience: AUD }), /No key rotated/);
   assert.equal(check.fetches(), 2);
+});
+
+test("made-up kids make the service fetch the key set again at most once a minute", async () => {
+  let now = Date.now();
+  const check = verifier(jwks, { clock: () => now });
+  for (const kid of ["made-up-1", "made-up-2", "made-up-3"]) {
+    await refused(check(token({ header: { kid } }), { audience: AUD }), /No key made-up/);
+  }
+  assert.equal(check.fetches(), 2);   // the first fetch, and one refresh
+  now += 61 * 1000;
+  await refused(check(token({ header: { kid: "made-up-4" } }), { audience: AUD }), /No key made-up-4/);
+  assert.equal(check.fetches(), 3);   // a minute later, one more
+  // A good token still works throughout: its key is in the cached set.
+  assert.equal((await check(token(), { audience: AUD })).iss, ISS);
+  assert.equal(check.fetches(), 3);
+});
+
+test("calls that arrive together share one fetch: the once-a-minute limit holds under load", async () => {
+  let fetches = 0;
+  const check = makeVerifier({
+    trusted: [{ iss: ISS, jku: JKU }],
+    fetchJson: async () => { fetches++; await new Promise((r) => setTimeout(r, 20)); return jwks; },
+  });
+  const tokens = Array.from({ length: 20 }, (_, i) => token({ header: { kid: `made-up-${i}` } }));
+  const results = await Promise.allSettled(tokens.map((t) => check(t, { audience: AUD })));
+  assert.ok(results.every((r) => r.status === "rejected" && /No key made-up/.test(r.reason.message)));
+  assert.equal(fetches, 2);   // the first fetch, and one refresh, for twenty calls at once
+});
+
+test("a header or claims that are not JSON objects are refused with an AuthError, never a crash", async () => {
+  const check = verifier();
+  const sig = "c2ln";
+  for (const [h, c] of [[null, {}], [{ alg: "ES384", typ: "JWT", kid: "ec-1" }, null], [[], {}], [{ alg: "ES384" }, 42]]) {
+    await refused(check(`Bearer ${b64(h)}.${b64(c)}.${sig}`, { audience: AUD }), /must be JSON objects/);
+  }
+});
+
+test("a jti that is not a string is refused", async () => {
+  const check = verifier();
+  for (const jti of [{ a: 1 }, ["a"], 7]) await refused(check(token({ claims: { jti } }), { audience: AUD }), /jti is required/);
 });
 
 test("a token for another endpoint is refused", async () => {

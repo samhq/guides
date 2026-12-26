@@ -1,12 +1,12 @@
 ---
 title: "Capstone: Riverside Clinic, end to end"
-description: "Run the whole system from scratch: FHIR server, patients, CDS service and EHR. Work through a clinic morning with five patients, check everything with one command, then extend it. With an optional section on the CDS Hooks sandbox."
+description: "Run the whole system from scratch: FHIR server, patients, CDS service and EHR. Work through a clinic morning, check everything, then extend it. With an optional section on the CDS Hooks sandbox."
 sidebar:
   order: 16
   label: "16. Capstone"
 ---
 
-This part runs the whole Riverside Clinic system from scratch, the way a new team member would on their first day, and then asks you to extend it. Everything here is checked in CI on every change.
+This part runs the whole Riverside Clinic system from scratch, the way a new team member would on their first day, and then asks you to extend it. CI runs the morning below on every change (`examples/cds/pages/check.py`) and compares the printed outputs with a fresh run; the optional sandbox section is the exception.
 
 ## Start everything
 
@@ -30,14 +30,15 @@ cd examples/cds/client && python3 seed.py
 cd ../service && PLANDEFINITION=on node server.mjs
 ```
 
+<!-- check-output dir=. run='cd examples/cds/client && python3 seed.py && cd ../service && . ../pages/service.sh PLANDEFINITION=on && cat "$CDS_LOG"' mask="Loaded 28 resources into http://localhost:8080/fhir(; removed \d+ left by earlier runs)?" -->
 ```text
 Loaded 28 resources into http://localhost:8080/fhir
-Emptied the service's feedback log
+...
 kotlin-logging: initializing... active logger factory: DirectLoggerFactory
 CDS service at http://localhost:3300/cds-services (auth required)
 ```
 
-`seed.py` also empties the service's feedback log, so at the end of the morning it holds only what happened during it.
+If you have run the examples before, `seed.py` says how many orders and records it removed, and, if the service's feedback log has entries, that it emptied it, so at the end of the morning the log holds only what happened during it.
 
 **Terminal 3: the EHR.**
 
@@ -47,7 +48,7 @@ cd examples/cds/client
 
 ## A morning at the clinic
 
-Dr Lee sees five patients. Run each step in terminal 3, and watch the service's log in terminal 2.
+Dr Lee sees five of the six example patients; the sixth, Fay, whose medicine is recorded by reference, is the subject of [Part 6](../prefetch/#medicines-in-real-records) and of a check in [Part 14](../testing-a-service/). Run each step in terminal 3, and watch the service's log in terminal 2.
 
 **1. Asha** comes in for a check-up. Dr Lee opens her chart.
 
@@ -61,7 +62,11 @@ Two cards, one from each blood pressure service ([Part 15](../plandefinition-and
 python3 ehr.py view cds-asha --accept 1 --sign
 ```
 
+The end of what it prints (the cards come first, and the draft's id changes from run to run):
+
+<!-- check-output dir=examples/cds/client run='. ../pages/service.sh PLANDEFINITION=on; python3 ehr.py view cds-asha --accept 1 --sign' mask="draft-[0-9a-f]{8}" -->
 ```text
+...
   Accepted: Book a blood pressure review in two weeks
     drafted ServiceRequest/draft-1c61315f
   Feedback sent: 200
@@ -124,25 +129,25 @@ Three lines, one for each card Dr Lee acted on: two accepted suggestions (Asha's
 
 ## Check everything
 
-Stop the service in terminal 2 (Ctrl-C), then run the service's tests and the end-to-end check:
+Stop the service in terminal 2 (Ctrl-C), go back to the root of the repository (`cd ../../..`), then run the service's tests and the end-to-end check:
 
 ```bash
 cd examples/cds/service && npm test
 cd ../client && python3 run.py
 ```
 
-The first runs 56 tests of the rules and the protocol pieces in a few seconds. The second starts its own service and runs 44 checks of the whole exchange ([Part 14](../testing-a-service/)). Both should end with no failures.
+The first runs 74 tests of the rules and the protocol pieces, with no servers. The second starts its own service and runs 49 checks of the whole exchange ([Part 14](../testing-a-service/)). Both should end with no failures.
 
 ## Projects
 
 Each of these builds on a part of the guide, and is a few hours' work, not a quick exercise; the rough size is in brackets. There is no answer to copy: each says what done looks like. Write the tests first.
 
 1. **Stop repeating the blood pressure card** (two hours). Once a review is booked, the card should not appear again until the review date has passed. You need another prefetch template, for the patient's `ServiceRequest`s, and a change to the CQL. Done when a test with an active review order dated in the future gives no card, one dated in the past gives the card, and `ehr.py view cds-asha` shows no card after `--accept 1 --sign`. ([Parts 6](../prefetch/) and [12](../building-the-service/).)
-2. **Add the potassium rule** (two to three hours) from [Part 12](../building-the-service/#add-a-service-of-your-own), with its tests. Done as that part's last exercise describes.
+2. **Add the potassium rule** (two to three hours) from [Part 12](../building-the-service/#add-a-service-of-your-own), with its tests. Done as that part's last exercise describes. Put the example back afterwards, as its step 6 says, or `run.py` and the counts above no longer match.
 3. **Use `order-select` as well** (half a day). Add a service for `order-select` that runs the NSAID rule only on the newly selected orders (`context.selections`), and change `ehr.py` to fire it when a medicine is drafted. Does the clinician now see the card twice? How would you prevent that? Done when drafting naproxen for Chen shows the card once, and signing it does not show it again. ([Part 5](../hooks-and-context/#order-sign).)
 4. **Report on feedback** (an hour). Write a script that reads `feedback.jsonl` and prints, for each service, how many cards were accepted and overridden, and the most common override reason. After the morning above it prints one accepted card for each service and one override, `short-course`. ([Part 9](../feedback-and-override-reasons/#what-to-measure).)
 5. **Protect the FHIR server** (half a day). Put a proxy in front of HAPI that requires a bearer token, give the client a token to pass in `fhirAuthorization`, and check that the service still fetches what prefetch leaves out, and that a call without the token gets no card. `run.py`'s `fhir_proxy` is a starting point. ([Part 10](../security/#the-fhir-access-token).)
-6. **Open the SMART app** (half a day; needs the FHIR guide's servers). Stop the `cds` profile, start the workbench's `fhir` profile, which runs the SMART launcher and app, and start the app from [FHIR Part 22](../../fhir/smart-app-launch/) and make `ehr.py` print the launch URL a real EHR would open for the card's `smart` link, with a launch id and `iss`. What else would the EHR need to do?
+6. **Open the SMART app** (half a day; needs the FHIR guide's servers). Stop the `cds` profile, start the workbench's `fhir` profile, which runs the SMART launcher and app, and start the app from [FHIR Part 22](../../fhir/smart-app-launch/). Make `ehr.py` print, for the card's `smart` link, the URL a real EHR would open: the link's `url` with the `iss` and `launch` parameters shown in that part's launch diagram. Done when `ehr.py view cds-asha` prints that URL beside the link, a test checks it for a fixed `iss` and launch id, and you have listed what else a real EHR must do before the app can read Asha's record.
 
 ## Optional: the CDS Hooks sandbox
 
@@ -169,6 +174,10 @@ The sandbox page is served over HTTPS and calls your service on `localhost` from
 
 Watch the service's log while you use the sandbox: each call shows which prefetch keys the sandbox filled and which the service had to fetch, and a refused token shows why.
 
+## Cleaning up
+
+When you have finished with the guide, everything the labs made can go. In the repository, `examples/cds/client/.keys/` (the client's private key, made the first time `ehr.py` runs), the `__pycache__` folders and `examples/cds/service/feedback.jsonl` are gitignored and safe to delete. `/tmp/cds` holds only the files you saved there. A patient you loaded yourself, such as `lc-kay` from [Part 12](../building-the-service/#add-a-service-of-your-own), stays on the FHIR server, because `seed.py` resets only the six example patients. To delete the FHIR server and all its data, run `docker compose -f examples/cds/docker-compose.yml down -v` from the root of the repository, or, in the workbench, `docker compose --profile cds down -v` in the `workbench` folder.
+
 ## Things to try
 
 1. After the morning, count Chen's detected issues: `curl -s -H "Cache-Control: no-cache" "http://localhost:8080/fhir/DetectedIssue?patient=Patient/cds-chen&_summary=count"`.
@@ -187,7 +196,7 @@ Watch the service's log while you use the sandbox: each call shows which prefetc
 
    </details>
 
-3. Stop the FHIR server while the service is running (`docker compose -f examples/cds/docker-compose.yml stop`, or in the workbench `docker compose stop smart-fhir`), and open Asha's chart. Start the FHIR server again afterwards, wait for it, and run `seed.py`: it may come back empty.
+3. Stop the FHIR server while the service is running, and open Asha's chart. Without the workbench, from the root of the repository: `docker compose -f examples/cds/docker-compose.yml stop`, and afterwards `docker compose -f examples/cds/docker-compose.yml up -d`. In the workbench, these run on your own computer, in the `workbench` folder (there is no Docker inside the tools container): `docker compose stop smart-fhir`, and afterwards `docker compose --profile cds up -d`. Wait for the FHIR server, then run `seed.py`: it may come back empty.
 
    <details><summary>What you should see</summary>
 
@@ -198,4 +207,4 @@ Watch the service's log while you use the sandbox: each call shows which prefetc
 ## Sources
 
 - HL7, [CDS Hooks 2.0.1](https://cds-hooks.hl7.org/) (STU 2 Release 2), checked 24 December 2026.
-- The guide's own runs of `examples/cds` (service, client and `run.py`), 24 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/cds` (service, client and `run.py`), between 21 and 26 December 2026; [Sources](../sources/) lists the versions.

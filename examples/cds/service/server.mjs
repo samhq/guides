@@ -27,7 +27,7 @@ import * as nsaidKidney from "./services/nsaid-kidney.mjs";
 import * as bpPlanDefinition from "./services/bp-follow-up-plandefinition.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT ?? 3300);
+const PORT = Number(process.env.PORT ?? 3300);  // safety-ok: a setting, not a value from health data
 const BASE = (process.env.CDS_BASE_URL ?? `http://localhost:${PORT}`).replace(/\/$/, "");
 const REQUIRE_AUTH = process.env.REQUIRE_AUTH !== "false";
 const KNOWLEDGE_SERVER = process.env.KNOWLEDGE_SERVER ?? "http://localhost:8080/fhir";
@@ -59,11 +59,31 @@ function forgetOldCards(now = Date.now()) {
 class BadRequest extends Error {}
 
 /**
- * A value from the request, safe for one log line: a JSON string, so a line break cannot start a
- * forged line, with any user:password@ in a URL hidden, cut to 200 characters. (The problem
- * texts from gather() are built only from checked URLs and fixed words.)
+ * Every character that some program reads as the end of a line, or as a terminal control: the
+ * C0 and C1 controls (U+0085 is a line break, U+009B starts a terminal command) and the Unicode
+ * line and paragraph separators. Written as \uXXXX instead, so a value stays on its one line.
  */
-const logged = (value) => JSON.stringify(String(value).replace(/\/\/[^/@]*@/g, "//***@").slice(0, 200));
+const escapeControls = (text) => text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g,
+  (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/**
+ * A value from the request, safe for one log line: a JSON string with every line break escaped,
+ * so it cannot start a forged line, with any user:password@ in a URL hidden, cut to 200
+ * characters. (The problem texts from gather() are built only from checked URLs and fixed words.)
+ */
+const logged = (value) => escapeControls(JSON.stringify(String(value).replace(/\/\/[^/@]*@/g, "//***@").slice(0, 200)));
+
+/** hookInstance for the log: a UUID as it is (the specification says it is one), anything else as above. */
+const instance = (value) => (/^[0-9A-Fa-f-]{1,64}$/.test(value) ? value : logged(value));
+
+/** Text for one log line that may hold values from a token: control characters escaped, cut short. */
+const oneLine = (text) => escapeControls(String(text)).slice(0, 300);
+
+/** An http or https URL: the only kind of fhirServer the service will read from. */
+function isHttpUrl(value) {
+  if (typeof value !== "string") return false;
+  try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; }
+}
 
 /** An error body as a FHIR OperationOutcome (what CDS Hooks 3.0 recommends). */
 const outcome = (code, text) => ({ resourceType: "OperationOutcome", issue: [{ severity: "error", code, diagnostics: text }] });
@@ -89,8 +109,15 @@ async function readJson(req) {
     raw += chunk;
     if (raw.length > 5_000_000) throw new BadRequest("Request body is too large");
   }
-  try { return JSON.parse(raw); } catch { throw new BadRequest("Request body is not JSON"); }
+  let body;
+  try { body = JSON.parse(raw); } catch { throw new BadRequest("Request body is not JSON"); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new BadRequest("Request body must be a JSON object");
+  return body;
 }
+
+/** An instant in UTC, as CDS Hooks asks for outcomeTimestamp: 2026-12-18T09:00:00Z or ...+00:00. */
+const isUtcInstant = (value) => typeof value === "string"
+  && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|\+00:00)$/.test(value) && !Number.isNaN(Date.parse(value));
 
 async function authorize(req, audience) {
   if (!REQUIRE_AUTH && !req.headers.authorization) return { iss: null };
@@ -100,17 +127,22 @@ async function authorize(req, audience) {
 function checkRequest(service, request) {
   const { hook } = service.definition;
   if (request.hook !== hook) throw new BadRequest(`This service answers ${hook}, not ${request.hook}`);
-  if (!request.hookInstance) throw new BadRequest("hookInstance is required");
+  if (typeof request.hookInstance !== "string" || !request.hookInstance) throw new BadRequest("hookInstance is required, as a string");
   if (!request.context || typeof request.context !== "object") throw new BadRequest("context is required");
   for (const field of REQUIRED_CONTEXT[hook]) {
     if (request.context[field] === undefined) throw new BadRequest(`context.${field} is required for ${hook}`);
   }
+  if (request.fhirServer !== undefined && !isHttpUrl(request.fhirServer)) throw new BadRequest("fhirServer must be an http or https URL");
   if (request.fhirAuthorization && !request.fhirServer) throw new BadRequest("fhirServer is required with fhirAuthorization");
-  if (request.context.draftOrders !== undefined) {
+  const drafts = request.context.draftOrders;
+  if (drafts !== undefined) {
+    // Anything but a Bundle would be read as no drafts at all, and the rule would see nothing.
+    if (drafts?.resourceType !== "Bundle" || (drafts.entry !== undefined && !Array.isArray(drafts.entry))) {
+      throw new BadRequest("context.draftOrders must be a Bundle with an entry list");
+    }
     // A suggestion names the draft it removes, and two drafts must never be taken for one:
     // every draft order needs an id of its own.
-    const entries = request.context.draftOrders?.entry ?? [];
-    if (!Array.isArray(entries)) throw new BadRequest("context.draftOrders must be a Bundle with an entry list");
+    const entries = drafts.entry ?? [];
     const seen = new Set();
     entries.forEach((entry, i) => {
       const r = entry?.resource;
@@ -141,7 +173,7 @@ async function callService(service, request, client) {
   // A medicine the service could not find is one the rule did not see: say so, never stay silent.
   if (unresolved.length) {
     for (const u of unresolved) {
-      console.log(`${service.definition.id} hookInstance=${request.hookInstance} could not check ${logged(u.resource)} (${logged(u.reference ?? "no reference")}): ${u.problem}`);
+      console.log(`${service.definition.id} hookInstance=${instance(request.hookInstance)} could not check ${logged(u.resource)} (${logged(u.reference ?? "no reference")}): ${u.problem}`);
     }
     response.cards.push(notChecked(service.definition.title, unresolved));
   }
@@ -161,16 +193,21 @@ async function callService(service, request, client) {
 function recordFeedback(service, body, client) {
   if (!Array.isArray(body.feedback)) throw new BadRequest("feedback must be an array");
   for (const item of body.feedback) {
+    if (!item || typeof item !== "object") throw new BadRequest("Each feedback item must be an object");
     const card = issued.get(item.card);
     // Only the client the card was sent to may report on it.
     if (!card || card.service !== service.definition.id || card.iss !== client.iss) throw new BadRequest(`Unknown card ${item.card}`);
-    if (!item.outcomeTimestamp) throw new BadRequest("outcomeTimestamp is required");
+    // Checked, not stored as sent: the log must hold a time here, never whatever the client put in.
+    if (!isUtcInstant(item.outcomeTimestamp)) throw new BadRequest("outcomeTimestamp is required, as a date and time in UTC");
     if (item.outcome === "accepted") {
       if (!item.acceptedSuggestions?.length) throw new BadRequest("acceptedSuggestions is required when accepted");
       for (const s of item.acceptedSuggestions) if (!card.suggestions.has(s.id)) throw new BadRequest(`Unknown suggestion ${s.id}`);
     } else if (item.outcome === "overridden") {
-      const code = item.overrideReason?.reason?.code;
-      if (code && !card.reasons.some((r) => r.code === code)) throw new BadRequest(`Unknown override reason ${code}`);
+      // A reason is one of the card's own: the same code from the same code system.
+      const reason = item.overrideReason?.reason;
+      if (reason && !card.reasons.some((r) => r.code === reason.code && r.system === reason.system)) {
+        throw new BadRequest(`Unknown override reason ${reason.system}|${reason.code}`);
+      }
     } else {
       throw new BadRequest(`outcome must be accepted or overridden, not ${item.outcome}`);
     }
@@ -189,9 +226,12 @@ function recordFeedback(service, body, client) {
 
 const server = createServer(async (req, res) => {
   const started = Date.now();
-  const url = new URL(req.url, BASE);
-  const path = url.pathname.replace(/\/$/, "");
+  let path = "?";
   try {
+    // A request line such as "GET //" is not a path a URL can be made from: answer 400, never crash.
+    let url;
+    try { url = new URL(req.url, BASE); } catch { throw new BadRequest("Bad request path"); }
+    path = url.pathname.replace(/\/$/, "");
     if (req.method === "OPTIONS") return send(res, 204);
 
     if (req.method === "GET" && path === "/cds-services") {
@@ -215,11 +255,12 @@ const server = createServer(async (req, res) => {
 
     const { response, fetched } = await callService(service, body, client);
     // Log ids and counts, never the token or the patient's data.
-    console.log(`${service.definition.id} hookInstance=${body.hookInstance} cards=${response.cards.length}`
+    console.log(`${service.definition.id} hookInstance=${instance(body.hookInstance)} cards=${response.cards.length}`
       + ` fetched=[${fetched.join(",")}] ${Date.now() - started}ms`);
     return send(res, 200, response);
   } catch (error) {
-    if (error instanceof AuthError) { console.log(`401 ${path}: ${error.message}`); return send(res, 401, outcome("login", error.message)); }
+    // The log says why a token was refused; the caller learns only that it was.
+    if (error instanceof AuthError) { console.log(`401 ${path}: ${oneLine(error.message)}`); return send(res, 401, outcome("login", "Missing or invalid token")); }
     if (error instanceof BadRequest) return send(res, 400, outcome("invalid", error.message));
     if (error instanceof DataMissing) return send(res, 412, outcome("incomplete", error.message));
     console.error(error);

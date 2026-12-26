@@ -1,0 +1,32 @@
+{
+  "resourceType": "ValueSet",
+  "id": "ace-inhibitors",
+  "url": "http://example.org/fhir/ValueSet/ace-inhibitors",
+  "version": "1.0.0",
+  "name": "ACEInhibitors",
+  "status": "active",
+  "description": "ACE inhibitors the examples use (a deliberately small list).",
+  "compose": {
+    "include": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "concept": [
+          {
+            "code": "314076",
+            "display": "lisinopril 10 MG Oral Tablet"
+          }
+        ]
+      }
+    ]
+  },
+  "expansion": {
+    "timestamp": "2026-12-25T00:00:00Z",
+    "contains": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314076",
+        "display": "lisinopril 10 MG Oral Tablet"
+      }
+    ]
+  }
+}
