@@ -11,20 +11,15 @@
 5. Southfield's emergency department breaks the glass. A header alone is refused; a doctor's
    signed user token with the purpose ETREAT (userauth.py) shows everything about Nasrin, and an
    AuditEvent records who looked, from where, when and why.
-6. The mediator's "enforceConsent" setting, changed through OpenHIM's API, switches enforcement off
-   and on again: the mediator picks it up from its next heartbeat.
-7. Nasrin withdraws her consent, and the default policy applies again.
+6. Nasrin withdraws her consent, and the default policy applies again.
 """
 from __future__ import annotations
 
-import time
-
-from common import CLINIC_NUMBER, DH_MRN, HIM, HIM_API, ORG_SYSTEM, admin, client
+from common import CLINIC_NUMBER, DH_MRN, HIM, ORG_SYSTEM, client
 from userauth import issue
 
 RECORD = "https://healthdataguides.com/hie/sid/record"
 JSON = {"Content-Type": "application/fhir+json"}
-URN = "urn:mediator:northbrook-hie"
 
 
 def conditions(s, extra: dict | None = None) -> list[str]:
@@ -50,10 +45,6 @@ def consent(status: str) -> dict:
                                                              "code": "IRCP"}]}, "reference": org("SOUTHFIELD-GH")}]},
         ]},
     }
-
-
-def set_enforcement(on: bool) -> None:
-    admin().put(f"{HIM_API}/mediators/{URN}/config", json={"enforceConsent": on}).raise_for_status()
 
 
 def main() -> None:
@@ -96,21 +87,6 @@ def main() -> None:
     print(f"  AuditEvent {event['id']}: {user['who']['display']} ({user['role'][0]['coding'][0]['code']}) at "
           f"{facility['altId']} read her record at {event['recorded'][:19]},")
     print(f"    purpose {event['purposeOfEvent'][0]['coding'][0]['code']}: {event['purposeOfEvent'][0]['text']}")
-
-    set_enforcement(False)
-    for _ in range(30):                      # the mediator hears of it at its next heartbeat
-        seen = conditions(southfield)
-        if "Depressive disorder" in seen:
-            break
-        time.sleep(1)
-    print(f"\nconsent enforcement switched off in OpenHIM: Southfield sees {seen}")
-    set_enforcement(True)
-    for _ in range(30):
-        seen = conditions(southfield)
-        if "Depressive disorder" not in seen:
-            break
-        time.sleep(1)
-    print(f"and on again: Southfield sees {seen}")
 
     clinic.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|rv-consent-nasrin"}, json=consent("inactive"), headers=JSON)
     print(f"\nNasrin withdraws her consent: Riverside sees {conditions(clinic)}")

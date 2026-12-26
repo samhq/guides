@@ -15,7 +15,11 @@ import subprocess
 import sys
 import time
 
-from common import CR, HERE, HIM_API, MEDIATOR_PORT, SHR, wait
+import requests
+
+from datetime import datetime, timezone
+
+from common import CR, HERE, HIM_API, MEDIATOR_PORT, SHR, admin, wait
 
 passed = failed = 0
 
@@ -40,6 +44,7 @@ def lab(script: str, *args: str, timeout: int = 1200) -> str:
 
 def number(pattern: str, text: str) -> float:
     found = re.search(pattern, text)
+    # safety-ok: precision, recall, bits and counts printed by the labs, compared with thresholds; no value from health data
     return float(found.group(1)) if found else -1.0
 
 
@@ -59,8 +64,20 @@ def start(script: str, *args: str, port: int) -> None:
     check(f"{script} {' '.join(args)} is listening on port {port}".replace("  ", " "), listening(port))
 
 
+LOG_SIZES: dict = {}     # each mediator log's size when this run started: only what this run adds counts
+
+
+def log_since(path, start: int) -> str:
+    """What the log gained since this run started (all of it, if it was started anew and is shorter)."""
+    data = path.read_bytes()
+    return data[start if len(data) >= start else 0:].decode(errors="replace")
+
+
 def main() -> None:
     (HERE / "out").mkdir(exist_ok=True)
+    for name in ("mediator-server.log", "mediator.log"):
+        path = HERE / "out" / name
+        LOG_SIZES[path] = path.stat().st_size if path.exists() else 0
     out = lab("data/generate.py")
     registrations = int(number(r"(\d+) registrations\n", out))
     check(f"2,000 people and {registrations} registrations", "2000 people" in out and registrations > 3000, out[-300:])
@@ -152,9 +169,13 @@ def main() -> None:
 
     out = lab("notifications.py")
     check("the exchange sets the notification endpoint", "endpoint  http://localhost:5001/notify/riverside-clinic" in out, out)
-    check("the subscription is active and its secret hidden", "status    active; header shown to Riverside: False" in out, out)
-    check("Riverside's inbox receives the hospital's result", "Riverside's inbox: PUT /notify/riverside-clinic/DiagnosticReport/" in out, out)
-    check("OpenHIM logged the delivery", "OpenHIM logged the delivery" in out and "(Successful)" in out, out)
+    check("the subscription is active, without the payload asked for, and its secret hidden",
+          "status    active; payload: none; header shown to Riverside: False" in out, out)
+    check("Riverside's inbox is notified, with no data, and Riverside reads the result through the exchange",
+          "Riverside's inbox: POST /notify/riverside-clinic, carrying no resource" in out and "Riverside reads what is new" in out
+          and "HbA1c 6.1%" in out, out)
+    check("OpenHIM logged the delivery on Riverside's notification channel",
+          re.search(r"OpenHIM logged the delivery: POST /notify/riverside-clinic -> 200 \(Successful\)", out) is not None, out)
 
     out = lab("orders.py")
     check("the laboratory finds and completes the order", "waiting tasks include it: True" in out
@@ -178,19 +199,35 @@ def main() -> None:
     check("a doctor's signed token breaks the glass, and the AuditEvent names the doctor",
           "(doctor, ETREAT): Southfield sees ['Depressive disorder'" in out
           and "Dr Farhan Kabir (doctor) at southfield-gh read her record" in out and "purpose ETREAT" in out, out)
-    check("the mediator follows its setting from OpenHIM", "switched off in OpenHIM: Southfield sees ['Depressive" in out
-          and "and on again: Southfield sees []" in out, out)
 
     out = lab("enforcement.py")
     attempts = re.findall(r"^  (ok  |FAIL)  (.+?)(?::|$)", out, re.M)
-    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 51
+    check(f"{len(attempts)} attempts to get around enforcement all fail", len(attempts) >= 78
           and all(a[0] == "ok  " for a in attempts), out)
     check("the facility registry's channel refuses _revinclude and _has",
           "_revinclude, which would bring back" in out and "_has, which would say" in out, out)
+    check("a Consent recorded before a merge still applies after it",
+          "ok    the hospital's Consent, recorded under the EUID that was merged away" in out, out)
 
     out = lab("consent_tests.py")
     cases = re.findall(r"^  (ok  |FAIL)  ", out, re.M)
-    check(f"the consent evaluator's {len(cases)} cases pass", len(cases) >= 33 and all(c == "ok  " for c in cases), out)
+    check(f"the consent evaluator's {len(cases)} cases pass", len(cases) >= 35 and all(c == "ok  " for c in cases), out)
+
+    print("\nthe mediator's heartbeats")
+    # OpenHIM's own record says whether heartbeats arrive; the mediator's log, from this run only, says
+    # whether it could read the answers. One or two failures in a row can come from security.py
+    # restarting OpenHIM's servers; a broken heartbeat fails every ten seconds, three in a row or more.
+    try:
+        r = admin().get(f"{HIM_API}/mediators/urn:mediator:northbrook-hie", timeout=30)
+        last = r.json().get("_lastHeartbeat") if r.ok else None
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(last.replace("Z", "+00:00"))).total_seconds() if last else None
+    except (requests.RequestException, ValueError) as e:
+        age, last = None, f"OpenHIM did not answer: {e}"
+    in_a_row = [int(m) for path, start in LOG_SIZES.items() if path.exists()
+                for m in re.findall(r"^heartbeat failed \((\d+) in a row\)", log_since(path, start), re.M)]
+    check("the mediator's heartbeats reach OpenHIM, and the mediator reads OpenHIM's answers",
+          age is not None and age < 30 and max(in_a_row, default=0) < 3,
+          f"last heartbeat: {last} ({age} s ago); most failures in a row during this run: {max(in_a_row, default=0)}")
 
     print(f"\n{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)

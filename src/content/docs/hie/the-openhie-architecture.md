@@ -76,7 +76,7 @@ OpenHIE points at **IHE profiles** for most exchanges. A profile names **actors*
 
 | Piece | Profile | Transactions | Version described |
 |---|---|---|---|
-| Client registry | **PIXm**, Patient Identifier Cross-referencing for Mobile | ITI-83 Query; ITI-104 Patient Identity Feed, which is how the facilities here register patients | 3.1.0 |
+| Client registry | **PIXm**, Patient Identifier Cross-referencing for Mobile | ITI-83 Query; ITI-104 Patient Identity Feed, which is how the facilities here register patients. Its actors include the **Patient Identity Source** (a facility's system) and the **Patient Identifier Cross-reference Manager** (the client registry) | 3.1.0 |
 | Client registry | **PDQm**, Patient Demographics Query for Mobile | ITI-78 Query, ITI-119 Match | 3.2.0 |
 | Client registry | **PMIR**, Patient Master Identity Registry | ITI-93 Feed, ITI-94 Subscribe | 1.6.0 (discussed, not built) |
 | Facility and health worker registries | **mCSD**, Mobile Care Services Discovery | ITI-90 Find Matching Care Services, ITI-91 Request Care Services Updates, ITI-130 Care Services Feed | 4.0.0 |
@@ -109,7 +109,7 @@ IHE also has profiles that put several of these together. You will meet their na
 | **QEDm**, Query for Existing Data for Mobile (3.0.0, from IHE's Patient Care Coordination domain) | searching a clinical data repository for problems, medicines, allergies, results | [Part 11](../the-shared-health-record/) |
 | **mXDE**, Mobile Cross-Enterprise Document Data Element Extraction | pulling data elements out of shared documents, and linking each element back to its document | not built; [Part 12](../documents/) shares documents and data separately |
 | **SVCM**, Sharing Valuesets, Codes, and Maps (1.5.1) | a terminology service's FHIR operations | not built; the [terminologies guide](../../terminology/terminology-server-operations/) runs one |
-| **IUA**, Internet User Authorization | OAuth 2.0 tokens that say which user is asking, in what role, for what purpose | [Part 16](../consent/), in a simplified form |
+| **IUA**, Internet User Authorization (Revision 2.5) | OAuth 2.0 tokens (OAuth 2.0 is the usual way for a system to get a token to call an API; [Part 15](../security/#authorisation-in-three-places) explains it) that say which user is asking, in what role, for what purpose | [Part 16](../consent/), in a simplified form |
 
 ## Software for each piece
 
@@ -147,7 +147,7 @@ In [Part 3](../your-exchange/) you start it all.
 
    <details><summary>What you should see</summary>
 
-   ITI-104, Patient Identity Feed, from PIXm. The hospital's system is the **Patient Identity Source** actor and the client registry the **Patient Identifier Cross-reference Manager**. In FHIR it is a conditional update, `PUT [base]/Patient?identifier=<system>|<value>`, the same request that registered the patient. [Part 5](../mediators/) sends one.
+   ITI-104, Patient Identity Feed, from PIXm. The hospital's system is the **Patient Identity Source** actor and the client registry the **Patient Identifier Cross-reference Manager**. In FHIR it is a **conditional update**, `PUT [base]/Patient?identifier=<system>|<value>`: update the record that has that identifier, or create one if none does. It is the same request that registered the patient. [Part 5](../mediators/) sends one.
 
    </details>
 
@@ -163,13 +163,13 @@ In [Part 3](../your-exchange/) you start it all.
 
    <details><summary>What you should see</summary>
 
-   Version 5.2, August 2024, at the specification's GitBook site (linked under Sources). The log also shows that version 5.1 (June 2024) added a section of vaccine workflows. Older releases, up to 3.0, were PDF documents; cite the version you used, as a national plan should.
+   Version 5.2, August 2024, at the specification's GitBook site (linked under Sources). The log also shows that version 4.0 (September 2021) added a section of vaccine workflows, and moved the specification from PDF to GitBook: older releases, up to 3.0, were PDF documents. Cite the version you used, as a national plan should.
 
    </details>
 
 ## Sources
 
 - OpenHIE, [Architecture Specification](https://guides.ohie.org/arch-spec/), version 5.2 (August 2024), and its [change log](https://guides.ohie.org/arch-spec/readme/change-log-and-versioning), checked 24 December 2026.
-- IHE ITI, [PIXm 3.1.0](https://profiles.ihe.net/ITI/PIXm/), [PDQm 3.2.0](https://profiles.ihe.net/ITI/PDQm/), [PMIR 1.6.0](https://profiles.ihe.net/ITI/PMIR/), [mCSD 4.0.0](https://profiles.ihe.net/ITI/mCSD/), [MHD 4.2.5](https://profiles.ihe.net/ITI/MHD/), [BALP 1.1.4](https://profiles.ihe.net/ITI/BALP/), [MHDS 2.3.1](https://profiles.ihe.net/ITI/MHDS/), [PCF 1.1.0](https://profiles.ihe.net/ITI/PCF/), [SVCM 1.5.1](https://profiles.ihe.net/ITI/SVCM/), checked 24 December 2026.
+- IHE ITI, [PIXm 3.1.0](https://profiles.ihe.net/ITI/PIXm/), [PDQm 3.2.0](https://profiles.ihe.net/ITI/PDQm/), [PMIR 1.6.0](https://profiles.ihe.net/ITI/PMIR/), [mCSD 4.0.0](https://profiles.ihe.net/ITI/mCSD/), [MHD 4.2.5](https://profiles.ihe.net/ITI/MHD/), [BALP 1.1.4](https://profiles.ihe.net/ITI/BALP/), [MHDS 2.3.1](https://profiles.ihe.net/ITI/MHDS/), [PCF 1.1.0](https://profiles.ihe.net/ITI/PCF/), [SVCM 1.5.1](https://profiles.ihe.net/ITI/SVCM/), checked 24 December 2026; [IUA Revision 2.5](https://profiles.ihe.net/ITI/IUA/) (Trial Implementation, 18 June 2026), checked 25 December 2026.
 - IHE PCC, [QEDm 3.0.0](https://profiles.ihe.net/PCC/QEDm/), checked 25 December 2026.
 - Jembi, [JeMPI](https://github.com/jembi/JeMPI) (MPL-2.0), checked 25 December 2026.

@@ -28,12 +28,12 @@ The evaluator is small on purpose, and it denies what it cannot evaluate (HIE gu
 In an emergency a doctor can "break the glass": the request carries a signed user token
 (userauth.py) whose role is one allowed to break the glass and whose purpose of use is ETREAT.
 Then one patient's records are shown in full, and the mediator writes an AuditEvent naming the
-user, the facility and the reason. Breaking the glass is refused for a search across patients,
-for a role that may not, and without a token.
+user, the facility and the reason; if that AuditEvent cannot be stored, nothing is shown (503).
+Breaking the glass is refused for a search across patients, for a role that may not, and
+without a token.
 
-The mediator's "enforceConsent" setting, changed in OpenHIM's console, turns this off and on. It
-is there to show how a mediator takes settings from OpenHIM; a real mediator would not offer
-a switch that turns patients' privacy off.
+A person merged by the data steward keeps every EUID they had: records and Consents stored under
+an EUID that was merged away still belong to them (person_of).
 
 What this example does not do: no purposes of use, actions, codes or data references in
 provisions (a provision that has them is unclear, as above); no Consent scope but
@@ -237,6 +237,12 @@ def outcome(provision: dict, org: str, resource: dict, names: dict) -> bool | No
     return all(inner) if inner else decision           # nested provisions that apply have the last word
 
 
+def recorders(consent: dict) -> set[str]:
+    """The facility codes in Consent.organization: identifiers in the facility code system only."""
+    return {o["identifier"].get("value") for o in consent.get("organization", [])
+            if isinstance(o, dict) and isinstance(o.get("identifier"), dict) and o["identifier"].get("system") == ORG_SYSTEM}
+
+
 def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = True, names: dict | None = None) -> bool:
     """True if this facility may see this resource."""
     rtype = resource.get("resourceType")
@@ -245,7 +251,7 @@ def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = T
     if rtype in ("Patient", "OperationOutcome") or rtype in DIRECTORY:
         return True
     if rtype == "Consent":    # a patient's consent tells others what exists: only its recorders see it
-        return org in {o.get("identifier", {}).get("value") for o in resource.get("organization", [])}
+        return org in recorders(resource)
     if rtype == "Subscription" or not has_patient:
         return False          # someone else's, or no patient to judge it by: fail closed
     default = not labels(resource) & SENSITIVE
@@ -257,18 +263,26 @@ def decide(resource: dict, consent: dict | None, org: str, has_patient: bool = T
     return default if found is None else found
 
 
-def consents_for(ex: Exchange, euid: str, cache: dict) -> list[dict] | None:
-    """Every active Consent of the patient, or None if there is none. More than one can exist: a
-    patient may consent at several facilities. Fails closed: if the SHR cannot answer, raise."""
-    if euid not in cache:
+def person_of(ex: Exchange, euid: str) -> tuple[str, ...]:
+    """Every EUID of the person, the surviving one first. After a steward merges two people, the
+    shared record still holds records, and Consents, under the EUID that was merged away."""
+    from identity import euids_of     # identity.py is in this folder; imported here, as feed.py does
+    return euids_of(ex, euid)
+
+
+def consents_for(ex: Exchange, euids: tuple[str, ...], cache: dict) -> list[dict] | None:
+    """Every active Consent of the person, under any of their EUIDs, or None if there is none. More
+    than one can exist: a patient may consent at several facilities. Fails closed: if the SHR
+    cannot answer, raise."""
+    if euids not in cache:
         r = ex.call("Shared health record: the patient's consents", "GET", f"{SHR}/Consent",
-                    params={"patient": f"Patient/{euid}", "status": "active", "_count": 100})
+                    params={"patient": ",".join(f"Patient/{e}" for e in euids), "status": "active", "_count": 100})
         body = r.json() if r.ok else {}
         if not r.ok or any(link.get("relation") == "next" for link in body.get("link", [])):
             # Not every Consent was read (or none could be): a deny on a page not read would be missed.
             raise Problem(502, "The exchange could not read all of the patient's consents, so it shows nothing.")
-        cache[euid] = [e["resource"] for e in body.get("entry", [])] or None
-    return cache[euid]
+        cache[euids] = [e["resource"] for e in body.get("entry", [])] or None
+    return cache[euids]
 
 
 def names_of(ex: Exchange, consents: list[dict] | None, names: dict) -> dict:
@@ -327,22 +341,26 @@ def audit_break_glass(ex: Exchange, euids: set[str], reason: str) -> None:
         "entity": [{"what": {"reference": f"Patient/{e}"}} for e in sorted(euids)]
                   + [{"what": {"identifier": {"value": ex.transaction_id}}, "description": "OpenHIM transaction"}],
     }
-    ex.call("Shared health record: record the emergency access", "POST", f"{SHR}/AuditEvent", json=event)
+    r = ex.call("Shared health record: record the emergency access", "POST", f"{SHR}/AuditEvent", json=event)
+    if r.status_code not in (200, 201):
+        # No record of the access, no access: breaking the glass is allowed only because it is seen.
+        raise Problem(503, "The exchange could not record this emergency access, so it shows nothing. Try again.",
+                      code="transient")
 
 
 def enforce(ex: Exchange, body: dict) -> dict:
     org = facility(ex)        # a client with no facility code gets 403, never the body unfiltered
-    if not ex.config.get("enforceConsent", True):
-        ex.properties["consent"] = "not enforced (mediator setting)"
-        return body
     resources = [e["resource"] for e in body.get("entry", []) if "resource" in e] if body.get("resourceType") == "Bundle" else [body]
-    euids = {p for p in map(patient_of, resources) if p}
+    people: dict = {}         # each EUID found -> all of that person's EUIDs, the surviving one first
+    for euid in {p for p in map(patient_of, resources) if p}:
+        people[euid] = person_of(ex, euid)
     if ex.purpose == "ETREAT":
         role = ex.user["extensions"]["ihe_iua"]["subject_role"]["code"] if ex.user else None
         if role not in BREAK_GLASS_ROLES:
             raise Problem(403, f"A {role or 'request without a user'} may not break the glass.", code="forbidden")
+        euids = {people[p][0] for p in people}                  # people, not EUIDs: a merged person is one
         others = [r for r in resources if r.get("resourceType") not in DIRECTORY | {"OperationOutcome"}
-                  and patient_of(r) not in euids]
+                  and patient_of(r) not in people]
         if not ex.patient_scoped or len(euids) != 1 or others or (ex.scoped_euid and euids != {ex.scoped_euid}):
             raise Problem(403, "Breaking the glass is for one patient's records at a time.", code="forbidden")
         audit_break_glass(ex, euids, ex.purpose_reason or "emergency")
@@ -358,7 +376,7 @@ def enforce(ex: Exchange, body: dict) -> dict:
         if document and i == 0 and resource.get("resourceType") == "Composition":
             ok = True         # a document's header stays; tidy_document fixes its sections
         else:
-            consents = consents_for(ex, euid, cache) if euid else None
+            consents = consents_for(ex, people[euid], cache) if euid else None
             ok = allowed_by_all(resource, consents, org, bool(euid), names_of(ex, consents, names))
         allowed.append(ok)
         withheld += not ok

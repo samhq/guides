@@ -26,8 +26,12 @@ What a write may change
     conditional create (ifNoneExist) may match only the sender's own records.
   - Registry types belong to the data steward, AuditEvent and Provenance to the exchange: no
     facility writes them, alone or inside a Bundle.
-  - A Consent must have the scope patient-privacy (the only kind consent.py evaluates) and name the
-    facility recording it in Consent.organization. Consents and AuditEvents are never deleted.
+  - A Consent must have the scope patient-privacy (the only kind consent.py evaluates), name the
+    facility recording it in Consent.organization (by its facility code, in ORG_SYSTEM), and be
+    about a patient that facility has registered. Consents and AuditEvents are never deleted.
+  - A Subscription's criteria name one patient's records of one clinical type (check_criteria),
+    and records.subscription replaces its channel: notifications carry no data.
+  - A Task updated by its owner, alone or inside a Bundle, keeps its writer as its source.
 
 The facility registry (channel "Facility registry: read": facilities, the laboratory, the steward)
   GET <registry type>, <registry type>/<id>, <registry type>/_history, <registry type>/<id>/_history[/<v>]
@@ -51,6 +55,7 @@ WRITABLE = {"Encounter", "Condition", "Observation", "DiagnosticReport", "Servic
             "DocumentReference", "List", "Binary", "MedicationRequest", "MedicationStatement",
             "AllergyIntolerance", "Immunization", "Procedure", "CarePlan"}
 READABLE = WRITABLE | {"Consent", "Subscription", "AuditEvent"}
+PATIENT_KEYS = {"patient", "subject", "patient.identifier", "subject.identifier"}
 REGISTRY = {"Organization", "Location", "HealthcareService", "Endpoint", "Practitioner", "PractitionerRole",
             "OrganizationAffiliation"}
 NEVER_DELETE = {"Consent", "AuditEvent", "Provenance"} | REGISTRY
@@ -71,16 +76,19 @@ READ_PARAMS = {
     "patient.identifier": (TOKEN, None),
     "subject.identifier": (TOKEN, None),
     "identifier": (rf"{TOKEN}|{VALUE}", None),
-    "status": (r"[a-z\-]{1,32}", None),
+    "status": (r"[a-z\-]{1,32}", {"DiagnosticReport", "DocumentReference", "Observation", "Task"}),
     "code": (TOKEN, None),
     "_lastUpdated": (rf"(?:gt|ge|lt|le){INSTANT}", None),
-    "_sort": (r"-?(?:date|authored-on|_lastUpdated)", None),
+    "_sort": (r"-?(?:date|authored-on|_lastUpdated)", None),         # and SORT_TYPES, below
     "_count": (r"[1-9][0-9]?|100", None),
     "owner": (rf"Organization/{ID}", {"Task"}),
     "_include": (r"Task:focus", {"Task"}),
     "entity": (rf"Patient/{ID}", {"AuditEvent"}),
     "url": (r"https?://[^\s|,]+", {"Subscription"}),
 }
+# The types the labs sort by each value on (each has that search parameter in FHIR R4; others do too,
+# but the exchange passes only what the guide uses). _lastUpdated exists on every type.
+SORT_TYPES = {"date": {"AuditEvent", "DiagnosticReport", "Observation"}, "authored-on": {"Task"}}
 # Search parameters on the facility registry, and the _include values that stay inside it.
 REGISTRY_PARAMS = {
     "identifier": rf"{TOKEN}|{VALUE}",
@@ -94,7 +102,7 @@ REGISTRY_PARAMS = {
     "_include": r"HealthcareService:organization|HealthcareService:location|PractitionerRole:practitioner|Organization:endpoint",
     "_summary": r"count",
     "_count": r"[1-9][0-9]{0,2}",
-    "_since": INSTANT,
+    "_since": r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})",   # a full instant: HAPI refuses a date alone
 }
 
 
@@ -128,6 +136,9 @@ def check_shared_read(path: str, params: dict) -> None:
             refuse(f"The exchange passes {key} only on {', '.join(sorted(types))}.", 400)
         if not isinstance(value, str) or not re.fullmatch(form, value):
             refuse(f"The exchange passes {key} once, in the form the guide uses.", 400)
+        if key == "_sort" and parts[0] not in SORT_TYPES.get(value.lstrip("-"), {parts[0]}):
+            refuse(f"The exchange passes _sort={value.lstrip('-')} only on "
+                   f"{', '.join(sorted(SORT_TYPES[value.lstrip('-')]))}.", 400)
 
 
 def check_registry_read(path: str, params: dict) -> None:
@@ -216,6 +227,37 @@ def references(node):
             yield from references(item)
 
 
+def check_criteria(criteria) -> None:
+    """A Subscription's criteria: one clinical type, one patient (one of PATIENT_KEYS) and, if the type
+    has it, a status: nothing else. A notification carries no data (records.subscription drops the
+    payload), but it still says that something matching happened, so the criteria may not ask about
+    everyone, nor about the records themselves (a code would tell of a diagnosis the facility may not see)."""
+    rtype, _, query = criteria.partition("?") if isinstance(criteria, str) else ("", "", "")
+    if rtype not in WRITABLE - {"Binary"}:      # Binary has no patient search parameter for criteria to use
+        refuse(f"A facility may subscribe only to clinical records that name a patient, not to {rtype or 'nothing'}.")
+    pairs = parse_qsl(query, keep_blank_values=True)
+    keys = [k for k, _ in pairs]
+    if len(set(keys)) != len(keys):
+        refuse("A subscription's criteria name each search parameter once.", 400)
+    if len(set(keys) & PATIENT_KEYS) != 1:
+        refuse("A subscription's criteria must name one patient (patient, subject, patient.identifier or "
+               "subject.identifier): a facility may not be told about everyone's records.")
+    if set(keys) - PATIENT_KEYS - {"status"}:
+        refuse(f"A subscription's criteria name a patient and a status, nothing else: not "
+               f"{', '.join(sorted(set(keys) - PATIENT_KEYS - {'status'}))}, which would ask about the records themselves.")
+    check_shared_read(f"/{rtype}", dict(pairs))
+
+
+def registered_by(ex: Exchange, patient: dict, org: str) -> bool:
+    """Has this facility registered the patient? True if one of the person's records in the client
+    registry is managed by it (feed.tidy sets managingOrganization from OpenHIM's client ID)."""
+    from identity import golden_by_euid, members, resolve
+    golden = golden_by_euid(ex, resolve(ex, patient))
+    return golden is not None and any(
+        (r.get("managingOrganization") or {}).get("identifier") == {"system": ORG_SYSTEM, "value": org}
+        for r in members(ex, golden["id"]))
+
+
 def check_resource(ex: Exchange, resource: dict, method: str, url: str) -> None:
     rtype = resource.get("resourceType")
     if rtype != url.lstrip("/").split("/")[0].split("?")[0]:
@@ -228,10 +270,14 @@ def check_resource(ex: Exchange, resource: dict, method: str, url: str) -> None:
         if not consent.only_coding(resource.get("scope"), consent.PRIVACY):
             refuse("The exchange records only Consents with the scope patient-privacy: they are the only kind its "
                    "consent rules can evaluate.", 422)
-        named = {o.get("identifier", {}).get("value") for o in resource.get("organization", [])}
-        if org_of(ex) not in named:
-            refuse("A facility can record a Consent only in its own name (Consent.organization).")
-    elif rtype not in WRITABLE and not (rtype == "Subscription" and method == "POST"):
+        if org_of(ex) not in consent.recorders(resource):
+            refuse(f"A facility can record a Consent only in its own name: Consent.organization with the identifier "
+                   f"{ORG_SYSTEM}|{org_of(ex)}.")
+        if not isinstance(resource.get("patient"), dict) or not registered_by(ex, resource["patient"], org_of(ex)):
+            refuse("A facility can record a Consent only for a patient it has registered.")
+    elif rtype == "Subscription" and method == "POST":
+        check_criteria(resource.get("criteria"))
+    elif rtype not in WRITABLE:
         refuse(f"Facilities cannot write {rtype} through the exchange.")
     if method == "PUT":
         for current in lookup(ex, url):

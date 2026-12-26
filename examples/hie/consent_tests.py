@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "mediator")]
 
 import consent  # noqa: E402
-from common import ORG_SYSTEM  # noqa: E402
+from common import EUID, ORG_SYSTEM  # noqa: E402
 from exchange import Exchange, Problem  # noqa: E402
 from privacy import consent as nasrins_consent  # noqa: E402
 
@@ -156,6 +156,12 @@ def main() -> None:
     both = [to("permit", org("SOUTHFIELD-GH"), securityLabel=PSY), to("deny", org("SOUTHFIELD-GH"))]
     expect("a permit and a deny side by side, in either order: the deny wins",
            not sees(psy, privacy(*both), "SOUTHFIELD-GH") and not sees(psy, privacy(*reversed(both)), "SOUTHFIELD-GH"))
+    deny = privacy(to("deny", org("SOUTHFIELD-GH")))                       # recorded at Riverside
+    own = privacy(to("permit", org("SOUTHFIELD-GH"), securityLabel=PSY))   # Southfield's own permit for itself
+    shown = lambda r, cs: consent.allowed_by_all(r, cs, "SOUTHFIELD-GH", True, NAMES)  # noqa: E731
+    expect("with two active Consents, a record is shown only if both allow it: Southfield's own permit does not undo "
+           "Riverside's deny, in either order, and opens PSY to it when it is the only one",
+           not any(shown(r, cs) for r in (plain, psy) for cs in ([deny, own], [own, deny])) and shown(psy, [own]))
 
     print("\nreading the consents")
 
@@ -165,19 +171,47 @@ def main() -> None:
         def json(self):
             return {"resourceType": "Bundle", "entry": [{"resource": privacy()}] * 100,
                     "link": [{"relation": "next", "url": "http://localhost:5001/fhir?_getpages=x"}]}
-    reader = Exchange("southfield-gh", "test", {"enforceConsent": True})
+    reader = Exchange("southfield-gh", "test", {})
     reader.call = lambda *args, **kwargs: FullPage()
     try:
-        consent.consents_for(reader, "1", {})
+        consent.consents_for(reader, ("1",), {})
         status = 200
     except Problem as p:
         status = p.status
     expect(f"a patient with more Consents than one page holds is refused, not judged on the first page: HTTP {status}",
            status == 502)
 
+    print("\nbreaking the glass")
+
+    class Answer:
+        def __init__(self, status: int, body: dict | None = None):
+            self.status_code, self.ok, self.body = status, status < 400, body or {}
+
+        def json(self):
+            return self.body
+
+        def raise_for_status(self):
+            pass
+    golden = {"resourceType": "Patient", "id": "1", "identifier": [{"system": EUID, "value": "1"}]}
+
+    def unrecorded(name, method, url, **kwargs):  # the client registry answers; storing the AuditEvent fails
+        if method == "POST" and url.endswith("/AuditEvent"):
+            return Answer(500)
+        return Answer(200, {"resourceType": "Bundle", "entry": [{"resource": golden}]})
+    doctor = Exchange("southfield-gh", "test", {})
+    doctor.call, doctor.purpose, doctor.patient_scoped, doctor.scoped_euid = unrecorded, "ETREAT", True, "1"
+    doctor.user = {"iss": "https://idp.northbrook.example", "sub": "sg-dr-farhan", "extensions": {"ihe_iua": {
+        "subject_name": "Dr Farhan Kabir", "subject_role": {"system": "urn:role", "code": "doctor"}}}}
+    try:
+        consent.enforce(doctor, {"resourceType": "Bundle", "entry": [{"resource": psy}]})
+        status = 200
+    except Problem as p:
+        status = p.status
+    expect(f"a doctor breaking the glass sees nothing if the AuditEvent cannot be stored: HTTP {status}", status == 503)
+
     print("\nclients")
     try:
-        consent.enforce(Exchange("kalibari-cc", "test", {"enforceConsent": True}), {"resourceType": "Bundle", "entry": [{"resource": plain}]})
+        consent.enforce(Exchange("kalibari-cc", "test", {}), {"resourceType": "Bundle", "entry": [{"resource": plain}]})
         status = 200
     except Problem as p:
         status = p.status

@@ -126,7 +126,7 @@ log = admin().get(f"{HIM_API}/transactions", params={
     "filters": json.dumps({"request.path": "/fhir/Organization", "response.status": 200})}).json()
 ```
 
-`filters` is a MongoDB query on the transaction's fields, and `filterRepresentation=full` includes the bodies and the mediator's details. The console's **Transaction Log** page shows the same, with filters for channel, client, status and time.
+`filters` is a MongoDB query on the transaction's fields, and `filterRepresentation=full` includes the bodies and the mediator's details. OpenHIM 8.5.0 does not honour every MongoDB operator: `$ne` works, but a `$regex` is dropped without an error, so `{"request.path": {"$regex": "^/nonexistent"}}` matches every transaction, as many as `filterLimit` allows. Filter by exact values, or by the channel's `_id` (`channelID`), or filter in Python. The console's **Transaction Log** page shows the same, with filters for channel, client, status and time.
 
 ## What else OpenHIM can do
 
@@ -154,17 +154,17 @@ from common import HIM_API, admin
 s = admin()
 client_id = {c["clientID"]: c["_id"] for c in s.get(f"{HIM_API}/clients").json()}["southfield-gh"]
 channel = {c["_id"]: c["name"] for c in s.get(f"{HIM_API}/channels").json()}
-log = s.get(f"{HIM_API}/transactions", params={"filterLimit": 100, "filters": json.dumps(
+log = s.get(f"{HIM_API}/transactions", params={"filterLimit": 1000, "filters": json.dumps(
     {"clientID": client_id, "status": {"$ne": "Successful"}})}).json()
 for t in log:
     print(t["status"], t["request"]["method"], t["request"]["path"], t["response"]["status"], channel[t["channelID"]])
 ```
 
-At this point in the guide, nothing: Southfield has not sent anything yet. After [Part 16](../consent/) there are 40, all `Completed` with `401`, `403` or `400`: Southfield's attempts to get around consent, each one logged. Each further run of the labs adds as many again. Asking with the client's name instead of its `_id` fails with a 500 and a "Cast to ObjectId failed" message.
+At this point in the guide, nothing: Southfield has not sent anything yet. After [Part 16](../consent/) there are 60, all `Completed` with `400`, `401`, `403` or `422`: Southfield's attempts to get around consent, each one logged. Each further run of the labs adds as many again. `filterLimit` caps the answer, without saying that more exist: with a limit of 100, a third run would show 100, not 180. Asking with the client's name instead of its `_id` fails with a 500 and a "Cast to ObjectId failed" message.
 
    </details>
 
-2. Re-run a failed transaction. Stop the mediator, send `curl -s -u "riverside-clinic:$PASS" "localhost:5001/fhir/Patient?family=Akter" -o /dev/null -w "%{http_code}\n"`, start the mediator again, then re-run the failed transaction with `admin().post(f"{HIM_API}/tasks", json={"tids": [<its _id>], "batchSize": 1, "paused": False})`.
+2. Re-run a failed transaction. Stop the mediator, send `curl -s -u "riverside-clinic:$PASS" "localhost:5001/fhir/Patient?given=Nasrin&family=Akter" -o /dev/null -w "%{http_code}\n"`, start the mediator again, then re-run the failed transaction with `admin().post(f"{HIM_API}/tasks", json={"tids": [<its _id>], "batchSize": 1, "paused": False})`.
 
    <details><summary>What you should see</summary>
 

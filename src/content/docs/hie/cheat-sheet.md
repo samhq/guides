@@ -51,11 +51,10 @@ s.get(f"{API}/transactions", params={"filterLimit": 20, "filterRepresentation": 
 s.put(f"{API}/users/root@openhim.org", json={"password": new})            # change a user's password
 s.post(f"{API}/keystore/key", json={"key": pem}); s.post(f"{API}/keystore/cert", json={"cert": pem})
 s.post(f"{API}/keystore/ca/cert", json={"cert": pem}); s.post(f"{API}/restart")
-s.put(f"{API}/mediators/{urn}/config", json={"enforceConsent": False})    # a mediator's settings
 s.post(f"{API}/tasks", json={"tids": [transaction_id], "batchSize": 1, "paused": False})   # re-run
 ```
 
-In transaction filters, `clientID` and `channelID` are OpenHIM's internal `_id`s; MongoDB operators such as `{"$ne": "Successful"}` work. A re-run is a new transaction whose `parentID` is the original; transactions with no request body have `canRerun: false`.
+In transaction filters, `clientID` and `channelID` are OpenHIM's internal `_id`s; MongoDB operators such as `{"$ne": "Successful"}` work, but OpenHIM 8.5.0 ignores `$regex` without an error (the filter is dropped, and every transaction matches): filter by `channelID` or exact values instead. A re-run is a new transaction whose `parentID` is the original; transactions with no request body have `canRerun: false`.
 
 Client password hash: `sha512(password + salt)` as hex. Mutual TLS: the client's `certFingerprint`, SHA-1, upper case with colons; its CA in `keystore/ca`. Server keys must be RSA.
 
@@ -63,7 +62,7 @@ Client password hash: `sha512(password + salt)` as hex. Mutual TLS: the client's
 
 | Step | Call |
 |---|---|
-| Register | `POST /mediators` with `urn`, `version`, `name`, `endpoints`, `configDefs`, `config` |
+| Register | `POST /mediators` with `urn`, `version`, `name`, `endpoints` (and `configDefs`, `config` for settings, which this mediator does not declare) |
 | Heartbeat | `POST /mediators/<urn>/heartbeat` with `{"uptime": seconds, "config": true}`; the answer has the settings when they change |
 | Know the caller | headers `X-OpenHIM-ClientID`, `X-OpenHIM-TransactionID` |
 | Answer | `Content-Type: application/json+openhim` |
@@ -136,10 +135,10 @@ Splink 5: `db = DuckDBAPI(connection=con)`, `Linker(db.register("table"), settin
 |---|---|
 | PIXm Patient Identity Feed (ITI-104) | `PUT /fhir/Patient?identifier=<system>\|<value>` with the Patient |
 | PIXm Query (ITI-83) | `GET /fhir/Patient/$ihe-pix?sourceIdentifier=<system>\|<value>&targetSystem=<system>` → Parameters with `targetIdentifier`, `targetId`; unknown number `404`, unknown source system `400`, unknown target system `403` |
-| PDQm Query (ITI-78) | `GET /fhir/Patient?family=..&given=..&birthdate=..&gender=..&identifier=..` |
-| PDQm Match (ITI-119) | `POST /fhir/Patient/$match` with Parameters `resource` (a Patient), `count`, `onlyCertainMatches` → Bundle with `search.score` and the `match-grade` extension |
+| PDQm Query (ITI-78) | `GET /fhir/Patient?family=..&given=..&birthdate=..&gender=..&identifier=..`: an identifier, a given and a family name, or one name with the birth date or the phone; whole names, matched exactly; `_count` up to 20 |
+| PDQm Match (ITI-119) | `POST /fhir/Patient/$match` with Parameters `resource` (a Patient: one name with up to two given names, birth date, sex, one city, up to two phones and identifiers), `count` (1 to 10), `onlyCertainMatches` → Bundle with `search.score` and the `match-grade` extension |
 | mCSD Find Matching Care Services (ITI-90) | `GET /fhir/Location?partof=..&type=..`, `HealthcareService?service-type=..&_include=HealthcareService:organization`, `Location?near=lat\|long\|10\|km` |
-| mCSD Request Care Services Updates (ITI-91) | `GET /fhir/Location/_history?_since=<time>` |
+| mCSD Request Care Services Updates (ITI-91) | `GET /fhir/Location/_history?_since=<instant>`, such as `2026-12-25T09:00:00Z` |
 | MHD Provide Document Bundle (ITI-65) | `POST /fhir` transaction: List (`submissionset`), DocumentReference, Binary |
 | MHD Find Document References (ITI-67) | `GET /fhir/DocumentReference?patient.identifier=..&status=current` |
 | MHD Retrieve Document (ITI-68) | `GET` the attachment's `url` (here a FHIR Binary in JSON, not the raw document) |
@@ -151,8 +150,10 @@ Splink 5: `db = DuckDBAPI(connection=con)`, `Linker(db.register("table"), settin
 ```json
 {"resourceType": "Subscription", "status": "requested",
  "criteria": "DiagnosticReport?patient.identifier=<clinic-number>|CN-000512&status=final",
- "channel": {"type": "rest-hook", "endpoint": "(set by the exchange)", "payload": "application/fhir+json"}}
+ "channel": {"type": "rest-hook"}}
 ```
+
+The exchange sets the channel itself: its own endpoint, no payload (an empty `POST` to the facility's inbox, then a catch-up read with `_lastUpdated=gt<time, to the millisecond>`). Criteria name one patient (`patient`, `subject`, `patient.identifier` or `subject.identifier`) and one clinical type.
 
 Task status: `requested` → `accepted` → `in-progress` → `completed` (or `rejected`, `cancelled`, `failed`); `businessStatus` for details; `focus` → the ServiceRequest; `owner` → the performer's Organization; `output` → the result.
 

@@ -55,7 +55,7 @@ The laboratory finds work with a search, through the exchange:
 GET /fhir/Task?owner=Organization/<lab>&status=requested&_sort=authored-on
 ```
 
-It could also subscribe to that search ([Part 13](../notifications/)) and be told of each new order. It accepts an order by updating the Task, does the test, sends the result (an Observation and a DiagnosticReport, both `basedOn` the ServiceRequest), and completes the Task with the report as its `output`.
+An exchange could also let it subscribe to that search and be told of each new order; this one accepts only subscriptions about one patient ([Part 13](../notifications/#where-notifications-go)), so the laboratory searches. It accepts an order by updating the Task, does the test, sends the result (an Observation and a DiagnosticReport, both `basedOn` the ServiceRequest), and completes the Task with the report as its `output`.
 
 ## Run it
 
@@ -78,7 +78,7 @@ Both stories follow the same steps:
 
 1. **Riverside places the order**: one transaction with the ServiceRequest and the Task, the patient named by Riverside's number, as always. The mediator resolves her and stamps Riverside as the source.
 2. **The laboratory finds it** in its worklist, **accepts** it, **reports** the result, and **completes** the Task with the report as output. Each step is a write through the exchange, as the `northbrook-lab` client, so OpenHIM's log shows the whole story with timestamps.
-3. **Riverside reads the Task** and follows its output to the result. Riverside's notification inbox also received the report, because of the subscription from Part 13: the result is a final DiagnosticReport for Nasrin.
+3. **Riverside reads the Task** and follows its output to the result. Riverside's notification inbox was also told of the report, because of the subscription from [Part 13](../notifications/): the result is a final DiagnosticReport for Nasrin.
 
 The referral is the same with a different owner (the district hospital) and a different output: the discharge letter from [Part 12](../documents/). Order to admission to discharge to letter, all linked.
 
@@ -97,7 +97,16 @@ Whatever the format, the questions are the ones Task answers: who should do it, 
 
 ## Things to try
 
-1. Write a short script, as the laboratory, that lists its worklist: every Task it owns with status `requested`, with the test asked for (follow `focus` to the ServiceRequest) and the patient. `orders.py` completes its own orders, so place one that stays open first: `from orders import place, organization, LOINC`, then `place(clinic, {"code": {"coding": [{"system": LOINC, "code": "2160-0"}]}}, organization(clinic, "NORTHBROOK-LAB"), "my-order-1")` as Riverside.
+1. Write a short script, as the laboratory, that lists its worklist: every Task it owns with status `requested`, with the test asked for (follow `focus` to the ServiceRequest) and the patient. `orders.py` completes its own orders, so first place one, as Riverside, that stays open:
+
+   ```python
+   from common import client
+   from orders import LOINC, organization, place
+
+   clinic = client("riverside-clinic")
+   place(clinic, {"code": {"coding": [{"system": LOINC, "code": "2160-0", "display": "Creatinine [Mass/volume] in Serum or Plasma"}]}},
+         organization(clinic, "NORTHBROOK-LAB"), "my-order-1")
+   ```
 
    <details><summary>What you should see</summary>
 
@@ -118,8 +127,10 @@ for e in b.get("entry", []):
         print(f"Task/{t['id']}", requests[t["focus"]["reference"]]["code"]["coding"][0]["display"], t["for"]["reference"])
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py orders-and-referrals 1" mask="Task/\d+" mask="Patient/[0-9a-f-]{36}" -->
 ```text
-Task/2776 Creatinine [Mass/volume] in Serum or Plasma Patient/e684cd20-e272-4bc6-9db6-f971b2fd5849
+...
+Task/2795 Creatinine [Mass/volume] in Serum or Plasma Patient/796cf88e-b1a1-4672-a9b5-fc0ae967dd0c
 ```
 
 `_include=Task:focus` brings each Task's ServiceRequest in the same answer, so one request fills the worklist. The patient is `Patient/<EUID>`: to show a name, the laboratory reads the person from the exchange, or asks PIXm for the patient's number in its own system. Ids differ on your run.
@@ -138,7 +149,7 @@ Task/2776 Creatinine [Mass/volume] in Serum or Plasma Patient/e684cd20-e272-4bc6
 
    <details><summary>What you should see</summary>
 
-   `status` set to `rejected` if it never accepted the Task, or `failed` if it had (accepted, then could not finish), with `statusReason` saying why ("sample haemolysed") and `businessStatus` for the detail people use ("new sample needed"). The ServiceRequest stays as Riverside wrote it. Riverside, reading the Task or notified of the change, sees that the order did not succeed and why, and can place a new one; nothing is left waiting silently.
+   `status` set to `rejected` if it never accepted the Task, or `failed` once the work was under way (`in-progress`, then could not finish), with `statusReason` saying why ("sample haemolysed") and `businessStatus` for the detail people use ("new sample needed"). The ServiceRequest stays as Riverside wrote it. Riverside, reading the Task or notified of the change, sees that the order did not succeed and why, and can place a new one; nothing is left waiting silently.
 
    </details>
 

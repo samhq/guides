@@ -15,7 +15,7 @@ The Northbrook client registry is HAPI FHIR with its **MDM** (master data manage
 MDM keeps two kinds of Patient:
 
 - **Source records**: the registrations, as facilities sent them, plus the matching copy of the name and the tidy phone number the mediator adds ([Part 5](../mediators/)). Riverside's CN-000512 is one; the hospital's DH-80431 is another.
-- **Golden records**: one per person, created and kept up to date by MDM. Each has an **enterprise ID** (EUID), an identifier in the system `http://hapifhir.io/fhir/NamingSystem/mdm-golden-resource-enterprise-id`, and a tag that marks it as golden. Its name, birth date and other details come from its sources; by default, from the first.
+- **Golden records**: one per person, created and kept up to date by MDM. Each has an **enterprise ID** (EUID), an identifier in the system `http://hapifhir.io/fhir/NamingSystem/mdm-golden-resource-enterprise-id`, and a tag that marks it as golden. Its name, birth date and other details come from its sources. In this guide's run, when the hospital's record for Nasreen Akhter joined Nasrin's person (the last lab in this part), her golden record took the hospital's spelling, "Nasreen Akhter", in place of Riverside's "Nasrin Akter": the golden record followed the newest source, not the first.
 
 Between them are **links**, each with a result and a source:
 
@@ -83,7 +83,7 @@ That is the big difference from Part 7. Fellegi-Sunter weighs evidence; HAPI's r
 
 Three things in HAPI's behaviour shaped these rules, and each is worth knowing before you write your own:
 
-1. **A candidate search can return everyone.** A first version blocked on `address`. Every Northbrook address includes "Northbrook", so every search returned every patient, and matching slowed to a crawl. The village is in `address.city`, and the rule blocks on `address-city`.
+1. **A candidate search can return everyone.** Blocking on `address` would do it: every Northbrook address includes "Northbrook", so every search would return every patient, and matching would slow to a crawl. The village is in `address.city`, and the rule blocks on `address-city`.
 2. **A name field matches if any value matches any value.** `name.given` is a list, and one agreeing element is enough. That is why the mediator gives the matching rules a copy of the name with "Md." moved to `prefix` ([Part 5](../mediators/)); otherwise every "Md." would agree with every other. It also means that when a clerk typed the whole name in one box, the family name sits among the given names, and can agree with someone else's given name.
 3. **Matching runs in the background.** A new record is stored at once and linked a moment later. The mediator waits for the link before answering; a bulk load does not.
 
@@ -100,7 +100,7 @@ sent 3176 registrations in 165 s: {200: 1, 201: 3175}
 waiting for the client registry to finish linking......................................................................... 3209 links
 ```
 
-One registration answers `200`, not `201`: Nasrin's record at Riverside, which you registered in [Part 5](../mediators/). The registrations take a couple of minutes, and MDM takes a few more to link them. Now measure what it did against `truth.csv`:
+One registration answers `200`, not `201`: Nasrin's record at Riverside, which you registered in [Part 5](../mediators/). The registrations take a couple of minutes, and MDM takes a few more to link them. If you did Part 5's first exercise, the registry also holds CN-000901, so the counts of links and `MATCH` links from here on, and of the records the steward's model is trained on, are one higher than below. Now measure what it did against `truth.csv`:
 
 ```bash
 python3 registry/measure.py
@@ -113,7 +113,7 @@ MATCH links                        precision 1.000  recall 0.553  (784 right, 0 
 possible matches: 300 of 409 records are the person MDM suspects
 ```
 
-Precision is perfect or nearly so: MDM's automatic matches are almost never wrong. Recall is about half: many true pairs differ in a birth date or a spelling that no rule allows for, and those people have two golden records instead of one. And a few hundred registrations have only `POSSIBLE_MATCH` links, no person at all, until someone decides. For those patients the exchange refuses clinical records ([Part 11](../the-shared-health-record/)); what a clinic's software should do while it waits is in [Part 18](../in-production/#merges-unmerges-and-the-shared-record).
+Precision is perfect or nearly so: MDM's automatic matches are almost never wrong. Recall is about half: many true pairs differ in a birth date or a spelling that no rule allows for, and those people have two golden records instead of one. And a few hundred registrations have only `POSSIBLE_MATCH` links, no person at all, until someone decides. For those patients the exchange refuses clinical records ([Part 11](../the-shared-health-record/)); what a clinic's software should do while it waits is in [Part 18](../in-production/#facilities-that-go-offline).
 
 That is what cautious rules do. The work they leave is the data steward's.
 
@@ -159,6 +159,8 @@ golden records to merge: 105 pairs (not merged: run with --apply)
 wrote out/registry/review.csv
 ```
 
+The counts in these outputs measure different things, which is why they do not add up. `measure.py` counts links (425 `POSSIBLE_MATCH`) and records with no `MATCH` link (409): a record can be a possible match for two people. `steward.py` counts the records it accepts (247) but the links it rejects (87) or leaves for review (85). 
+
 Then let it act, twice: merges can make new possible matches clear.
 
 ```bash
@@ -167,6 +169,8 @@ python3 registry/steward.py --apply
 python3 registry/measure.py
 ```
 
+Each `steward.py --apply` prints lines like the ones above (the second run: `5 accepted, 0 rejected, 84 left for review`); this is what `measure.py` prints after them:
+
 ```text
 3386 links: 3098 MATCH, 87 NO_MATCH, 9 POSSIBLE_DUPLICATE, 84 POSSIBLE_MATCH, 108 REDIRECT
 2047 golden records for 2000 real people; 84 records wait for a steward, with no golden record of their own
@@ -174,7 +178,7 @@ MATCH links                        precision 0.994  recall 0.886  (1256 right, 8
 possible matches: 54 of 84 records are the person MDM suspects
 ```
 
-Recall rises a lot, and precision stays high: from 784 to 1,256 true pairs joined, at the cost of 8 false ones. The helper sorts the records before training, so on the same registry it makes the same decisions every time. What is left is in `out/registry/review.csv`, one doubtful pair per line, with the score and both records side by side: the queue a person works through.
+The steward's counts, and the link and golden-record counts after it, can differ by one or two between runs from empty servers (one of our runs gave 86 rejected and 86 left for review, against 87 and 85 above); precision and recall changed by 0.001 at most. Recall rises a lot, and precision stays high: from 784 to 1,256 true pairs joined, at the cost of 8 false ones. The helper sorts the records before training, so on the same registry it makes the same decisions every time. What is left is in `out/registry/review.csv`, one doubtful pair per line, with the score and both records side by side: the queue a person works through.
 
 Look at what the helper has done, though. It made 8 false matches where MDM alone made none, and it made them through `$mdm-update-link` and `$mdm-merge-golden-resources`, which HAPI records as `MANUAL`: decisions MDM will never revisit, as if a person had taken each one. With no unmerge operation, none of the eight can be undone by anything this guide has shown. That is a fair picture of what automation in a steward's name costs. A real registry would record such decisions as a source of their own, not as a person's (for example, by having the tool tag the links it set, or keep its own log of them, since HAPI's link source has only `AUTO` and `MANUAL`), sample them regularly for review, and let a person approve merges, which are the decisions hardest to reverse.
 
@@ -196,7 +200,7 @@ Riverside asks for Patient/a6d24dde...: HTTP 200, the person is Patient/1414ab10
   PDQm by the old EUID finds Patient/1414ab10-ce00-4605-8e18-7005f283144c
 ```
 
-The mediator also writes clinical records under the surviving EUID, whichever EUID a facility sends, so nothing new is split. Records written under the old EUID before the merge stay where they were: the shared record does not move them ([Part 18](../in-production/#merges-unmerges-and-the-shared-record)).
+The mediator also writes clinical records under the surviving EUID, whichever EUID a facility sends, so nothing new is split. Records written under the old EUID before the merge stay where they were: the shared record does not move them ([Part 18](../in-production/#merges-unmerges-and-the-shared-record)). So the mediator reads them where they are. A search about the person asks the shared record for every EUID they have had (`patient=Patient/<EUID>,Patient/<old EUID>`), and consent is decided on every Consent recorded under any of them: otherwise a Consent recorded before the merge would stop applying, and a facility the patient had refused would see her new records. `enforcement.py`, in [Part 16](../consent/#trying-to-get-around-it), merges two people after one of them has records and a Consent, and checks both. An AuditEvent search by patient (`entity`) covers every EUID too, so an emergency access recorded before the merge is still found. Two things are not covered: a patient summary (`$summary`), which HAPI builds from the records under the surviving EUID only, and a Subscription stored before the merge, whose criteria name only the EUIDs the person had then.
 
 :::caution[HAPI FHIR and long searches]
 `measure.py` and `steward.py` read thousands of records. In HAPI FHIR 9.0.0 with the workbench's settings, following a search's `next` links stopped after 2,000 results, without an error, while `_summary=count` reported the full total. We reproduced it directly on the client registry's own port, without OpenHIM or the mediator in between (2,296 patients, 2,000 received). So both scripts fetch records by ID, 100 at a time. If you page through large searches on HAPI, compare the number you received with the total.
@@ -261,13 +265,20 @@ ITI-83 also says how to answer a question the exchange cannot answer, and the la
 
 The answer above found more than one Nasrin Akter, and the birth date picked hers. That is how it should work: a search by name alone must not be trusted to find one person.
 
-The mediator searches the **source** records, then answers with each matching **person**. A golden record has one spelling (the first source's); searching the sources finds Nasrin whichever way the clerk wrote her name. Its PDQm is not complete: it accepts only the search parameters in `identity.PDQ_PARAMS`, and it does not page its answers.
+The mediator searches the **source** records, then answers with each matching **person**. A golden record has one spelling (Nasrin's has the hospital's, as above); searching the sources finds Nasrin under any spelling a facility used for her. Its PDQm is not complete: it accepts only the search parameters in `identity.PDQ_PARAMS`, at most 20 people per answer, and it does not page its answers. It also refuses a search that is not narrow enough to look for one person: it needs an identifier, a given and a family name, or one name with the birth date or the phone (`name` matches any part of a name, so it cannot be combined with `given` or `family`). Every value is checked by its form, not only its presence: a birth date must be a real date, a phone must start and end with a digit, an identifier needs a system and a value, and nothing may be blank or padded with spaces, because HAPI quietly drops a blank parameter, which would turn "a name with the phone" into "a name alone". The mediator writes phones in `+880` form before it asks, as registrations are stored, and keeps only records that really carry that phone (`01712345678` works; in a URL, a `+` must be written `%2B`, or it arrives as a space and is refused). A value the client registry still cannot use gets `400`. Names must be whole, three characters or more, and the mediator asks the client registry for them exactly (`given:exact=Nasrin`): HAPI's plain string search matches the start of a name, so `given=N` would find every Nasrin and Nur. Exact matching is also case-sensitive, and finds Nasrin only as written ("Nasreen" is another search), which a desk's software can live with since it searches on what the patient says. Demographics are shared with every facility ([Part 16](../consent/#the-exchanges-default-policy)), but `Patient?gender=female` would list hundreds of women with every identifier they have, which is a different thing from finding a patient. These rules bound what one request returns; they cannot stop a facility from searching for one person after another, by real names or by guessing patient numbers. OpenHIM's log shows who is doing it, and a real exchange adds a rate limit and an alert on search volume ([Part 16](../consent/#what-enforcement-at-the-exchange-cannot-do)).
 
 ## PDQm match: before creating a record
 
-A search filters: it returns what fits the parameters exactly. A registration desk needs a different question: "here is what this person tells me; who might they be?" PDQm 3.2 defines it as **ITI-119, Patient Demographics Match**: `POST /fhir/Patient/$match` with a `Parameters` resource holding the details as a Patient, and an answer of people ranked by a **score**, each with a **match grade** (`certain`, `probable`, `possible`, `certainly-not`).
+A search filters: it returns what fits the parameters exactly. A registration desk needs a different question: "here is what this person tells me; who might they be?" PDQm 3.2 defines it as **ITI-119, Patient Demographics Match**: `POST /fhir/Patient/$match` with a `Parameters` resource holding the details as a Patient, and an answer of people ranked by a **score**, each with a **match grade** (`certain`, `probable`, `possible`, `certainly-not`). The lab's request body, from `registry/pix_pdq.py`:
 
-The mediator implements it (`identity.match`) with HAPI's `$mdm-match`, which scores the details with the client registry's own MDM rules, so a desk and the registry agree on what counts as the same person. The details get a matching copy of their name and a phone number in `+880` form first, as a registration does, because the rules read only those. The grade comes from the rules: a `MATCH` combination is `certain`, a `POSSIBLE_MATCH` combination `possible`. HAPI's score is the share of the rules' fields that agreed, so 0.57 means 4 of the 7.
+```json
+{"resourceType": "Parameters", "parameter": [
+    {"name": "resource", "resource": {"resourceType": "Patient", "name": [{"given": ["Nasreen"], "family": "Akhter"}],
+                                      "gender": "female", "birthDate": "1994-03-12"}},
+    {"name": "count", "valueInteger": 3}]}
+```
+
+The mediator implements it (`identity.match`) with HAPI's `$mdm-match`, which scores the details with the client registry's own MDM rules, so a desk and the registry agree on what counts as the same person. The mediator does not pass the details on as sent: it builds the Patient it sends from one name (a family name and up to two given names), the birth date, the sex, one address (its city), up to two phones and up to two identifiers, and refuses anything else with `400`. MDM compares every value with every value, so a Patient with twenty given names and every village would match a crowd. The name gets a matching copy and the phones their `+880` form, as a registration does, because the rules read only those. The grade comes from the rules: a `MATCH` combination is `certain`, a `POSSIBLE_MATCH` combination `possible`. HAPI's score is the share of the rules' fields that agreed, so 0.57 means 4 of the 7.
 
 The lab's last step is a desk at Southfield General Hospital, before it creates a record:
 
@@ -311,9 +322,10 @@ for system, value in ((CLINIC_NUMBER, "CN-000512"), (DH_MRN, "DH-80431"), (DH_MR
         print(value, r.status_code, r.json()["issue"][0]["diagnostics"])
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py the-client-registry 1" mask="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" -->
 ```text
-CN-000512 200 ['e684cd20-...', 'DH-80431', '9301457726', 'Patient/e684cd20-...']
-DH-80431 200 ['e684cd20-...', 'CN-000512', '9301457726', 'Patient/e684cd20-...']
+CN-000512 200 ['796cf88e-b1a1-4672-a9b5-fc0ae967dd0c', 'DH-80431', '9301457726', 'Patient/796cf88e-b1a1-4672-a9b5-fc0ae967dd0c']
+DH-80431 200 ['796cf88e-b1a1-4672-a9b5-fc0ae967dd0c', 'CN-000512', '9301457726', 'Patient/796cf88e-b1a1-4672-a9b5-fc0ae967dd0c']
 DH-80432 404 sourceIdentifier Patient Identifier not found
 ```
 
@@ -327,16 +339,21 @@ The first two are the same person seen from each side: each answer leaves out th
 
    Search `out/registry/review.csv` for `CN-317907`:
 
-```text
-Patient/2973,DH-56813,Patient/4485,18.2,selim hokue,2004-07-27,CN-317907 selim hakue 1980-01-25
-Patient/4411,SG-96281,Patient/4485,12.0,selim hakue,2004-07-27,CN-317907 selim hakue 1980-01-25
+```bash
+grep CN-317907 out/registry/review.csv
 ```
 
-Both of the son's hospital records wait for a person, against the father's golden record. MDM's rules made them only a possible match (name, phone and village, no birth date). The steward helper's model scored DH-56813 above its accept threshold, as Part 7's did (19.8 bits), but the birth-date veto caps a vetoed pair just below that threshold (18.2), so it is left for review rather than accepted. The resource ids differ on your run; the local numbers do not.
+<!-- check-output dir=examples/hie run="python3 exercises.py the-client-registry 2" mask="Patient/\d+" mask=",1[0-7]\.\d," -->
+```text
+Patient/2995,DH-56813,Patient/4392,18.2,selim hokue,2004-07-27,CN-317907 selim hakue 1980-01-25
+Patient/4464,SG-96281,Patient/4392,12.0,selim hakue,2004-07-27,CN-317907 selim hakue 1980-01-25
+```
+
+Both of the son's hospital records wait for a person, against the father's golden record. MDM's rules made them only a possible match (name, phone and village, no birth date). The steward helper's model scored DH-56813 above its accept threshold, as Part 7's did (19.8 bits), but the birth-date veto caps a vetoed pair just below that threshold (18.2), so it is left for review rather than accepted. The resource ids differ on your run; the local numbers do not. The second score moves a little between runs as the registry's contents change (we have seen 12.0 and 12.9); the first stays just below the threshold.
 
    </details>
 
-3. Ask `$match` about Nasrin with only her name and phone number (`01712345678`), no birth date and no sex. Then add `"gender": "female"`. What do you get each time, and why?
+3. Ask `$match` about Nasrin with only her name and phone number (`01712345678`, as `"telecom": [{"system": "phone", "value": "01712345678"}]` in the Patient), no birth date and no sex. Then add `"gender": "female"`. What do you get each time, and why?
 
    <details><summary>What you should see</summary>
 

@@ -183,7 +183,7 @@ Delete `.secrets.json` only together with OpenHIM's data: OpenHIM keeps the pass
 
    </details>
 
-2. Stop the mediator (`kill %1`, or `pkill -f mediator/server.py`) and ask the exchange, as Riverside, for a patient: `curl -s -u "riverside-clinic:$PASS" "localhost:5001/fhir/Patient?family=Akter" -o /dev/null -w "%{http_code}\n"`. Then start the mediator again as above.
+2. Stop the mediator (`kill %1`, or `pkill -f mediator/server.py`) and ask the exchange, as Riverside, for a patient: `curl -s -u "riverside-clinic:$PASS" "localhost:5001/fhir/Patient?given=Nasrin&family=Akter" -o /dev/null -w "%{http_code}\n"`. Then start the mediator again as above.
 
    <details><summary>What you should see</summary>
 
@@ -204,6 +204,7 @@ for c in admin().get(f"{HIM_API}/clients").json():
     print(f"{c['clientID']:18} {c['roles']}")
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py your-exchange 3" -->
 ```text
 riverside-clinic   ['facility']
 northbrook-dh      ['facility']

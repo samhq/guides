@@ -4,10 +4,12 @@
 
 1. Starts Riverside Clinic's inbox (receiver.py) if it is not running.
 2. Riverside subscribes, through the exchange, to final DiagnosticReports for CN-000512. The
-   mediator resolves the patient and points the notification at Riverside's inbox, through OpenHIM.
+   mediator resolves the patient, points the notification at Riverside's inbox, through OpenHIM,
+   and drops the payload Riverside asked for: notifications carry no data.
 3. The SHR activates the subscription.
 4. Northbrook District Hospital reports an HbA1c result for DH-80431.
-5. The notification arrives in Riverside's inbox, and OpenHIM has logged its delivery.
+5. An empty notification arrives in Riverside's inbox; Riverside reads what is new through the
+   exchange, where consent applies; and OpenHIM has logged the delivery.
 """
 from __future__ import annotations
 
@@ -52,7 +54,7 @@ def main() -> None:
     created = r.json()
     print(f"Riverside subscribes: HTTP {r.status_code}")
     print(f"  Riverside asked for criteria {subscription['criteria']}")
-    print(f"                    endpoint {subscription['channel']['endpoint']}")
+    print(f"                    endpoint {subscription['channel']['endpoint']}, payload {subscription['channel']['payload']}")
     print(f"  the exchange stored:")
     print(f"  criteria  {created['criteria']}")
     print(f"  endpoint  {created['channel']['endpoint']}  (set by the exchange, not by Riverside)")
@@ -62,7 +64,8 @@ def main() -> None:
         if status.get("status") == "active":
             break
         time.sleep(1)
-    print(f"  status    {status['status']}; header shown to Riverside: {'header' in status['channel']}")
+    print(f"  status    {status['status']}; payload: {status['channel'].get('payload', 'none')}; "
+          f"header shown to Riverside: {'header' in status['channel']}")
 
     report = {
         "resourceType": "DiagnosticReport", "status": "final",
@@ -74,6 +77,8 @@ def main() -> None:
         "issued": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "conclusion": "HbA1c 6.1%: in the prediabetes range.",
     }
+    # To the millisecond: in a FHIR search, gt with a time in whole seconds means after the end of that second.
+    since = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     r = client("northbrook-dh").put(f"{HIM}/fhir/DiagnosticReport", params={"identifier": f"{RECORD}|dh-hba1c-2026-11-21"},
                                     json=report, headers=headers)
     print(f"\nNorthbrook DH reports an HbA1c for DH-80431: HTTP {r.status_code}")
@@ -86,11 +91,20 @@ def main() -> None:
     else:
         sys.exit("no notification arrived")
     note = json.loads(lines[-1])
-    print(f"Riverside's inbox: {note['method']} {note['path']}")
-    print(f"  {note['resource']['code']['coding'][0]['display']}: {note['resource']['conclusion']}")
+    print(f"Riverside's inbox: {note['method']} {note['path']}, carrying {'no resource' if note['resource'] is None else 'a resource'}")
 
-    log = admin().get(f"{HIM_API}/transactions", params={"filterLimit": 1, "filters": json.dumps(
-        {"request.path": {"$regex": "^/notify/riverside-clinic"}})}).json()
+    # The notification says only "something matching your subscription changed". Riverside asks what.
+    new = clinic.get(f"{HIM}/fhir/DiagnosticReport", params={
+        "patient.identifier": f"{CLINIC_NUMBER}|CN-000512", "status": "final", "_lastUpdated": f"gt{since}"}).json()
+    reports = [e["resource"] for e in new.get("entry", [])]
+    print(f"Riverside reads what is new through the exchange: {len(reports)} report{'s' if len(reports) != 1 else ''}")
+    for report in reports:
+        print(f"  {report['code']['coding'][0]['display']}: {report.get('conclusion')}")
+
+    # OpenHIM's log, filtered by the channel's _id: OpenHIM 8.5.0 ignores $regex in filters.
+    s = admin()
+    channel = next(c["_id"] for c in s.get(f"{HIM_API}/channels").json() if c["name"] == "Notifications: riverside-clinic")
+    log = s.get(f"{HIM_API}/transactions", params={"filterLimit": 1, "filters": json.dumps({"channelID": channel})}).json()
     if log:
         print(f"OpenHIM logged the delivery: {log[0]['request']['method']} {log[0]['request']['path']} -> "
               f"{log[0]['response']['status']} ({log[0]['status']})")

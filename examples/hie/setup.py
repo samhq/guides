@@ -50,6 +50,9 @@ CHANNELS = [
     {"name": "Shared health record", "priority": 3, "urlPattern": r"^/fhir(/.*)?$",
      "methods": ["GET", "POST", "PUT", "DELETE"], "allow": ["facility", "lab"],
      "description": "Clinical records. The mediator resolves every patient to the person first.",
+     # Eleven minutes, not OpenHIM's default of one: HAPI's first patient summary after it starts is slow,
+     # and the mediator waits up to ten minutes for it (records.SUMMARY_TIMEOUT), then answers itself.
+     "timeout": 660000,
      "routes": [{"name": "Northbrook HIE mediator", **MEDIATOR}]},
 ] + [
     {"name": f"Notifications: {name}", "priority": 1, "urlPattern": rf"^/notify/{name}(/.*)?$",

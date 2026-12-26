@@ -16,14 +16,15 @@ facilities and its 2,000 people are imaginary; every record is made by `data/gen
 | `facilities.py` | 10 | the facility registry in IHE mCSD form, and the questions facilities ask it |
 | `shared_record.py` | 11 | two facilities write about one patient; one record and one patient summary result |
 | `documents.py` | 12 | a discharge letter shared with IHE MHD, found and retrieved |
-| `notifications.py`, `receiver.py` | 13 | FHIR subscriptions, delivered through the exchange to a facility's inbox |
+| `notifications.py`, `receiver.py` | 13 | FHIR subscriptions: an empty notification, delivered through the exchange to a facility's inbox, then a read of what is new |
 | `orders.py` | 14 | a laboratory order and a referral, each tracked by a FHIR Task |
 | `security.py` | 15 | the exchange's own TLS certificate, and a client that signs in with a certificate |
 | `userauth.py` | 16 | signed user tokens (JWT, ES256) with IUA's claims: the labs' stand-in identity provider |
-| `privacy.py` | 16 | consent enforced at the exchange, breaking the glass with a doctor's token, and the mediator's settings |
-| `enforcement.py` | 16 | a facility tries to get around consent and the write rules (`mediator/policy.py`); every attempt must fail |
+| `privacy.py` | 16 | consent enforced at the exchange, and breaking the glass with a doctor's token |
+| `enforcement.py` | 16 | a facility tries to get around consent, the subscription and write rules (`mediator/policy.py`), and a Consent must survive a merge; every attempt must fail |
 | `consent_tests.py` | 16 | the consent evaluator's negative tests, with no servers: Consents it cannot fully evaluate are denied |
-| `run.py` | 17 | runs every lab and checks the results (62 checks); each lab's output goes to `out/labs/` |
+| `run.py` | 17 | runs every lab and checks the results (63 checks); each lab's output goes to `out/labs/` |
+| `exercises.py` | all | runs the answer to one "Things to try" exactly as its page shows it; `scripts/check-outputs.py` uses it to compare answers with the pages |
 
 ## Run them
 

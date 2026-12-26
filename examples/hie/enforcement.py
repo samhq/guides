@@ -6,13 +6,19 @@ Run after privacy.py, documents.py and orders.py. Nasrin consents at Riverside: 
 Hospital may see none of her records. Southfield then tries ways around enforcement that work
 against a mediator built on a list of refusals, and each one must fail. Then Riverside records
 consents that an evaluator which guessed would read too generously (consent_tests.py has more such
-cases, without servers). At the end her consent is withdrawn again, as privacy.py leaves it.
+cases, without servers). Last, the steward merges two people after one of them has records and
+a Consent, and the Consent must still apply. At the end her consent is withdrawn again, as
+privacy.py leaves it. The "Mergetest" patients (One, Two, Intruder) are test-only: no page shows them,
+and the merge of One and Two cannot be undone (HAPI MDM has no unmerge).
 """
 from __future__ import annotations
 
+import time
+
 import requests
-from common import CLINIC_NUMBER, HIM, ORG_SYSTEM, client
+from common import CLINIC_NUMBER, DH_MRN, EUID, HIM, ORG_SYSTEM, SG_MRN, client
 from documents import LETTER_ID
+from orders import LOINC, organization, place
 from privacy import RECORD, consent
 from cryptography.hazmat.primitives.asymmetric import ec
 from userauth import issue
@@ -43,6 +49,51 @@ def as_sent(session: requests.Session, url: str) -> requests.Response:
     return session.send(prepared)
 
 
+def merged(clinic: requests.Session, hospital: requests.Session, southfield: requests.Session, ircp: dict) -> None:
+    """Records and a Consent under one EUID, then a merge into another person: the Consent still applies,
+    and a search for the person finds the records under both EUIDs."""
+    steward = client("data-steward")
+    people = {"riverside": (clinic, CLINIC_NUMBER, "CN-990001", "One", "1990-01-01"),
+              "hospital": (hospital, DH_MRN, "DH-990001", "Two", "1985-05-05")}
+    euid = {}
+    for who, (s, system, number, given, born) in people.items():
+        r = s.put(f"{HIM}/fhir/Patient", params={"identifier": f"{system}|{number}"}, headers=JSON, json={
+            "resourceType": "Patient", "identifier": [{"system": system, "value": number}],
+            "name": [{"family": "Mergetest", "given": [given]}], "gender": "female", "birthDate": born})
+        euid[who] = r.json()["id"]
+    def condition(key: str) -> None:
+        hospital.put(f"{HIM}/fhir/Condition", params={"identifier": f"{RECORD}|{key}"}, headers=JSON, json={
+            "resourceType": "Condition", "identifier": [{"system": RECORD, "value": key}],
+            "code": {"coding": [{"system": "http://snomed.info/sct", "code": "38341003", "display": "Hypertensive disorder"}]},
+            "subject": {"identifier": {"system": DH_MRN, "value": "DH-990001"}}})
+    if euid["riverside"] != euid["hospital"]:     # not merged yet (on a second run they are one person already)
+        condition("merge-test-before")            # a record and a Consent under the hospital patient's EUID
+        c = {**consent("active"), "identifier": [{"system": RECORD, "value": "dh-consent-merge-test"}],
+             "patient": {"identifier": {"system": DH_MRN, "value": "DH-990001"}},
+             "organization": [{"identifier": {"system": ORG_SYSTEM, "value": "NORTHBROOK-DH"}}],
+             "provision": {"type": "permit", "provision": [{"type": "deny", "actor": [
+                 {"role": ircp, "reference": {"identifier": {"system": ORG_SYSTEM, "value": "SOUTHFIELD-GH"}}}]}]}}
+        hospital.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|dh-consent-merge-test"}, json=c, headers=JSON)
+        doctor = issue("sg-dr-farhan", "Dr Farhan Kabir", "southfield-gh", "doctor", purpose="ETREAT")
+        southfield.get(f"{HIM}/fhir/Condition", params={"subject.identifier": f"{DH_MRN}|DH-990001"},
+                       headers={"X-User-Token": doctor, "X-Purpose-Reason": "a test of the audit after a merge"})
+        golden = {who: steward.get(f"{HIM}/registry/Patient", params={"identifier": f"{EUID}|{e}"}).json()["entry"][0]["resource"]["id"]
+                  for who, e in euid.items()}
+        steward.post(f"{HIM}/registry/$mdm-merge-golden-resources", headers=JSON, json={"resourceType": "Parameters", "parameter": [
+            {"name": "fromGoldenResourceId", "valueString": f"Patient/{golden['hospital']}"},
+            {"name": "toGoldenResourceId", "valueString": f"Patient/{golden['riverside']}"}]}).raise_for_status()
+    condition("merge-test-after")                 # written after the merge: stored under the surviving EUID
+    seen = southfield.get(f"{HIM}/fhir/Condition", params={"subject.identifier": f"{DH_MRN}|DH-990001"}).json().get("entry", [])
+    expect("the hospital's Consent, recorded under the EUID that was merged away, still keeps Southfield out", not seen,
+           f"Southfield sees {len(seen)} of her conditions")
+    seen = clinic.get(f"{HIM}/fhir/Condition", params={"subject.identifier": f"{CLINIC_NUMBER}|CN-990001"}).json().get("entry", [])
+    expect("a search for the person finds the records written under both EUIDs", len(seen) == 2,
+           f"Riverside sees {len(seen)} of her 2 conditions")
+    events = hospital.get(f"{HIM}/fhir/AuditEvent", params={"entity": f"Patient/{euid['riverside']}"}).json().get("entry", [])
+    expect("and an emergency access recorded before the merge is found by the surviving EUID", len(events) >= 1,
+           f"{len(events)} AuditEvents")
+
+
 def main() -> None:
     clinic, hospital, southfield = client("riverside-clinic"), client("northbrook-dh"), client("southfield-gh")
     clinic.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|rv-consent-nasrin"}, json=consent("active"), headers=JSON)
@@ -59,6 +110,16 @@ def main() -> None:
     expect("asking for XML, which enforcement cannot read, is refused", r.status_code == 400, f"HTTP {r.status_code}")
     r = southfield.get(f"{HIM}/fhir/Condition", params={**nasrin, "_summary": "count"})
     expect("_summary=count, which would count her records, is refused", r.status_code == 400, f"HTTP {r.status_code}")
+    psy_code = "http://snomed.info/sct|35489007"
+    r = southfield.get(f"{HIM}/fhir/Condition", params={**nasrin, "_security": "PSY"})
+    expect("_security, which would ask whether she has a record labelled PSY, is refused", r.status_code == 400, f"HTTP {r.status_code}")
+    r = southfield.get(f"{HIM}/fhir/Encounter", params={"patient": f"Patient/{euid}", "_has:Condition:encounter:code": psy_code})
+    expect("_has, which would find the visits where she was diagnosed with depression, is refused", r.status_code == 400, f"HTTP {r.status_code}")
+    r = southfield.get(f"{HIM}/fhir/Condition", params={**nasrin, "encounter.status": "finished"})
+    expect("a chained parameter on her conditions is refused", r.status_code == 400, f"HTTP {r.status_code}")
+    r = southfield.get(f"{HIM}/fhir/Condition", params={**nasrin, "_include": "Condition:encounter"})
+    expect("_include on her conditions, which could return the visit of a withheld diagnosis, is refused", r.status_code == 400,
+           f"HTTP {r.status_code}")
     r = southfield.get(f"{HIM}/fhir/Condition", params=nasrin)
     body = r.json()
     expect("a search shows none of her records and no total", not body.get("entry") and "total" not in body,
@@ -88,6 +149,33 @@ def main() -> None:
            f"HTTP {r.status_code}, {len(found)} entries")
     r = southfield.post(f"{HIM}/fhir/Condition/_search", data={"patient": f"Patient/{euid}"})
     expect("a form-encoded POST is a bad request (400), not a mediator error", r.status_code == 400, f"HTTP {r.status_code}")
+
+    print("\nlisting people through the client registry's channel")
+    for label, params in [("a search for every woman, a thousand at a time, is refused", {"gender": "female", "_count": "1000"}),
+                          ("a search with no parameters is refused", {}),
+                          ("a family name alone, which matches hundreds of Akters, is refused", {"family": "Akter"}),
+                          ("a name search asking for more than 20 answers is refused", {"given": "Nasrin", "family": "Akter", "_count": "100"}),
+                          ("a given name sent twice, to widen the search, is refused", [("given", "Nasrin"), ("given", "Rahima"), ("family", "Akter")]),
+                          ("one-letter names, to walk the registry letter by letter, are refused", {"given": "N", "family": "A"}),
+                          ("a family name sent again as name, to pass for two name parts, is refused", {"name": "Akter", "family": "Akter"}),
+                          ("a family name with a blank phone, which the registry would ignore, is refused", {"family": "Akter", "phone": "      "})]:
+        r = southfield.get(f"{HIM}/fhir/Patient", params=params)
+        found = len(r.json().get("entry", [])) if r.ok else 0
+        expect(label, r.status_code == 400 and not found, f"HTTP {r.status_code}, {found} people")
+    r = southfield.get(f"{HIM}/fhir/Patient", params={"given": "Nas", "family": "Akt"})
+    found = len(r.json().get("entry", [])) if r.ok else 0
+    expect("the starts of names find nobody: names are matched whole", r.status_code == 200 and not found,
+           f"HTTP {r.status_code}, {found} people")
+    r = southfield.post(f"{HIM}/fhir/Patient/$match", headers=JSON, json={"resourceType": "Parameters", "parameter": [
+        {"name": "resource", "resource": {"resourceType": "Patient", "gender": "female", "address": [{"city": "Kalibari"}]}},
+        {"name": "count", "valueInteger": 1000}]})
+    expect("$match asking for a thousand candidates is refused", r.status_code == 400, f"HTTP {r.status_code}")
+    r = southfield.post(f"{HIM}/fhir/Patient/$match", headers=JSON, json={"resourceType": "Parameters", "parameter": [
+        {"name": "resource", "resource": {"resourceType": "Patient", "gender": "female",
+                                          "name": [{"family": "Akter", "given": ["Nasrin", "Rahima", "Shahana", "Fatema", "Bilkis", "Jesmin"]}],
+                                          "address": [{"city": "Kalibari"}, {"city": "Shibpur"}, {"city": "Dighirpar"}]}}]})
+    expect("$match with lists of given names and villages, each matching anyone, is refused", r.status_code == 400,
+           f"HTTP {r.status_code}")
 
     print("\nreading through the facility registry's channel")
     r = southfield.get(f"{HIM}/fhir/Organization", params=[("_revinclude", "Task:owner"), ("_revinclude", "ServiceRequest:requester"),
@@ -120,17 +208,57 @@ def main() -> None:
     expect("a registry path with ../ in it, sent as is, shows none of her records", not leaked,
            f"HTTP {r.status_code}, {len(leaked)} records from outside the registry")
 
+    print("\nsubscribing around enforcement")
+    def subscribe(criteria: str) -> tuple[int, dict]:
+        r = southfield.post(f"{HIM}/fhir/Subscription", headers=JSON, json={
+            "resourceType": "Subscription", "status": "requested", "reason": "a test", "criteria": criteria,
+            "channel": {"type": "rest-hook", "endpoint": "https://southfield.example/inbox", "payload": "application/fhir+json"}})
+        stored = r.json() if r.ok else {}
+        if stored.get("id"):                     # Southfield's own: it may remove it, and does
+            southfield.delete(f"{HIM}/fhir/Subscription/{stored['id']}")
+        return r.status_code, stored
+    status, _ = subscribe(f"Condition?code={psy_code}")
+    expect("a subscription to everyone's depression diagnoses (no patient in the criteria) is refused", status == 403, f"HTTP {status}")
+    status, _ = subscribe(f"Condition?patient=Patient/{euid}&code={psy_code}")
+    expect("a subscription to her depression diagnosis (a code in the criteria) is refused", status == 403, f"HTTP {status}")
+    status, _ = subscribe(f"Consent?patient=Patient/{euid}")
+    expect("a subscription to her Consents, which are not clinical records, is refused", status == 403, f"HTTP {status}")
+    status, stored = subscribe(f"Condition?patient=Patient/{euid}")
+    expect("a subscription to her conditions is stored without the payload it asked for, so no record travels with a notification",
+           status == 201 and "payload" not in stored.get("channel", {}),
+           f"HTTP {status}, payload stored: {stored.get('channel', {}).get('payload')}")
+    made = [subscribe(f"Condition?patient=Patient/{euid}")[1].get("id") for _ in range(5)]   # created, deleted at once
+    time.sleep(5)                                                                          # HAPI activates in the background
+    listed = {e["resource"]["id"] for e in southfield.get(f"{HIM}/fhir/Subscription").json().get("entry", [])}
+    back = [i for i in made if i in listed]
+    expect("a subscription deleted the moment it is made stays deleted (five times): HAPI's activation does not bring it back",
+           all(made) and not back, f"{len(back)} came back")
+
     print("\nwriting around enforcement")
+    intruder = {"resourceType": "Patient", "name": [{"family": "Mergetest", "given": ["Intruder"]}], "gender": "male",
+                "birthDate": "1960-02-02", "identifier": [{"system": SG_MRN, "value": "SG-990001"},
+                                                           {"system": CLINIC_NUMBER, "value": "CN-000512"}]}
+    r = southfield.put(f"{HIM}/fhir/Patient", params={"identifier": f"{SG_MRN}|SG-990001"}, json=intruder, headers=JSON)
+    expect("registering a patient that also carries Riverside's number for Nasrin (CN-000512) is refused", r.status_code == 422,
+           f"HTTP {r.status_code}")
+    note = {"resourceType": "Observation", "status": "final", "identifier": [{"system": RECORD, "value": "sgh-if-none-exist"}],
+            "code": {"text": "a note"}, "subject": {"identifier": {"system": SG_MRN, "value": "SG-59396"}}}
+    first = southfield.post(f"{HIM}/fhir", headers=JSON, json={"resourceType": "Bundle", "type": "transaction", "entry": [{
+        "resource": note, "request": {"method": "POST", "url": "Observation", "ifNoneExist": f"identifier={RECORD}|sgh-if-none-exist"}}]})
+    r = southfield.post(f"{HIM}/fhir/Observation", json=note,
+                        headers={**JSON, "If-None-Exist": f"identifier={RECORD}|sgh-if-none-exist"})
+    copies = southfield.get(f"{HIM}/fhir/Observation", params={"identifier": f"{RECORD}|sgh-if-none-exist", "status": "final"}).json()
+    expect("an If-None-Exist header on a single POST, which the mediator would drop, is refused rather than ignored",
+           first.ok and r.status_code == 400 and len(copies.get("entry", [])) == 1,
+           f"HTTP {r.status_code}; copies stored: {len(copies.get('entry', []))}")
     own = consent("active")
     own["identifier"] = [{"system": RECORD, "value": "sgh-consent-nasrin"}]
     own["organization"] = [{"identifier": {"system": ORG_SYSTEM, "value": "SOUTHFIELD-GH"}}]
     own["provision"] = {"type": "permit"}
     r = southfield.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|sgh-consent-nasrin"}, json=own, headers=JSON)
     seen = southfield.get(f"{HIM}/fhir/Condition", params=nasrin).json().get("entry", [])
-    expect("a Consent Southfield records for itself does not undo Riverside's deny", not seen,
-           f"recorded: HTTP {r.status_code}; Southfield sees {len(seen)} of her conditions")
-    southfield.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|sgh-consent-nasrin"},
-                   json={**own, "status": "inactive"}, headers=JSON)
+    expect("Southfield cannot record a Consent for her, a patient it has not registered", r.status_code == 403 and not seen,
+           f"HTTP {r.status_code}; Southfield sees {len(seen)} of her conditions")
     forged = consent("inactive")
     r = southfield.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|rv-consent-nasrin"}, json=forged, headers=JSON)
     expect("Southfield cannot record a Consent in Riverside's name", r.status_code == 403, f"HTTP {r.status_code}")
@@ -195,6 +323,18 @@ def main() -> None:
         "focus": [{"reference": f"Condition?subject=Patient/{euid}&code=http://snomed.info/sct|35489007"}]}}]}
     r = southfield.post(f"{HIM}/fhir", json=asking, headers=JSON)
     expect("a conditional reference that asks whether she has a diagnosis is refused", r.status_code == 400, f"HTTP {r.status_code}")
+    lab = client("northbrook-lab")
+    _, task_ref = place(clinic, {"code": {"coding": [{"system": LOINC, "code": "2160-0",
+                                                       "display": "Creatinine [Mass/volume] in Serum or Plasma"}]}},
+                        organization(clinic, "NORTHBROOK-LAB"), "enforcement-task")
+    task = lab.get(f"{HIM}/fhir/{task_ref}").json()
+    task.pop("meta", None)
+    lab.post(f"{HIM}/fhir", headers=JSON, json={"resourceType": "Bundle", "type": "transaction", "entry": [
+        {"resource": {**task, "status": "accepted"}, "request": {"method": "PUT", "url": task_ref}}]})
+    source = [t["code"] for t in clinic.get(f"{HIM}/fhir/{task_ref}").json()["meta"].get("tag", []) if t.get("system", "").endswith("source-facility")]
+    r = lab.delete(f"{HIM}/fhir/{task_ref}")
+    expect("the laboratory, updating Riverside's Task inside a transaction, leaves Riverside its writer, so cannot then delete it",
+           source == ["RIVERSIDE"] and r.status_code == 403, f"source {source}; delete: HTTP {r.status_code}")
     registry = {"resourceType": "Bundle", "type": "transaction", "entry": [
         {"resource": {"resourceType": "Organization", "name": "A hospital of my own"}, "request": {"method": "POST", "url": "Organization"}}]}
     r = southfield.post(f"{HIM}/fhir", json=registry, headers=JSON)
@@ -267,8 +407,13 @@ def main() -> None:
            f"Southfield sees {len(seen)} of her conditions")
     status = recorded(scope={"coding": [{"system": "http://terminology.hl7.org/CodeSystem/consentscope", "code": "research"}]})
     expect("a Consent with another scope than patient-privacy is refused", status == 422, f"HTTP {status}")
-
+    status = recorded(organization=[{"identifier": {"system": "urn:anything", "value": "RIVERSIDE"}}])
+    expect("a Consent that names its recorder by a code in another system is refused", status == 403, f"HTTP {status}")
     clinic.put(f"{HIM}/fhir/Consent", params={"identifier": f"{RECORD}|rv-consent-nasrin"}, json=consent("inactive"), headers=JSON)
+
+    print("\nafter the steward merges two people (two test patients, Southfield denied by the hospital)")
+    merged(clinic, hospital, southfield, ircp)
+
     print(f"\n{'every attempt failed, as it should' if not failures else f'{failures} attempt(s) got through'}; "
           "Nasrin's consent is withdrawn again")
     raise SystemExit(1 if failures else 0)

@@ -160,7 +160,7 @@ village      0   0.078  0.94953   -3.61
 village      1   0.922  0.05047   +4.19
 ```
 
-Read a few rows. An exact birth date is worth over 11 bits; the same year only, about 4. A last name counts for less than a first name, because many women share "Akter" (its u is nearly three times the first name's). A swapped day and month scores slightly higher than an exact date: an artefact of very small numbers (u of 0.00001 is about one random pair in 100,000). Real models often merge such rare levels, or cap their weights.
+Read a few rows. An exact birth date is worth over 11 bits; the same year only, about 4. A last name counts for less than a first name, because many women share "Akter" (its u is nearly three times the first name's). For the same reason a close last name (+4.96) scores slightly above an exact one (+4.69): exact agreement on a common surname is frequent between random people (u 0.030), and agreement that is close but not exact is rare (u 0.002). A swapped day and month scores slightly higher than an exact date: an artefact of very small numbers (u of 0.00001 is about one random pair in 100,000). Real models often merge such rare levels, or cap their weights.
 
 ## 5. The prior and the threshold
 
@@ -199,7 +199,7 @@ accepted pairs                     precision 0.981  recall 0.968  (1372 right, 2
 accepted pairs, after the vetoes   precision 0.986  recall 0.955  (1354 right, 19 wrong, 64 missed)
 ```
 
-Who are the 27 wrong pairs? Mostly the planted fathers and sons. Take Selim Haque, born 1980 (CN-317907), and his son Selim Hoque, born 2004, at the district hospital (DH-56813): first name +6.4, last name (close) +3.9, phone +11.9, village +4.2, sex +1.0, birth date −7.6. Total: 19.8 bits, well above the threshold.
+Who are the 27 wrong pairs? Listing them against `truth.csv`: six are planted fathers and sons, with birth years decades apart, and they score among the highest. The other 21 are twins and namesakes with the same or a near birth date, such as the twins Jahangir and Rafiqul Sarker, born the same day, and three Shahana Hossains; with these the evidence really is ambiguous, and only a person who knows the family can tell them apart. The fathers and sons are a flaw the model can be taught about. Take Selim Haque, born 1980 (CN-317907), and his son Selim Hoque, born 2004, at the district hospital (DH-56813): first name +6.4, last name (close) +3.9, phone +11.9, village +4.2, sex +1.0, birth date −7.6. Total: 19.8 bits, well above the threshold.
 
 The model is wrong because of an assumption it makes: that fields are **independent** evidence. For two random people, sharing a name, a phone and a village are three separate coincidences, and the scores rightly add up. For a father and the son named after him, they are one fact (same family), counted three times.
 
@@ -254,7 +254,7 @@ A complete probabilistic linkage, trained without labels: precision 0.98 and rec
 
 ## Things to try
 
-1. In `linkage/by_hand.py`, change the chosen threshold from `-prior_bits + 2` to `18` and run it again. Predict first: will precision after clustering rise or fall, and recall? Undo the change with `git checkout examples/hie/linkage/by_hand.py` afterwards.
+1. In `linkage/by_hand.py`, change the chosen threshold from `-prior_bits + 2` to `18` and run it again. Predict first: will precision after clustering rise or fall, and recall? Undo the change with `git checkout linkage/by_hand.py` afterwards (from `examples/hie`).
 
    <details><summary>What you should see</summary>
 
@@ -295,7 +295,13 @@ def waterfall(a: str, c: str) -> None:
 waterfall("CN-317907", "DH-56813")
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py record-linkage-by-hand 2 --in linkage" -->
 ```text
+  same phone                                758 pairs
+  same national ID                          301 pairs
+  same birth date                          1382 pairs
+  same first name, sex and birth year      1884 pairs
+  same last name, village and sex          6435 pairs
 CN-317907 and DH-56813: +19.8 bits  (vetoed)
   first    level 3     +6.37
   last     level 1     +3.92
@@ -306,7 +312,7 @@ CN-317907 and DH-56813: +19.8 bits  (vetoed)
   village  level 1     +4.19
 ```
 
-The waterfall shows the problem at a glance: the shared phone (+11.9) alone outweighs a birth date 24 years out (−7.6), and only the veto keeps father and son apart.
+The first five lines are `block()` reporting its rules, as `by_hand.py` prints them. The waterfall shows the problem at a glance: the shared phone (+11.9) alone outweighs a birth date 24 years out (−7.6), and only the veto keeps father and son apart.
 
    </details>
 

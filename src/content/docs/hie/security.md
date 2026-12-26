@@ -59,11 +59,12 @@ OpenHIM identifies a client by its certificate's fingerprint, not by checking a 
 python3 security.py
 ```
 
+<!-- check-output dir=examples/hie run="python3 security.py" mask="gave OpenHIM|OpenHIM already has" mask="OpenHIM (now|already) trusts" mask="restarted OpenHIM.s servers|nothing changed, so OpenHIM.s servers keep running" mask="[0-9A-F]{2}(:[0-9A-F]{2}){7}" mask="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}" -->
 ```text
 certificates in out/tls/: CA, server (localhost), client (northbrook-lab)
 gave OpenHIM the server key and certificate
 OpenHIM now trusts the exchange's CA for client certificates
-northbrook-lab's certificate fingerprint (SHA-1): 37:53:19:CE:14:C3:EF:32...
+northbrook-lab's certificate fingerprint (SHA-1): 00:97:DA:85:B4:49:B8:E5...
 restarted OpenHIM's servers
 
 the HTTPS port now shows: subject CN=localhost,O=Northbrook HIE, issuer Northbrook HIE test CA
@@ -73,27 +74,24 @@ Riverside, with its password over HTTPS:               HTTP 200
 a client that trusts only the public CAs: refuses the connection (it does not know our CA)
 
 OpenHIM's transaction log, newest first:
-  2026-12-24T21:14:45  riverside-clinic  GET  /fhir/Organization                 -> 200 [Facility registry: read]
-  2026-12-24T21:14:45  northbrook-lab    GET  /fhir/Organization                 -> 200 [Facility registry: read]
-  2026-12-24T21:14:41  shr-notifier      PUT  /notify/riverside-clinic/Diagnosti -> 200 [Notifications: riverside-clinic]
-  2026-12-24T21:14:39  riverside-clinic  GET  /fhir/Task/2758                    -> 200 [Shared health record]
-  2026-12-24T21:14:39  northbrook-dh     PUT  /fhir/Task/2758                    -> 200 [Shared health record]
+  2026-12-25T18:22:51  riverside-clinic  GET  /fhir/Organization                 -> 200 [Facility registry: read]
+  2026-12-25T18:22:51  northbrook-lab    GET  /fhir/Organization                 -> 200 [Facility registry: read]
 ```
 
 The laboratory got in with its certificate alone; a caller with neither certificate nor password was refused; Riverside still uses its password, now over TLS; and a client that trusts only the public CAs refused to connect, because it has never heard of the Northbrook CA. The keys are in `out/tls/`, which Git ignores. Never commit private keys, even test ones.
 
-The last lines are OpenHIM's log again: who called what, through which channel, with what result. The refused request is not there: OpenHIM logs transactions only for clients it could identify.
+The last lines are OpenHIM's log again, the script's own two requests: who called what, through which channel, with what result. The refused request is not there: OpenHIM logs transactions only for clients it could identify. Run again, the script keeps the certificates in `out/tls/`, finds that OpenHIM already has them and already trusts the CA, and does not restart it; the fingerprint and the times differ on your run.
 
 ## Authorisation, in three places
 
 Knowing who is calling is half the job; deciding what they may do is the other half. The exchange decides in three places, each for what it can see:
 
 1. **OpenHIM's channels**, by role and method: only the steward changes the facility registry; only the notifier delivers notifications; a laboratory cannot use the steward's channel. Cheap, and applied before anything else runs.
-2. **The mediator**, by what the request means: a facility may register patients only under its own numbers; notifications go only to the facility that asked; the sender's identity comes from OpenHIM, never from the request. `mediator/policy.py` adds the rules below, and refuses anything they do not allow:
+2. **The mediator**, by what the request means: a facility may register patients only under its own numbers, with no identifier but its own number and the national ID; notifications go only to the facility that asked, carry no data, and are about one patient's clinical records; the sender's identity comes from OpenHIM, never from the request. `mediator/policy.py` adds the rules below, and refuses anything they do not allow:
    - facilities write only clinical resource types, never the facility registry, AuditEvent or Provenance, whether alone or inside a Bundle;
    - a Bundle may only create and update (POST and PUT), so it cannot read or delete around the other checks;
-   - a facility changes or deletes only what it wrote (a Task also by the facility that owns it, which is how the laboratory completes Riverside's order);
-   - a Consent can be recorded only in the recording facility's own name, and not changed by another facility; Consents and AuditEvents cannot be deleted;
+   - a facility changes or deletes only what it wrote (a Task also by the facility that owns it, which is how the laboratory completes Riverside's order; the Task's writer stays its source, even when the update comes inside a Bundle);
+   - a Consent can be recorded only in the recording facility's own name (its facility code), only for a patient that facility has registered, and not changed by another facility; Consents and AuditEvents cannot be deleted;
    - no operations such as `$meta-delete`, which would remove a sensitivity label;
    - reads of the facility registry pass only searches that stay inside it: no `_revinclude`, no `_has`, and chains and `_include` only between registry resources (the [glossary](../glossary/) explains them; [Part 16](../consent/#trying-to-get-around-it) shows why);
    - reads and writes have only the shapes the labs and exercises use, listed in [Part 16](../consent/#what-the-exchange-forwards): a conditional write names exactly one identifier, a `POST .../_search` cannot read around the read checks, and a conditional create in a Bundle may match only the sender's own records.
@@ -124,24 +122,36 @@ The workbench is built for learning on your own computer. These are deliberate, 
 | MongoDB with no password (reachable only inside the exchange's network) | authentication and encryption |
 | OpenHIM keeps request and response bodies on every channel | bodies only where needed, deleted after a set time |
 | the notifier's password stored in each Subscription in the shared record | a token that can be rotated, or mutual TLS between the record and OpenHIM |
+| OpenHIM's log keeps each request's headers as sent, with each facility's password (`Authorization`) and user tokens (`X-User-Token`); the mediator removes credentials from the calls it logs (its orchestrations), such as the notifier's password in a Subscription | no credentials in any log: a client with a certificate ([above](#clients-with-certificates)) has no password to log; check what each component records, and limit who may read the log |
 | one root user for everything | named users with the least access they need, and their own audit |
 
 [Part 16](../consent/) adds the patient's own say over who sees their record.
 
 ## Things to try
 
-1. Look at the server certificate the exchange now presents: `openssl s_client -connect localhost:5443 -CAfile out/tls/ca.pem </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates`. How long is it valid, and what does `Verify return code` say if you leave out `-CAfile`?
+1. Look at the server certificate the exchange now presents, then at the result of checking it, with the exchange's CA and without it. From `examples/hie`:
+
+   ```bash
+   openssl s_client -connect localhost:5443 -CAfile out/tls/ca.pem </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+   openssl s_client -connect localhost:5443 -CAfile out/tls/ca.pem </dev/null 2>/dev/null | grep -m1 "Verify return code"
+   openssl s_client -connect localhost:5443 </dev/null 2>/dev/null | grep -m1 "Verify return code"
+   ```
+
+   How long is the certificate valid, and what does `Verify return code` say each time? (`grep -m1` keeps the first such line: `openssl` repeats it for each session ticket the server sends, and how many it prints varies.)
 
    <details><summary>What you should see</summary>
 
+   <!-- check-output dir=examples/hie run="python3 exercises.py security 1" mask="not(Before|After)=.*" -->
    ```text
 subject=O = Northbrook HIE, CN = localhost
 issuer=O = Northbrook HIE, CN = Northbrook HIE test CA
-notBefore=...
-notAfter=...
+notBefore=Dec 25 02:02:07 2026 GMT
+notAfter=Mar 29 02:07:07 2029 GMT
+Verify return code: 0 (ok)
+Verify return code: 19 (self-signed certificate in certificate chain)
 ```
 
-The server certificate is valid for 825 days from when `security.py` made it (the CA for ten years), and with `-CAfile` the check ends `Verify return code: 0 (ok)`. Without it, `Verify return code: 19 (self-signed certificate in certificate chain)`: your system does not know the Northbrook CA, exactly like the client in the lab that trusts only the public CAs. Public CAs now issue server certificates for much shorter periods than 825 days, and an exchange should renew its own as often, automatically.
+The dates are from our run; yours depend on when `security.py` first made the certificates in `out/tls/` (it keeps them on later runs). The server certificate is valid for 825 days from then (the CA for ten years). With `-CAfile` the check says `0 (ok)`. Without it, `19 (self-signed certificate in certificate chain)`: your system does not know the Northbrook CA, exactly like the client in the lab that trusts only the public CAs. Public CAs now issue server certificates for much shorter periods than 825 days, and an exchange should renew its own as often, automatically.
 
    </details>
 
@@ -149,7 +159,7 @@ The server certificate is valid for 825 days from when `security.py` made it (th
 
    <details><summary>What you should see</summary>
 
-   Removing the fingerprint answers `200` ("Successfully updated client."), and the laboratory's next request with its certificate and no password gets `401`: OpenHIM can no longer tie the certificate to a client. The TLS handshake itself still succeeds, because OpenHIM still trusts the CA that signed the certificate; only the client lookup fails. Running `security.py` again makes new certificates and sets the new fingerprint, and the laboratory gets `200` again.
+   Removing the fingerprint answers `200` ("Successfully updated client."), and the laboratory's next request with its certificate and no password gets `401`: OpenHIM can no longer tie the certificate to a client. The TLS handshake itself still succeeds, because OpenHIM still trusts the CA that signed the certificate; only the client lookup fails. Running `security.py` again makes no new certificates: it keeps the ones in `out/tls/` (their files are unchanged), says that OpenHIM already has the server certificate and trusts the CA, and puts the laboratory's fingerprint back on its client. The laboratory gets `200` again, in the script's own output and on a second try of the certificate-only request. To issue the laboratory a new certificate, delete its two files in `out/tls/` first.
 
    </details>
 
@@ -169,10 +179,11 @@ for t in s.get(f"{HIM_API}/transactions", params={"filterLimit": 10}).json():
           t["request"]["path"][:40], t.get("response", {}).get("status"))
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py security 3" mask="^\d{4}-\d{2}-\d{2}T.*$" -->
 ```text
-2026-12-24T20:54:35 riverside-clinic GET /fhir/Organization 200
-2026-12-24T20:54:34 northbrook-lab   GET /fhir/Organization 200
-2026-12-24T20:53:59 southfield-gh    PUT /fhir/Task/2770 403
+2026-12-25T18:11:01 northbrook-lab   GET /fhir/Task 200
+2026-12-25T18:11:01 northbrook-lab   GET /fhir/Organization 200
+2026-12-25T18:11:00 riverside-clinic POST /fhir 200
 ...
 ```
 

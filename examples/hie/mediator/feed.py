@@ -5,7 +5,8 @@ update, PUT /fhir/Patient?identifier=<its system>|<its number>, through the exch
 exchange also accepts POST /fhir/Patient, for systems that cannot send a conditional update, and
 treats it the same way.) Before the record reaches the client registry, the mediator:
   - checks the record carries the facility's own patient number, and that a PUT names that same
-    number (a facility can only register patients under its own numbers);
+    number (a facility can only register patients under its own numbers), and that it carries no
+    identifier but that number and the national ID;
   - keeps the name exactly as the facility sent it, and adds a second copy for matching, with
     name prefixes such as "Md." moved out of the given names: "Md." is part of many legal names,
     but to the matching rules it would make every "Md." look like every other "Md.";
@@ -24,7 +25,7 @@ import copy
 import re
 import time
 
-from common import CR, HIM, LOCAL_SYSTEM, MATCHING_NAME, ORG_SYSTEM
+from common import CR, HIM, LOCAL_SYSTEM, MATCHING_NAME, NATIONAL_ID, ORG_SYSTEM
 from exchange import Exchange, Problem
 from identity import euid_of, golden_for_source, person
 
@@ -72,6 +73,12 @@ def tidy(patient: dict, client_id: str, put_identifier: str | None = None) -> tu
     if put_identifier is not None and put_identifier != f"{own[0]['system']}|{own[0]['value']}":
         raise Problem(422, f"The PUT names {put_identifier}, but the record's own identifier is "
                            f"{own[0]['system']}|{own[0]['value']}.", code="invalid")
+    # Only the facility's own number and the national ID: another facility's number on this record
+    # could make that facility's patient resolve to this one (identity.source_by_identifier).
+    others = sorted({str(i.get("system")) for i in patient.get("identifier", [])} - {own_system, NATIONAL_ID})
+    if others:
+        raise Problem(422, f"A registration from {client_id} may carry only its own number and the national ID, "
+                           f"not identifiers in {', '.join(others)}.", code="invalid")
     clean = copy.deepcopy(patient)
     clean.pop("id", None)
     clean.pop("meta", None)

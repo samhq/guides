@@ -105,6 +105,8 @@ Line by line:
 
 The **International Patient Summary** (IPS) is an HL7 standard for a short, standard summary of a patient: problems, medicines, allergies, recent results, vital signs, immunisations. HAPI generates one on request with the `$summary` operation on a Patient, as a FHIR document: a Bundle of type `document` whose first entry, a Composition, lists the sections. FHIR [Part 29](../../fhir/patient-summaries/) explains it in detail, including a problem with the references in HAPI 9.0.0's generated documents and how to fix it.
 
+HAPI 9.0.0 is slow to build its first summary after it starts. In our runs that first `$summary` took 13 seconds on an otherwise idle two-CPU machine and 242 seconds on the same machine kept busy by other work; once the first had succeeded, later ones took under two seconds. So the mediator waits up to ten minutes for `$summary` (`SUMMARY_TIMEOUT` in `mediator/records.py`), against one minute for every other call, and the shared record's channel in OpenHIM allows eleven (its `timeout`, in `setup.py`; OpenHIM's default is one minute). If this lab's summary seems to hang the first time, it is working.
+
 For an exchange, the IPS is the answer to the doctor at 11 pm: one request, and the patient's essentials from every facility, in a format their software can display. It is also what the patient can carry when they cross a border: the European Union's patient summary is aligned with it.
 
 ## What a shared record has to decide
@@ -138,9 +140,11 @@ for e in r.json().get("entry", []):
     print(c["code"]["coding"][0]["display"], next(t["code"] for t in c["meta"]["tag"] if t["system"] == SOURCE))
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py the-shared-health-record 1" -->
 ```text
 Essential hypertension RIVERSIDE
 Hypertensive disorder NORTHBROOK-DH
+...
 ```
 
 The clinic's diagnosis and the hospital's, found by the hospital's own number. After [Part 16](../consent/) there is a third, the hospital's `Depressive disorder`, which the hospital sees because it wrote it.
@@ -151,7 +155,7 @@ The clinic's diagnosis and the hospital's, found by the hospital's own number. A
 
    <details><summary>What you should see</summary>
 
-   Send it with a conditional update on your identifier, `PUT /fhir/Observation?identifier=<system>|<value>`. The first time: `201`, version 1. The second time: `200`, still version 1, because nothing changed. The hospital, searching by DH-80431, sees your Observation, with `subject` `Patient/<EUID>`: the mediator checked that the EUID is a person in the client registry and kept it. Naming a patient by EUID is the cheapest way to write, once a facility has learned the EUID from its registration.
+   Send it with a conditional update on your identifier, `PUT /fhir/Observation?identifier=<system>|<value>`. The first time: `201`, version 1. The second time: `200`, still version 1, because nothing changed. The hospital, searching by DH-80431, sees your Observation, with `subject` `Patient/<EUID>`: the mediator checked that the EUID is a person in the client registry and kept it. Naming a patient by EUID is the cheapest way to write, once a facility has learned the EUID from its registration. The extra Observation also moves the shared record's ids on by one, so the ids later pages print (`List/2748`, `Binary/2750` and so on) are one higher on your run.
 
    </details>
 

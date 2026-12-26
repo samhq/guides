@@ -107,6 +107,8 @@ def main() -> None:
         s.post(f"{HIM_API}/keystore/cert", json={"cert": pem(TLS / "server.pem")}).raise_for_status()
         print("gave OpenHIM the server key and certificate")
         changed = True
+    else:
+        print("OpenHIM already has the server key and certificate")
     ca_fingerprint = ca[1].fingerprint(hashes.SHA1()).hex(":").upper()
     trusted = s.get(f"{HIM_API}/keystore/ca").json()
     for old in trusted:                      # an earlier CA of ours, from a deleted out/tls/
@@ -116,6 +118,8 @@ def main() -> None:
         s.post(f"{HIM_API}/keystore/ca/cert", json={"cert": pem(TLS / "ca.pem")}).raise_for_status()
         print("OpenHIM now trusts the exchange's CA for client certificates")
         changed = True
+    else:
+        print("OpenHIM already trusts the exchange's CA for client certificates")
 
     fingerprint = lab_cert.fingerprint(hashes.SHA1()).hex(":").upper()
     lab = next(c for c in s.get(f"{HIM_API}/clients").json() if c["clientID"] == "northbrook-lab")
@@ -127,6 +131,8 @@ def main() -> None:
         # One restart for all the changes: OpenHIM restarts its servers with the new keystore.
         s.post(f"{HIM_API}/restart").raise_for_status()
         print("restarted OpenHIM's servers")
+    else:
+        print("nothing changed, so OpenHIM's servers keep running")
     served = None
     for _ in range(60):                      # the servers take a few seconds to come back
         try:
@@ -165,7 +171,7 @@ def main() -> None:
     except requests.exceptions.SSLError:
         print("a client that trusts only the public CAs: refuses the connection (it does not know our CA)")
 
-    log = s.get(f"{HIM_API}/transactions", params={"filterLimit": 5}).json()
+    log = s.get(f"{HIM_API}/transactions", params={"filterLimit": 2}).json()    # this script's own two requests
     clients = {c["_id"]: c["clientID"] for c in s.get(f"{HIM_API}/clients").json()}
     channels = {c["_id"]: c["name"] for c in s.get(f"{HIM_API}/channels").json()}
     print("\nOpenHIM's transaction log, newest first:")

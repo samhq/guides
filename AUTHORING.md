@@ -318,6 +318,7 @@ people and places here before using them.
 | Dr Farhan Kabir, Lubna Sen, Dr Imtiaz Rahman | A Southfield doctor and nurse, and a Riverside doctor, who hold signed user tokens (Part 16) | HIE |
 | Moni Das, Tahmina Rahman, Arif Hasan, Shila Ghosh | Health workers in the facility registry (Riverside, the district hospital, the laboratory, Southfield) | HIE |
 | Rumana Chowdhury | A woman the district has never registered, used for a registration desk's `$match` | HIE |
+| "Mergetest" One, Two and Intruder (CN-990001, DH-990001, SG-990001) | Test-only patients that `examples/hie/enforcement.py` registers, merges and refuses; they appear on no page | HIE |
 | Asha Pillai, Ben Okafor, Chen Wei, Dara Islam, Eli Haddad, Fay Mensah (`cds-asha` to `cds-fay`) | The CDS Hooks test patients: blood pressure and kidney function; Fay's medicine is a reference to a Medication | CDS Hooks |
 | Dr Lee | A Riverside Clinic doctor | CDS Hooks, DICOM |
 | Farah Ahmed (RV-1001), Karim Hossain (RV-1002) | Imaging patients: a lung nodule followed up; a new chest CT order | DICOM |

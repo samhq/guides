@@ -110,7 +110,7 @@ The [DHIS2 guide](../../dhis2/org-units/) has the same problem in another form: 
 
 ## Things to try
 
-1. Ask the registry what changed since you loaded it, as a facility's system would on a schedule (ITI-91): `GET /fhir/Location/_history?_since=<a time before you ran facilities.py>`, as Riverside, through the exchange.
+1. Ask the registry what changed since you loaded it, as a facility's system would on a schedule (ITI-91): `GET /fhir/Location/_history?_since=<a time before you ran facilities.py>`, as Riverside, through the exchange. Give the time as a full instant with a time zone, such as `2026-12-25T09:00:00Z`: HAPI refuses a date alone for `_since`, and so does the exchange.
 
    <details><summary>What you should see</summary>
 

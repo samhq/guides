@@ -3,8 +3,8 @@
     python3 mediator/server.py
 
 On start it registers with OpenHIM (POST /mediators), then sends a heartbeat every 10 seconds;
-OpenHIM's answer to a heartbeat carries the mediator's settings when someone changes them in the
-console. OpenHIM sends it the requests of the channels that route to it (setup.py makes them),
+OpenHIM's answer to a heartbeat carries a mediator's settings (configDefs) when someone changes
+them in the console. This mediator declares none. OpenHIM sends it the requests of the channels that route to it (setup.py makes them),
 and it answers each one in OpenHIM's mediator format, with the calls it made on the way.
 
 Routes, all under /fhir:
@@ -50,11 +50,8 @@ CONFIG = {
     "description": "Resolves patients through the client registry and keeps the shared health record by person.",
     "endpoints": [{"name": "Northbrook HIE mediator", "host": CALLBACK_HOST, "port": str(MEDIATOR_PORT),
                    "path": "/", "type": "http"}],
-    "configDefs": [{"param": "enforceConsent", "displayName": "Enforce patients' consent", "type": "bool",
-                    "description": "Withhold records a patient's consent does not share with the requesting facility."}],
-    "config": {"enforceConsent": True},
 }
-SETTINGS = dict(CONFIG["config"])
+SETTINGS: dict = {}     # settings an administrator changes in OpenHIM's console; this mediator declares none
 STARTED = time.time()
 
 
@@ -75,18 +72,28 @@ def register() -> None:
 def heartbeat() -> None:
     session = openhim()
     first = True
+    failed = 0                        # failures in a row: one or two happen while OpenHIM restarts
     while True:
         try:
             r = session.post(f"{HIM_API}/mediators/{URN}/heartbeat",
                              json={"uptime": time.time() - STARTED, "config": first}, timeout=10)
-            if r.ok and r.text and r.text != "{}":
-                changed = r.json()
-                if changed != SETTINGS:
+            if not r.ok:
+                failed += 1
+                print(f"heartbeat failed ({failed} in a row): HTTP {r.status_code} {r.text[:200]}", flush=True)
+            else:
+                if failed:
+                    print(f"heartbeat answered again after {failed} failures", flush=True)
+                failed = 0
+                first = False
+                # Settings come back as JSON. With none to send, OpenHIM 8.5.0 answers "OK" (to "config":
+                # true) or nothing at all: not JSON, and not an error.
+                changed = r.json() if r.headers.get("Content-Type", "").startswith("application/json") else {}
+                if isinstance(changed, dict) and changed and changed != SETTINGS:
                     SETTINGS.update(changed)
                     print(f"settings from OpenHIM: {SETTINGS}", flush=True)
-            first = False
-        except requests.RequestException as e:
-            print(f"heartbeat failed: {e}", flush=True)
+        except (requests.RequestException, ValueError) as e:
+            failed += 1
+            print(f"heartbeat failed ({failed} in a row): {e}", flush=True)
         time.sleep(10)
 
 
@@ -123,7 +130,7 @@ def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None,
             return identity.pix(ex, params)
         if len(parts) == 2:
             return identity.read(ex, identity.resolve(ex, f"Patient/{parts[1]}"))
-        return identity.pdq(ex, {k: v if isinstance(v, str) else v[0] for k, v in params.items()})
+        return identity.pdq(ex, params)        # a parameter given twice arrives as a list, and is refused
     if method == "GET" and parts[:1] and parts[0] in policy.REGISTRY:
         return records.registry_read(ex, fhir_path, params)
     consent.facility(ex)    # the shared record: refused with 403 to a client that has no facility code
@@ -135,6 +142,8 @@ def route(ex: Exchange, method: str, path: str, params: dict, body: dict | None,
         return records.write(ex, method, fhir_path, body or {}, prefer, flat)
     if method == "DELETE":
         policy.check_delete(ex, fhir_path + (f"?{urlencode(params, doseq=True)}" if params else ""))
+        if parts[0] == "Subscription":
+            records.wait_until_activated(ex, fhir_path)
         r = ex.call("Shared health record: delete", "DELETE", f"{records.SHR}{fhir_path}")
         return r.status_code, r.text, {}
     raise Problem(405, f"{method} is not supported.", code="not-supported")
@@ -170,6 +179,13 @@ class Handler(BaseHTTPRequestHandler):
         ex.purpose_reason = self.headers.get("X-Purpose-Reason")
         try:
             identify_user(ex, self.headers.get("X-User-Token"), self.headers.get("X-Purpose-Of-Use"))
+            # The mediator forwards no request header but Prefer. A conditional header it dropped would
+            # change what the request means (If-None-Exist: create a duplicate), so it is refused instead.
+            for header in ("If-None-Exist", "If-Match", "If-None-Match", "If-Modified-Since"):
+                if self.headers.get(header) is not None:
+                    raise Problem(400, f"The exchange does not pass the {header} header. For a conditional create, "
+                                       "send a transaction Bundle with ifNoneExist, or PUT <type>?identifier=<system>|<value>.",
+                                  code="not-supported")
             try:
                 body = json.loads(raw) if raw else None
             except ValueError:

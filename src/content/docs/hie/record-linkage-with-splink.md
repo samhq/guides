@@ -147,7 +147,7 @@ That is a **client registry**. [Part 9](../the-client-registry/) runs one, and b
 
 ## Things to try
 
-1. Ask Splink for every candidate pair, with `threshold_match_probability=None` in the script's `predict()` call. How many pairs does it score? Undo the change with `git checkout examples/hie/linkage/with_splink.py`.
+1. Ask Splink for every candidate pair, with `threshold_match_probability=None` in the script's `predict()` call. How many pairs does it score? Undo the change with `git checkout linkage/with_splink.py` (from `examples/hie`).
 
    <details><summary>What you should see</summary>
 
@@ -171,7 +171,7 @@ rows = con.execute(f"""select l.local_id, l.first, l.last, l.dob, r.local_id, r.
     order by p.match_probability desc""").fetchall()
 ```
 
-(The `records` table holds the standardised fields, so the names are `first` and `last`, in lower case.) It finds 21 pairs. Most are the same person with a birth year a clerk got two years wrong, such as `('CN-178363', 'rakib', 'alam', '1999-01-03', 'DH-14952', 'rakib', 'alam', '2001-01-03', 1.0)`; a few are the planted fathers and sons, such as `habibur akand`, born 1968 and 1999. That is the veto's trade-off in one list: it stops the fathers and sons, and costs the true pairs around them.
+(The `records` table holds the standardised fields, so the names are `first` and `last`, in lower case.) It finds 21 pairs. Most are the same person with a birth year a clerk got two years wrong, such as `('CN-178363', 'rakib', 'alam', '1999-01-03', 'DH-14952', 'rakib', 'alam', '2001-01-03', 1.0)`. Part 7 calls that pair within two years, because it compares the years; Splink measures the time between the dates, with a year of 365.25 days, so its "within two years" ends at 730.5 days, and 3 January 1999 to 3 January 2001 is 731 days, because 2000 had a 29 February. A few are the planted fathers and sons, such as `habibur akand`, born 1968 and 1999. That is the veto's trade-off in one list: it stops the fathers and sons, and costs the true pairs around them.
 
    </details>
 
@@ -179,7 +179,7 @@ rows = con.execute(f"""select l.local_id, l.first, l.last, l.dob, r.local_id, r.
 
    <details><summary>What you should see</summary>
 
-   That only about half of the true pairs agree exactly on birth date: one or both registrations have an estimated date (1 January), a guessed year, or swapped day and month. National IDs, when both records have one, almost always agree. So a birth date that disagrees is weak evidence against a match, and the model's weights reflect that: a disagreeing birth date costs far less than a disagreeing national ID.
+   That only about half of the true pairs agree exactly on birth date: one or both registrations have an estimated date (1 January), a guessed year, or swapped day and month. National IDs, when both records have one, almost always agree. So a birth date that is close but not exact is common among true pairs, and the model gives the middle levels positive weight: one character different +6.36 bits, within a year +3.12, within two years +0.69 (in `out/linkage/splink_model.json`, each weight is log₂ of m over u). A birth date more than two years out is another matter: true pairs rarely have one (m 0.026), so it costs −5.17 bits, more than a disagreeing national ID (−3.64, m 0.080). Part 7's table says the same (−7.57 against −4.12).
 
    </details>
 

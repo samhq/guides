@@ -68,7 +68,7 @@ Riverside finds documents for CN-000512 (ITI-67): 1
 Riverside retrieves it (ITI-68): 890 bytes, size and hash match; saved to out/documents/discharge-letter.pdf
 ```
 
-Riverside searched by its own patient number, found the hospital's letter, fetched it, and checked the size and hash. Open `out/documents/discharge-letter.pdf` to read it. Run the script again and the hospital does not send the letter twice: it asks first whether the SHR has a document with that `masterIdentifier`.
+Riverside searched by its own patient number, found the hospital's letter, fetched it, and checked the size and hash. (**Hypertensive urgency**, in the letter's title, is very high blood pressure, such as a systolic pressure above 180, without signs of damage to the organs it harms, mainly the brain, the heart and blood vessels, and the kidneys.) Open `out/documents/discharge-letter.pdf` to read it. Run the script again and the hospital does not send the letter twice: it asks first whether the SHR has a document with that `masterIdentifier`.
 
 ## Where MHD sits
 
@@ -108,6 +108,7 @@ for name in ("southfield-gh", "riverside-clinic"):
                   e["resource"]["content"][0]["attachment"]["size"]) for e in docs.get("entry", [])])
 ```
 
+<!-- check-output dir=examples/hie run="python3 exercises.py documents 1" -->
 ```text
 southfield-gh [('Discharge Summary', '2026-11-22', 890)]
 riverside-clinic [('Discharge Summary', '2026-11-22', 890)]
@@ -137,4 +138,5 @@ Both see the letter: it carries no sensitivity label, so the default policy shar
 
 - IHE ITI, [MHD 4.2.5](https://profiles.ihe.net/ITI/MHD/) (18 October 2026): [ITI-65](https://profiles.ihe.net/ITI/MHD/ITI-65.html), [ITI-67](https://profiles.ihe.net/ITI/MHD/ITI-67.html), [ITI-68](https://profiles.ihe.net/ITI/MHD/ITI-68.html) and the Minimal profiles, checked 24 December 2026.
 - HL7, [CDA Release 2](https://www.hl7.org/implement/standards/product_brief.cfm?product_id=7), for the documents XDS networks carry.
+- MSD Manual Professional Version, [Hypertensive emergencies](https://www.msdmanuals.com/professional/cardiovascular-disorders/hypertension/hypertensive-emergencies) (reviewed February 2025), for hypertensive urgency, checked 25 December 2026.
 - The guide's own runs of `examples/hie/documents.py`, 25 December 2026.

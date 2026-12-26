@@ -143,7 +143,7 @@ Without a truth file, projects measure the same things by **clerical review**: p
 
    <details><summary>What you should see</summary>
 
-   Seven rows. Nasrin is CN-000512 and DH-80431 (born 1994-03-12, Kalibari, phone 01712345678). Her namesake is CN-764355 and SG-59396: Nasrin Akter and Nasreen Akter, born 1996-07-02, from Shibpur, with another phone. Name alone joins all four; birth date, village and phone separate them. The other three rows (born 1950, 1969 and 1975) are different women again.
+   Seven rows, but a search on the given and family name columns finds six: DH-31488 has the whole name, "Nasrin Akter", in the given-name box and nothing in the family-name box, as clerks sometimes type it. Nasrin is CN-000512 and DH-80431 (born 1994-03-12, Kalibari, phone 01712345678). Her namesake is CN-764355 and SG-59396: Nasrin Akter and Nasreen Akter, born 1996-07-02, from Shibpur, with another phone. Name alone joins all four; birth date, village and phone separate them. The other three rows are two more women. CN-712692 is Nasrin Akhter, born 1969-04-15. CN-891851 (Nasreen Akter, born 1975-01-01) and DH-31488 (born 1975-04-10) are one woman, P00586 in `truth.csv`: the same phone, from Dighirpar, with an estimated birth date (1 January) at Riverside.
 
    </details>
 

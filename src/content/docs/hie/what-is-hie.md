@@ -8,7 +8,7 @@ sidebar:
 
 On a Thursday night in November, Nasrin Akter arrives at Northbrook District Hospital with a blood pressure of 190 over 120. The doctor on duty needs to know what medicines she already takes, whether her kidneys were fine last month, and whether she has any allergies. Riverside Clinic knows all of that: it has treated her blood pressure for two years. But the clinic's records are in the clinic's system, the hospital's are in the hospital's, and nothing connects them. The doctor asks Nasrin, who is frightened and remembers some of it.
 
-Two weeks later Nasrin is back at Riverside Clinic. The clinic does not know she was admitted, that her creatinine was raised, or that the hospital doubled her amlodipine. Its next prescription may undo the hospital's change.
+Two weeks later Nasrin is back at Riverside Clinic. The clinic does not know she was admitted, that her creatinine was raised (creatinine is a waste product that healthy kidneys filter out of the blood, so a blood test of it shows how well they work), or that the hospital doubled her amlodipine (a medicine for high blood pressure). Its next prescription may undo the hospital's change.
 
 Every health system has this problem. Each facility chose its own software, at a different time, for its own needs, and each gives patients its own numbers. A **health information exchange (HIE)** is the shared infrastructure that lets those systems share information without replacing them.
 
@@ -129,3 +129,4 @@ flowchart LR
 - OpenHIE, [Architecture Specification](https://guides.ohie.org/arch-spec/), version 5.2 (August 2024), for the components and workflows, checked 24 December 2026.
 - IHE International, [profiles.ihe.net](https://profiles.ihe.net/) and [Connectathon](https://www.ihe.net/participate/connectathon/), checked 24 December 2026.
 - HL7, [FHIR R4](https://hl7.org/fhir/R4/), checked 24 December 2026.
+- MedlinePlus (US National Library of Medicine), [Creatinine test](https://medlineplus.gov/lab-tests/creatinine-test/) and [Amlodipine](https://medlineplus.gov/druginfo/meds/a692044.html), for the clinical words, checked 25 December 2026.

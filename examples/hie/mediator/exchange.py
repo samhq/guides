@@ -7,6 +7,7 @@ that story, and turns the result into the response format OpenHIM expects from a
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 
 import requests
@@ -14,14 +15,25 @@ import requests
 URN = "urn:mediator:northbrook-hie"
 FHIR_JSON = "application/fhir+json"
 SESSION = requests.Session()
+# Credentials never go into OpenHIM's log: the notifier's password inside a Subscription, and user
+# tokens. Headers with these names are dropped, and credentials inside a body are replaced.
+SECRET_HEADERS = {"authorization", "x-user-token"}
+# Two spellings: "Authorization: Basic ..." (a Subscription's channel.header, the only one the mediator
+# sends today) and a JSON key, "Authorization": "Basic ...".
+SECRET_IN_TEXT = re.compile(r"((?:Authorization|X-User-Token)\s*:\s*)(?:(?:Basic|Bearer)\s+)?[A-Za-z0-9+/=._\-]+"
+                            r'|("(?:Authorization|X-User-Token)"\s*:\s*")[^"]*', re.I)
 
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+def redact(text: str) -> str:
+    return SECRET_IN_TEXT.sub(lambda m: f"{m.group(1) or m.group(2)}[redacted]", text)
+
+
 def short(body, limit: int = 4000) -> str:
-    text = body if isinstance(body, str) else json.dumps(body)
+    text = redact(body if isinstance(body, str) else json.dumps(body))
     return text if len(text) <= limit else text[:limit] + " [cut]"
 
 
@@ -56,14 +68,16 @@ class Exchange:
         headers = {"Accept": FHIR_JSON, "Cache-Control": "no-cache", **kwargs.pop("headers", {})}
         if "json" in kwargs:
             headers.setdefault("Content-Type", FHIR_JSON)
-        r = SESSION.request(method, url, headers=headers, timeout=60, **kwargs)
+        timeout = kwargs.pop("timeout", 60)       # one minute, unless the caller knows a call is slower
+        r = SESSION.request(method, url, headers=headers, timeout=timeout, **kwargs)
         path, _, query = url.partition("?")
         params = kwargs.get("params") or {}
         if params:
             query = "&".join(f"{k}={v}" for k, v in params.items()) + (f"&{query}" if query else "")
         self.orchestrations.append({
             "name": name,
-            "request": {"method": method, "path": path, "querystring": query, "headers": headers,
+            "request": {"method": method, "path": path, "querystring": query,
+                        "headers": {k: v for k, v in headers.items() if k.lower() not in SECRET_HEADERS},
                         "body": short(kwargs["json"]) if "json" in kwargs else "", "timestamp": started},
             "response": {"status": r.status_code, "headers": {"content-type": r.headers.get("Content-Type", "")},
                          "body": short(r.text), "timestamp": now()},

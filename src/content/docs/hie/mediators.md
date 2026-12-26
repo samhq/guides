@@ -37,26 +37,31 @@ CONFIG = {
     "name": "Northbrook HIE mediator",
     "description": "Resolves patients through the client registry and keeps the shared health record by person.",
     "endpoints": [{"name": "Northbrook HIE mediator", "host": CALLBACK_HOST, "port": "8500", "path": "/", "type": "http"}],
-    "configDefs": [{"param": "enforceConsent", "displayName": "Enforce patients' consent", "type": "bool"}],
-    "config": {"enforceConsent": True},
 }
 ```
 
-The **URN** is the mediator's permanent name. **Endpoints** say where OpenHIM can reach it; channels then route to that host and port. **`configDefs`** declare settings, and `config` gives their starting values. OpenHIM's console shows a form for them, so an administrator can change the mediator's behaviour without touching its code or restarting it. A mediator can also offer **default channels** for OpenHIM to install; here `setup.py` makes the channels instead, so you can see them all in one place.
+The **URN** is the mediator's permanent name. **Endpoints** say where OpenHIM can reach it; channels then route to that host and port. A mediator can also declare settings, with **`configDefs`** and starting values in **`config`**; OpenHIM's console then shows a form for them, so an administrator can change the mediator's behaviour without touching its code or restarting it. This mediator declares none: anything that changes what a facility may see belongs in the code, with a test, not in a form that anyone with the console's password can change. A mediator can also offer **default channels** for OpenHIM to install; here `setup.py` makes the channels instead, so you can see them all in one place.
 
-Registering again (each time the mediator starts) updates the record. The console's **Mediators** page lists it, with its endpoints and settings.
+Registering again (each time the mediator starts) updates the record. The console's **Mediators** page lists it, with its endpoints.
 
 ## Heartbeats and settings
 
 Every ten seconds the mediator sends a heartbeat:
 
 ```python
-r = session.post(f"{HIM_API}/mediators/{URN}/heartbeat", json={"uptime": time.time() - STARTED, "config": first})
-if r.ok and r.text and r.text != "{}":
-    SETTINGS.update(r.json())
+r = session.post(f"{HIM_API}/mediators/{URN}/heartbeat", json={"uptime": time.time() - STARTED, "config": first},
+                 timeout=10)
+if not r.ok:
+    print(f"heartbeat failed: HTTP {r.status_code} {r.text[:200]}", flush=True)
+else:
+    first = False
+    changed = r.json() if r.headers.get("Content-Type", "").startswith("application/json") else {}
+    if isinstance(changed, dict) and changed and changed != SETTINGS:
+        SETTINGS.update(changed)
+        print(f"settings from OpenHIM: {SETTINGS}", flush=True)
 ```
 
-OpenHIM records the time, so the console can show a mediator that has gone quiet. When someone changes the mediator's settings in the console, OpenHIM answers the next heartbeat with the new settings. On the first heartbeat, `"config": true` asks for them anyway. [Part 16](../consent/) changes the `enforceConsent` setting through OpenHIM's API and watches the mediator follow.
+OpenHIM records the time, so the console can show a mediator that has gone quiet. When someone changes a mediator's settings in the console, OpenHIM answers the next heartbeat with the new settings, as JSON. On the first heartbeat, `"config": true` asks for them anyway. A mediator with no settings, like this one, gets no JSON back: OpenHIM 8.5.0 answers `200` with the text `OK` to `"config": true`, and with an empty body after that. So the code reads the answer as settings only when it is JSON. `run.py` checks both sides: OpenHIM's record of the mediator must show a heartbeat in the last 30 seconds, and the mediator's log must not show the failures a broken heartbeat repeats every ten seconds (one or two can come from `security.py` restarting OpenHIM in Part 15).
 
 ## Answering OpenHIM
 
@@ -112,7 +117,7 @@ Because the mediator believes `X-OpenHIM-ClientID`, only OpenHIM may reach it. I
 
 A facility registers a patient with IHE PIXm's **Patient Identity Feed** (ITI-104): a conditional update, `PUT /fhir/Patient?identifier=<its system>|<its number>`, with the Patient in the body. The exchange also accepts a plain `POST /fhir/Patient` from systems that cannot send a conditional update, and treats it the same way; only the `PUT` is ITI-104. The record goes to the client registry through `feed.py`. Before it gets there, the mediator checks it and adds to it:
 
-1. **The facility's own number must be there**, exactly once, and a `PUT` must name that same number. A registration from `riverside-clinic` needs an identifier in Riverside's system, `https://healthdataguides.com/ig/clinic/sid/clinic-number`. A facility can only register patients under its own numbers.
+1. **The facility's own number must be there**, exactly once, and a `PUT` must name that same number. A registration from `riverside-clinic` needs an identifier in Riverside's system, `https://healthdataguides.com/ig/clinic/sid/clinic-number`. Besides it, the record may carry only the national ID: another facility's number on it could make that facility's patient look like this one. A facility can only register patients under its own numbers. (The mediator also looks a facility's number up only among that facility's own registrations, so the rule does not rest on this check alone.)
 2. **The name is kept as the facility sent it, and a second copy is added for matching.** "Md." and "Mohammad" come before many men's names in Bangladesh, and "Mst." before many women's. They are part of the person's name, often on their national identity card, so the record keeps them. But the client registry's matching rules compare given names ([Part 9](../the-client-registry/)), and to them every "Md." would look like every other "Md.". So the mediator adds a copy of the name with these **name prefixes** moved to `name.prefix`, marked with an extension, and the matching rules read only that copy. A man whose only given name is Mohammad keeps it in the copy too: the mediator never leaves a name with no given name.
 3. **Phone numbers are written one way**, in international form: `01711-223344` becomes `+8801711223344`. The matching rules compare phone numbers exactly.
 4. **The record says which facility sent it**, in `managingOrganization`, taken from OpenHIM's client ID.
@@ -173,11 +178,11 @@ OpenHIM publishes helper libraries for writing mediators in Node.js and Java. No
 
 ## Things to try
 
-1. Register, as Riverside, a man whose only given name is Mohammad: `{"resourceType": "Patient", "identifier": [{"system": "https://healthdataguides.com/ig/clinic/sid/clinic-number", "value": "CN-000901"}], "name": [{"given": ["Mohammad"], "family": "Hossain"}], "gender": "male", "birthDate": "1977-03-02"}`, with `PUT /fhir/Patient?identifier=<system>|CN-000901`. Then read the client registry's copy (`GET localhost:8084/fhir/Patient?identifier=<system>|CN-000901`) and look at its names.
+1. Register, as Riverside, a man whose only given name is Mohammad: `{"resourceType": "Patient", "identifier": [{"system": "https://healthdataguides.com/ig/clinic/sid/clinic-number", "value": "CN-000901"}], "name": [{"given": ["Mohammad"], "family": "Hossain"}], "gender": "male", "birthDate": "1977-03-02"}`, with `PUT /fhir/Patient?identifier=<system>|CN-000901`. Then read the client registry's copy (`GET localhost:8084/fhir/Patient?identifier=<system>|CN-000901`) and look at its names. In Python, as `register.py` does it: `client("riverside-clinic").put(f"{HIM}/fhir/Patient", params={"identifier": f"{CLINIC_NUMBER}|CN-000901"}, json=patient, headers={"Content-Type": "application/fhir+json"})`, with `client`, `HIM` and `CLINIC_NUMBER` from `common.py`; `requests` encodes the `|`.
 
    <details><summary>What you should see</summary>
 
-   `201`, and two names that look the same: `{"family": "Hossain", "given": ["Mohammad"]}` as sent, and the matching copy (with the extension) with `given` still `["Mohammad"]`. The mediator moves name prefixes out of the matching copy only when other given names are left; a name with no given name would match nobody's. A version that removed "Mohammad" everywhere, as an earlier version of this mediator did, would store him with no given name at all.
+   `201`, and two names that look the same: `{"family": "Hossain", "given": ["Mohammad"]}` as sent, and the matching copy (with the extension) with `given` still `["Mohammad"]`. The mediator moves name prefixes out of the matching copy only when other given names are left; a name with no given name would match nobody's. A rule that removed "Mohammad" wherever it appeared would store him with no given name at all, so check what a tidying rule leaves when it removes everything it was written to remove.
 
    </details>
 
@@ -189,7 +194,7 @@ OpenHIM publishes helper libraries for writing mediators in Node.js and Java. No
 
    </details>
 
-3. Write a rule in `feed.tidy` that refuses a registration whose birth date is in the future, with `422` and a clear message (about five lines; `date.today().isoformat()` compares with `birthDate` as text). Restart the mediator and register a patient born `2027-06-15`. Undo the change with `git checkout examples/hie/mediator/feed.py` and restart the mediator again.
+3. Write a rule in `feed.tidy` that refuses a registration whose birth date is in the future, with `422` and a clear message (about five lines; `date.today().isoformat()` compares with `birthDate` as text). Restart the mediator and register a patient born `2099-06-15`. Undo the change with `git checkout mediator/feed.py` (from `examples/hie`, where you are) and restart the mediator again.
 
    <details><summary>What you should see</summary>
 
@@ -200,7 +205,7 @@ OpenHIM publishes helper libraries for writing mediators in Node.js and Java. No
        raise Problem(422, f"The birth date {patient['birthDate']} is in the future.", code="invalid")
    ```
 
-   with `from datetime import date` at the top. The registration answers `422`, "The birth date 2027-06-15 is in the future." Comparing ISO dates as text works because they sort the same way as dates. The district's data has three such registrations ([Part 6](../patient-identity/#things-to-try)), all young children whose birth year was mistyped; a rule at the door stops new ones.
+   with `from datetime import date` at the top. The registration answers `422`, "The birth date 2099-06-15 is in the future." Comparing ISO dates as text works because they sort the same way as dates. The district's data has three such registrations ([Part 6](../patient-identity/#things-to-try)), all young children whose birth year was mistyped; a rule at the door stops new ones.
 
    </details>
 

@@ -6,7 +6,7 @@ sidebar:
   label: "17. Capstone"
 ---
 
-This part runs the whole Northbrook exchange from empty servers, the way a new team member would on their first day, then asks you to extend it. Every step is checked in CI on every change to the guide.
+This part runs the whole Northbrook exchange from empty servers, the way a new team member would on their first day, then asks you to extend it. On every change to the guide, CI runs every step below twice, through `run.py`, on fresh servers, then compares the outputs marked on the pages with a new run, including the answers to "Things to try" that have code and an output (`exercises.py` runs them as the pages show them). The start block below is not run in CI as written: the CI job starts the servers itself, and `run.py` does the rest.
 
 ## Start everything
 
@@ -70,7 +70,7 @@ python3 shared_record.py
 python3 documents.py
 ```
 
-**7. The clinic hears about her results.** Riverside subscribes; the hospital's HbA1c reaches Riverside's inbox through the exchange, without Riverside asking ([Part 13](../notifications/)).
+**7. The clinic hears about her results.** Riverside subscribes; when the hospital stores her HbA1c, Riverside's inbox is told, through the exchange, without Riverside asking, and Riverside reads the result through the exchange ([Part 13](../notifications/)).
 
 ```bash
 python3 notifications.py
@@ -103,8 +103,9 @@ Open the console at <http://localhost:9010> and read the transaction log from th
 python3 run.py
 ```
 
-`run.py` does all of the above from wherever the servers are (generating the records, running both linkage labs, configuring OpenHIM, starting the mediator and the inbox if they are not running), and checks what each step printed:
+`run.py` does all of the above from wherever the servers are (generating the records, running both linkage labs, configuring OpenHIM, starting the mediator and the inbox if they are not running), and checks what each step printed. From empty servers it took 9 minutes in our run, once the servers had started; run again on the same servers, about 2 minutes:
 
+<!-- check-output dir=examples/hie run="python3 run.py" timeout=1800 mask="\d+\.\d+" -->
 ```text
 data/generate.py
   ok    2,000 people and 3177 registrations
@@ -182,9 +183,9 @@ documents.py
 
 notifications.py
   ok    the exchange sets the notification endpoint
-  ok    the subscription is active and its secret hidden
-  ok    Riverside's inbox receives the hospital's result
-  ok    OpenHIM logged the delivery
+  ok    the subscription is active, without the payload asked for, and its secret hidden
+  ok    Riverside's inbox is notified, with no data, and Riverside reads the result through the exchange
+  ok    OpenHIM logged the delivery on Riverside's notification channel
 
 orders.py
   ok    the laboratory finds and completes the order
@@ -203,16 +204,19 @@ privacy.py
   ok    Southfield's summary has its sections withheld
   ok    breaking the glass with a header alone is refused
   ok    a doctor's signed token breaks the glass, and the AuditEvent names the doctor
-  ok    the mediator follows its setting from OpenHIM
 
 enforcement.py
-  ok    51 attempts to get around enforcement all fail
+  ok    78 attempts to get around enforcement all fail
   ok    the facility registry's channel refuses _revinclude and _has
+  ok    a Consent recorded before a merge still applies after it
 
 consent_tests.py
-  ok    the consent evaluator's 33 cases pass
+  ok    the consent evaluator's 35 cases pass
 
-62 passed, 0 failed
+the mediator's heartbeats
+  ok    the mediator's heartbeats reach OpenHIM, and the mediator reads OpenHIM's answers
+
+63 passed, 0 failed
 ```
 
 Run it again: it passes again. Registrations are conditional updates, clinical records are created conditionally on their own identifiers, and the steward's decisions stick. CI runs it twice on every change, against the same servers.
@@ -227,17 +231,15 @@ Work on a branch (`git switch -c my-extension`) so that `git checkout .` or swit
    **Done when** a patient you register at Kalibari with the same name, birth date, sex and phone as a Riverside patient answers with the Riverside patient's EUID, and PIXm for the Riverside number lists the Kalibari number.
 2. **Tune the matching rules.** Add `"given,family,phone,village,gender": "MATCH"` to `registry/mdm-rules.json`, then give the client registry an empty database with the new rules: in the workbench folder, `docker compose --profile hie up -d --force-recreate --no-deps client-registry` (its data is inside the container, so a new container starts empty). Then run `registry/load.py` and `registry/measure.py`.
    **Done when** `measure.py` shows the new recall and precision, and you can name the false matches it added, using `truth.csv` and [Part 6](../patient-identity/)'s hard cases (look for the fathers and sons). The shared record still names the old EUIDs, so run the capstone from the start afterwards.
-3. **Notifications without data.** Change `records.subscription` to remove `channel.payload`, and make `receiver.py` fetch the resource through the exchange, with the facility's own credentials, when notified.
-   **Done when** a subscription from Southfield for Nasrin's results, with her consent denying Southfield everything, delivers a notification, and the inbox's fetch comes back `403` or empty.
-4. **Validate at the door.** Before `records.write` stores a resource, send it to the shared record's `$validate` and refuse it, with the OperationOutcome as the answer, if any issue is an error. A plain `$validate` checks only the base resource: a blood pressure Observation whose components have a value but no unit passes with warnings. Validate against the profile the resource claims in `meta.profile`, or a profile the exchange requires, with `Observation/$validate?profile=http://hl7.org/fhir/StructureDefinition/bp`.
+3. **Validate at the door.** Before `records.write` stores a resource, send it to the shared record's `$validate` and refuse it, with the OperationOutcome as the answer, if any issue is an error. A plain `$validate` checks only the base resource: a blood pressure Observation whose components have a value but no unit passes with warnings. Validate against the profile the resource claims in `meta.profile`, or a profile the exchange requires, with `Observation/$validate?profile=http://hl7.org/fhir/StructureDefinition/bp`.
    **Done when** a blood pressure with `meta.profile` set to the FHIR blood pressure profile and no units is refused with an error that mentions the unit, and the same Observation with units (`mm[Hg]`) is stored.
-5. **Provenance for every write.** Have `records.write` add a Provenance to each transaction, naming the facility from OpenHIM's client ID and the OpenHIM transaction ID ([FHIR Part 30](../../fhir/consent-and-provenance/)).
+4. **Provenance for every write.** Have `records.write` add a Provenance to each transaction, naming the facility from OpenHIM's client ID and the OpenHIM transaction ID ([FHIR Part 30](../../fhir/consent-and-provenance/)).
    **Done when** `Provenance?target=<a new Observation>` through the exchange returns one Provenance whose `agent.who` is the sending facility and whose `entity` or `signature` carries the OpenHIM transaction ID.
-6. **Tell facilities about merges.** When `steward.py` merges two golden records, every facility with a record linked to the losing one should hear about it. Send each a notification through its notification channel, as PMIR's subscriptions would.
+5. **Tell facilities about merges.** When `steward.py` merges two golden records, every facility with a record linked to the losing one should hear about it. Send each a notification through its notification channel, as PMIR's subscriptions would.
    **Done when** after `steward.py --apply`, Riverside's inbox file has a line for each merge that involved one of its patients, naming the old and the surviving EUID (compare with `registry/merged.py`).
-7. **Version 2 at the edge.** Write a channel and mediator route that accept an HL7 version 2 ORU result over HTTP, turn it into FHIR with [FHIR Part 28](../../fhir/hl7-v2/)'s code, and store it like any other result.
+6. **Version 2 at the edge.** Write a channel and mediator route that accept an HL7 version 2 ORU result over HTTP, turn it into FHIR with [FHIR Part 28](../../fhir/hl7-v2/)'s code, and store it like any other result.
    **Done when** an ORU message with Nasrin's hospital number in PID-3 and a creatinine in OBX produces an Observation that Riverside finds by CN-000512, tagged with the sending facility.
-8. **Splink as the steward's model.** Replace the Fellegi-Sunter model in `steward.py` with the trained Splink model from Part 8 (`out/linkage/splink_model.json`), scoring the registry's records with `linker.inference.score_pairs` (it exists in Splink 5.0.0).
+7. **Splink as the steward's model.** Replace the Fellegi-Sunter model in `steward.py` with the trained Splink model from Part 8 (`out/linkage/splink_model.json`), scoring the registry's records with `linker.inference.score_pairs` (it exists in Splink 5.0.0).
    **Done when** `steward.py` (without `--apply`) prints its accepted, rejected and review counts from the Splink model, and you can say which decisions differ from the hand-built model's and why.
 
 ## Cleaning up
