@@ -19,10 +19,13 @@ This part makes a SEG and an SR for the nodule in both CT studies, with **highdi
 
 ## Run the lab
 
+From `examples/dicom`:
+
 ```bash
 python3 reports.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 reports.py" -->
 ```text
 ct-2026-06: SEG with 1 frame(s), SR Comprehensive 3D SR Storage; stored 2 of 2
     Diameter: 5.6 mm
@@ -82,7 +85,7 @@ seg = hd.seg.Segmentation(
 
 Each **segment** says *what* it is with codes: a category (a morphologically abnormal structure) and a type (a nodule), and where (the right lung), not just a label. It says *how* it was made: automatically, by which algorithm. And it carries a **tracking UID**: the same nodule gets the same tracking UID in June and December, so software can follow one finding over time.
 
-A **binary** SEG marks each pixel in or out; a **fractional** SEG stores a probability or an occupancy for each pixel, which suits AI output. One SEG can hold many segments: every organ in a scan, for example. For that case DICOM added a third kind, the **label map** segmentation (Label Map Segmentation Storage, `1.2.840.10008.5.1.4.1.1.66.7`, from Supplement 243): one frame per slice, in which each pixel's value is the number of the segment it belongs to, instead of one frame per segment per slice. It is far smaller for multi-organ AI output, and highdicom writes it with segmentation type `LABELMAP`. [Part 10](../viewers/) showed OHIF drawing this one over the CT.
+A **binary** SEG marks each pixel in or out; a **fractional** SEG stores a probability or an occupancy for each pixel, which suits AI output. One SEG can hold many segments: every organ in a scan, for example. For that case DICOM added a third kind, the **label map** segmentation (Label Map Segmentation Storage, `1.2.840.10008.5.1.4.1.1.66.7`, from Supplement 243): one frame per slice, in which each pixel's value is the number of the segment it belongs to, instead of one frame per segment per slice. It is far smaller for multi-organ AI output, and highdicom writes it with segmentation type `LABELMAP`. [Part 10](../viewers/) showed OHIF drawing the binary segmentation from this lab over the CT.
 
 ## The measurement report
 
@@ -157,11 +160,11 @@ Other objects you will meet: **RT Structure Sets**, contours used in radiotherap
 
    </details>
 
-2. Add a third measurement to the report: the nodule's mean density in HU, with `codes.SCT.Mean` and the unit `codes.UCUM.HounsfieldUnit` (UCUM `[hnsf'U]`). Store it, remembering the UID rule, or run `run.py`.
+2. Add a third measurement to the report: the nodule's mean density in HU, with `codes.SCT.Mean` and the unit `codes.UCUM.HounsfieldUnit` (UCUM `[hnsf'U]`). Work on a copy, `cp reports.py reports_mean.py`, and change three things in the copy: in `main`, after `size = nodule_size(...)`, add `size["mean_hu"] = round(float(volume[size["mask"]].mean()), 1)`; in `make_sr`, add `hd.sr.Measurement(name=codes.SCT.Mean, value=size["mean_hu"], unit=codes.UCUM.HounsfieldUnit)` to `measurements`; and replace `client.store_instances([seg, sr])` with `{}`, so nothing is stored. Run `python3 reports_mean.py`. Why not store the new report?
 
    <details><summary>What you should see</summary>
 
-   A third `NUM` item, *Mean*, in HU, in the measurement group. If you stored the changed report with the same UID, STOW-RS still answers "stored" but Orthanc keeps the first copy, so you see the old report: give it a new UID, or let `run.py` remove the patient first.
+   `Mean: 32.4 [hnsf'U]` for June and `Mean: 22.9 [hnsf'U]` for December, under the diameter and volume, and a third `NUM` item, *Mean*, in the December tree (with `stored 0 of 2`). Stored with the same UID, STOW-RS would still answer "stored" but Orthanc would keep the first copy, the old report. Stored with a new UID, each CT study would hold two reports and 51 instances, and later parts' counts (50 in Part 12) would differ. The copy has overwritten the SEG and SR files in `out/`: run `python3 reports.py` again to put Part 11's back, then delete `reports_mean.py`.
 
    </details>
 
@@ -175,6 +178,6 @@ Other objects you will meet: **RT Structure Sets**, contours used in radiotherap
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.16 (TID 1500 and codes), PS3.3 (SR and Segmentation IODs).
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.16 (TID 1500 and codes), PS3.3 (SR and Segmentation IODs).
 - [highdicom](https://highdicom.readthedocs.io/) 0.29.1 documentation.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

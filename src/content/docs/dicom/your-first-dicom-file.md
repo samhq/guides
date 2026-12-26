@@ -10,11 +10,14 @@ The quickest way into DICOM is to open a file and look. This part makes the guid
 
 ## Make the example images
 
+From the root of the guides repository:
+
 ```bash
 cd examples/dicom
 python3 generate.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 generate.py" -->
 ```text
 Wrote 97 files, 13.2 MB, to examples/dicom/data
 ```
@@ -58,6 +61,7 @@ print("Transfer syntax:", ds.file_meta.TransferSyntaxUID.name)
 python3 first_file.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 first_file.py" -->
 ```text
 Patient:    Ahmed^Farah RV-1001
 Study:      20261217 CT CHEST WITHOUT CONTRAST
@@ -84,6 +88,7 @@ Print the whole dataset to see every attribute in the file:
 python3 -c "import pydicom; print(pydicom.dcmread('data/ct-2026-12/CT025.dcm'))" | head -30
 ```
 
+<!-- check-output dir=examples/dicom run="python3 -c \"import pydicom; print(pydicom.dcmread('data/ct-2026-12/CT025.dcm'))\" | head -30" -->
 ```text
 Dataset.file_meta -------------------------------
 (0002,0000) File Meta Information Group Length  UL: 186
@@ -124,6 +129,7 @@ Open the file in a hex viewer, or:
 python3 -c "d=open('data/ct-2026-12/CT025.dcm','rb').read(); print(d[:4], d[128:132], len(d))"
 ```
 
+<!-- check-output dir=examples/dicom run="python3 -c \"d=open('data/ct-2026-12/CT025.dcm','rb').read(); print(d[:4], d[128:132], len(d))\"" -->
 ```text
 b'\x00\x00\x00\x00' b'DICM' 132526
 ```
@@ -159,4 +165,4 @@ Every DICOM file starts with a **128-byte preamble** (usually zeros; some system
 ## Sources
 
 - [pydicom](https://pydicom.github.io/pydicom/stable/) 3.0.2 documentation.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

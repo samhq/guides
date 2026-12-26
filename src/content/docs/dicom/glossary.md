@@ -15,17 +15,19 @@ sidebar:
 | association | A DICOM connection between two AEs, with the presentation contexts they agreed ([Part 8](../classic-dicom-networking/#associations-and-presentation-contexts)) |
 | attribute | A named item of information in a DICOM object, such as Patient's Name; stored as a data element |
 | attribute type | Whether an attribute must be present and have a value: type 1 (required, with a value), 2 (required, may be empty), 3 (optional), and 1C or 2C (conditional) ([Part 6](../iods-modules-and-sop-classes/#modules-and-attribute-types)) |
-| axial | A slice across the body, as if looking up from the feet; the usual direction of CT slices. Coronal slices run front to back, sagittal side to side ([Part 7](../pixel-data/)) |
+| axial | A slice across the body, as if looking up from the feet; the usual direction of CT slices. A coronal slice is seen from the front, a sagittal slice from the side ([Part 7](../pixel-data/#from-slices-to-a-volume)) |
 | bulk data | Large values (pixels, waveforms) that DICOMweb's metadata leaves out and links with a BulkDataURI |
 | burned-in annotation | Text drawn into the pixels themselves, such as a patient's name on an old radiograph; header de-identification does not remove it ([Part 7](../pixel-data/#the-radiograph-and-burned-in-text)) |
 | C-ECHO, C-STORE, C-FIND, C-MOVE, C-GET | The composite DIMSE services: verify, store, query, and retrieve by sending elsewhere or on the same association ([Part 8](../classic-dicom-networking/#the-commands)) |
 | CID (context group) | A numbered list of codes the standard allows in one place, such as the units for a measurement ([Part 11](../structured-reports-and-segmentations/#coded-concepts)) |
 | conformance statement | A product's published description of which DICOM services, SOP classes and transfer syntaxes it supports (PS3.2) |
 | contrast | A substance given to make blood vessels or organs show up on an image; "CT chest without contrast" means none was given |
+| coronal | A slice or view of the body seen from the front, as `pixels.py` makes from the axial slices ([Part 7](../pixel-data/#from-slices-to-a-volume)) |
 | CR, CT, MR, US, SEG, SR | Modality codes: computed radiography, computed tomography, magnetic resonance, ultrasound, segmentation, structured report |
 | data element | One tag, VR, length and value in a DICOM dataset ([Part 5](../data-elements/)) |
 | dataset | The collection of data elements that makes up a DICOM object, or an item in a sequence |
 | de-identification | Removing or replacing identifying information so a dataset can be used without identifying patients ([Part 13](../de-identification/)) |
+| defacing | Removing the face from a head CT or MR volume, so that a picture made from it cannot be recognised ([Part 13](../de-identification/#other-hiding-places)) |
 | DICOM | Digital Imaging and Communications in Medicine: the standard for medical images, their information and their exchange ([Part 1](../what-is-dicom/)) |
 | DICOM JSON | DICOMweb's JSON form of a dataset: tags as eight hex digits, each with a `vr` and a `Value` ([Part 9](../dicomweb/#the-dicom-json-model)) |
 | DICOMDIR | An index file on removable media listing the patients, studies, series and files on it |
@@ -58,20 +60,29 @@ sidebar:
 | MADO | IHE Manifest-based Access to DICOM Objects: an imaging manifest as a FHIR ImagingStudy or a KOS, for sharing between organisations ([Part 12](../dicom-and-fhir/#sharing-imaging-between-organisations-ihe-mado)) |
 | mediastinum | The middle of the chest between the lungs, holding the heart, large vessels and lymph nodes |
 | modality | The kind of equipment or object: CT, MR, CR, US, SEG, SR, and so on; also the device itself |
+| modality LUT | The first step of the greyscale pipeline: stored values to meaningful ones, usually with `RescaleSlope` and `RescaleIntercept` ([Part 7](../pixel-data/#the-whole-greyscale-pipeline)) |
 | module | A group of related attributes within an IOD, such as the Patient or the Image Pixel module |
 | MPPS | Modality Performed Procedure Step: a scanner's report of what it actually did, with N-CREATE and N-SET ([Part 14](../workflow-integration/#4-mpps-the-scanner-reports-back)) |
 | multi-frame | An object holding many frames in one instance, such as an enhanced CT or a SEG |
+| nodule | A small round lump in an organ, here in the lung; whether it grows between scans is what radiologists watch ([Part 7](../pixel-data/#measuring)) |
 | OHIF | The Open Health Imaging Foundation's web viewer, which reads DICOMweb ([Part 10](../viewers/)) |
 | Orthanc | The open-source DICOM server used in this guide, with DICOMweb, worklist and OHIF plugins |
 | PA | Posteroanterior: a radiograph taken with the X-rays passing from the patient's back to the front, the usual chest view |
 | PACS | Picture archiving and communication system: stores, indexes and displays a department's images |
 | photometric interpretation | How pixel values are to be shown: MONOCHROME1 or 2, RGB, YBR and others ([Part 7](../pixel-data/#monochrome-and-colour)) |
+| PIR | IHE Patient Information Reconciliation: fixing images acquired under the wrong or a temporary patient ([Part 14](../workflow-integration/#ihe-profiles)) |
+| preamble | The first 128 bytes of a DICOM file, before `DICM`: usually zeros, and free for other uses, which is a risk ([Part 3](../your-first-dicom-file/#what-a-dicom-file-looks-like-inside), [Part 15](../security/#files-are-untrusted-input)) |
 | presentation context | An agreed combination of an abstract syntax (a SOP class) and a transfer syntax for an association |
 | private element | A data element in an odd-numbered group, defined by a vendor, found by its private creator ([Part 5](../data-elements/#private-elements)) |
-| pseudonym | A consistent replacement for an identifier, such as `RES-FDF760855EF83852` for a patient ID, made with a secret key |
+| pseudonym | A consistent replacement for an identifier, such as `RES-2222BBE7E7650ABF` for a patient ID, made with a secret key |
 | QIDO-RS | Query based on ID for DICOM Objects: DICOMweb's search ([Part 9](../dicomweb/#qido-rs-search)) |
+| radiograph | An X-ray image, such as the chest radiograph in the examples ([Part 7](../pixel-data/#the-radiograph-and-burned-in-text)) |
+| radiographer | The person who operates the scanner and carries out the scan; in some countries called a radiologic technologist ([Part 2](../the-imaging-workflow/)) |
+| rejection note | A Key Object Selection document that marks images as rejected, with a reason, so that other systems hide or remove them (IOCM) ([Part 14](../workflow-integration/#correcting-images)) |
 | RIS | Radiology information system: orders, scheduling, worklists and reports |
+| sagittal | A slice or view of the body seen from the side ([Part 7](../pixel-data/#from-slices-to-a-volume)) |
 | SCP, SCU | Service class provider and user: the side of a DICOM service that answers, and the side that asks ([Part 6](../iods-modules-and-sop-classes/#roles-scu-and-scp)) |
+| secondary capture | An image made outside a scanner's own acquisition, such as a screenshot or a scanned page; often full of text ([Part 13](../de-identification/#burned-in-text)) |
 | SEG | A segmentation object: a mask of which pixels belong to a region, such as a nodule ([Part 11](../structured-reports-and-segmentations/#the-segmentation)) |
 | sequence (SQ) | A data element whose value is a list of items, each a dataset of its own |
 | series | A set of instances from one acquisition or one derived result in a study, identified by its Series Instance UID |
@@ -91,8 +102,10 @@ sidebar:
 | UID | Unique identifier: digits and dots, up to 64 characters, globally unique; names studies, series, instances, classes and syntaxes ([Part 4](../patients-studies-series-instances/#uids)) |
 | UPS | Unified Procedure Step: a newer, general workflow object that can replace worklist and MPPS ([Part 14](../workflow-integration/#unified-procedure-step)) |
 | VNA | Vendor-neutral archive: a long-term, standards-based archive for many departments ([Part 17](../in-production/#archives)) |
+| VOI LUT | Values-of-interest lookup: the window step of the greyscale pipeline, from `WindowCenter` and `WindowWidth` or a table ([Part 7](../pixel-data/#the-whole-greyscale-pipeline)) |
 | VR | Value representation: a data element's type, such as PN for a person name or DA for a date ([Part 5](../data-elements/#value-representations)) |
 | WADO-RS | Web Access to DICOM Objects by RESTful Services: DICOMweb's retrieval of instances, metadata, frames and rendered images ([Part 9](../dicomweb/#wado-rs-retrieve)) |
 | WADO-URI | The older one-URL-per-instance web retrieval service ([Part 9](../dicomweb/#wado-uri)) |
 | window | A centre and width that map a range of values, such as Hounsfield units, to shades of grey ([Part 7](../pixel-data/#windows)) |
 | worklist (MWL) | The list of scheduled procedures a scanner queries with C-FIND, so it does not need patient details typed in ([Part 14](../workflow-integration/)) |
+| XDS-I.b | IHE Cross-Enterprise Document Sharing for Imaging: registering and sharing imaging between organisations ([Part 14](../workflow-integration/#ihe-profiles)) |

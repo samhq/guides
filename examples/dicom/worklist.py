@@ -4,7 +4,7 @@ reports the procedure with MPPS, and sends its images with the order's identifie
     python3 worklist.py
     python3 worklist.py --no-ris      the RIS is down: the scanner carries on without MPPS
 
-1. The order: a FHIR ServiceRequest for a chest CT for a new patient, Karim Hossain.
+1. The order: a FHIR ServiceRequest for a chest CT for a new patient, Nayeem Mahmud.
 2. The RIS turns it into a modality worklist entry in Orthanc (Orthanc's worklist REST API).
 3. The scanner (AE title CT01) asks for its worklist with C-FIND.
 4. The scanner reports "in progress", then "completed", with MPPS (N-CREATE, N-SET) to the RIS.
@@ -38,7 +38,7 @@ TODAY = datetime.now().strftime("%Y%m%d")
 def place_order() -> dict:
     """1. The clinician's order, in FHIR. Conditional create: running again finds the same one."""
     patient = {"resourceType": "Patient", "identifier": [{"system": "http://riverside-clinic.example/mrn", "value": "RV-1002"}],
-               "name": [{"family": "Hossain", "given": ["Karim"]}], "gender": "male", "birthDate": "1958-09-02"}
+               "name": [{"family": "Mahmud", "given": ["Nayeem"]}], "gender": "male", "birthDate": "1958-09-02"}
     order = {"resourceType": "ServiceRequest", "status": "active", "intent": "order",
              "identifier": [{"type": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "ACSN"}]},
                              "system": "http://riverside-clinic.example/accession", "value": ACCESSION}],
@@ -62,7 +62,7 @@ def schedule(order: dict) -> str:
         if old["Tags"].get("AccessionNumber") == ACCESSION:
             requests.delete(f"{ORTHANC}/worklists/{old['ID']}")
     body = {"Tags": {
-        "PatientName": "Hossain^Karim", "PatientID": "RV-1002", "PatientBirthDate": "19580902", "PatientSex": "M",
+        "PatientName": "Mahmud^Nayeem", "PatientID": "RV-1002", "PatientBirthDate": "19580902", "PatientSex": "M",
         "AccessionNumber": ACCESSION,
         "StudyInstanceUID": uid("worklist", ACCESSION, "study"),
         "RequestedProcedureID": "RP1001",
@@ -117,7 +117,8 @@ class Ris:
         self.events: list[str] = []
         ae = AE(ae_title=RIS_AET)
         ae.add_supported_context(ModalityPerformedProcedureStep)
-        self.server = ae.start_server(("0.0.0.0", RIS_PORT), block=False, evt_handlers=[
+        # Only the scanner in this script calls the RIS, so it listens on this computer alone.
+        self.server = ae.start_server(("localhost", RIS_PORT), block=False, evt_handlers=[
             (evt.EVT_N_CREATE, self.on_create), (evt.EVT_N_SET, self.on_set)])
 
     def on_create(self, event):
@@ -208,7 +209,7 @@ def perform(item: Dataset, use_ris: bool = True) -> tuple[list[Dataset], list[in
         ds.SeriesInstanceUID = series_uid
         ds.SOPInstanceUID = ds.file_meta.MediaStorageSOPInstanceUID = uid("worklist", ACCESSION, "instance", str(i))
         # A new acquisition has its own frame of reference and study ID: copying Farah's would
-        # tell software that Karim's images share her coordinate system.
+        # tell software that Nayeem's images share her coordinate system.
         ds.FrameOfReferenceUID = uid("worklist", ACCESSION, "frame-of-reference")
         ds.StudyID = "1001"
         ds.RequestAttributesSequence = [request]

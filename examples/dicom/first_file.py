@@ -23,6 +23,7 @@ print("(0008,0060)", ds[0x0008, 0x0060].keyword, "=", ds[0x0008, 0x0060].value)
 print("Transfer syntax:", ds.file_meta.TransferSyntaxUID.name)
 
 # The pixels: stored values, turned into Hounsfield units with the rescale slope and intercept.
+# safety-ok: pixel arithmetic for a picture; the rescale values are not passed on
 hu = ds.pixel_array * float(ds.RescaleSlope) + float(ds.RescaleIntercept)
 print(f"Pixel values: {ds.pixel_array.min()} to {ds.pixel_array.max()} stored, "
       f"{hu.min():.0f} to {hu.max():.0f} HU")

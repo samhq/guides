@@ -14,7 +14,7 @@ Every DICOM system, from a scanner to a cloud archive, organises images the same
 |---|---|---|---|
 | **Patient** | a person | Farah Ahmed | Patient ID (and its issuer) |
 | **Study** | one examination, usually one order | the chest CT of 17 December | Study Instance UID |
-| **Series** | one set of images made together, in one way | the axial 5 mm slices | Series Instance UID |
+| **Series** | one set of images made together, in one way | the axial 5 mm slices (cross-sections of the chest, each 5 mm thick) | Series Instance UID |
 | **Instance** | one object: an image, a report, a segmentation | slice 25 | SOP Instance UID |
 
 A study can have many series. A CT might produce thin slices, thick slices, and reformatted views, each a series; a segmentation and a measurement report each add a series of their own ([Part 11](../structured-reports-and-segmentations/)). Every instance carries the identifiers of all the levels above it, so any single file says exactly where it belongs.
@@ -25,6 +25,7 @@ A study can have many series. A CT might produce thin slices, thick slices, and 
 python3 hierarchy.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 hierarchy.py" -->
 ```text
 Patient RV-1001 Ahmed^Farah
   Study 20260618 RV-A0412  2.25.233331146687671352610489867197038008255
@@ -35,7 +36,7 @@ Patient RV-1001 Ahmed^Farah
     Series CR 'PA': 1 instances  2.25.275574880407748012842335601373926437550
 ```
 
-It builds the tree only from attributes inside the files, not from folder or file names. That is the rule for any DICOM software: file names mean nothing, and a folder of files from a CD or a download may be in any order.
+The radiograph's series is called `PA`, for posteroanterior: the X-rays pass from the patient's back to the front, the usual chest view. The tree is built only from attributes inside the files, not from folder or file names. That is the rule for any DICOM software: file names mean nothing, and a folder of files from a CD or a download may be in any order.
 
 ## UIDs
 
@@ -121,5 +122,5 @@ Most real-world DICOM problems are identifier problems:
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

@@ -48,7 +48,7 @@ service and a HAPI FHIR server, twice. See [`examples/cds/README.md`](examples/c
 The DICOM examples in [`examples/dicom`](examples/dicom) generate synthetic CT and radiograph studies,
 then run every lab in the guide against Orthanc and a HAPI FHIR server: files, networking, DICOMweb,
 reports, FHIR, de-identification (with its own unit tests), worklists and TLS. On every push, CI runs
-all 33 checks twice. See [`examples/dicom/README.md`](examples/dicom/README.md).
+all 38 checks twice. See [`examples/dicom/README.md`](examples/dicom/README.md).
 
 The HIE examples in [`examples/hie`](examples/hie) generate a synthetic district of 2,000 people and
 their registrations at three facilities, then run every lab in the guide against OpenHIM, the guide's

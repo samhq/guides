@@ -33,12 +33,13 @@ The names STOW-RS, QIDO-RS and WADO-RS are still what everyone says. The current
 
 ## Run the lab
 
-`dicomweb_lab.py` stores the December CT, then searches and retrieves in every way:
+`dicomweb_lab.py` stores the December CT, then searches and retrieves in every way. From `examples/dicom`:
 
 ```bash
 python3 dicomweb_lab.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 dicomweb_lab.py" -->
 ```text
 1. STOW-RS: 48 instances sent, 48 stored, 0 failed
 2. QIDO-RS: GET /studies?PatientID=RV-1001 -> 200, 3 studies
@@ -48,13 +49,13 @@ python3 dicomweb_lab.py
    One study in DICOM JSON, three of its attributes:
      {"00080020": {"Value": ["20261217"], "vr": "DA"}, "00100010": {"Value": [{"Alphabetic": "Ahmed^Farah"}], "vr": "PN"}, "0020000D": {"Value": ["2.25.88266464440726683633690670789853773094"], "vr": "UI"}}
 3. QIDO-RS: 1 series; 48 instances in the CT series
-4. WADO-RS metadata: 59 attributes; pixel data given as ['BulkDataURI', 'vr']
+4. WADO-RS metadata: 60 attributes; pixel data given as ['BulkDataURI', 'vr']
 5. WADO-RS frames: frame 1 is 131072 bytes (256 x 256 x 2 = 131072)
 6. WADO-RS rendered: 200, image/png, 30736 bytes -> out/rendered.png
 7. WADO-RS instance: CT Image Storage, Ahmed^Farah, instance 27
 ```
 
-It uses the **dicomweb-client** library for most calls and plain `requests` where it helps to see the request itself.
+It uses the **dicomweb-client** library for most calls and plain `requests` where it helps to see the request itself. The 60 attributes are every data element in the slice's file, the pixel data among them. After [Part 11](../structured-reports-and-segmentations/), step 3 finds 3 series: the CT, the SEG and the SR.
 
 ## STOW-RS: store
 
@@ -87,7 +88,7 @@ curl -s "http://localhost:8042/dicom-web/studies?PatientID=RV-1001&StudyDate=202
 ]
 ```
 
-(Shortened. After [Part 11](../structured-reports-and-segmentations/), the study also has SEG and SR series, as here.) The same matching rules as C-FIND apply: wildcards, date ranges, lists of UIDs. More parameters:
+(Shortened. After [Part 11](../structured-reports-and-segmentations/), the study also has SEG and SR series, as here. CI does not run this `curl` command; `dicomweb_lab.py` makes the same kind of search.) The same matching rules as C-FIND apply: wildcards, date ranges, lists of UIDs. More parameters:
 
 | Parameter | Does |
 |---|---|
@@ -114,7 +115,7 @@ A few VRs have their own shapes:
 | `PN` | an object per name: `{"Alphabetic": "Ahmed^Farah"}`, and optionally `Ideographic` and `Phonetic` |
 | `SQ` | an array of datasets, each in the same form |
 | `OB`, `OW` and other bulk data | `InlineBinary` (Base64), or a `BulkDataURI` to fetch it from |
-| numbers in `DS`, `IS` | JSON numbers, in the standard; but servers differ: Orthanc sends `DS` values as strings (`"-178.5"`) and `IS` as numbers. Accept both, or let pydicom's `Dataset.from_json()` convert them |
+| numbers in `DS`, `IS` | a number or a string: PS3.18 Table F.2.3-1 allows both, and a string keeps the value exactly as written. Orthanc sends `DS` values as strings (`"-178.5"`) and `IS` as numbers. Accept both, or let pydicom's `Dataset.from_json()` convert them |
 
 An attribute with no value has no `Value` key at all. Keys are tags, not keywords, so code reading DICOM JSON needs the dictionary: pydicom converts both ways with `Dataset.from_json()` and `to_json_dict()`.
 
@@ -177,7 +178,7 @@ Both remain. Inside a hospital, scanners and PACS mostly speak classic DICOM, an
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.18 (web services) and PS3.19 (application hosting, not used).
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.18 (web services); Table F.2.3-1 (DICOM VR to JSON data type) rechecked in 2026e on 26 December 2026.
 - [dicomweb-client](https://dicomweb-client.readthedocs.io/) 0.62.0 documentation.
 - [Orthanc Book](https://orthanc.uclouvain.be/book/): the REST API and the plugins this page uses.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

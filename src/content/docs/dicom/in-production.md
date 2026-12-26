@@ -159,7 +159,7 @@ The code in this guide is for learning. Using any of it on real patients means r
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page.
 - Orthanc Book, [scalability](https://orthanc.uclouvain.be/book/faq/scalability.html) and transcoding options.
 - [Google Cloud Healthcare API](https://cloud.google.com/healthcare-api/docs/dicom), [AWS HealthImaging](https://docs.aws.amazon.com/healthimaging/), [Azure DICOM service](https://learn.microsoft.com/en-us/azure/healthcare-apis/dicom/) documentation.
 - [pylibjpeg](https://github.com/pydicom/pylibjpeg) and pydicom's pixel data handlers.

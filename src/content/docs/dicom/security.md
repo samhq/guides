@@ -16,18 +16,21 @@ Orthanc checks that a querying node's AE title is in its list. That stops mistak
 
 PS3.15 Annex B defines **secure transport connection profiles**: classic DICOM over TLS, usually on port 2762. Conformance statements name them, so you need the names to tell whether two systems can talk securely. The current ones follow the IETF's TLS advice, BCP 195: the **BCP 195 RFC 8996, 9325 TLS Secure Transport Connection Profile** (B.12) requires TLS 1.2, prefers TLS 1.3, and forbids the old versions RFC 8996 retired; a "Modified" variant (B.13) adds stricter cipher rules. Older profiles, such as the Basic TLS and the Non-Downgrading BCP 195 profiles, have been retired, but older products still cite them. TLS 1.2 is the floor, as the lab sets. With TLS, traffic is encrypted, the scanner can check it is talking to the real PACS, and, with **client certificates**, the PACS can check it is talking to a real scanner. That last part is what replaces trust in AE titles.
 
-`tls.py` builds a small certificate authority, certificates for a PACS and a scanner, and a TLS-only DICOM service, then tries four connections:
+`tls.py` builds a small certificate authority, certificates for a PACS and a scanner, and a TLS-only DICOM service, then tries four connections. From `examples/dicom`:
 
 ```bash
 python3 tls.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 tls.py" -->
 ```text
 1. TLS with the scanner's certificate:       accepted, C-ECHO status 0x0000
 2. TLS with no client certificate:           refused: tlsv13 alert certificate required
 3. TLS with another CA's certificate:        refused: tlsv1 alert unknown ca
 4. Plain TCP to the TLS port:                refused: the PACS closed the connection
 ```
+
+It writes the certificates and their **private keys**, unencrypted, to `out/tls/`, and makes new ones on every run. They are test keys for this lab only: the folder is not committed (`out/` is in `.gitignore`), and you can delete it when you are done.
 
 The PACS side, in pynetdicom:
 
@@ -47,13 +50,21 @@ context.load_cert_chain(scanner_cert, scanner_key)
 ae.associate("localhost", 11115, ae_title="PACS", tls_args=(context, "localhost"))
 ```
 
-One detail cost a debugging session: Python 3.13 and later check certificates more strictly than earlier versions (the workbench's Python 3.12 does not, but your computer's may), and refused the first certificates the lab made with "Missing Authority Key Identifier". Real certificate authorities add these extensions; a home-made one must add them too (`SubjectKeyIdentifier`, `AuthorityKeyIdentifier`, `KeyUsage`). Expect such surprises when you set up TLS between older and newer systems, and test before go-live.
+One detail: Python 3.13 and later check certificates more strictly than earlier versions (the workbench's Python 3.12 does not, but your computer's may), and refuse a certificate without the right extensions with "Missing Authority Key Identifier". Real certificate authorities add these extensions; a home-made one must add them too (`SubjectKeyIdentifier`, `AuthorityKeyIdentifier`, `KeyUsage`), as `tls.py` does. Expect such surprises when you set up TLS between older and newer systems, and test before go-live.
+
+### What this example does not do
+
+- **Protect the PACS in the lab.** The TLS service is a small pynetdicom server inside `tls.py`; the lab's Orthanc still speaks classic DICOM without TLS, on a port published on `127.0.0.1` only.
+- **Revoke certificates.** There is no revocation list or OCSP: a stolen scanner key works until its certificate expires (here after 30 days).
+- **Protect the keys.** Private keys are written to disk unencrypted, and the certificate authority's own key exists only in memory while the script runs, so the lab cannot issue more certificates later.
+- **Tie a certificate to an AE title.** Any certificate the CA signed is accepted, whatever AE title the caller then claims; a real PACS also checks that the certificate belongs to that device.
+- **Follow a whole profile.** It sets TLS 1.2 as the minimum and leaves the cipher suites to Python's defaults; it does not check the cipher rules of the B.12 or B.13 profiles.
 
 Orthanc supports DICOM TLS with its `DicomTlsEnabled`, `DicomTlsCertificate`, `DicomTlsPrivateKey`, `DicomTlsTrustedCertificates` and `DicomTlsRemoteCertificateRequired` options, and per-modality TLS for its own outgoing connections. Many older scanners do not support TLS at all; hospitals then protect the network instead, with separate networks or VPNs for imaging devices.
 
 ## DICOMweb authentication
 
-DICOMweb is HTTP, so it uses HTTP's security: **TLS** (HTTPS) always, and real authentication. In this guide Orthanc runs with no password (`ORTHANC__AUTHENTICATION_ENABLED: "false"`), which is only acceptable on your own computer. That is also why every port in the Compose files is published on `127.0.0.1` only (`"127.0.0.1:8042:8042"`): Docker would otherwise publish it on every network interface, and anyone on the same Wi-Fi could read, store and delete images through Orthanc's API. The simplest step up is HTTP basic authentication with Orthanc's users list. Keep the password out of the Compose file, which is usually committed: put it in a `.env` file beside it, listed in `.gitignore`, and refer to it:
+DICOMweb is HTTP, so it uses HTTP's security: **TLS** (HTTPS) always, and real authentication. In this guide Orthanc runs with no password (`ORTHANC__AUTHENTICATION_ENABLED: "false"`), which is only acceptable on your own computer. That is also why every port in the Compose files is published on `127.0.0.1` only (`"127.0.0.1:8042:8042"`): Docker would otherwise publish it on every network interface, and anyone on the same Wi-Fi could read, store and delete images through Orthanc's API. The simplest step up is HTTP basic authentication with Orthanc's users list. Keep the password out of the Compose file, which is usually committed: put it in a `.env` file beside it, which Compose reads by itself and the repository's `.gitignore` already lists, and refer to it:
 
 ```yaml
 ORTHANC__AUTHENTICATION_ENABLED: "true"
@@ -99,11 +110,11 @@ A DICOM file starts with a 128-byte **preamble** that DICOM leaves free ([Part 3
 
    </details>
 
-2. Turn on authentication for Orthanc, run `dicomweb_lab.py`, then give the client the user. In the workbench, Orthanc is defined in `workbench/compose.yaml` (service `orthanc`); outside it, in `examples/dicom/docker-compose.yml`. Set `ORTHANC__AUTHENTICATION_ENABLED: "true"` and a user as above, restart only Orthanc (`docker compose --profile dicom up -d orthanc` in `workbench`), and undo the change before the next part.
+2. Turn on authentication for Orthanc, run `dicomweb_lab.py`, then give the client the user. In the workbench, Orthanc is defined in `workbench/compose.yaml` (service `orthanc`); outside it, in `examples/dicom/docker-compose.yml`. Set `ORTHANC__AUTHENTICATION_ENABLED: "true"` and a user as above, with the password in a `.env` file beside the Compose file, restart only Orthanc (`docker compose --profile dicom up -d orthanc` in `workbench`), and undo the change before the next part. Restarting Orthanc keeps what it has stored: its database is on a Docker volume in both setups.
 
    <details><summary>What you should see</summary>
 
-   `dicomweb_lab.py` fails at the first request with `401 Client Error: Unauthorized`. With a `requests.Session()` whose `auth = ("radiologist", password)`, passed as `DICOMwebClient(url=..., session=session)`, it works again. Until you undo the change, `run.py` and every other lab fail with 401 too.
+   `dicomweb_lab.py` fails at the first request with `401 Client Error: Unauthorized`. Every request in it goes through one `requests.Session()`, the one it passes as `DICOMwebClient(url=..., session=session)`, so one line after `session = requests.Session()` gives them all the user: `session.auth = ("radiologist", os.environ["ORTHANC_PASSWORD"])`, with `import os` at the top, run as `ORTHANC_PASSWORD=... python3 dicomweb_lab.py`. Then it works again, with the same output. Until you undo the change, `run.py` and every other lab fail with 401 too. Undo the edit with `git checkout examples/dicom/dicomweb_lab.py`, and delete the `.env` file.
 
    </details>
 
@@ -111,13 +122,13 @@ A DICOM file starts with a 128-byte **preamble** that DICOM leaves free ([Part 3
 
    <details><summary>What you should see</summary>
 
-   A sequence of changes such as `NewInstance`, `NewSeries`, `NewStudy`, `NewPatient` and, later, `StableStudy`, each with a sequence number, the resource id and a date. Missing: who did it (user or AE title), from where, what was read (queries and retrievals are not changes), and why.
+   A sequence of changes such as `NewInstance`, `NewSeries`, `NewStudy`, `NewPatient` and, later, `StableStudy`, each with a sequence number, the resource id and a date. Missing: who did it (user or AE title), from where, what was read (queries and retrievals are not changes), and why. Deletions are missing too: in the guide's run, deleting a study through the REST API left no record in `/changes`.
 
    </details>
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.15 Annexes A (audit) and B (secure transport connection profiles).
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.15 Annexes A (audit) and B (secure transport connection profiles); the Annex B profile names, and which are retired, rechecked in PS3.15 2026e on 26 December 2026.
 - NVD, [CVE-2019-11687](https://nvd.nist.gov/vuln/detail/CVE-2019-11687), the DICOM preamble and executable polyglots.
 - Python, [`ssl` module](https://docs.python.org/3/library/ssl.html); Orthanc Book, DICOM TLS and the authorization plugin.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

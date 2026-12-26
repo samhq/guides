@@ -40,6 +40,7 @@ def main() -> None:
     metadata = timed("3. every instance's metadata (WADO-RS .../metadata)", requests.get,
                      f"{DICOMWEB}/studies/{study_uid}/series/{series_uid}/metadata", headers=JSON).json()
     # Stack the slices by position along the patient's long axis, not by InstanceNumber (Part 7).
+    # safety-ok: a sort key (slice position); no value is passed on
     metadata.sort(key=lambda m: float(m["00200032"]["Value"][2]))
     middle = metadata[len(metadata) // 2]["00080018"]["Value"][0]
     timed("4. the pixels of the slice on screen (.../frames/1)", requests.get,

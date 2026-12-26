@@ -6,7 +6,7 @@ sidebar:
   label: "Cheat sheet"
 ---
 
-Checked against the DICOM standard, 2026c edition (2026e for the de-identification table), and the tool versions on the [sources](../sources/) page, in December 2026.
+Written against the DICOM standard's 2026c edition, with the de-identification codes (CID 7050) and the newer transfer syntax UIDs rechecked against 2026e, and the tool versions on the [sources](../sources/) page, in December 2026.
 
 ## The hierarchy
 
@@ -96,6 +96,8 @@ Odd group numbers are private: find the block by its creator (gggg,0010–00FF),
 | C-MOVE | ask an archive to send instances to an AE title, on a new association |
 | C-GET | retrieve instances on the same association |
 | N-CREATE, N-SET | create and update an object held by the other side (MPPS) |
+| N-ACTION, N-EVENT-REPORT | ask the other side to act, and its report back later (storage commitment) |
+| C-CANCEL | stop a C-FIND, C-MOVE or C-GET half-way |
 
 Status codes: `0x0000` success; `0xFF00` pending (a C-FIND match, or a C-MOVE or C-GET progress report); `0xFF01` pending, C-FIND only (a match with optional keys the SCP does not support); `0xFE00` cancelled; `0xB000`-range warnings; `0xA700` out of resources; `0xA702` unable to perform sub-operations (C-MOVE, C-GET); `0xA801` move destination unknown (C-MOVE: the archive does not know the AE title to send to); `0xA900` dataset does not match SOP class; `0xC000`-range failures.
 
@@ -118,13 +120,12 @@ QIDO-RS options: `includefield=00081030` (or `all`), `limit`, `offset`, `fuzzyma
 
 ```python
 import pydicom
-ds = pydicom.dcmread("CT001.dcm")                   # force=True for files without a preamble
+ds = pydicom.dcmread("CT001.dcm")                   # force=True reads some non-standard files (Part 17)
 ds.PatientName, ds[0x0010, 0x0020].value            # by keyword, by tag
 hu = ds.pixel_array * ds.RescaleSlope + ds.RescaleIntercept
-ds.compress(pydicom.uid.RLELossless)                 # or JPEGLSLossless with pyjpegls
-for item in ds.ProcedureCodeSequence: print(item.CodeValue)
+for item in ds.get("ProcedureCodeSequence", []): print(item.CodeValue)   # absent in the example CTs; explore.py adds one
 block = ds.private_block(0x0011, "RIVERSIDE CLINIC")
-ds.save_as("out.dcm", enforce_file_format=True)
+ds.save_as("out.dcm")
 ```
 
 ## pynetdicom
@@ -151,7 +152,7 @@ if assoc.is_established:
 | C | clean (keep, removing identifying content) |
 | U | replace a UID, consistently |
 
-Options: 113106 full dates, 113107 modified dates, 113108 patient characteristics, 113109 device identity, 113111 safe private, 113101 clean pixel data, 113105 clean descriptors. Profile: 113100.
+Profile: 113100. Options: 113101 clean pixel data, 113102 clean recognizable visual features, 113103 clean graphics, 113104 clean structured content, 113105 clean descriptors, 113106 full dates, 113107 modified dates, 113108 patient characteristics, 113109 device identity, 113110 UIDs, 113111 safe private, 113112 institution identity. `deidentify.py` records 113100, 113104, 113107 and 113108, and 113101 when it masks burned-in text ([Part 13](../de-identification/)).
 
 ## Orthanc
 
@@ -181,7 +182,7 @@ python3 dicomweb_lab.py      # Part 9
 python3 viewer.py            # Part 10
 python3 reports.py           # Part 11
 python3 fhir_imaging.py      # Part 12
-python3 deidentify.py --demo-key   # Part 13; python3 -m unittest test_deidentify
+python3 deidentify.py --demo-key   # Part 13; python3 -m unittest test_deidentify; python3 annex_e1.py
 python3 worklist.py          # Part 14
 python3 tls.py               # Part 15
 python3 run.py               # Part 16: every check

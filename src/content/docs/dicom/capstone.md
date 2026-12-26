@@ -10,16 +10,17 @@ This part runs the whole Riverside Clinic imaging system from an empty archive, 
 
 ## Start everything
 
-From the top of the repository:
+From the top of the repository. The first command deletes the servers' data from any earlier run, so the archive and the FHIR server start empty; skip it the first time:
 
 ```bash
+docker compose -f examples/dicom/docker-compose.yml down -v
 docker compose -f examples/dicom/docker-compose.yml up -d
 until curl -sf http://localhost:8042/system > /dev/null && curl -sf http://localhost:8080/fhir/metadata > /dev/null; do sleep 5; done; echo ready
 cd examples/dicom
 ```
 
 :::note[In the workbench]
-Start the workbench with `docker compose --profile dicom up -d` in the `workbench` folder, which starts Orthanc (with OHIF) and the FHIR server; skip the first two commands. Open a terminal with `docker compose exec tools bash`, then `cd examples/dicom`.
+In the `workbench` folder, run `docker compose --profile dicom down -v`, then `docker compose --profile dicom up -d`, which starts Orthanc (with OHIF) and the FHIR server again, empty. These take the place of the first two commands above. Then open a terminal with `docker compose exec tools bash` and run the other two there: the `until` line, which waits until both servers answer (the FHIR server takes longest, half a minute or more), and `cd examples/dicom`.
 :::
 
 ## Farah's follow-up, from start to finish
@@ -32,6 +33,7 @@ In June, a CT found a 6 mm nodule in Farah Ahmed's right lung. Guidelines say to
 python3 generate.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 generate.py" -->
 ```text
 Wrote 97 files, 13.2 MB, to examples/dicom/data
 ```
@@ -52,6 +54,7 @@ Open <http://localhost:8042/ui/app/> (Orthanc Explorer 2): one patient, three st
 python3 reports.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 reports.py" -->
 ```text
 ...
 Nodule 1 grew from 5.6 mm to 8.4 mm in six months
@@ -66,7 +69,7 @@ python3 fhir_imaging.py
 curl -s "http://localhost:8080/fhir/Observation?code=http://snomed.info/sct|81827009" -H "Cache-Control: no-cache" | python3 -m json.tool | grep -A3 valueQuantity
 ```
 
-The search finds the member Observation, the diameter, 8.4 mm; its group Observation, the nodule, links it to the study ([Part 12](../dicom-and-fhir/#the-order-and-the-report)). A decision support service ([CDS Hooks guide](../../cds-hooks/)) or a care-plan app can now see the nodule's size without reading DICOM. (Only the December diameter is in FHIR: to see growth from FHIR alone, map the June report too.)
+CI does not run this `curl` search; `run.py` makes a similar one. The search finds the member Observation, the diameter, 8.4 mm; its group Observation, the nodule, links it to the study ([Part 12](../dicom-and-fhir/#the-order-and-the-report)). A decision support service ([CDS Hooks guide](../../cds-hooks/)) or a care-plan app can now see the nodule's size without reading DICOM. (Only the December diameter is in FHIR: to see growth from FHIR alone, map the June report too.)
 
 **6. A research copy.** The clinic joins a study of nodule growth. `deidentify.py` makes copies with no identifiers, consistent pseudonyms, shifted dates, and working references between SR, SEG and slices:
 
@@ -77,7 +80,7 @@ DEID_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))") python3 de
 
 (Here the key is made up and thrown away, so nobody can ever re-identify the copies. A project that needs to add later scans for the same patients would keep the key safe instead.)
 
-**7. Meanwhile, the next patient.** Karim Hossain's CT is ordered, and the scanner picks it from its worklist, reports it with MPPS, and sends images that match the order:
+**7. Meanwhile, the next patient.** Nayeem Mahmud's CT is ordered, and the scanner picks it from its worklist, reports it with MPPS, and sends images that match the order:
 
 ```bash
 python3 worklist.py
@@ -97,6 +100,7 @@ python3 tls.py
 python3 run.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 run.py" timeout=1800 -->
 ```text
 generate.py
   ok    generate.py writes 97 files
@@ -108,10 +112,10 @@ tls.py
   ok    TLS with the right certificate is accepted
   ok    no certificate, a stranger's, or plain TCP are refused
 
-35 passed, 0 failed
+38 passed, 0 failed
 ```
 
-CI runs it twice in a row inside the workbench, on every change to the repository, so every output on these pages is one the code really produces.
+CI runs it twice in a row inside the workbench, on every change to the repository, then runs the command behind each output printed on these pages and compares the result, so every such output is one the code really produces.
 
 ## Projects
 
@@ -119,7 +123,7 @@ Each of these builds on the parts before, and is a few hours' work or more, not 
 
 1. **A second reader.** Write `second_read.py`: read the December SR, find the nodule's diameter, and print a follow-up recommendation for a nodule of that size and growth. (Real recommendations come from published guidelines such as the Fleischner Society's; for this exercise, any rule you can state will do.) Then do it from FHIR instead, with the Observations. Which was easier, and which would you trust more? Done when the script prints the size, the growth and your rule's recommendation; from FHIR you will first need to map the June report too, since only December's diameter is there.
 2. **An archive watcher.** Orthanc can call a Lua or Python script when a study becomes stable (no new images for a while). Make it run `fhir_imaging.py`'s logic for just that study, so FHIR stays in step with the PACS automatically ([Part 12](../dicom-and-fhir/#who-keeps-fhir-in-step)). Start from the Orthanc Book's pages on Lua scripting (`OnStableStudy`) or the Python plugin; both need a configuration change to Orthanc's container (a script file mounted into it and the option that loads it). Done when storing a new study makes its ImagingStudy appear in FHIR without running anything by hand.
-3. **Key images.** Make a Key Object Selection document (KOS, a small SR) that marks slice 27 of the December CT as the key image, store it, and add a FHIR `ImagingSelection` (in FHIR R5) or a series-level reference that points at it. highdicom's `hd.ko.KeyObjectSelectionDocument` builds the KOS; its content is a title code (`codes.DCM.KeyImages`, "Key Images"), and references to the images. Done when Orthanc lists the KOS as a new series and reading it back gives slice 27's SOP Instance UID.
+3. **Key images.** Make a Key Object Selection document (KOS, a small SR) that marks slice 27 of the December CT as the key image, store it, and add a FHIR `ImagingSelection` (in FHIR R5) or a series-level reference that points at it. highdicom's `hd.ko.KeyObjectSelectionDocument` builds the KOS; its content is a title code from the list PS3.16 allows for KOS titles (CID 7010), such as `codes.DCM.OfInterest` (113000, "Of Interest"), and references to the images. Done when Orthanc lists the KOS as a new series and reading it back gives slice 27's SOP Instance UID.
 4. **A third scan.** Change `generate.py` to make a June 2027 CT where the nodule has stopped growing. Run the whole pipeline: measurements, SR, FHIR, de-identification. What did you have to change besides `generate.py`? Done when `run.py`'s checks pass with three CT studies (some of them need new expected numbers) and the report says the nodule did not grow.
 5. **Your own viewer page.** Write a single HTML page that uses QIDO-RS to list Farah's studies and WADO-RS rendered to show the middle slice of each CT side by side. (Orthanc's DICOMweb plugin serves the requests; you will need to serve the page from the same address, for example as a file Orthanc serves with its `ServeFolders` plugin, or switch on CORS in Orthanc, which then lets any web page on your computer read the archive.) Done when the page shows the June and December middle slices next to each other.
 6. **Break it on purpose.** Give the December CT a different `FrameOfReferenceUID` on half its slices, or swap two `ImagePositionPatient` values. Which labs notice? Which should? Write an IOD or consistency check that catches it, in the style of [Part 6](../iods-modules-and-sop-classes/). Done when your check fails on the broken copy and passes on the original; use a copy of `data/`, and run `generate.py` afterwards.
@@ -128,6 +132,14 @@ Each of these builds on the parts before, and is a few hours' work or more, not 
 
 - Load a real, public, de-identified dataset from The Cancer Imaging Archive (see [where to learn more](../where-to-learn-more/)) into Orthanc and look at it in OHIF. Real images have quirks synthetic ones do not: different vendors, missing attributes, odd private elements. Read their terms first: many collections require citation, and some restrict use.
 - Read the DICOM conformance statement of a real scanner or PACS, and find which SOP classes, transfer syntaxes and query keys it supports.
+
+## Cleaning up
+
+When you are done, these are safe to delete:
+
+- `examples/dicom/data/`: `generate.py` makes it again, identically.
+- `examples/dicom/out/`: every lab writes it again. It holds the pictures, the de-identified copies, the copy of PS3.15 that `annex_e1.py` downloaded, and the test private keys `tls.py` wrote to `out/tls/`.
+- The archive's and the FHIR server's data: `docker compose --profile dicom down -v` in the `workbench` folder, or `docker compose -f examples/dicom/docker-compose.yml down -v` from the top of the repository.
 
 ## Things to try
 
@@ -139,14 +151,7 @@ Each of these builds on the parts before, and is a few hours' work or more, not 
 
    </details>
 
-2. Clean up when you are done: what is safe to delete?
-
-   <details><summary>What you should see</summary>
-
-   `examples/dicom/data/` (`generate.py` makes it again, identically), `examples/dicom/out/` (every lab writes it again; it includes the test certificate authority's keys from `tls.py`), and the archive's contents: `docker compose --profile dicom down -v` in `workbench`, or `docker compose -f examples/dicom/docker-compose.yml down -v`, removes Orthanc's and the FHIR server's data.
-
-   </details>
-
 ## Sources
 
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- NEMA, [PS3.16 CID 7010](https://dicom.nema.org/medical/dicom/current/output/chtml/part16/sect_CID_7010.html), the titles a KOS may have, checked in 2026e on 26 December 2026.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

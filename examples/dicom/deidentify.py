@@ -4,10 +4,12 @@
     python3 deidentify.py --demo-key ...          use the published demo key (examples only)
 
 Applies the Basic Application Level Confidentiality Profile, from the standard's own table of
-attributes (Table E.1-1, in annex_e1.csv), at every level of nesting, with three of its options:
+attributes (Table E.1-1, which annex_e1.py reads from NEMA's published PS3.15), at every level of
+nesting, with three of its options:
   - Retain Longitudinal Temporal Information with Modified Dates: every date for a patient
     moves back by the same number of days, so intervals between studies survive;
-  - Retain Patient Characteristics: sex and age stay, because the research needs them;
+  - Retain Patient Characteristics: sex and age stay, because the research needs them (ages
+    over 90 years are written as 090Y, so that a very old patient does not stand out);
   - Clean Structured Content: a report's content tree is kept, with the same rules applied
     inside it (names replaced, dates moved, UIDs replaced, free text removed).
 It fails closed: an attribute that is not in the table is kept only if it is on an allow-list of
@@ -17,8 +19,11 @@ the table asks for a dummy value and the tool knows no safe one (a document, a U
 attribute is removed too. The file meta is rebuilt from the SOP class, the SOP instance and the
 transfer syntax alone, and the preamble is zeroed. UIDs are replaced with new ones derived from the old ones and a secret key,
 so references between files (a SEG pointing at its CT slices) still line up, and the same input
-always gives the same output. Private elements are removed. Images whose pixels may show text
-(BurnedInAnnotation YES, or absent) are refused, unless --mask-burned-in blanks the known area.
+always gives the same output. The pseudonym and the date shift come from the patient ID and its
+issuer, so the same ID from two hospitals gives two research subjects. Private elements are
+removed. Images whose pixels may show text (BurnedInAnnotation YES, or absent) are refused,
+unless --mask-burned-in blanks the known area. A file without a patient ID, a SOP class, a SOP
+instance UID, a study UID, a modality or a transfer syntax is refused too.
 
 Writes to out/deid/. This is a teaching example, tested on the guide's synthetic files. A real
 project should use a maintained tool, and check its output, as Part 13 explains, which also
@@ -28,10 +33,10 @@ from __future__ import annotations
 
 import argparse
 import copy
-import csv
 import hashlib
 import hmac
 import os
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -39,23 +44,19 @@ from pathlib import Path
 import pydicom
 from pydicom.dataset import Dataset, FileMetaDataset
 
+import annex_e1
 from common import DATA, OUT
 
 DEMO_KEY = b"healthdataguides-demo-key-do-not-use-for-real-data"
 
 # PS3.15 Table E.1-1, read once: tag -> (Basic Profile action, and the action under each option).
 # Action codes: D replace with a dummy value, Z replace with an empty value, X remove, K keep,
-# C clean, U replace a UID; "X/Z" and the like leave the choice to the de-identifier.
-def _load_table() -> tuple[dict, list]:
-    exact, patterns = {}, []
-    with open(Path(__file__).with_name("annex_e1.csv"), newline="") as f:
-        for row in csv.DictReader(line for line in f if not line.startswith("#")):
-            entry = (row["basic"], row["retain_patient_characteristics"], row["retain_modified_dates"])
-            (patterns.append((row["tag"], entry)) if "x" in row["tag"] else exact.__setitem__(row["tag"], entry))
-    return exact, patterns
-
-
-TABLE, TABLE_PATTERNS = _load_table()
+# C clean, U replace a UID; "X/Z" and the like leave the choice to the de-identifier. annex_e1.py
+# builds the table from NEMA's published copy of PS3.15, pinned to one edition.
+try:
+    TABLE, TABLE_PATTERNS = annex_e1.load()
+except annex_e1.TableError as error:
+    sys.exit(f"Table E.1-1: {error}")
 
 # The allow-list: attributes that are not in Table E.1-1 and that this tool knows to be safe,
 # because they describe the image, its geometry, codes, or the structure of the guide's own
@@ -133,6 +134,23 @@ DUMMY_WHERE_ALLOWED = {"DeviceSerialNumber"}
 DUMMIES = {vr: "ANONYMIZED" for vr in ("PN", "LO", "SH", "ST", "LT", "UT", "UC", "CS", "AE")}
 SEGMENTATION = "1.2.840.10008.5.1.4.1.1.66.4"
 
+# Modality is kept, but only as one of the standard's own terms (PS3.3 C.7.3.1.1.1, defined and
+# retired terms, 2026e); any other text, which a person may have typed, becomes OT ("Other"). The
+# output file's name uses it, so it must never be raw text from the file.
+MODALITIES = set("""ANN AR ASMT AU BDUS BI BMD CFM CR CT CTPROTOCOL DMS DG DOC DX ECG EEG EMG EOG EPS ES FID
+    GM HC HD IO IOL IVOCT IVUS KER KO LEN LS MG MR M3D NM OAM OCT OP OPM OPT OPTBSV OPTENF OPV OSS OT PA
+    PLAN POS PR PT PX REG RESP RF RG RTDOSE RTIMAGE RTINTENT RTPLAN RTRAD RTRECORD RTSEGANN RTSTRUCT RWV
+    SEG SM SMR SR SRF STAIN TEXTUREMAP TG US VA XA XAPROTOCOL XC
+    AS CD CF CP CS DD DF DM DS EC FA FS LP MA MS OPR ST VF""".split())
+# An age (VR AS) is three digits and D, W, M or Y (PS3.5); anything else cannot be checked, so it goes.
+AGE_STRING = re.compile(r"\d{3}[DWMY]")
+# Subject Age, a numeric item in a report's content tree, and the units it may be given in (in years).
+SUBJECT_AGE = ("DCM", "121033")
+YEARS_PER_UNIT = {"a": 1, "mo": 12, "wk": 52.1775, "d": 365.25, "h": 8766, "min": 525960}
+# What the output path may hold: the pseudonym, and UIDs, which are digits and dots.
+PSEUDONYM = re.compile(r"RES-[0-9A-F]{16}")
+UID = re.compile(r"[0-9]+(\.[0-9]+)*")
+
 # Where burned-in text is, for images we know: (SOP Class UID, rows, columns) -> rows to blank.
 BURNED_IN_AREAS = {("1.2.840.10008.5.1.4.1.1.1", 512, 512): (0, 48)}
 
@@ -149,14 +167,50 @@ class Deidentifier:
     def _digest(self, *parts: str) -> bytes:
         return hmac.new(self.key, "\x1f".join(parts).encode(), hashlib.sha256).digest()
 
-    def pseudonym(self, patient_id: str) -> str:
-        # 16 hex characters, 64 bits: with 10 (40 bits), two of a million patients would get the
-        # same pseudonym about as often as not, and their records would merge.
-        return "RES-" + self._digest("patient", patient_id).hex()[:16].upper()
+    def pseudonym(self, patient_id: str, issuer: str) -> str:
+        # The issuer is part of the key: RV-1001 from two hospitals is two people. 16 hex
+        # characters, 64 bits: with 10 (40 bits), two of a million patients would get the same
+        # pseudonym about as often as not, and their records would merge.
+        return "RES-" + self._digest("patient", issuer, patient_id).hex()[:16].upper()
 
-    def date_shift(self, patient_id: str) -> int:
+    def date_shift(self, patient_id: str, issuer: str) -> int:
         """Days to move this patient's dates back: between 30 and 394, the same for every file."""
-        return 30 + int.from_bytes(self._digest("shift", patient_id)[:4], "big") % 365
+        return 30 + int.from_bytes(self._digest("shift", issuer, patient_id)[:4], "big") % 365
+
+    @staticmethod
+    def cap_age(value) -> str | list[str] | None:
+        """An age string (AS) such as 065Y, or several, with ages over 90 years written as 090Y:
+        few people are that old, so an exact great age can point to one of them. An age that is
+        not in the standard's form (091y, 91Y, 95) cannot be checked, so None: remove it."""
+        values = list(value) if isinstance(value, (list, tuple, pydicom.multival.MultiValue)) else [value]
+        capped = []
+        for v in (str(v) for v in values):
+            if v == "":
+                capped.append(v)                 # an empty age (Type 2) holds nothing
+            elif not AGE_STRING.fullmatch(v):
+                return None
+            else:
+                capped.append("090Y" if v[3] == "Y" and int(v[:3]) > 90 else v)
+        return capped if len(values) > 1 else capped[0]
+
+    @staticmethod
+    def _subject_age_kept(item: Dataset) -> bool:
+        """Subject Age in a report: kept only if its number and unit can be read, and written as
+        90 years if it is more. Anything else is removed."""
+        from decimal import Decimal, InvalidOperation
+        try:
+            measured = item.MeasuredValueSequence[0]
+            unit = str(measured.MeasurementUnitsCodeSequence[0].CodeValue)
+            years = Decimal(str(measured.NumericValue)) / Decimal(str(YEARS_PER_UNIT[unit]))
+        except (AttributeError, IndexError, KeyError, InvalidOperation):
+            return False
+        if years > 90:
+            measured.NumericValue = "90"
+            if "FloatingPointValue" in measured:
+                del measured.FloatingPointValue
+            units = measured.MeasurementUnitsCodeSequence[0]
+            units.CodeValue, units.CodingSchemeDesignator, units.CodeMeaning = "a", "UCUM", "year"
+        return True
 
     def new_uid(self, old: str) -> str:
         """A new UID for an old one: 2.25 and 128 bits of a keyed hash, so it cannot be reversed
@@ -189,10 +243,17 @@ class Deidentifier:
         for element in list(ds):
             if element.tag.is_private:
                 continue                     # private elements go later, all of them
-            if element.tag.group == 0x0002:
-                del ds[element.tag]          # file meta belongs in the file meta, which is rebuilt
+            if element.tag.group in (0x0000, 0x0002):
+                # Group 0000 is for network commands and 0002 for the file meta, which is
+                # rebuilt: neither belongs in a dataset, and pydicom refuses to write the first.
+                del ds[element.tag]
                 continue
             what = self._decide(element)
+            if what == "keep" and element.VR == "AS":
+                capped = self.cap_age(element.value)
+                what = "remove" if capped is None else what
+                if capped is not None:
+                    element.value = capped
             if what == "remove":
                 del ds[element.tag]
             elif what == "empty":
@@ -211,7 +272,8 @@ class Deidentifier:
         if "TextValue" in ds and self._concept(ds) not in SAFE_TEXT_CONCEPTS:
             ds.TextValue = "REMOVED"         # TextValue is required in a TEXT item, so it cannot just go
         if "ContentSequence" in ds:
-            ds.ContentSequence = [item for item in ds.ContentSequence if self._concept(item) not in REMOVED_CONCEPTS]
+            ds.ContentSequence = [item for item in ds.ContentSequence if self._concept(item) not in REMOVED_CONCEPTS
+                                  and (self._concept(item) != SUBJECT_AGE or self._subject_age_kept(item))]
 
     @staticmethod
     def _concept(item: Dataset) -> tuple[str, str] | None:
@@ -278,7 +340,10 @@ class Deidentifier:
     def deidentify(self, original: Dataset) -> Dataset:
         """Return a de-identified copy; the dataset passed in is left as it was."""
         ds = copy.deepcopy(original)
-        patient_id = str(ds.PatientID)
+        for required in ("PatientID", "SOPClassUID", "SOPInstanceUID", "StudyInstanceUID", "Modality"):
+            if not ds.get(required):
+                raise Refused(f"{ds.get('SOPInstanceUID', 'a file')}: no {required}, so it cannot be de-identified consistently")
+        patient_id, issuer = str(ds.PatientID), str(ds.get("IssuerOfPatientID", ""))
         # An image says whether its pixels show text. If it does not say, assume they might.
         # (A segmentation's pixels are a mask, not an image, and have no such attribute.)
         if ("PixelData" in ds and ds.SOPClassUID != SEGMENTATION
@@ -295,9 +360,11 @@ class Deidentifier:
         else:
             cleaned = False
 
-        self._apply_actions(ds, self.pseudonym(patient_id), self.date_shift(patient_id), set())
+        self._apply_actions(ds, self.pseudonym(patient_id, issuer), self.date_shift(patient_id, issuer), set())
         ds.remove_private_tags()
         self._replace_uids(ds, set())
+        if str(ds.Modality) not in MODALITIES:
+            ds.Modality = "OT"
 
         # The file meta can hold AE titles, addresses, the sending program and private information,
         # and the preamble anything at all (PS3.15 E.1.1): rebuild one, and zero the other. pydicom
@@ -330,6 +397,24 @@ class Deidentifier:
         return ds
 
 
+def read(path: Path) -> Dataset:
+    """Read one file; a file that cannot be read as DICOM is refused, and the run goes on."""
+    try:
+        return pydicom.dcmread(path)
+    except Exception as error:               # pydicom raises many kinds on a damaged file
+        raise Refused(f"not a readable DICOM file ({type(error).__name__})") from error
+
+
+def output_path(ds: Dataset) -> Path:
+    """Where a de-identified file goes, built only from values checked to be safe in a path: the
+    pseudonym, two UIDs (digits and dots) and a standard modality term. Never raw text."""
+    parts = (str(ds.PatientID), str(ds.StudyInstanceUID), str(ds.SOPInstanceUID), str(ds.Modality))
+    if not (PSEUDONYM.fullmatch(parts[0]) and UID.fullmatch(parts[1]) and UID.fullmatch(parts[2])
+            and parts[3] in MODALITIES):
+        raise Refused(f"{parts[2][:64]!r}: identifiers not fit for a file name")
+    return OUT / "deid" / parts[0] / parts[1] / f"{parts[3]}-{parts[2][-12:]}.dcm"
+
+
 def key_from(args) -> bytes:
     if args.demo_key:
         return DEMO_KEY
@@ -348,21 +433,21 @@ def main() -> None:
     tool = Deidentifier(key_from(args), mask_burned_in=args.mask_burned_in)
     folders = args.folders or [DATA / "ct-2026-06", DATA / "ct-2026-12", DATA / "cr-2026-12"]
     files = [f for folder in folders for f in sorted(folder.glob("*.dcm"))]
-    files += sorted(OUT.glob("ct-2026-*-s*.dcm"))         # Part 11's SEG and SR, if made
+    if not args.folders:
+        files += sorted(OUT.glob("ct-2026-*-s*.dcm"))     # by default, Part 11's SEG and SR too, if made
     earlier = [p.name for p in (OUT / "deid").glob("*") if p.is_dir()]
     if earlier:
         print(f"  note: out/deid already holds {len(earlier)} pseudonym folder(s) from earlier runs; "
               "delete out/deid first to see only this run's output")
     written = refused = 0
     for f in files:
-        ds = pydicom.dcmread(f)
         try:
-            ds = tool.deidentify(ds)
+            ds = tool.deidentify(read(f))
+            target = output_path(ds)
         except Refused as reason:
             print(f"  refused {f.name}: {reason}")
             refused += 1
             continue
-        target = OUT / "deid" / ds.PatientID / ds.StudyInstanceUID / f"{ds.Modality}-{ds.SOPInstanceUID[-12:]}.dcm"
         target.parent.mkdir(parents=True, exist_ok=True)
         ds.save_as(target, enforce_file_format=True)
         written += 1

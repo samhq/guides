@@ -398,6 +398,185 @@ class DeidentifyTest(unittest.TestCase):
         self.assertFalse([code for code, _ in items if code in ("121031", "C54627")])
         self.assertIn(("112039", "Nodule 1"), items)              # the tracking label stays
 
+    # Files the tool cannot handle are refused, one by one, not a crash that stops the batch.
+
+    def test_a_file_without_a_patient_id_or_sop_class_is_refused(self):
+        for keyword in ("PatientID", "SOPClassUID"):
+            original = ct()
+            del original[keyword]
+            with self.assertRaises(Refused, msg=keyword):
+                self.tool.deidentify(original)
+
+    def test_a_command_group_element_is_removed(self):
+        """Group 0000 belongs to network messages; pydicom will not write it in a file."""
+        original = ct()
+        original.add_new(0x00001001, "UI", original.SOPInstanceUID)  # Requested SOP Instance UID
+        out = self.tool.deidentify(original)
+        self.assertFalse([e for e in out if e.tag.group == 0x0000])
+        out.save_as(BytesIO(), enforce_file_format=True)
+
+    # Assumptions made explicit: the issuer is part of the patient, and great ages are grouped.
+
+    def test_the_same_id_from_two_issuers_gives_two_pseudonyms(self):
+        a, b = ct(), ct()
+        a.IssuerOfPatientID, b.IssuerOfPatientID = "RIVERSIDE", "NORTHBROOK"
+        out_a, out_b = self.tool.deidentify(a), self.tool.deidentify(b)
+        self.assertNotEqual(out_a.PatientID, out_b.PatientID)
+        self.assertNotIn("IssuerOfPatientID", out_a)
+
+    def test_ages_over_90_are_grouped(self):
+        for age, expected in (("091Y", "090Y"), ("104Y", "090Y"), ("090Y", "090Y"), ("065Y", "065Y"), ("003M", "003M")):
+            original = ct()
+            original.PatientAge = age
+            self.assertEqual(self.tool.deidentify(original).PatientAge, expected, age)
+
+    def test_a_malformed_age_is_removed(self):
+        """An age not written as three digits and D, W, M or Y cannot be checked against the
+        cap, so it goes, rather than pass through as it is."""
+        import warnings
+        for age in ("91Y", "0091Y", "091y", "95", "100 Y"):
+            original = ct()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")          # pydicom warns about the invalid value too
+                original.PatientAge = age
+            self.assertNotIn("PatientAge", self.tool.deidentify(original), age)
+
+    def test_every_age_of_several_is_capped(self):
+        import warnings
+        original = ct()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")              # PatientAge has VM 1; a file may still hold two
+            original.PatientAge = ["101Y", "102Y"]
+        self.assertEqual(list(self.tool.deidentify(original).PatientAge), ["090Y", "090Y"])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            original.PatientAge = ["101Y", "9Y"]
+        self.assertNotIn("PatientAge", self.tool.deidentify(original))
+
+    def test_a_subject_age_in_a_report_is_capped(self):
+        """Subject Age (DCM 121033) in a report's content tree: over 90 years becomes 90 years,
+        whatever the unit; an age whose unit or number cannot be read is removed."""
+        from pydicom.sequence import Sequence
+        sr = report()
+
+        def age(value, unit):
+            item, measured, code, units = Dataset(), Dataset(), Dataset(), Dataset()
+            item.RelationshipType, item.ValueType = "HAS OBS CONTEXT", "NUM"
+            code.CodeValue, code.CodingSchemeDesignator, code.CodeMeaning = "121033", "DCM", "Subject Age"
+            item.ConceptNameCodeSequence = [code]
+            units.CodeValue, units.CodingSchemeDesignator, units.CodeMeaning = unit, "UCUM", unit
+            measured.NumericValue, measured.MeasurementUnitsCodeSequence = value, [units]
+            item.MeasuredValueSequence = [measured] if value else []     # no value: nothing to read
+            return item
+        for value, unit, expected in (("97", "a", ("90", "a")), ("1200", "mo", ("90", "a")), ("45", "a", ("45", "a")),
+                                      ("97", "years", None), ("", "a", None)):
+            copy = pydicom.dcmread(BytesIO(saved(sr)))
+            copy.ContentSequence = Sequence(list(copy.ContentSequence) + [age(value, unit)])
+            out = self.tool.deidentify(copy)
+            found = [(str(i.MeasuredValueSequence[0].NumericValue), i.MeasuredValueSequence[0].MeasurementUnitsCodeSequence[0].CodeValue)
+                     for i in out.ContentSequence if i.ConceptNameCodeSequence[0].CodeValue == "121033"]
+            self.assertEqual(found, [expected] if expected else [], (value, unit))
+
+    # The output path is built only from values checked to be safe in a path.
+
+    def test_modality_text_becomes_ot_and_never_reaches_a_path(self):
+        import warnings
+        from deidentify import OUT, output_path
+        for typed in ("../../ESCAPED", "Farah Ahmed", "ct"):
+            original = ct()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")          # pydicom warns: not a valid code string
+                original.Modality = typed
+            out = self.tool.deidentify(original)
+            self.assertEqual(out.Modality, "OT", typed)
+            self.assertEqual(leftovers(out), [], typed)
+            path = output_path(out).resolve()
+            self.assertTrue(path.is_relative_to((OUT / "deid").resolve()), path)
+            self.assertNotIn("ESCAPED", str(path))
+        self.assertEqual(self.tool.deidentify(ct()).Modality, "CT")
+
+    def test_an_unsafe_value_in_the_path_is_refused(self):
+        """A UID under the DICOM root is kept as it is, so a forged one must not become a path."""
+        import warnings
+        from deidentify import output_path
+        out = self.tool.deidentify(ct())
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            out.StudyInstanceUID = "1.2.840.10008.1/../../ESCAPED"
+        with self.assertRaises(Refused):
+            output_path(out)
+
+    def test_an_unreadable_file_is_refused(self):
+        import tempfile
+        from pathlib import Path
+        from deidentify import read
+        with tempfile.TemporaryDirectory() as folder:
+            broken = Path(folder) / "broken.dcm"
+            broken.write_bytes(b"not a DICOM file at all")
+            with self.assertRaises(Refused):
+                read(broken)
+
+
+def report():
+    """A measurement report like Part 11's, made in memory."""
+    from pixels import load_series, nodule_size
+    from reports import make_seg, make_sr
+    volume, slices = load_series(DATA / "ct-2026-12")
+    size = nodule_size(volume, slices)
+    return make_sr(slices, make_seg(slices, size["mask"], "ct-2026-12"), size, "ct-2026-12")
+
+
+def saved(ds) -> bytes:
+    buffer = BytesIO()
+    ds.save_as(buffer)
+    return buffer.getvalue()
+
+
+class TableTest(unittest.TestCase):
+    """annex_e1.py reads Table E.1-1 from NEMA's PS3.15. It must stop, not guess, if the file is
+    another edition or the table is not shaped as it expects."""
+
+    def check_refused(self, change: str, new: str) -> None:
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        import annex_e1
+        text = annex_e1.CACHE.read_text(encoding="utf-8")
+        self.assertIn(change, text)
+        with tempfile.TemporaryDirectory() as folder:
+            changed = Path(folder) / "part15.xml"
+            changed.write_text(text.replace(change, new, 1), encoding="utf-8")
+            with mock.patch.object(annex_e1, "CACHE", changed), self.assertRaises(annex_e1.TableError):
+                annex_e1.load()
+
+    def test_a_truncated_file_is_refused(self):
+        """An interrupted download, or a damaged copy: stop, and say to delete it."""
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        import annex_e1
+        text = annex_e1.CACHE.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as folder:
+            cut = Path(folder) / "part15.xml"
+            cut.write_text(text[:len(text) // 2], encoding="utf-8")
+            with mock.patch.object(annex_e1, "CACHE", cut), self.assertRaisesRegex(annex_e1.TableError, "delete it"):
+                annex_e1.load()
+
+    def test_another_edition_is_refused(self):
+        self.check_refused("DICOM PS3.15 2026e - ", "DICOM PS3.15 2027a - ")
+
+    def test_another_column_is_refused(self):
+        self.check_refused("<emphasis role=\"bold\">Basic Prof.</emphasis>", "<emphasis role=\"bold\">Basic</emphasis>")
+
+    def test_an_unknown_action_is_refused(self):
+        # Accession Number's Basic Profile action, Z, becomes a code the table does not use.
+        self.check_refused('para_6409f35b-fca0-40bb-9cb3-4697885ed819">Z<', 'para_6409f35b-fca0-40bb-9cb3-4697885ed819">Q<')
+
+    def test_a_missing_cell_is_refused(self):
+        cell = ('<td align="center" colspan="1" rowspan="1">\n                                '
+                '<para xml:id="para_c92bf277-400a-4b75-9563-db0562225519">Y</para>\n                            </td>')
+        self.check_refused(cell, "")                              # Accession Number's row, one cell short
+
 
 if __name__ == "__main__":
     unittest.main()

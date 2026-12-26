@@ -18,9 +18,13 @@ import pydicom
 from pydicom.dataset import Dataset
 from pynetdicom import AE, StoragePresentationContexts, evt
 from pynetdicom.sop_class import (
-    CTImageStorage, ComputedRadiographyImageStorage, PatientRootQueryRetrieveInformationModelGet,
+    Comprehensive3DSRStorage, CTImageStorage, ComputedRadiographyImageStorage,
+    PatientRootQueryRetrieveInformationModelGet, SegmentationStorage,
     StudyRootQueryRetrieveInformationModelFind, StudyRootQueryRetrieveInformationModelMove, Verification,
 )
+
+# Every kind of object the guide's studies hold: the CTs, the radiograph, and Part 11's SEG and SR.
+STORED_KINDS = (CTImageStorage, ComputedRadiographyImageStorage, SegmentationStorage, Comprehensive3DSRStorage)
 
 from common import DATA, ORTHANC_AET, ORTHANC_HOST, ORTHANC_PORT, OUR_AET, OUR_PORT
 
@@ -76,6 +80,10 @@ def move_study(study_uid: str) -> tuple[int, int]:
 
     scp = AE(ae_title=OUR_AET)
     scp.supported_contexts = StoragePresentationContexts
+    # With examples/dicom/docker-compose.yml, Orthanc opens this second association from its own
+    # container, to host.docker.internal, not to this computer's loopback address, so this
+    # receiver listens on every interface (in the workbench, Orthanc shares localhost with you).
+    # It accepts only stores, and only while the C-MOVE runs.
     server = scp.start_server(("0.0.0.0", OUR_PORT), block=False, evt_handlers=[(evt.EVT_C_STORE, on_store)])
     try:
         query = Dataset()
@@ -95,12 +103,13 @@ def move_study(study_uid: str) -> tuple[int, int]:
 
 def get_study(study_uid: str) -> tuple[int, int]:
     """C-GET: Orthanc sends the instances back over our own association. We must offer to
-    receive them: a storage context for each kind, with us in the SCP role."""
+    receive them: a storage context for each kind of object in the study, with us in the SCP role.
+    Leave one out, and Orthanc cannot send those instances: after Part 11, a SEG and an SR."""
     from pynetdicom.pdu_primitives import SCP_SCU_RoleSelectionNegotiation
 
     received = []
     roles = []
-    for sop_class in (CTImageStorage, ComputedRadiographyImageStorage):
+    for sop_class in STORED_KINDS:
         role = SCP_SCU_RoleSelectionNegotiation()
         role.sop_class_uid = sop_class
         role.scp_role = True
@@ -113,8 +122,8 @@ def get_study(study_uid: str) -> tuple[int, int]:
 
     ae = AE(ae_title=OUR_AET)
     ae.add_requested_context(PatientRootQueryRetrieveInformationModelGet)
-    ae.add_requested_context(CTImageStorage)
-    ae.add_requested_context(ComputedRadiographyImageStorage)
+    for sop_class in STORED_KINDS:
+        ae.add_requested_context(sop_class)
     assoc = ae.associate(ORTHANC_HOST, ORTHANC_PORT, ae_title=ORTHANC_AET, ext_neg=roles,
                          evt_handlers=[(evt.EVT_C_STORE, on_store)])
     query = Dataset()

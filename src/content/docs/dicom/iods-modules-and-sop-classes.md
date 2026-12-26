@@ -49,12 +49,13 @@ Modules also add rules beyond presence: the values a code string may take (`Phot
 
 ## Check a file against the IOD
 
-`iod_check.py` knows a few attributes from each module of the CT Image IOD, with their types, and checks a file:
+`iod_check.py` knows a few attributes from each module of the CT Image IOD, with their types, and checks a file. From `examples/dicom`:
 
 ```bash
 python3 iod_check.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 iod_check.py" -->
 ```text
 CT Image Storage (1.2.840.10008.5.1.4.1.1.2)
 
@@ -81,7 +82,7 @@ The same file, without ImageOrientationPatient and with an empty PatientName:
 1 problems: ImageOrientationPatient (type 1): MISSING
 ```
 
-The broken copy has two changes, and only one is a problem: an empty type 2 attribute is allowed; a missing type 1 attribute is not. A viewer given that file could not tell which way the slice faces.
+With no file named, it checks slice 25 of the December CT, then a broken copy of it. The broken copy has two changes, and only one is a problem: an empty type 2 attribute is allowed; a missing type 1 attribute is not. A viewer given that file could not tell which way the slice faces.
 
 This check knows a few dozen attributes. A real validator knows every module, condition and value rule in PS3.3. The best known is **dciodvfy**, from David Clunie's free dicom3tools; run it on files from any new system before you trust them.
 
@@ -143,11 +144,11 @@ When two systems will not talk, the answer is nearly always in the two conforman
 
    <details><summary>What you should see</summary>
 
-   It reports 10: frame of reference, position reference indicator, pixel spacing, image orientation and position, slice thickness, rescale, KVP and acquisition number. None is a real fault: a radiograph is a different IOD (CR Image), without a frame of reference, slices or rescale. A check is only as right as the IOD it checks against, which is why the SOP Class UID comes first.
+   It reports 10, and stops there (the broken copy is shown only for the example CT): frame of reference, position reference indicator, pixel spacing, image orientation and position, slice thickness, rescale, KVP and acquisition number. None is a real fault: a radiograph is a different IOD (CR Image), without a frame of reference, slices or rescale. A check is only as right as the IOD it checks against, which is why the SOP Class UID comes first.
 
    </details>
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.3 (IODs and modules), PS3.4 (SOP classes), Supplement 243 (label map segmentation).
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.3 (IODs and modules), PS3.4 (SOP classes), Supplement 243 (label map segmentation); its SOP Class UID rechecked in PS3.6 2026e on 26 December 2026.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

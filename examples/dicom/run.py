@@ -13,10 +13,12 @@ import subprocess
 import sys
 import time
 import unittest
+from decimal import Decimal
 
+import pydicom
 import requests
 
-from common import DICOMWEB, FHIR, HERE, ORTHANC, OUT
+from common import DATA, DICOMWEB, FHIR, HERE, ORTHANC, OUT
 
 passed = failed = 0
 
@@ -62,6 +64,21 @@ def qido(path: str, **params) -> list[dict]:
     return r.json() if r.content else []
 
 
+def decimal_kept() -> bool:
+    """The standard decimal test: give the December SR's diameter the value 1.10, and the JSON
+    that fhir_imaging.py sends must say 1.10, as the SR does."""
+    import simplejson
+    from fhir_imaging import measured
+    sr = pydicom.dcmread(OUT / "ct-2026-12-sr.dcm")
+    items = list(sr.ContentSequence)
+    while items:
+        item = items.pop()
+        if item.ValueType == "NUM" and item.ConceptNameCodeSequence[0].CodeMeaning == "Diameter":
+            item.MeasuredValueSequence[0].NumericValue = "1.10"
+        items.extend(item.get("ContentSequence", []))
+    return simplejson.dumps({"value": measured(sr, "Diameter")}, use_decimal=True) == '{"value": 1.10}'
+
+
 def main() -> None:
     wait(f"{ORTHANC}/system", "Orthanc")
     wait(f"{FHIR}/metadata", "The FHIR server")
@@ -99,6 +116,8 @@ def main() -> None:
     out = lab("dicomweb_lab.py")
     check("STOW-RS stores 48 instances", "48 instances sent, 48 stored, 0 failed" in out, out)
     check("QIDO-RS finds 3 studies", "-> 200, 3 studies" in out, out)
+    attributes = len(pydicom.dcmread(DATA / "ct-2026-12" / "CT027.dcm"))
+    check(f"WADO-RS metadata gives all {attributes} attributes of the slice", f"metadata: {attributes} attributes" in out, out)
     check("WADO-RS frames returns one raw frame", "frame 1 is 131072 bytes" in out, out)
     check("WADO-RS rendered returns a PNG", (OUT / "rendered.png").read_bytes()[:4] == b"\x89PNG", out)
 
@@ -123,11 +142,16 @@ def main() -> None:
           counts == [("2026-06-18", 50), ("2026-12-17", 1), ("2026-12-17", 50)], str(counts))
     check("the DiagnosticReport carries the measurement", "now 8.4 mm" in out, out)
     nodules = requests.get(f"{FHIR}/Observation", params={"code": "http://snomed.info/sct|27925004", "_include": "Observation:has-member"},
-                           headers={"Cache-Control": "no-cache"}).json().get("entry", [])
+                           headers={"Cache-Control": "no-cache"}).json(parse_float=Decimal).get("entry", [])
     found = {e["resource"]["code"]["coding"][0]["code"]: e["resource"] for e in nodules}
     check("the nodule is a group Observation, part of the study, with its diameter as a member",
-          "27925004" in found and found["27925004"].get("partOf") and found.get("81827009", {}).get("valueQuantity", {}).get("value") == 8.4,
+          "27925004" in found and found["27925004"].get("partOf")
+          and found.get("81827009", {}).get("valueQuantity", {}).get("value") == Decimal("8.4"),
           str(list(found)))
+    effective = found.get("27925004", {}).get("effectiveDateTime", "")
+    check("a study time with no known time zone becomes a date alone, not a time in UTC",
+          effective == "2026-12-17", effective)
+    check("a measured 1.10 goes to FHIR as 1.10, not through a float", decimal_kept(), "")
 
     print("\ntest_deidentify")
     suite = unittest.defaultTestLoader.loadTestsFromName("test_deidentify")

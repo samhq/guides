@@ -19,12 +19,13 @@ The standard's data dictionary, PS3.6, lists every tag with its name, keyword, V
 
 ## Look at some
 
-`explore.py` prints a few elements of a CT slice:
+`explore.py` prints a few elements of a CT slice. From `examples/dicom`:
 
 ```bash
 python3 explore.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 explore.py" -->
 ```text
 1. A few data elements
    (0010,0010)  PN  VM=1  PatientName       Ahmed^Farah
@@ -35,6 +36,7 @@ python3 explore.py
    (0028,0030)  DS  VM=2  PixelSpacing      [1.4, 1.4]
    (0028,0010)  US  VM=1  Rows              256
    (0028,1050)  DS  VM=2  WindowCenter      [40.0, -600.0]
+...
 ```
 
 Tags are grouped by subject: group `0008` holds general study and series information, `0010` the patient, `0018` acquisition settings, `0020` identifiers and positions, `0028` how to read the pixels, and `7FE0` the pixel data itself.
@@ -97,12 +99,15 @@ code.CodeMeaning = "CT Chest WO contrast"
 ds.ProcedureCodeSequence = [code]
 ```
 
+<!-- check-output dir=examples/dicom run="python3 explore.py" -->
 ```text
+...
 3. A sequence
    (0008,1032)  SQ  ProcedureCodeSequence with 1 item:
-      (0008,0100)  SH  CodeValue              24627-2
+      (0008,0100)  SH  CodeValue              29252-4
       (0008,0102)  SH  CodingSchemeDesignator LN
       (0008,0104)  LO  CodeMeaning            CT Chest WO contrast
+...
 ```
 
 This three-part code (value, scheme, meaning) appears all over DICOM. `LN` is LOINC, `SCT` SNOMED CT, and `DCM` DICOM's own codes. It is the same idea as a FHIR `Coding`, older and with different names.
@@ -111,12 +116,15 @@ This three-part code (value, scheme, meaning) appears all over DICOM. `LN` is LO
 
 Manufacturers often need attributes the standard does not have. DICOM gives them **private elements**: tags with an **odd group number**. To keep two makers from clashing, each reserves a block of element numbers with a **private creator** string. The example files have one, as many scanners do:
 
+<!-- check-output dir=examples/dicom run="python3 explore.py" -->
 ```text
+...
 4. Private elements
    (0011,0010)  LO  Private Creator                          RIVERSIDE CLINIC
    (0011,1001)  LO  Private tag data                         Operator: Rahim Uddin
    (0011,1002)  DS  Private tag data                         3.2
    Found by creator, not by number: Operator: Rahim Uddin
+...
 ```
 
 `(0011,0010)` says "block `10` of group `0011` belongs to RIVERSIDE CLINIC", so its elements are `(0011,10xx)`. Another file might put the same creator's block at `(0011,1100)`; software should find private elements by their creator, as pydicom's `private_block` does, never by fixed number.
@@ -131,7 +139,9 @@ Private elements are a de-identification hazard: here, one holds the name of the
 
 A DICOM file starts with a 128-byte preamble, `DICM`, and then the **file meta information**: group `0002`, always encoded the same way, so any reader can find out how to read the rest.
 
+<!-- check-output dir=examples/dicom run="python3 explore.py" -->
 ```text
+...
 2. File meta information
    (0002,0000)  UL  FileMetaInformationGroupLength 186
    (0002,0001)  OB  FileMetaInformationVersion   b'\x00\x01'
@@ -140,6 +150,7 @@ A DICOM file starts with a 128-byte preamble, `DICM`, and then the **file meta i
    (0002,0010)  UI  TransferSyntaxUID            1.2.840.10008.1.2.1
    (0002,0012)  UI  ImplementationClassUID       1.2.826.0.1.3680043.8.498.1
    (0002,0013)  SH  ImplementationVersionName    PYDICOM 3.0.2
+...
 ```
 
 The most important line is the **Transfer Syntax UID**. File meta information exists only in files: over the network, the transfer syntax is agreed when the connection is set up ([Part 8](../classic-dicom-networking/)).
@@ -168,14 +179,16 @@ The common ones:
 
 `explore.py` writes the same slice three ways, reads each back, and compares the pixels:
 
+<!-- check-output dir=examples/dicom run="python3 explore.py" mask="4\.80 +\d+ bytes" -->
 ```text
+...
 5. Transfer syntaxes
    Explicit VR Little Endian  1.2.840.10008.1.2.1   132526 bytes  pixels identical: True
    RLE Lossless               1.2.840.10008.1.2.5    71770 bytes  pixels identical: True
-   JPEG-LS Lossless           1.2.840.10008.1.2.4.80    52558 bytes  pixels identical: True
+   JPEG-LS Lossless           1.2.840.10008.1.2.4.80    52554 bytes  pixels identical: True
 ```
 
-JPEG-LS halves the file and more, without losing a single value. Real CT images compress less than this synthetic one, because real anatomy has more detail, but two to three times is typical for lossless compression of CT.
+The JPEG-LS size can differ by a few bytes with the version of the JPEG-LS encoder (pyjpegls) installed. JPEG-LS halves the file and more, without losing a single value. Real CT images compress less than this synthetic one, because real anatomy has more detail, but two to three times is typical for lossless compression of CT.
 
 Lossy compression is smaller still, and is used for some purposes (sharing, mammography priors, ultrasound clips). Whether it is acceptable for diagnosis depends on the kind of image and local rules, and an image that was ever compressed lossily must say so: `LossyImageCompression` is set to `01` and stays set in every copy.
 
@@ -207,6 +220,6 @@ Lossy compression is smaller still, and is used for some purposes (sharing, mamm
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.5 (encoding) and PS3.6 (dictionary).
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.5 (encoding) and PS3.6 (dictionary). The JPEG XL and High-Throughput JPEG 2000 transfer syntax UIDs rechecked in PS3.6 2026e on 26 December 2026.
 - [pydicom](https://pydicom.github.io/pydicom/stable/) 3.0.2 documentation.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

@@ -16,15 +16,17 @@ Orthanc in this guide runs the OHIF plugin, which serves the viewer from Orthanc
 http://localhost:8042/ohif/
 ```
 
-You see a study list: three studies for Ahmed^Farah, and Karim Hossain's if you have done [Part 14](../workflow-integration/). Open the December CT. `viewer.py` prints a direct link, with the study's UID in it:
+You see a study list: three studies for Ahmed^Farah, and Nayeem Mahmud's if you have done [Part 14](../workflow-integration/). Open the December CT. `viewer.py` prints a direct link, with the study's UID in it:
 
 ```bash
 python3 viewer.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 viewer.py" mask=" +\d+ ms" mask="(QIDO-RS /studies\)|QIDO-RS \.\.\./series\)) +200 +\d+ bytes" -->
 ```text
 Open the December CT in OHIF:
    http://localhost:8042/ohif/viewer?StudyInstanceUIDs=2.25.88266464440726683633690670789853773094
+...
 ```
 
 :::note[In the workbench]
@@ -40,13 +42,17 @@ In the viewer:
 
 ![OHIF showing the December CT at slice 27 in a lung window, with the nodule in the right lung drawn in orange from the DICOM segmentation. The study list on the left shows the CT series, the measurement report and the segmentation, and the other two studies.](../../../assets/dicom/ohif.png)
 
+CI cannot check what OHIF shows in a browser; it checks the requests `viewer.py` makes, below, and that OHIF's page is served.
+
 OHIF tells you, on first use, that it is "for investigational use only". It is not approved as a medical device for diagnosis, and that distinction matters: see below.
 
 ## What a viewer asks for
 
 Opening a study looks instant, but the viewer makes many requests. `viewer.py` makes the same kinds of request OHIF makes, and times each:
 
+<!-- check-output dir=examples/dicom run="python3 viewer.py" mask=" +\d+ ms" mask="(QIDO-RS /studies\)|QIDO-RS \.\.\./series\)) +200 +\d+ bytes" -->
 ```text
+...
 What the viewer asks for:
    1. study list (QIDO-RS /studies)                     200       5520 bytes       7 ms
    2. the study's series (QIDO-RS .../series)           200       4371 bytes       3 ms
@@ -61,7 +67,7 @@ The times depend on your computer, and the sizes of the first two answers depend
 
 1. **The study list**, with QIDO-RS: a few kilobytes.
 2. **The study's series**, to draw the thumbnails on the left.
-3. **The metadata of every instance** in the series, with WADO-RS. The viewer needs every slice's position, orientation and pixel spacing before it can draw anything correctly: to sort slices, to show measurements in millimetres, to line up a segmentation. Here that is 224 KB for 48 slices; for a 2000-slice CT it is several megabytes.
+3. **The metadata of every instance** in the series, with WADO-RS. The viewer needs every slice's position, orientation and pixel spacing before it can draw anything correctly: to sort slices, to show measurements in millimetres, to line up a segmentation. Here that is about 228 KB for 48 slices; for a 2000-slice CT it is several megabytes.
 4. **The pixels of the slice on screen**, so the user sees something at once.
 5. **The rest of the slices**, in the background, so scrolling is smooth: 6 MB here, and 500 MB or more for a large modern study.
 
@@ -113,4 +119,4 @@ The rules depend on the country. What does not change is that the image must be 
 
 - [OHIF Viewer](https://ohif.org/) documentation; OHIF's "investigational use only" notice.
 - [Orthanc Book](https://orthanc.uclouvain.be/book/): the REST API and the plugins this page uses.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

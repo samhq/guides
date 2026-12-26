@@ -8,3 +8,5 @@ __pycache__/
 .ccr-ca.crt
 # WHO SMART Guidelines guide: WHO's IG source and package, under WHO's own licence.
 smart-work/
+# Passwords for local servers, such as the Orthanc password in the DICOM guide's Part 15; never commit them.
+.env

@@ -9,10 +9,18 @@ Builds, and sends to the FHIR server in one transaction:
   - for the December CT, a DiagnosticReport, with the nodule as a group Observation and its
     diameter as a member Observation, in the pattern of HL7's DICOM SR to FHIR guide.
 Running it again updates the same resources: each has an identifier the transaction matches on.
+
+Two details matter when copying it. A DICOM time has no time zone: it is the scanner's local time
+unless the file gives TimezoneOffsetFromUTC, so a FHIR dateTime gets a time only when the offset is
+known, and is a date alone otherwise (never a time with a made-up "Z"). And a measured value is a
+decimal string in the SR; it goes to FHIR as a Decimal, written by simplejson, never through a float.
 """
 from __future__ import annotations
 
+from decimal import Decimal
+
 import requests
+import simplejson
 
 from common import DICOMWEB, FHIR
 
@@ -81,6 +89,29 @@ def imaging_study(study: dict) -> dict:
     }
 
 
+def fhir_datetime(date: str, time: str | None, offset: str | None) -> str | None:
+    """A FHIR dateTime from a DICOM DA, TM and TimezoneOffsetFromUTC (such as "+0600"). With no
+    offset, the zone is unknown, so only the date is given."""
+    if not date:
+        return None
+    day = f"{date[:4]}-{date[4:6]}-{date[6:8]}"
+    if not (time and offset and len(time) >= 6 and len(offset) == 5):
+        return day
+    return f"{day}T{time[:2]}:{time[2:4]}:{time[4:6]}{offset[:3]}:{offset[3:]}"
+
+
+def measured(sr, meaning: str) -> Decimal | None:
+    """A measurement from an SR's content tree, as the decimal string (DS) the SR holds, so 8.40
+    stays 8.40. (highdicom's own reader gives a float.)"""
+    for item in sr.get("ContentSequence", []):
+        if item.ValueType == "NUM" and item.ConceptNameCodeSequence[0].CodeMeaning == meaning:
+            return Decimal(str(item.MeasuredValueSequence[0].NumericValue))
+        found = measured(item, meaning)
+        if found is not None:
+            return found
+    return None
+
+
 def conditional(resource: dict, full_url: str, query: str) -> dict:
     """A transaction entry that creates the resource, or updates the one that matches the query."""
     return {"fullUrl": full_url, "resource": resource,
@@ -88,7 +119,7 @@ def conditional(resource: dict, full_url: str, query: str) -> dict:
 
 
 def build() -> dict:
-    studies = qido("studies", PatientID="RV-1001", includefield="StudyDescription")
+    studies = qido("studies", PatientID="RV-1001", includefield="StudyDescription,TimezoneOffsetFromUTC")
     patient = {
         "resourceType": "Patient",
         "identifier": [{"system": MRN_SYSTEM, "value": "RV-1001"}],
@@ -140,14 +171,15 @@ def report_entries(n: int, accession: str, study: dict) -> list[dict]:
     here they are identifiers on the finding, to keep the lab short.)"""
     from pathlib import Path
     import pydicom
-    from reports import read_measurements
     sr_path = Path(__file__).parent / "out" / "ct-2026-12-sr.dcm"
     sr = pydicom.dcmread(sr_path) if sr_path.exists() else None
-    diameter = read_measurements(sr)["Diameter"][0] if sr else None
-    study_date, study_time = value(study, "00080020"), value(study, "00080030", "000000")
-    effective = f"{study_date[:4]}-{study_date[4:6]}-{study_date[6:8]}T{study_time[:2]}:{study_time[2:4]}:{study_time[4:6]}Z"
-    issued = (f"{sr.ContentDate[:4]}-{sr.ContentDate[4:6]}-{sr.ContentDate[6:8]}T"
-              f"{sr.ContentTime[:2]}:{sr.ContentTime[2:4]}:{sr.ContentTime[4:6]}Z") if sr else effective
+    diameter = measured(sr, "Diameter") if sr else None
+    # The study's date, with its time only if the archive knows the scanner's offset from UTC.
+    effective = fhir_datetime(value(study, "00080020"), value(study, "00080030"), value(study, "00080201"))
+    # FHIR's issued is an instant, which needs a time zone: without the SR's offset, it is left out.
+    issued = fhir_datetime(sr.ContentDate, sr.get("ContentTime"), sr.get("TimezoneOffsetFromUTC")) if sr else None
+    if issued and "T" not in issued:
+        issued = None
     imaging = [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "imaging"}]}]
     lung = {"coding": [{"system": SCT, "code": "3341006", "display": "Right lung structure"}]}
     measurement = {
@@ -185,7 +217,7 @@ def report_entries(n: int, accession: str, study: dict) -> list[dict]:
         "code": {"coding": [{"system": LOINC, "code": "29252-4", "display": "CT Chest WO contrast"}]},
         "subject": {"reference": "urn:uuid:patient"},
         "effectiveDateTime": effective,
-        "issued": issued,
+        **({"issued": issued} if issued else {}),
         "basedOn": [{"reference": f"urn:uuid:order-{n}"}],
         "imagingStudy": [{"reference": f"urn:uuid:study-{n}"}],
         "result": [{"reference": "urn:uuid:obs-nodule"}],
@@ -204,7 +236,7 @@ def uid_of_nodule() -> str:
 
 def main() -> None:
     bundle = build()
-    r = requests.post(FHIR, json=bundle, headers={"Content-Type": "application/fhir+json"})
+    r = requests.post(FHIR, data=simplejson.dumps(bundle, use_decimal=True), headers={"Content-Type": "application/fhir+json"})
     r.raise_for_status()
     outcomes = [e["response"]["status"].split()[0] for e in r.json()["entry"]]
     print(f"Transaction: {len(outcomes)} entries, statuses {sorted(set(outcomes))}")

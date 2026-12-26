@@ -275,6 +275,17 @@ jobs:
           profile: dicom
           workbench-image: ${{ needs.plan.outputs.workbench }}
           postgis-image: ${{ needs.plan.outputs.postgis }}
+      # Part 13's de-identifier reads Table E.1-1 from NEMA's PS3.15, downloaded into out/standard/.
+      # Keep that copy between runs, keyed on the pinned edition, so an outage at dicom.nema.org does
+      # not fail every push; annex_e1.py checks the cached copy as it checks a fresh one.
+      - id: ps315
+        run: echo "edition=$(sed -n 's/^EDITION = "\(.*\)"$/\1/p' examples/dicom/annex_e1.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: examples/dicom/out/standard
+          key: dicom-ps3.15-${{ steps.ps315.outputs.edition }}
+      # The download, if there is no cached copy, tried again if dicom.nema.org cannot be reached.
+      - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/dicom && python3 annex_e1.py'
       # Generates the synthetic studies, then runs every lab against Orthanc and HAPI FHIR and
       # checks the results. Twice: the second run shows the examples can be run again.
       - run: .github/scripts/wb 'cd examples/dicom && python3 run.py && python3 run.py'

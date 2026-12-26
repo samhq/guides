@@ -57,6 +57,7 @@ A CT image holds about 4000 levels; a screen shows 256 greys, and the eye tells 
 python3 pixels.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 pixels.py" -->
 ```text
 Volume: 48 slices of 256 x 256, -1024 to 747 HU
 Saved three windows of one slice: out/window-soft-tissue.png, -lung.png, -bone.png
@@ -139,7 +140,9 @@ Real series break the tidy picture in a few common ways, and code that builds vo
 
 - **Gantry tilt.** On some CT scanners the ring tilts, so slices are not perpendicular to the table. Positions then step sideways as well as along z, and a volume built as a straight stack is sheared.
 - **Unequal spacing.** `SliceThickness` is how thick each slice is; the distance between slice positions can be different (overlapping or gapped slices), and `SpacingBetweenSlices`, where present, may disagree with the positions. Take the spacing from the positions, and check that it is the same all the way through.
-- **Missing slices.** A slice that failed to arrive leaves a gap that only the positions show. Count, and compare the step between positions with the median step. Once the volume exists, you can cut it any way: `pixels.py` takes one row from every slice to make a **coronal** view, a view from the front, stretched to account for slices being 5 mm apart while pixels are 1.4 mm.
+- **Missing slices.** A slice that failed to arrive leaves a gap that only the positions show. Count, and compare the step between positions with the median step.
+
+Once the volume exists, you can cut it any way: `pixels.py` takes one row from every slice to make a **coronal** view, a view from the front, stretched to account for slices being 5 mm apart while pixels are 1.4 mm.
 
 ![A coronal view made from the 48 axial slices: the body as a light rectangle, the two lungs as dark tall ovals, cut off at the top and bottom of the scanned range.](../../../assets/dicom/coronal.png)
 
@@ -159,11 +162,11 @@ The measurement is what radiologists report. [Part 11](../structured-reports-and
 
    </details>
 
-2. Build an **axial maximum intensity projection** of the lungs: `volume.max(axis=0)` shown in a lung window. What does the nodule look like?
+2. Build an **axial maximum intensity projection** (MIP) of the slices around the nodule, which is on slice 27: load the December CT with `pixels.py`'s `load_series`, take `volume[22:32].max(axis=0)`, and save it in a lung window with `window(mip, -600, 1500)`. What does the nodule look like? Then try the whole stack, `volume.max(axis=0)`. Why is the chest white?
 
    <details><summary>What you should see</summary>
 
-   A small bright round spot in the right lung, on a projection of the whole chest; on real images, vessels would appear as bright branching lines and the nodule as a spot among them, which is why radiologists use MIPs to find small nodules.
+   With the ten slices around it, a small bright round spot in the lung on the left of the picture, the patient's right lung, among dark lung. On real images, vessels would appear as bright branching lines and the nodule as a spot among them, which is why radiologists use MIPs to find small nodules. With the whole stack, the chest is white, with no lungs and no nodule: the lungs are smaller in the slices near the top and bottom of the scan than in the middle, so at nearly every point inside the body some slice has solid tissue, and the maximum keeps it. A MIP of the lungs uses a slab of slices within the lungs, not the whole scan.
 
    </details>
 
@@ -177,6 +180,6 @@ The measurement is what radiologists report. [Part 11](../structured-reports-and
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.3 (image pixel, VOI LUT and presentation modules) and PS3.14 (Grayscale Standard Display Function).
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.3 (image pixel, VOI LUT and presentation modules) and PS3.14 (Grayscale Standard Display Function).
 - [pydicom](https://pydicom.github.io/pydicom/stable/) 3.0.2 documentation.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

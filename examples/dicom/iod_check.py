@@ -3,7 +3,7 @@
     python3 iod_check.py [path]
 
 Lists, module by module, the attributes this check knows about, with their type, and whether
-the file has them. Type 1: must be present with a value. Type 2: must be present, may be empty.
+the file has them. With no path, it checks slice 25 of the December CT, then a broken copy of it. Type 1: must be present with a value. Type 2: must be present, may be empty.
 A real validator (such as dciodvfy from dicom3tools) knows every module, condition and value rule;
 this one knows a few, to show how the standard is read.
 """
@@ -55,14 +55,16 @@ def check(ds: pydicom.Dataset) -> list[str]:
 
 
 def main() -> None:
-    path = sys.argv[1] if len(sys.argv) > 1 else DATA / "ct-2026-12" / "CT025.dcm"
+    given = len(sys.argv) > 1
+    path = sys.argv[1] if given else DATA / "ct-2026-12" / "CT025.dcm"
     ds = pydicom.dcmread(path)
     print(f"{ds.SOPClassUID.name} ({ds.SOPClassUID})\n")
     problems = check(ds)
     print(f"\n{len(problems)} problems" + (": " + "; ".join(problems) if problems else ""))
-    # What a validator says about a broken copy: a type 1 attribute gone, a type 2 emptied.
-    if "ImageOrientationPatient" in ds:
-        del ds.ImageOrientationPatient
+    if given:
+        return
+    # What a validator says about a broken copy of the example CT: a type 1 attribute gone, a type 2 emptied.
+    del ds.ImageOrientationPatient
     ds.PatientName = ""
     print("\nThe same file, without ImageOrientationPatient and with an empty PatientName:")
     problems = [p for p in check_quietly(ds)]

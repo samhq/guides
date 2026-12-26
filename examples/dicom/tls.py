@@ -8,7 +8,8 @@ starts a TLS-only DICOM service on port 11115, and tries four connections:
   2. TLS, with no client certificate            -> refused: the PACS requires one
   3. TLS, with a certificate from another CA    -> refused
   4. plain TCP to the TLS port                  -> refused
-Everything stays in this script; the certificates go to out/tls/.
+Everything stays in this script; the certificates and their private keys (test keys, unencrypted)
+go to out/tls/.
 """
 from __future__ import annotations
 

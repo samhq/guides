@@ -24,7 +24,9 @@ def load_series(folder: Path) -> tuple[np.ndarray, list[pydicom.Dataset]]:
     """Read a CT series into a (slices, rows, columns) array of Hounsfield units, ordered by
     position along the patient, not by file name or instance number."""
     slices = [pydicom.dcmread(f) for f in folder.glob("*.dcm")]
+    # safety-ok: a sort key (slice position); no value is passed on
     slices.sort(key=lambda ds: float(ds.ImagePositionPatient[2]))
+    # safety-ok: pixel arithmetic; the rescale values are not passed on
     volume = np.stack([ds.pixel_array * float(ds.RescaleSlope) + float(ds.RescaleIntercept) for ds in slices])
     return volume, slices
 
@@ -33,7 +35,9 @@ def nodule_size(volume: np.ndarray, slices: list[pydicom.Dataset]) -> dict:
     """Find solid tissue surrounded by lung, and measure it. A crude stand-in for a real
     segmentation tool: a voxel counts if it is solid and lung lies 8 pixels away from it in
     all four directions, which is true inside a small nodule and false at the chest wall."""
+    # safety-ok: pixel geometry for an estimate rounded to 0.1 mm below
     spacing_row, spacing_col = (float(v) for v in slices[0].PixelSpacing)
+    # safety-ok: pixel geometry for an estimate rounded to 0.1 mm below
     thickness = float(slices[0].SliceThickness)
     lung = volume < -400
     solid = volume > -300
@@ -43,7 +47,9 @@ def nodule_size(volume: np.ndarray, slices: list[pydicom.Dataset]) -> dict:
     widths_mm = [(x.max() - x.min() + 1) * spacing_col, (y.max() - y.min() + 1) * spacing_row]
     return {
         "voxels": int(solid.sum()),
+        # safety-ok: a size computed from pixel counts, rounded; not a recorded decimal passed on
         "volume_mm3": round(float(solid.sum() * spacing_row * spacing_col * thickness), 1),
+        # safety-ok: a size computed from pixel counts, rounded; not a recorded decimal passed on
         "diameter_mm": round(float(max(widths_mm)), 1),
         "slices": sorted({int(slices[i].InstanceNumber) for i in set(z.tolist())}),
         "center_voxel": [int(z.mean().round()), int(y.mean().round()), int(x.mean().round())],
@@ -65,6 +71,7 @@ def main() -> None:
     # A coronal view: one row of every slice. Slices are 5 mm apart and pixels 1.4 mm,
     # so stretch it to the right shape, and put the head at the top.
     coronal = window(volume[:, volume.shape[1] // 2 - 4, :], -600, 1500)[::-1]
+    # safety-ok: the height of a picture, in pixels
     height = round(coronal.shape[0] * float(slices[0].SliceThickness) / float(slices[0].PixelSpacing[0]))
     Image.fromarray(coronal).resize((coronal.shape[1], height)).save(OUT / "coronal.png")
     print("Saved a coronal view built from the axial slices: out/coronal.png")

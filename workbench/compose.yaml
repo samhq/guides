@@ -221,6 +221,10 @@ services:
       ORTHANC__WORKLISTS__SAVE_IN_ORTHANC_DATABASE: "true"
       # LEARNER (you) and CT01 (the scanner in Part 14) share localhost with Orthanc here.
       ORTHANC__DICOM_MODALITIES: '{"LEARNER": ["LEARNER", "localhost", 11112], "CT01": ["CT01", "localhost", 11114]}'
+    # The archive survives a restart of Orthanc (as when Part 15 turns authentication on);
+    # `docker compose --profile dicom down -v` deletes it, as the DICOM capstone does to start empty.
+    volumes:
+      - orthanc-data:/var/lib/orthanc/db
 
   # --- HIE guide ------------------------------------------------------------------
   # The shared health record: a FHIR server, with IPS generation and notifications switched on.
@@ -292,6 +296,7 @@ services:
 
 volumes:
   openhim-db:
+  orthanc-data:
   dhis2-db:
   dhis2-home:
   dhis2-demo-dl:

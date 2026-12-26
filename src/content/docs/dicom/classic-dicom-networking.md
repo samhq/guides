@@ -53,12 +53,13 @@ There are also **N-** commands, for objects managed by the SCP: N-CREATE and N-S
 
 ## Run them
 
-`dimse.py` runs all five against Orthanc with **pynetdicom**:
+`dimse.py` runs all five against Orthanc with **pynetdicom**. From `examples/dicom`:
 
 ```bash
 python3 dimse.py
 ```
 
+<!-- check-output dir=examples/dicom run="python3 -c 'import run; run.reset()' && python3 dimse.py" -->
 ```text
 1. C-ECHO: status 0x0000
 2. C-STORE: sent 49 instances, 49 stored (status 0x0000)
@@ -69,7 +70,7 @@ python3 dimse.py
 5. C-GET:  final status 0x0000, 48 instances received
 ```
 
-It sends the June CT and the radiograph; the December CT goes in with DICOMweb in [Part 9](../dicomweb/).
+It sends the June CT and the radiograph; the December CT goes in with DICOMweb in [Part 9](../dicomweb/). The output above is from an archive that holds none of Farah's studies yet, as when you first reach this part. Run it again after Parts 9 and 11 and the counts grow, because the archive then holds the December CT too, and a SEG and an SR in each CT study.
 
 ### C-ECHO
 
@@ -124,7 +125,7 @@ C-MOVE is the classic way viewers fetch images, and the classic source of troubl
 
 ### C-GET
 
-C-GET sends the instances back **over the same association**, so no second connection is needed. The asker must offer to receive them: it proposes storage contexts and the SCP role for them (role selection negotiation):
+C-GET sends the instances back **over the same association**, so no second connection is needed. The asker must offer to receive them: it proposes a storage context for every kind of object the study holds, and the SCP role for each (role selection negotiation). `dimse.py` proposes the four kinds in this guide's studies: CT, CR, Segmentation and Comprehensive 3D SR.
 
 ```python
 role = SCP_SCU_RoleSelectionNegotiation()
@@ -143,6 +144,7 @@ pynetdicom comes with command-line tools, like the classic ones from DCMTK (`ech
 python3 -m pynetdicom echoscu localhost 4242 -aec ORTHANC -aet LEARNER -v
 ```
 
+<!-- check-output dir=examples/dicom run="python3 -m pynetdicom echoscu localhost 4242 -aec ORTHANC -aet LEARNER -v" -->
 ```text
 I: Requesting Association
 I: Association Accepted
@@ -170,7 +172,7 @@ I: (0010,0020) LO [RV-1001]                                # 1 PatientID
 I: Find SCP Result: 0x0000 (Success)
 ```
 
-(Run after Part 9, the December CT is there too.) `SpecificCharacterSet` is `ISO_IR 192`, UTF-8, because the workbench sets Orthanc's `DefaultEncoding` to `Utf8`. Orthanc answers C-FIND and worklist queries in its own default character set, not in the stored files', and its default is Latin-1 (`ISO_IR 100`): without that setting, a name in Bangla, Arabic or Thai would be damaged in every query answer even though the files hold it correctly ([Part 5](../data-elements/#character-sets)). These tools, or DCMTK's, are what you reach for when connecting real systems: the `-d` option prints every message, which usually shows what went wrong.
+(Run after Part 9, the December CT is there too. CI does not compare this output, which depends on which parts you have run.) `SpecificCharacterSet` is `ISO_IR 192`, UTF-8, because the workbench sets Orthanc's `DefaultEncoding` to `Utf8`. Orthanc answers C-FIND and worklist queries in its own default character set, not in the stored files', and its default is Latin-1 (`ISO_IR 100`): without that setting, a name in Bangla, Arabic or Thai would be damaged in every query answer even though the files hold it correctly ([Part 5](../data-elements/#character-sets)). These tools, or DCMTK's, are what you reach for when connecting real systems: the `-d` option prints every message, which usually shows what went wrong.
 
 ## Common problems
 
@@ -181,7 +183,7 @@ I: Find SCP Result: 0x0000 (Success)
 | C-FIND returns nothing | the SCP does not allow queries from your AE title; or a matching key is wrong (`PatientID` with a space) |
 | C-MOVE succeeds with 0 instances, or fails | the destination AE title is unknown to the PACS, or the PACS cannot connect to it |
 | stores work, but images are "lost" | identifiers wrong: a new patient ID, a reused UID ([Part 4](../patients-studies-series-instances/#when-identifiers-go-wrong)) |
-| C-GET fails (`0xC000`, or `0xA702`) with some instances not sent | the study holds SOP classes the requester did not propose storage contexts for. `dimse.py` proposes CT only, so once Part 11 has added a SEG and an SR to the June study, its C-GET fails: C-GET returns instances on the same association, which needs a context for every kind of object |
+| C-GET fails (`0xC000`, or `0xA702`) with some instances not sent | the study holds SOP classes the requester did not propose storage contexts for: C-GET returns instances on the same association, which needs a context for every kind of object. Take the SEG and SR contexts out of `dimse.py`, and once Part 11 has added a SEG and an SR to the June study, its C-GET fails |
 
 Queries have more options than the lab uses. **Extended negotiation**, agreed when the association opens, can switch on relational queries (search for series without naming the study), fuzzy name matching, and adjustment of dates and times to the query's time zone (`TimezoneOffsetFromUTC`). A C-FIND or C-MOVE can be stopped half-way with **C-CANCEL**. Where patient IDs come from more than one source, add `IssuerOfPatientID` to the query, or `RV-1001` from two hospitals means two people found as one ([Part 4](../patients-studies-series-instances/)).
 
@@ -213,7 +215,7 @@ Queries have more options than the lab uses. **Extended negotiation**, agreed wh
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page. PS3.4 (query/retrieve) and PS3.7 (DIMSE).
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page. PS3.4 (query/retrieve) and PS3.7 (DIMSE).
 - [pynetdicom](https://pydicom.github.io/pynetdicom/stable/) 3.0.4 documentation and its `findscu` application.
 - [Orthanc Book](https://orthanc.uclouvain.be/book/): the REST API and the plugins this page uses.
-- The guide's own runs of `examples/dicom` in the workbench, 24 and 25 December 2026; [Sources](../sources/) lists the versions.
+- The guide's own runs of `examples/dicom` in the workbench, 21 to 26 December 2026; [Sources](../sources/) lists the versions.

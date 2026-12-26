@@ -29,11 +29,11 @@ sequenceDiagram
 
 ## 1. The order
 
-The clinician orders "CT chest without contrast" in the EHR. The order goes to the RIS, as an HL7 version 2 message in most hospitals today, or as a FHIR `ServiceRequest`. The RIS gives it an **accession number**: the identifier that will tie the order, the images and the report together. Farah's December CT is accession `RV-A0957`.
+The clinician orders "CT chest without contrast" in the EHR: a CT scan of the chest, with no contrast agent (a substance that makes vessels and organs show up) given. The order goes to the RIS, as an HL7 version 2 message in most hospitals today, or as a FHIR `ServiceRequest`. The RIS gives it an **accession number**: the identifier that will tie the order, the images and the report together. Farah's December CT is accession `RV-A0957`.
 
 ## 2. Scheduling and the worklist
 
-The RIS books the scan for a time and a scanner, and puts it on that scanner's **modality worklist**. The radiographer at the CT scanner does not type the patient's details: the scanner asks the RIS for its worklist, with a DICOM query (C-FIND), and the radiographer picks Farah from the list. Her name, ID, date of birth, the accession number, and even the Study Instance UID the images will carry, all come from the order.
+The RIS books the scan for a time and a scanner, and puts it on that scanner's **modality worklist**. The **radiographer** (the person who operates the scanner) does not type the patient's details: the scanner asks the RIS for its worklist, with a DICOM query (C-FIND), and the radiographer picks Farah from the list. Her name, ID, date of birth, the accession number, and even the Study Instance UID the images will carry, all come from the order.
 
 This matters more than it looks. Typing errors at the scanner are a classic cause of images attached to the wrong patient, or to no patient at all. [Part 14](../workflow-integration/) builds this step.
 
@@ -84,7 +84,7 @@ DICOM covers the images and the conversations with the modality and the PACS. HL
 
    </details>
 
-2. A technologist types a patient's ID with one digit wrong at a scanner that has no worklist. Where in the workflow will the mistake show up, and who fixes it?
+2. A radiographer types a patient's ID with one digit wrong at a scanner that has no worklist. Where in the workflow will the mistake show up, and who fixes it?
 
    <details><summary>What you should see</summary>
 
@@ -94,5 +94,5 @@ DICOM covers the images and the conversations with the modality and the PACS. HL
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page.
 - IHE Radiology Technical Framework, [Scheduled Workflow](https://profiles.ihe.net/RAD/).

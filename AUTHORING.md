@@ -320,8 +320,10 @@ people and places here before using them.
 | Rumana Chowdhury | A woman the district has never registered, used for a registration desk's `$match` | HIE |
 | "Mergetest" One, Two and Intruder (CN-990001, DH-990001, SG-990001) | Test-only patients that `examples/hie/enforcement.py` registers, merges and refuses; they appear on no page | HIE |
 | Asha Pillai, Ben Okafor, Chen Wei, Dara Islam, Eli Haddad, Fay Mensah (`cds-asha` to `cds-fay`) | The CDS Hooks test patients: blood pressure and kidney function; Fay's medicine is a reference to a Medication | CDS Hooks |
-| Dr Lee | A Riverside Clinic doctor | CDS Hooks, DICOM |
-| Farah Ahmed (RV-1001), Karim Hossain (RV-1002) | Imaging patients: a lung nodule followed up; a new chest CT order | DICOM |
+| Dr Lee (Dr Sam Lee, `Lee^Sam^^Dr` in the DICOM files) | A Riverside Clinic doctor | CDS Hooks, DICOM |
+| Farah Ahmed (RV-1001), Nayeem Mahmud (RV-1002) | Imaging patients: a lung nodule followed up; a man born 2 September 1958, with a cough, booked for a new chest CT | DICOM |
+| Rahim Uddin | The Riverside radiographer named in the example CTs' private element | DICOM |
+| Karim Hossain | A test patient with diabetes, born 20 February 1974 (`karim.json`); not the DICOM guide's second patient, who is Nayeem Mahmud | CQL |
 | Sierra Leone demo | DHIS2's demo database (a real country, demo data) | DHIS2 |
 | Massachusetts | Synthea's default geography for the analytics data | Analytics |
 

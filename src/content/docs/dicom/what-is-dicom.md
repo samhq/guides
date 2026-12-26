@@ -67,7 +67,7 @@ The standard is free to read at [dicomstandard.org](https://www.dicomstandard.or
 | PS3.16 | Content mapping: templates and code sets for structured reports |
 | PS3.18 | Web services: DICOMweb |
 
-DICOM never has a "version 4". It changes continuously, through numbered **supplements** (new features) and **correction proposals** (fixes), and the whole standard is republished several times a year as an edition such as 2026c. Features are retired, but rarely deleted, and new software is expected to read old files. A conformance claim names features, not editions. This guide links to the current edition and notes where something changed.
+DICOM never has a "version 4". It changes continuously, through numbered **supplements** (new features) and **change proposals** (CPs: fixes), and the whole standard is republished several times a year as an edition such as 2026c. Features are retired, but rarely deleted, and new software is expected to read old files. A conformance claim names features, not editions. This guide links to the current edition and notes where something changed.
 
 ## Who uses DICOM
 
@@ -77,7 +77,7 @@ Everyone in medical imaging: every scanner sold today, every PACS, every radiolo
 
 By [Part 16](../capstone/) you will have:
 
-- synthetic chest CTs and a radiograph, written as valid DICOM files;
+- synthetic chest CTs and a radiograph (an X-ray image), written as valid DICOM files;
 - those files in Orthanc, sent with classic DICOM and with DICOMweb, and found again by query;
 - the studies open in the OHIF viewer, in your browser;
 - a segmentation of the nodule and a measurement report, as DICOM, showing that it grew from 5.6 mm to 8.4 mm;
@@ -108,5 +108,5 @@ By [Part 16](../capstone/) you will have:
 
 ## Sources
 
-- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), 2026c edition: the parts named on this page.
+- NEMA, [DICOM PS3](https://dicom.nema.org/medical/dicom/current/output/html/), written against the 2026c edition (the link goes to the current one, 2026e in December 2026): the parts named on this page.
 - ISO 12052:2026, the ISO edition of DICOM.
