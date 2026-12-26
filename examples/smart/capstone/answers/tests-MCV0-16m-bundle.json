@@ -1,0 +1,23 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "resource": { "resourceType": "Patient", "id": "MCV0-16m", "gender": "male", "birthDate": "2024-07-12" },
+      "request": { "method": "PUT", "url": "Patient/MCV0-16m" }
+    },
+    {
+      "resource": {
+        "resourceType": "Immunization",
+        "id": "mcv0-MCV0-16m",
+        "status": "completed",
+        "vaccineCode": { "coding": [{ "system": "http://id.who.int/icd/release/11/mms", "code": "XM21H2",
+                                      "display": "Measles, combinations with rubella, live attenuated" }] },
+        "patient": { "reference": "Patient/MCV0-16m" },
+        "occurrenceDateTime": "2025-02-12",
+        "protocolApplied": [{ "series": "Dose 0", "doseNumberString": "1", "seriesDosesString": "1" }]
+      },
+      "request": { "method": "PUT", "url": "Immunization/mcv0-MCV0-16m" }
+    }
+  ]
+}

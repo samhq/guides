@@ -22,6 +22,7 @@ const feature = readFileSync(join(WHO, "tests", "IMMZD2DTMeaslesOngoingTransmiss
 const scenarios = feature.split(/\n\s*@patient=/).slice(1).map((block) => ({
   patient: block.split(/\s/)[0],
   text: JSON.parse(block.match(/payload\.contentString = (".*")/)[1]),
+  // safety-ok: a count of contained resources from WHO's test file, not a value from health data
   contained: Number(block.match(/response\.contained == '#\[(\d+)\]'/)[1]),
   medication: /resultWithMedication/.test(block),
 }));

@@ -27,6 +27,11 @@ dependencies:
   hl7.fhir.uv.crmi: 1.0.0
   hl7.fhir.uv.extensions.r4: 5.1.0
 
+# The IG Publisher (Part 14, "The full build") reads input/cql for the Library's "ig-loader-" content.
+parameters:
+  path-binary:
+    - input/cql
+
 pages:
   index.md:
     title: Home

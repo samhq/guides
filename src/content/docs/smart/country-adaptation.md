@@ -1,6 +1,6 @@
 ---
 title: "Country adaptation"
-description: "What a country changes when it adopts a SMART Guideline (data elements, decision logic, schedules, indicators, terminology), how adapted IGs are built on top of WHO's and versioned, and why every change should trace back to the DAK."
+description: "What a country changes when it adopts a SMART Guideline, how an adapted IG is built on WHO's and versioned, and why every change should trace back to the DAK."
 sidebar:
   order: 10
   label: "10. Country adaptation"
@@ -78,6 +78,7 @@ When WHO publishes a new version, the first question is what changed. Comparing 
 python3 examples/smart/compare_packages.py smart.who.int.base 0.2.0 1.0.0
 ```
 
+<!-- check-output dir=. run="python3 examples/smart/compare_packages.py smart.who.int.base 0.2.0 1.0.0" -->
 ```text
 smart.who.int.base: 0.2.0 has 31 resources, 1.0.0 has 162
 
@@ -140,7 +141,7 @@ A national adaptation is more than changed CQL. Four things the worked example l
    "vaccineCode": {"coding": [{"system": "https://example.org/national-vaccines", "code": "NAT001", "display": "MR vaccine (national)"}]}
    ```
 
-   Run `node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2025-11-12 Measles14.1`. Then add the ICD-11 code for measles and rubella vaccine as a second coding, `{"system": "http://id.who.int/icd/release/11/mms", "code": "XM21H2"}`, to both, and run it again. To undo, delete the file and run `node fetch.mjs`.
+   Run `node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2025-11-12 Measles14.1 | grep contentString`; the command prints the whole CarePlan for one patient ([Part 13](../capstone/#step-5-run-the-decision)), and `grep` keeps the line with the guidance. Then add the ICD-11 code for measles and rubella vaccine as a second coding, `{"system": "http://id.who.int/icd/release/11/mms", "code": "XM21H2"}`, to both, and run it again. To undo, delete the file and run `node fetch.mjs`.
 
    <details><summary>What you should see</summary>
 
@@ -148,11 +149,18 @@ A national adaptation is more than changed CQL. Four things the worked example l
 
    </details>
 
-2. Compare the two releases of HL7's Clinical Practice Guidelines IG; WHO's IG depends on the second. From the root of the guides repository: `python3 examples/smart/compare_packages.py hl7.fhir.uv.cpg 1.0.0 2.0.0`. How much changed?
+2. Compare the two releases of HL7's Clinical Practice Guidelines IG; WHO's IG depends on the second. From the root of the guides repository: `python3 examples/smart/compare_packages.py hl7.fhir.uv.cpg 1.0.0 2.0.0`. How much changed? Each list shows only its first 15 resources; add `--all` to see every one, and look for the knowledge capability extension that WHO's PlanDefinitions use: `python3 examples/smart/compare_packages.py hl7.fhir.uv.cpg 1.0.0 2.0.0 --all | grep knowledgeCapability`.
 
    <details><summary>What you should see</summary>
 
-   `hl7.fhir.uv.cpg: 1.0.0 has 164 resources, 2.0.0 has 136`, then `61 removed`, `103 changed`, `33 added`, and `0 unchanged apart from version and date`. Among the removed is the extension `cpg-knowledgeCapability` that WHO's PlanDefinitions still use ([Part 14](../adapting-for-a-country/#step-3-the-library-and-the-plandefinition)). A dependency's new release can remove things your content relies on; this is how you find out before you move.
+   `hl7.fhir.uv.cpg: 1.0.0 has 164 resources, 2.0.0 has 136`, then `61 removed`, `103 changed`, `33 added`, and `0 unchanged apart from version and date`. The `grep` finds one line, in the list of removed resources:
+
+   <!-- check-output dir=. run="python3 examples/smart/compare_packages.py hl7.fhir.uv.cpg 1.0.0 2.0.0 --all | grep knowledgeCapability" -->
+   ```text
+     StructureDefinition    http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-knowledgeCapability
+   ```
+
+   So the extension `cpg-knowledgeCapability` that WHO's PlanDefinitions still use is gone from CPG 2.0.0 ([Part 14](../adapting-for-a-country/#step-3-the-library-and-the-plandefinition)). A dependency's new release can remove things your content relies on; this is how you find out before you move.
 
    </details>
 

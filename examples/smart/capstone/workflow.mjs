@@ -26,7 +26,7 @@ const requests = (plan) => plan.contained.slice(1);
 const show = (r) =>
   r.resourceType === "MedicationRequest"
     ? `MedicationRequest(${r.medicationCodeableConcept.coding[0].code}${r.doNotPerform ? ", do not perform" : ""}, id ${r.id})`
-    : `CommunicationRequest("${r.payload[0].contentString.split("\n")[0].slice(0, 70)}…")`;
+    : `CommunicationRequest("${r.payload[0].contentString.replace(/\s*\n\s*/g, " ")}")`; // the whole guidance
 async function run(planId, bundle, label) {
   const plan = (await apply(planId, [bundle], TODAY))[ID];
   out(`\n${label}\n  ${planId}: ${requests(plan).map(show).join(",\n    ") || "(no requests)"}\n`);

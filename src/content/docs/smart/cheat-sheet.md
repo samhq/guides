@@ -50,7 +50,7 @@ Checked against the WHO Immunizations IG **1.0.0** (October 2026) and SMART Base
 
 ```text
 https://smart.who.int/                                  list of published SMART IGs
-https://smart.who.int/immunizations/                    the published IG (current release)
+https://smart.who.int/immunizations/                    the published IG
 https://smart.who.int/immunizations/v1.0.0/             a specific release
 https://smart.who.int/immunizations/package-list.json   its releases
 https://packages.fhir.org/smart.who.int.immunizations/1.0.0       the package
@@ -70,7 +70,7 @@ input/cql/                  CQL libraries
 input/L2/, input/decision-logic/   the DAK spreadsheets (immunizations)
 input/pagecontent/          narrative pages
 input/tests/, input/testing/       test cases and expected results
-_genonce.sh                 build once
+_genonce.sh                 WHO's build script (Part 11 runs the pinned publisher instead)
 ```
 
 ## Operations
@@ -78,7 +78,6 @@ _genonce.sh                 build once
 ```http
 POST [base]/PlanDefinition/IMMZD2DTMeaslesOngoingTransmission/$apply     (Parameters: subject, parameters)
 GET  [base]/Measure/IMMZIND12/$evaluate-measure?periodStart=2025-01-01&periodEnd=2025-12-31
-POST [base]/QuestionnaireResponse/$extract                                (body: the response; SDC)
 ```
 
 | Operation | Returns |
@@ -91,23 +90,51 @@ POST [base]/QuestionnaireResponse/$extract                                (body:
 
 ## Commands
 
+All from the root of the guides repository unless a comment says otherwise.
+
 ```bash
-# Download a package and count its resources (Part 6)
+# WHO's IG source at the release the guide uses (guide index)
+mkdir -p smart-work && cd smart-work
+git clone --depth 1 --branch v1.0.0 https://github.com/WorldHealthOrganization/smart-immunizations.git
+
+# Read the DAK spreadsheets (Part 5), in smart-work/smart-immunizations
+python3 ../../examples/smart/read_dak.py dictionary "Date of birth"
+python3 ../../examples/smart/read_dak.py table "IMMZ.D2.DT.Measles.Ongoing transmission"
+python3 ../../examples/smart/read_dak.py schedule "IMMZ.D18.S.Measles.Ongoing transmission schedule"
+python3 ../../examples/smart/read_dak.py indicator IMMZ.IND.12
+
+# Download the package and count its resources (Part 6), in smart-work
 curl -sL https://packages.fhir.org/smart.who.int.immunizations/1.0.0 -o immz.tgz
 mkdir immz && tar xzf immz.tgz -C immz
+python3 ../examples/smart/count.py immz/package --check
 
-# Read the DAK spreadsheets (Part 5), from the IG clone
-python3 read_dak.py dictionary "Measles-containing vaccines"
-python3 read_dak.py table "IMMZ.D2.DT.Measles.Ongoing transmission"
-python3 read_dak.py indicator IMMZ.IND.12
+# Extraction map to decision and indicator (Part 9), after the capstone's fetch.mjs
+cd examples/smart/capture && ./run.sh
 
-# Compile FSH; build the whole IG (Part 11)
+# Compare two releases of a package (Part 10); --all lists every resource
+python3 examples/smart/compare_packages.py smart.who.int.base 0.2.0 1.0.0
+
+# Compile FSH, then build the whole IG (Part 11), in smart-work/smart-immunizations
 sushi .
-./_updatePublisher.sh -y && ./_genonce.sh
+publisher -ig . -trust-template fhir.base.template
+# outside the workbench, with the 3.0.11 publisher.jar:
+java -Xmx4g -jar publisher.jar -ig . -trust-template fhir.base.template
 
-# The capstone (Part 13), in examples/smart/capstone
+# The capstone (Parts 12 and 13), in examples/smart/capstone
 node fetch.mjs && node apply.mjs && node verify.mjs
+node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2025-11-12 Measles09.3
+node app.mjs
+node workflow.mjs
 node indicator.mjs IMMZIND12 2025-01-01 2025-12-31
+node hapi.mjs                       # with the workbench's HAPI FHIR server
+
+# The national adaptation (Part 14), in examples/smart/adaptation
+(cd ig && sushi .)
+node run.mjs
+node hapi.mjs
+
+# Remove the workbench's containers and data (Part 14, Cleaning up), in workbench
+docker compose --profile smart down -v
 ```
 
 ## Checks before trusting a result

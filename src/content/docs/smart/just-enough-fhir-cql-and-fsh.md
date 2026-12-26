@@ -29,7 +29,7 @@ An L3 implementation guide is written in three languages: **FHIR** for data and 
 
 **4. Profiles and extensions narrow and extend the base.** A **profile** is a set of constraints on a resource for a use case, written as a `StructureDefinition`. An **extension** adds an element the base resource does not have. A **logical model** is a `StructureDefinition` that describes a data structure without being a FHIR resource itself; SMART IGs use them to represent the DAK's data dictionary. See [profiles and IGs](../../fhir/profiles-and-igs/).
 
-**5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. See [terminology](../../fhir/terminology/) in the FHIR guide, and the [clinical terminologies guide](../../terminology/) for ICD-11, SNOMED CT and LOINC themselves.
+**5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. A value set's **expansion** is the full list of codes it contains, worked out from its rules; a **terminology server** is a FHIR server that answers questions about codes, such as expanding a value set or checking whether a code is in it. WHO's IG stores an expansion in 190 of its 192 value sets, including every one the measles logic tests, so an engine can test a code without a terminology server ([Part 12](../implementing-l3-in-software/#offline-or-on-a-server)). See [terminology](../../fhir/terminology/) in the FHIR guide, and the [clinical terminologies guide](../../terminology/) for ICD-11, SNOMED CT and LOINC themselves.
 
 ### What a patient record looks like
 
@@ -57,7 +57,9 @@ WHO's test patients come as **Bundles**: one JSON document holding several resou
 }
 ```
 
-Each **Immunization** records one dose: `status` (`completed`, or `not-done`), `vaccineCode` (here an ICD-11 code), the patient it belongs to, the date, and `protocolApplied`, which places the dose in a series (dose 1 of 2 of the primary series). The decision logic reads exactly these elements. An **Encounter**, which these test patients do not have, is a contact between a patient and the health system, such as today's clinic visit; WHO's CQL calls one of its libraries *Encounter elements* because it describes the data as of that visit, not because it reads Encounter resources.
+Each **Immunization** records one dose: `status` (`completed`, or `not-done`), `vaccineCode` (here an ICD-11 code), the patient it belongs to, the date, and `protocolApplied`, which places the dose in a series (dose 1 of 2 of the primary series). The decision logic reads exactly these elements.
+
+`vaccineCode` is a **CodeableConcept**: a list of **codings**, each with a `system` (the code system's URL), a `code` and an optional `display`, plus an optional `text`. The list lets one record carry the same vaccine in more than one code system, such as an ICD-11 code beside a national product code ([Part 10](../country-adaptation/#terminology-in-practice) uses exactly that). An **Encounter**, which these test patients do not have, is a contact between a patient and the health system, such as today's clinic visit; WHO's CQL calls one of its libraries *Encounter elements* because it describes the data as of that visit, not because it reads Encounter resources.
 
 ### Bundles, operations and contained resources
 

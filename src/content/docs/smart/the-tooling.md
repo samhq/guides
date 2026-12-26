@@ -30,13 +30,13 @@ WHO IGs build with the WHO template, `who.template.root`, which is why they shar
 
 ## The starter kit and its SOPs
 
-The **SMART Guidelines Starter Kit** is WHO's guide for authors. It is itself published as an IG ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)), version 2.0.0 at the time of writing, and is a set of standard operating procedures (SOPs):
+The **SMART Guidelines Starter Kit** is WHO's guide for authors. It is itself published as an IG ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)), version 2.0.0 when this guide was checked (December 2026), and is a set of standard operating procedures (SOPs):
 
 | Section | What it covers |
 |---|---|
 | **IG setup** | GitHub repositories, setup, configuration, publication |
 | **L2 authoring** | Authoring a DAK, the L2 templates, an FAQ |
-| **L3 authoring** | Governance, narrative content, conventions, and one SOP per artifact type: personas, scenarios, processes, logical models, value sets, code systems, concept maps, profiles, decision tables, indicators, libraries, CQL, forms, structure maps, testing, requirements, examples; plus versioning and ArchiMate diagrams |
+| **L3 authoring** | Governance, narrative content, conventions, and one SOP per artifact type: personas, scenarios, processes, logical models, value sets, code systems, concept maps, profiles, decision tables, indicators, libraries, CQL, forms, structure maps, testing, requirements, examples; plus versioning and ArchiMate diagrams (ArchiMate is a diagram and modelling language published by The Open Group) |
 | **Validating IG** | The QA check |
 
 Some rules from the SOPs that explain what you see in published IGs:
@@ -111,7 +111,7 @@ What happened when this guide built 1.0.0 this way in the workbench, on 24 Decem
 - **All 279 CQL libraries translated, but for 139 of them ELM generation then failed** with “Unknown FHIRTypes code 'Any'”: the logic library behind every decision table and schedule, including the measles one. The released package has ELM for every library, so the publisher that built the release in October handled them and 3.0.11 does not. We have not found a newer version that does. Until one does, a rebuilt package lacks usable ELM for the decision logic: use the released package for anything you run, as the capstone does, and keep rebuilding for checking your changes.
 - **The site and the QA report were written**, `output/index.html` and `output/qa.html`, with the package at `output/package.tgz`. The QA summary: **1,296 errors, 13,563 warnings, 7,338 hints and 302 broken links**. WHO's own build of the release, on 2 October 2026, reported 1,300 errors and 3,309 warnings; the extra warnings come from the newer publisher's stricter checks.
 
-For changes to FSH alone, Step 1 is usually enough. Run the full build before you share anything.
+For changes to FSH alone, Step 1 is usually enough. Run the full build before you share anything. The site's CI does not run this build, because of its time and memory; it was run by hand, on 24 December 2026.
 
 ### Reading the QA report
 
@@ -148,13 +148,13 @@ Both work in `smart-work/smart-immunizations`, after Step 1.
 
 ## Sources
 
+- The Open Group, *About the ArchiMate Modeling Language* ([opengroup.org](https://www.opengroup.org/archimate-forum/archimate-overview)).
 - SMART Guidelines Starter Kit, *IG Setup*, *GitHub Setup*, *Configuration*, *Publication*, *Versioning*, *Governance* and *QA Check* SOPs ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)); source in [smart-ig-starter-kit](https://github.com/WorldHealthOrganization/smart-ig-starter-kit).
 - WHO template repository [smart-ig-empty](https://github.com/WorldHealthOrganization/smart-ig-empty).
 - Immunizations IG source, tag `v1.0.0`: `ig.ini`, `sushi-config.yaml`, `_genonce.sh`, `_updatePublisher.sh`; and `package-list.json` on [smart.who.int/immunizations](https://smart.who.int/immunizations/package-list.json).
 - ANC IG source: `_processDecisionTables.sh`, `_processDataDictionary.sh` ([github.com/WorldHealthOrganization/smart-anc](https://github.com/WorldHealthOrganization/smart-anc)).
 - HL7 IG Publisher ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)), version 3.0.11, and its documentation ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation)).
 - HL7 FHIR Foundation, *Potential Exploit: NPM Package Dependencies*, security notice of 17 March 2026 ([fhir.org](https://www.fhir.org/guides/security-notices/2026-03-npm-dependencies.html)).
-- The full build of the immunizations IG 1.0.0 in the workbench with IG Publisher 3.0.11, 24 December 2026 (with Jekyll 4.3.2 in that local image; the published workbench has 4.4.1), and the release's own QA summary (`qa.json` on smart.who.int).
+- The build of the immunizations IG 1.0.0 in the workbench on 24 December 2026, with SUSHI 3.21.1, IG Publisher 3.0.11 and Jekyll 4.3.2 (the version in that local image; the workbench's Dockerfile pins 4.4.1), and the release's own QA summary (`qa.json` on smart.who.int).
 - SUSHI and FHIR Shorthand ([fshschool.org](https://fshschool.org/)).
-- A local build of the immunizations IG 1.0.0 with SUSHI 3.21.1 and IG Publisher 3.0.11 (built 9 December 2026), on 19 December 2026.
 - CQF tooling ([github.com/cqframework/cqf-tooling](https://github.com/cqframework/cqf-tooling)).

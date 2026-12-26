@@ -1,6 +1,6 @@
 ---
 title: "Reading an L3 implementation guide"
-description: "What is in a SMART Guidelines L3 IG: logical models, profiles, extensions, code systems, value sets, concept maps, Questionnaires, StructureMaps, PlanDefinitions, ActivityDefinitions, Libraries, Measures and tests, and how each traces back to the DAK."
+description: "What is in a SMART Guidelines L3 IG: models, profiles, terminology, Questionnaires, maps, PlanDefinitions, Libraries, Measures and tests, and how each traces back to the DAK."
 sidebar:
   order: 6
   label: "6. Reading an L3 IG"
@@ -20,7 +20,7 @@ Open [smart.who.int/immunizations](https://smart.who.int/immunizations/). SMART 
 | **Deployment** | Security and privacy, testing, test data, reference implementations, downloads |
 | **Indices** | The **Artifact Index**, listing every resource by type, and mappings |
 
-The **Data Models and Exchange** pages are where an IG says how systems talk to each other: which actors exist (registry, app, HMIS, shared health record), which transactions pass between them, and in what order. In the immunizations IG 1.0.0 they are still thin. *System Actors* describes the actors in prose and points to the DDCC IG's actor definitions; *Transactions* says it “will describe” transactions and points to DDCC's; *Sequence Diagrams* holds only template text; and *Security and Privacy Considerations* under Deployment is a placeholder that points to the DAK's non-functional requirements. So the IG tells you what data the logic needs, not how to move it: for that, a national programme uses its own exchange specifications or IHE profiles, which the [HIE guide](../../hie/) covers.
+The **Data Models and Exchange** pages are where an IG says how systems talk to each other: which actors exist (registry, app, HMIS, shared health record), which transactions pass between them, and in what order. In the immunizations IG 1.0.0 they are still thin. *System Actors* describes the actors in prose and points to the actor definitions of the DDCC IG (WHO's *Digital Documentation of COVID-19 Certificates*, [smart.who.int/ddcc](https://smart.who.int/ddcc/)); *Transactions* says it “will describe” transactions and points to DDCC's; *Sequence Diagrams* holds only template text; and *Security and Privacy Considerations* under Deployment is a placeholder that points to the DAK's non-functional requirements. So the IG tells you what data the logic needs, not how to move it: for that, a national programme uses its own exchange specifications or IHE profiles (specifications from Integrating the Healthcare Enterprise of how to use standards together for one job, such as sharing documents), which the [HIE guide](../../hie/) covers.
 
 The **Artifact Index** is the page you will use most. Each artifact has its own page with tabs: a readable narrative, and the raw **XML**, **JSON** and **TTL**. The JSON tab is exactly what software loads.
 
@@ -225,6 +225,7 @@ Run these in `smart-work`, where you unpacked the package above.
 
 ## Sources
 
+- WHO Digital Documentation of COVID-19 Certificates (DDCC) IG ([smart.who.int/ddcc](https://smart.who.int/ddcc/)).
 - WHO Immunizations IG 1.0.0: home page, menu, *Artifact Index*, *Testing* ([smart.who.int/immunizations](https://smart.who.int/immunizations/artifacts.html)).
 - Immunizations IG source, tag `v1.0.0`: `input/fsh/codesystems/`, `input/fsh/valuesets/IMMZ.Z.DE9.fsh`, `input/fsh/conceptmaps/IMMZ.Z.ConceptMap.fsh`, `input/fsh/models/IMMZD2.fsh`, `input/fsh/profiles/IMMZImmunization.fsh`, `input/fsh/questionnaires/`, `input/maps/`, `input/fsh/plandefinitions/`, `input/fsh/activitydefinitions/`, `input/cql/`, `input/fsh/measures/` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
 - The immunizations package `smart.who.int.immunizations`, its `.index.json` ([packages.fhir.org](https://packages.fhir.org/smart.who.int.immunizations)).

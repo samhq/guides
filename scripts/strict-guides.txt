@@ -8,3 +8,4 @@ dhis2
 hie
 dicom
 cql
+smart

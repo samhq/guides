@@ -1,6 +1,6 @@
 ---
 title: "Reading a DAK, part 2: data and logic"
-description: "The components you build from: the core data dictionary, decision-support tables, scheduling logic, indicators, functional and non-functional requirements, and test scenarios, followed through the immunizations DAK for measles."
+description: "The DAK components you build from: data dictionary, decision tables, scheduling logic, indicators, requirements and test scenarios, followed through the immunizations DAK for measles."
 sidebar:
   order: 5
   label: "5. Reading a DAK: data and logic"
@@ -44,7 +44,7 @@ Each row is one data element, and the columns are a compact specification:
 | Required | **R** required, **O** optional, **C** conditional (with the condition explained) |
 | Linkages to decision-support tables | Which decision tables use it |
 | Linkages to aggregate indicators | Which indicators use it |
-| Code mappings | Equivalent codes in ICD-11, ICD-10, LOINC, ICHI, ICF and SNOMED CT, each with the relationship (*equivalent*, *source is narrower than target*, …) |
+| Code mappings | Equivalent codes in ICD-11, ICD-10, LOINC, ICHI (WHO's International Classification of Health Interventions), ICF (WHO's International Classification of Functioning, Disability and Health) and SNOMED CT, each with the relationship (*equivalent*, *source is narrower than target*, …) |
 
 The data elements the measles logic needs:
 
@@ -210,7 +210,7 @@ IMMZ.IND.12, the one this guide and the DHIS2 guide use:
 | Numerator | Number of first doses administered through routine services in the period |
 | Numerator computation | COUNT of immunization events where “Vaccine type” = measles and rubella-containing vaccines, for the first dose in the primary series, with “Date and time of vaccination” in the reporting period |
 | Denominator | Number in the target group, as defined by the Member State |
-| Disaggregations | Administrative area, sex, age in years, age group |
+| Disaggregations | Administrative area, sex, age in years, age group (depending on schedule) |
 | References | WHO immunization facility analysis guide; WHO handbook on immunization data |
 
 Notice that the numerator counts **events** (doses) and that the denominator is left to the country. Both matter later: [Part 8](../indicators/) shows how the L3 Measure handles them, and the [DHIS2 guide](../../dhis2/dhis2-and-fhir/) shows where the denominator comes from in a national HMIS.
@@ -246,7 +246,7 @@ patient:
     gender: female
 ```
 
-The comments repeat the row's inputs and output from the DAK; the data describes a patient who satisfies them (born 9 months before the test date, no immunizations). Tooling turns each case into a FHIR test bundle. The capstone in [Part 13](../capstone/) runs these exact cases.
+The comments repeat the row's inputs and output from the DAK; the data describes a patient who satisfies them (born 9 months before the test date, no immunizations). Tooling turns each case into a FHIR test bundle. The case's name comes from the spreadsheet: WHO's script that builds the tests (`tools/node/processDAK.js` in the IG source) joins the antigen, the row of the decision-support workbook on which the table row sits, and the number of inputs in that row. `Measles09.3` is row 9 of the *Measles* sheet, with three inputs; the seven cases for this table are rows 8 to 14. The capstone in [Part 13](../capstone/) runs these exact cases.
 
 ## Tracing one recommendation through the DAK
 
@@ -289,7 +289,7 @@ Run these in `smart-work/smart-immunizations`, as above, with `python3 ../../exa
 
    <details><summary>What you should see</summary>
 
-   It is the coverage for the **second** dose: the numerator counts doses of measles and rubella-containing vaccine given *for the 2nd dose in the primary series*. The denominator is again *as defined by the Member States*, and the disaggregations add *(depending on schedule)* to the age group, because the age for the second dose varies by country.
+   It is the coverage for the **second** dose: the numerator counts doses of measles and rubella-containing vaccine given *for the 2nd dose in the primary series*. That is the only difference: the denominator is again *as defined by the Member States*, and the disaggregations are the same as IMMZ.IND.12's, down to *Age group (depending on schedule)*.
 
    </details>
 
@@ -298,7 +298,8 @@ Run these in `smart-work/smart-immunizations`, as above, with `python3 ../../exa
 - WHO, *Digital adaptation kit for immunizations*, January 2025 ([who.int](https://www.who.int/publications/i/item/9789240099456)).
 - DAK spreadsheets in the immunizations IG source, tag `v1.0.0`: `input/L2/IMMZ DAK_core data dictionary.xlsx`, `input/decision-logic/IMMZ DAK_decision-support logic.xlsx` (sheets *Decision table (READ ME)* and *Measles*), `input/L2/IMMZ DAK_indicators.xlsx` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
 - Functional and non-functional requirements spreadsheet in [smart-dak-immz](https://github.com/WorldHealthOrganization/smart-dak-immz) (`input/system-requirements/`).
-- Test cases: `input/tests/plandefinition/IMMZD2DTMeaslesOngoingTransmissionLogic/` in the immunizations IG source, tag `v1.0.0`.
+- Test cases: `input/tests/plandefinition/IMMZD2DTMeaslesOngoingTransmissionLogic/` in the immunizations IG source, tag `v1.0.0`; how their names are built: `tools/node/processDAK.js` (line 1082), same source, read 26 December 2026.
+- WHO's classification pages for ICHI ([who.int](https://www.who.int/standards/classifications/international-classification-of-health-interventions)) and ICF ([who.int](https://www.who.int/standards/classifications/international-classification-of-functioning-disability-and-health)).
 - WHO Immunizations IG 1.0.0, *Decision-support Logic* and *Indicator and Performance Metrics* pages ([smart.who.int/immunizations](https://smart.who.int/immunizations/decision-logic.html)).
 - SMART Base 1.0.0, DAK components ([smart.who.int/base](https://smart.who.int/base/)).
 - OMG, Decision Model and Notation ([omg.org/dmn](https://www.omg.org/dmn/)).

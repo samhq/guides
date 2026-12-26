@@ -6,23 +6,26 @@ sidebar:
   label: "Sources"
 ---
 
-Checked in December 2026. Every artifact, count and result in the guide comes from the releases below, read from their published packages and source repositories between 15 and 19 December 2026. Where the continuous build differs from the release, the guide says so.
+Checked in December 2026. Every artifact, count and result in the guide comes from the releases below, read from their published packages and source repositories and run in the workbench between 15 and 26 December 2026. Where the continuous build differs from the release, the guide says so.
 
 ## Versions used
+
+The HL7 IGs are at the versions WHO's immunizations IG 1.0.0 depends on, which is why the guide uses those and not later releases.
 
 | What | Version |
 |---|---|
 | WHO Immunizations IG | **1.0.0**, released 2 October 2026; package `smart.who.int.immunizations#1.0.0`; source tag `v1.0.0` |
 | WHO DAK for immunizations | Published 27 January 2025, ISBN 9789240099456 |
 | WHO SMART Base | 1.0.0 (`smart.who.int.base`) |
-| WHO SMART Guidelines Starter Kit | 2.0.0 (published); 2.1.0 in development |
+| WHO SMART Guidelines Starter Kit | 2.0.0 |
 | HL7 Clinical Practice Guidelines (CPG) | 2.0.0 (STU2) |
 | HL7 Structured Data Capture (SDC) | 3.0.0 |
 | HL7 Using CQL with FHIR | 1.0.0 |
 | HL7 CRMI | 1.0.0 |
 | HL7 CQF Measures | 5.0.0 |
 | FHIR | R4 (4.0.1) |
-| IG Publisher | 3.0.11 |
+| IG Publisher | 3.0.11 (with `fhir2.base.template` 1.1.1 for the national IG in Part 14) |
+| HL7 FHIR validator (Part 9) | 7.0.10 |
 | SUSHI | 3.21.1 |
 | CQL translator and engine (capstone) | `@cqframework/cql` 5.9.0, `cql-execution` 3.3.2, `cql-exec-fhir` 2.2.0 |
 | HAPI FHIR (Part 13) | Docker image `hapiproject/hapi`, v9.0.0-1 |
@@ -61,10 +64,11 @@ Checked in December 2026. Every artifact, count and result in the guide comes fr
 - The capstone (Part 13) ran WHO's measles PlanDefinition against the seven test patients in the IG source (`input/testing/features/plandefinition/IMMZMeasles/`), with “today” set to 12 November 2025 as in WHO's Karate tests, and reproduced every expected result. It runs in this site's CI.
 - The same patients and content were loaded into a local HAPI FHIR server (v9.0.0) and run with `$apply`, `$r5.apply` and `$evaluate-measure`, with the results compared with `apply.mjs` and `indicator.mjs`, on 24 December 2026.
 - The MeasureReport figures in Part 8 were computed by the capstone's `indicator.mjs` from those patients, for 2025.
-- The immunizations IG 1.0.0 was compiled with SUSHI and built in full with IG Publisher 3.0.11 in the workbench for Part 11, on 24 December 2026.
+- The immunizations IG 1.0.0 was compiled with SUSHI 3.21.1 and built in full with IG Publisher 3.0.11 and Jekyll 4.3.2 in the workbench for Part 11, on 24 December 2026.
 - The capstone's `workflow.mjs` ran WHO's D2, D5 and D18 measles plans on Measles09.3, with and without a recorded contraindication, on 24 December 2026.
-- The data-capture lab in Part 9 ran WHO's `IMMZ.D1.QRToBundle` map with the HL7 validator on WHO's example questionnaire response, in December 2026.
-- The national adaptation (Part 14) was compiled with SUSHI 3.21.1 against the immunizations IG 1.0.0 package, and its tests run WHO's seven measles test patients, plus two made from them, through WHO's and the national measles logic with “today” set to 12 November 2025, on 22 December 2026, and on a HAPI FHIR server on 24 December 2026. The app loop in Part 12 ran on Measles12.3 on 22 December 2026.
+- The data-capture lab in Part 9 ran WHO's `IMMZ.D1.QRToBundle` map with the HL7 validator 7.0.10 on WHO's example questionnaire response, then the measles decision and IMMZ.IND.12 on the result, on 26 December 2026.
+- The national adaptation (Part 14) was compiled with SUSHI 3.21.1 against the immunizations IG 1.0.0 package, and its tests run WHO's seven measles test patients, plus two made from them, through WHO's and the national measles logic with “today” set to 12 November 2025, on 22 December 2026, and on a HAPI FHIR server on 24 December 2026. The app loop in Part 12 ran on Measles12.3 on 22 December 2026. The national IG was built with IG Publisher 3.0.11 and `fhir2.base.template` 1.1.1 on 26 December 2026 (Part 14, "What a real adaptation adds").
+- On 26 December 2026 the capstone's `verify.mjs`, `app.mjs` and `workflow.mjs`, Part 10's package comparisons, the writing step of Part 13 (Step 11) on both engines, and the `curl` requests of Part 13, Step 8, were run again in the workbench, with the outputs shown.
 
 ## Code
 
@@ -75,7 +79,7 @@ Checked in December 2026. Every artifact, count and result in the guide comes fr
   - the data-capture lab in `capture/` (Part 9), with the HL7 validator;
   - the capstone (Part 13): `fetch.mjs`, `verify.mjs`, `app.mjs` (Part 12), `workflow.mjs`, and `hapi.mjs` on the workbench's HAPI FHIR server;
   - the national adaptation (Part 14): SUSHI, `run.mjs`, and `hapi.mjs` on the same server.
-- Not run in CI: the full IG Publisher build of Part 11, which takes about nine minutes and 3.3 GB of memory; it was run by hand on 24 December 2026. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
+- Not run in CI: the full IG Publisher build of Part 11, which takes about nine minutes and 3.3 GB of memory, run by hand on 24 December 2026; and the national IG's IG Publisher build in Part 14, run by hand on 26 December 2026. The CQL tooling is shared with the [CQL guide](../../cql/sources/).
 - WHO's content is not copied into this repository: the capstone downloads it when it runs. The one exception is the national adaptation in Part 14 (`examples/smart/adaptation/ig/`), which adapts WHO's measles logic and is therefore licensed CC BY-NC-SA 3.0 IGO, not MIT. Otherwise this guide's text is CC BY 4.0 and its code MIT. The excerpts of WHO content shown in the guide (CQL, FSH, FML, FHIR JSON, spreadsheet rows, test cases and guidance text) stay under WHO's licence, CC BY-NC-SA 3.0 IGO, and are excluded from the guide's CC BY 4.0 licence.
 
 ## Licences and terms of use
@@ -90,7 +94,12 @@ This guide links to, quotes from and shows you how to use the resources below. T
 | ICD-11 and ICD-10 (WHO) | ICD-11: CC BY-ND 3.0 IGO and WHO's ICD-11 licence agreement; systems must show code, title and URI; mappings, crosswalks and translations need a separate written agreement with WHO. ICD-10: copyright WHO, not openly licensed; WHO licenses it for commercial products, for internal use in an organisation's systems, and for non-commercial research, and some national bodies sublicense it | ICD-11 can be used in any system with attribution, but not modified and redistributed. Building ICD-10 into a system needs a licence from WHO or a national body. See the [terminologies guide, Part 6](../../terminology/icd-10-and-icd-11/#licence) |
 | SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets (value sets by rule, subsumption, decision support) needs an Affiliate Licence. See the [terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing) |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide, Part 5](../../terminology/loinc/#licence) |
-| Public HAPI FHIR test server | Free, open test server; its operators state it is not for production, must not hold personal health information, and is regularly purged and reloaded | Never send real patient data; expect your test data to disappear |
+| ATC classification (WHO Collaborating Centre, Oslo) | Copyright of the Centre; a reference to the Centre is required; no commercial copying or distribution of the index, and no changes to it, without permission | Ask the Centre before building the index into a product. See the [terminologies guide, Part 7](../../terminology/other-code-systems/#atc-medicines-by-class) |
+| HL7 IGs used here: CPG, SDC, CRMI, Using CQL with FHIR | Published by HL7; each package's metadata declares CC0-1.0, the same terms as FHIR | Free to read, implement and reuse |
+| HAPI FHIR, and its server image `hapiproject/hapi` | Apache 2.0 (the HAPI FHIR library and the JPA server starter the image is built from) | Free to use and change, including commercially, keeping the licence and notices |
+| SUSHI, the FHIR validator and the IG Publisher | Apache 2.0; the base IG template `fhir2.base.template` is CC0 | Free to use, including in CI; the IGs you build with them are yours to license (the national IG in Part 14 takes WHO's licence because it adapts WHO's content) |
+| CQL reference tooling (cqframework): the translator `@cqframework/cql`, `cql-execution`, `cql-exec-fhir`, installed by `npm ci` for the capstone | Apache 2.0 | Use, modify and embed freely, keeping the licence and notices |
+| FHIR package registry (packages.fhir.org) | Run by HL7 International; the registry states no licence of its own for the packages it serves | Each package carries its own licence in its `package.json` (WHO's: see [Part 2](../the-five-layers/#licences)); downloading a package does not change it |
 | tx.fhir.org and HL7's other public terminology servers | The FHIR terminology server registry says they support design-time and publication use, not production or operational systems | Fine for learning and testing; using a server does not license you to the content it serves |
 
 Where these terms come from:
@@ -101,5 +110,8 @@ Where these terms come from:
 - WHO, *ICD-11 Terms of Use and License Agreement*, sections 1.2–1.3 ([icd.who.int](https://icd.who.int/en/docs/ICD11-license.pdf)); WHO, *Frequently asked questions: licensing ICD-10* ([cdn.who.int](https://cdn.who.int/media/docs/default-source/publishing-policies/copyright/who-faq-licensing-icd-10.pdf)); WHO, *Copyright, licensing and permissions* ([who.int](https://www.who.int/copyright)).
 - SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)), *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)) and the GPS expansion announcement, 11 March 2026 ([snomed.org](https://www.snomed.org/news/snomed-international-significantly-expands-the-scope-of-the-global-patient-set)).
 - Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
-- HAPI FHIR public test server home page ([hapi.fhir.org](https://hapi.fhir.org/)).
+- WHO Collaborating Centre for Drug Statistics Methodology, *Copyright and disclaimer* ([atcddd.fhi.no](https://atcddd.fhi.no/copyright_disclaimer/)), read 26 December 2026.
+- `license` in the `package.json` of `hl7.fhir.uv.cpg#2.0.0`, `hl7.fhir.uv.sdc#3.0.0`, `hl7.fhir.uv.crmi#1.0.0` and `hl7.fhir.uv.cql#1.0.0` (all `CC0-1.0`), read 26 December 2026.
+- The Apache 2.0 licence files of HAPI FHIR ([hapi-fhir](https://github.com/hapifhir/hapi-fhir)), its JPA server starter ([hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter)), the validator ([org.hl7.fhir.core](https://github.com/hapifhir/org.hl7.fhir.core)) and the IG Publisher ([fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)); and the `license` field (`Apache-2.0`) of `fsh-sushi` 3.21.1, `@cqframework/cql` 5.9.0, `cql-execution` 3.3.2 and `cql-exec-fhir` 2.2.0 in the npm registry; read 26 December 2026.
+- HL7's FHIR package registry ([registry.fhir.org](https://registry.fhir.org/)) and [packages.fhir.org](https://packages.fhir.org/), read 26 December 2026.
 - FHIR IG registry, terminology server list and its user warning ([fhir.github.io](https://fhir.github.io/ig-registry/tx-servers.json)); HL7, *FHIR Terminology Ecosystem IG* ([hl7.org](https://hl7.org/fhir/uv/tx-ecosystem/ecosystem.html)).

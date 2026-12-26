@@ -1,6 +1,6 @@
 ---
 title: "Reading a DAK, part 1: context"
-description: "How a Digital Adaptation Kit is laid out, and its first four components: health interventions and recommendations, generic personas, user scenarios, and business processes and workflows, read from the WHO DAK for immunizations."
+description: "How a Digital Adaptation Kit is laid out, and its first four components (interventions, personas, user scenarios and workflows), read from WHO's DAK for immunizations."
 sidebar:
   order: 4
   label: "4. Reading a DAK: context"
@@ -72,7 +72,7 @@ The immunizations DAK targets three personas:
 |---|---|---|
 | Health worker | Educates, administers vaccines, counsels, records vaccinations and stock, compiles and submits reports | 3221 Nursing associate professional |
 | Community health worker | Health education, referral and follow-up, reminders, home visits, reporting births | 3253 Community health worker |
-| EPI manager | Plans the Expanded Programme on Immunization, manages cold chain and logistics, monitors and supervises | 1342 Health service manager |
+| EPI manager | Plans the Expanded Programme on Immunization (EPI), manages cold chain and logistics, monitors and supervises | 1342 Health service manager |
 
 It also lists **related personas** who matter but are not the main users of the system: the caregiver, the client and the child (for this DAK, a client aged 15 or younger is considered a child), and two staff roles: the **system administrator** (ISCO 2522), also called EIR staff, who keeps the electronic immunization registry (EIR) running, and **clerical staff** (ISCO 3252, health information clerks), who register clients and keep records.
 
@@ -167,11 +167,11 @@ This is the most useful thing to take from the workflows: **the business rule ta
 
    </details>
 
-2. Open the IG's [personas page](https://smart.who.int/immunizations/personas.html). The guide's persona table above names clerical staff among the related personas. Which ISCO code does WHO give them, and which other related persona does the IG's business process page call "EIR staff"?
+2. Open the IG's [personas page](https://smart.who.int/immunizations/personas.html) and find the table of related personas. The guide's persona section above gives ISCO codes for two of them, the system administrator and clerical staff, but not for the caregiver. Which ISCO code does WHO give the caregiver?
 
    <details><summary>What you should see</summary>
 
-   Clerical staff have ISCO code 3252 (medical records and health information technicians). "EIR staff", the people who run the electronic immunization registry in processes A, G and H, are the IG's *system administrator* persona (ISCO 2522). ISCO codes let a country match the generic personas to its own job titles.
+   None: the ISCO column says `N/A` for the caregiver, and for the client and the child too. Only the two staff roles have codes (2522 and 3252). WHO's page does not say why; the related personas are the ones the IG did not treat as central to its data and decision-support content. A country matching personas to its workforce has nothing to map for these three.
 
    </details>
 

@@ -1,6 +1,6 @@
 ---
 title: "Implementing L3 in software (L4)"
-description: "How L3 content becomes running software: the two implementation strategies, the engines and libraries that run PlanDefinitions and Measures, offline versus server execution, what WHO means by L4 compliance, and the pitfalls that catch most projects."
+description: "How L3 content becomes running software: the two strategies, the engines that run PlanDefinitions and Measures, offline or on a server, L4 compliance, and the common pitfalls."
 sidebar:
   order: 12
   label: "12. Implementing L3 in software"
@@ -33,7 +33,7 @@ A useful middle way: build by hand if you must, but **test against the L3 conten
 
 The [CQL guide's tooling part](../../cql/existing-tooling/) compares the CQL engines in depth. Two facts matter most for SMART Guidelines:
 
-- **CQL must be compiled to ELM** before most engines can run it. Published IGs include ELM in their `Library` resources, so you can often use it directly; if you translate yourself, use a translator version that supports the CQL in the IG (the immunizations libraries use fluent functions, a CQL 1.5 feature).
+- **CQL must be compiled to ELM** before most engines can run it, and ELM comes as XML or JSON. Published IGs include ELM in their `Library` resources, but check which form: every Library in the immunizations IG 1.0.0 package carries the CQL and ELM as XML (`application/elm+xml`) only, and `cql-execution`, the engine the capstone uses, runs JSON ELM, so the capstone translates WHO's CQL again ([Part 13](../capstone/#step-6-how-applymjs-works)). If you translate yourself, use a translator version that supports the CQL in the IG (the immunizations libraries use fluent functions, a CQL 1.5 feature), and test the result as you would any other change.
 - **`$apply` and `$evaluate-measure` are separate from CQL evaluation.** An engine that evaluates CQL is not automatically an engine that applies PlanDefinitions. Clinical Reasoning and the Android Workflow library do both; with a bare CQL engine you implement the plan-walking yourself, as in [Part 7](../decision-support/#what-apply-does).
 
 ## Offline or on a server
@@ -63,6 +63,7 @@ node fetch.mjs && node app.mjs
 
 Outside the workbench, install the CQL translator and engine once first, with `(cd examples/cql && npm ci)` from the root; the workbench has them already. Each script that loads the translator also prints a line such as `kotlin-logging: initializing...` to the error stream. It is harmless, and the outputs on these pages leave it out.
 
+<!-- check-output dir=examples/smart/capstone run="node app.mjs 2>/dev/null" -->
 ```text
 Opening Measles12.3's record on 2025-11-12
   Guidance: Should vaccinate client with MCV2 as client is within appropriate age range and no live vaccine administered in the past 4 weeks.
@@ -88,19 +89,13 @@ The recording step is where most of the work is, and where pitfalls 1 and 2 belo
 }
 ```
 
-Leave out `protocolApplied`, and the logic, which counts *primary series* doses, does not count this one. Try it: the second decision then still sees one dose, notices a live vaccine given today, and answers
-
-```text
-  Guidance: Should not vaccinate client with MCV2 as live vaccine was administered in the past 4 weeks.
-```
-
-telling the health worker to bring the child back for a dose the child has just had. The second decision is the test that the record was written correctly. Build the same check into any app: after recording, ask again, and make sure the answer moved on.
+Leave out `protocolApplied`, and the logic, which counts *primary series* doses, does not count this one: the second decision still sees one dose, notices a live vaccine given today, and tells the health worker not to vaccinate yet, as if the child had to come back for a dose the child has just had (item 3 of [Things to try](#things-to-try) shows it). The second decision is the test that the record was written correctly. Build the same check into any app: after recording, ask again, and make sure the answer moved on.
 
 ## Common pitfalls
 
 Most problems in SMART implementations are not in the CQL. They are where the CQL meets real data and real deployments.
 
-1. **Data that does not match the profiles.** The logic reads exactly the elements the profiles define. If the dose type is not in `Immunization.protocolApplied.series`, or is written `"DE259"` instead of `"Primary series"`, doses are silently not counted ([Part 9](../data-capture/#where-the-details-matter)). Validate your data against the IG's profiles.
+1. **Data that does not match the profiles.** The logic reads exactly the elements the profiles define. If the dose type is not in `Immunization.protocolApplied.series`, or is written `"DE259"` instead of `"Primary series"`, doses are silently not counted ([Part 9](../data-capture/#where-the-details-matter)). The indicators read more: IMMZ.IND.12 counts a first dose only when `protocolApplied.doseNumber` is the string `"1"`, so a dose number recorded as an integer drops out of the coverage numerator while every decision still looks right ([Part 8](../indicators/#the-cql-behind-it)). Validate your data against the IG's profiles.
 2. **Codes outside the value sets.** National product codes, misspelled systems (`http://` versus `https://`), or ICD-11 versions the value set does not list. The logic sees nothing and recommends doses already given. Map terminology first, and test with real field codes ([Part 10](../country-adaptation/)).
 3. **Dates and time zones.** “Today” is a parameter; ages are counted in whole calendar months by `AgeInMonthsAt`; record dates may be date-only or full timestamps. Decide which date and time zone “today” means for a clinic, and test the boundaries (exactly 9 months, the last day of a month).
 4. **Unresolved dependencies.** A decision library includes a chain of others (`…EncounterElements`, `IMMZCommon`, `WHOCommon`, `FHIRHelpers`). Load the whole package and its dependencies at consistent versions, or the engine fails, sometimes only for the patients who reach the missing expression.
@@ -114,7 +109,7 @@ Most problems in SMART implementations are not in the CQL. They are where the CQ
 
 ## Things to try
 
-Both work in `examples/smart/capstone`, after `node fetch.mjs`.
+All three work in `examples/smart/capstone`, after `node fetch.mjs`.
 
 1. "Today" is a parameter. Run Measles08.1, a 6-month-old, a year later: `node apply.mjs IMMZD2DTMeaslesOngoingTransmission 2026-11-12 Measles08.1`.
 
@@ -129,6 +124,26 @@ Both work in `examples/smart/capstone`, after `node fetch.mjs`.
    <details><summary>What you should see</summary>
 
    *Should not vaccinate client as client's age is less than 9 months.* `AgeInMonthsAt` counts whole calendar months, so the child turns 9 months on the 12th and not a day before. Boundary days like this belong in every test set (pitfall 3).
+
+   </details>
+
+3. Record the dose without its place in the series. In `app.mjs`, delete the line that starts `protocolApplied:` (line 48), run `node app.mjs`, and read the second decision. Undo the change with `git checkout app.mjs` afterwards.
+
+   <details><summary>What you should see</summary>
+
+   <!-- check-output dir=examples/smart/capstone run="sed '/^ *protocolApplied: /d' app.mjs > app-try.mjs && node app-try.mjs 2>/dev/null; s=$?; rm -f app-try.mjs; exit $s" exit=1 -->
+   ```text
+   Opening Measles12.3's record on 2025-11-12
+     Guidance: Should vaccinate client with MCV2 as client is within appropriate age range and no live vaccine administered in the past 4 weeks.
+     Proposed: Measles-containing vaccines
+   Health worker gives MMR and records it
+   Asking again
+     Guidance: Should not vaccinate client with MCV2 as live vaccine was administered in the past 4 weeks.
+     Proposed: nothing
+   FAIL the second decision should say the series is complete
+   ```
+
+   The dose is in the record, but without `protocolApplied` it is not a *primary series* dose, so the logic still counts one dose; the MMR given today is a live vaccine given less than 4 weeks ago, so the guidance says not to vaccinate. The script prints `FAIL`, and exits with status 1, because the answer did not move on to *series complete*: that is the check doing its job.
 
    </details>
 

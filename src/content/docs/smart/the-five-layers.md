@@ -1,6 +1,6 @@
 ---
 title: "The five layers"
-description: "L1 narrative guideline, L2 Digital Adaptation Kit, L3 machine-readable FHIR implementation guide, L4 executable software and L5 dynamic content: what each layer is for, what form it takes, who produces it and where it is published."
+description: "The five layers, from the narrative guideline (L1) and the Digital Adaptation Kit (L2) to the FHIR IG (L3), software (L4) and dynamic content (L5): what each is and who makes it."
 sidebar:
   order: 2
   label: "2. The five layers"
@@ -78,12 +78,12 @@ Not every DAK has a released L3 IG yet. The state on 24 December 2026, from each
 | Immunizations | `smart.who.int.immunizations` | 1.0.0, 2 October 2026 | The IG this guide reads |
 | HIV | `smart.who.int.hiv` | 1.0.0, 8 July 2025 | The best second IG to read: a released DAK-based L3 for another programme |
 | SMART Base | `smart.who.int.base` | 1.0.0, 27 August 2026 | Shared definitions every SMART IG uses |
-| SMART Trust | `smart.who.int.trust` | 1.7.4, 12 October 2026 | The trust network that lets countries verify each other's digital health certificates |
+| SMART Trust | `smart.who.int.trust` | 1.7.4, 12 October 2026 | The specifications and on-boarding for WHO's **Global Digital Health Certification Network** (GDHCN), the trust network that lets countries verify each other's digital health certificates |
 | International Certificate of Vaccination or Prophylaxis (ICVP) | `smart.who.int.icvp` | 0.3.0, draft, 17 October 2025 | A digital form of the yellow card, verified through SMART Trust |
 | IPS Pilgrimage | `smart.who.int.ips-pilgrimage` | 2.0.3, 27 May 2025 | Patient summaries for pilgrims, signed and verified across borders |
 | Antenatal care | `smart.who.int.anc` | none: continuous build only | The first DAK (2021); its L3 IG is still in development |
 
-Check `smart.who.int` for the current list before you build on any of them. SMART Trust and ICVP are where process D's “issue a vaccination certificate” step leads; the [HIE guide](../../hie/) explains the exchange infrastructure such certificates travel through.
+Check `smart.who.int` for the current list before you build on any of them. SMART Trust and ICVP are where the “issue a vaccination certificate” step of the DAK's *Administer vaccine* process (process D, [Part 4](../reading-a-dak-context/#process-d-administer-vaccine)) leads.
 
 ## L4: Executable
 
@@ -153,4 +153,5 @@ From the root of the guides repository, `cd smart-work/smart-immunizations`, the
 - Mehl GL, et al. *WHO SMART guidelines: optimising country-level use of guideline recommendations in the digital age.* The Lancet Digital Health 2021;3(4):e213–e216 ([thelancet.com](https://www.thelancet.com/journals/landig/article/PIIS2589-7500(21)00038-8/fulltext)).
 - WHO, *SMART Guidelines* overview ([who.int](https://www.who.int/teams/digital-health-and-innovation/smart-guidelines)).
 - The measles L1 worked example in the immunizations IG's continuous build (`examples/l1-recommendation-scenarios/measles`, [GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/main/examples/l1-recommendation-scenarios/measles)).
+- WHO SMART Trust IG 1.7.4, home page: the GDHCN ([smart.who.int/trust](https://smart.who.int/trust/)), read 26 December 2026.
 - Immunizations IG repository licence statement (`LICENSE.md`), `sushi-config.yaml`, and the `package.json` of the 1.0.0 package and the continuous build.

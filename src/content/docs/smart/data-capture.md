@@ -1,6 +1,6 @@
 ---
 title: "Data capture: from data dictionary to forms and FHIR data"
-description: "How the DAK data dictionary becomes Questionnaires, how Structured Data Capture (SDC) renders them and extracts FHIR resources from the answers, and what to watch for, with a lab that runs WHO's extraction map and feeds the result to the measles decision."
+description: "How the DAK data dictionary becomes Questionnaires, how SDC extracts FHIR resources from the answers, and a lab that runs WHO's extraction map and feeds the result to the measles logic."
 sidebar:
   order: 9
   label: "9. Data capture"
@@ -30,7 +30,7 @@ A plain FHIR `Questionnaire` is a list of items: each has a `linkId`, text, a ty
 - **Conditional display.** `enableWhen`, or the more powerful `enableWhenExpression` written in FHIRPath, shows a question only when it applies. In `QIMMZD1`, the “Birth dose” question appears only when the vaccine type is in the hepatitis B or polio value sets, which encodes the dictionary's “conditional” column.
 - **Calculations, pre-population and validation**, through further FHIRPath and CQL expressions.
 
-Any SDC-capable form engine can render these Questionnaires, on the web or on a phone. When the health worker submits, the engine produces a **QuestionnaireResponse**: the answers, keyed by `linkId`. The FHIR guide introduces [Questionnaire and QuestionnaireResponse](../../fhir/anatomy-of-a-resource/) among the resource types, and builds a form with pre-filling, calculation, checking and extraction in its [forms part](../../fhir/forms/), with SDC 4.0.0, the current release.
+Any SDC-capable form engine can render these Questionnaires, on the web or on a phone. When the health worker submits, the engine produces a **QuestionnaireResponse**: the answers, keyed by `linkId`. The FHIR guide introduces [Questionnaire and QuestionnaireResponse](../../fhir/anatomy-of-a-resource/) among the resource types, and builds a form with pre-filling, calculation, checking and extraction in its [forms part](../../fhir/forms/), with SDC 4.0.0.
 
 ## Extraction: from answers to FHIR resources
 
@@ -76,31 +76,49 @@ The decision logic counts doses with `series = 'Primary series'`. So a response 
 
 ## Trying it
 
-The IG ships completed example responses for each antigen, such as `Example.IMMZ.D1.QuestionnaireResponse.Measles`, in its examples. You can run WHO's extraction map on one with the FHIR **validator**, which includes a StructureMap engine and is in the workbench, and then feed the result to the measles decision from [Part 13](../capstone/). From the root of the guides repository, after `node fetch.mjs` in `examples/smart/capstone` (it downloads the package):
+The IG ships completed example responses for each antigen, such as `Example.IMMZ.D1.QuestionnaireResponse.Measles`, in its examples. You can run WHO's extraction map on one with the FHIR **validator**, which includes a StructureMap engine and is in the workbench as the `validator` command (outside the workbench, download `validator_cli.jar` from the validator's [7.0.10 release](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.10) and set `VALIDATOR="java -jar /path/to/validator_cli.jar"`, with your path, before `run.sh`, which then uses it in place of `validator`), and then feed the result to the measles decision from [Part 13](../capstone/) and the indicator from [Part 8](../indicators/). From the root of the guides repository, download WHO's package with the capstone's `fetch.mjs` first, then run the lab:
 
 ```bash
-cd examples/smart/capture
+cd examples/smart/capstone && node fetch.mjs && cd ../capture
 ./run.sh
 ```
 
-`run.sh` transforms the example response with `IMMZ.D1.QRToBundle` (`validator transform <map url> <response> -ig <package>`), and again with the display of the *Type of dose* answer removed. `check.mjs` then gives each extracted Immunization to a child who was 9 months old at the dose and is 16 months old today, so the measles decision should propose MCV2 if the dose counts. The output, trimmed:
+Outside the workbench, install the CQL translator and engine once first, with `(cd examples/cql && npm ci)` from the root.
 
+`run.sh` transforms the example response with `IMMZ.D1.QRToBundle` (`validator transform <map url> <response> -ig <package>`), and again with the display of the *Type of dose* answer removed; it takes one to four minutes (1 min 20 s to 3 min 47 s in our runs, most of it the two validator runs, which print nothing). `check.mjs` then gives each extracted Immunization to a child who was 9 months old at the dose and is 16 months old today, so the measles decision should propose MCV2 if the dose counts. Last, it evaluates WHO's indicator IMMZ.IND.12 for 2021, the year of the dose, for one child with the extracted dose. The output, after `fetch.mjs`'s own lines (the `kotlin-logging` line that the translator prints is left out, as on every page; [Part 12](../implementing-l3-in-software/#what-an-app-does-with-a-decision) explains it):
+
+<!-- check-output dir=examples/smart/capture run="cd ../capstone && node fetch.mjs && cd ../capture && ./run.sh 2>/dev/null" -->
 ```text
+...
+transforming out/response.json
+transforming out/response-no-display.json
+
 response.json became a transaction Bundle: 1 Immunization and 8 Observation
-  Immunization.vaccineCode: {"system":"http://smart.who.int/immunizations/CodeSystem/IMMZ.Z","code":"DE9",...}
+  Immunization.vaccineCode: {"system":"http://smart.who.int/immunizations/CodeSystem/IMMZ.Z","code":"DE9","display":"Measles-containing vaccines"}
   Immunization.protocolApplied: [{"series":"Primary series","doseNumberInteger":1}]
-  decision on 2021-11-01, as extracted: Should vaccinate client with MCV1 as no measles doses were administered, ...
-  decision on 2021-11-01, vaccineCode wrapped as a CodeableConcept: Should vaccinate client with MCV2 as client is within ...
+  decision on 2021-11-01, as extracted: Should vaccinate client with MCV1 as no measles doses were a…
+  decision on 2021-11-01, vaccineCode wrapped as a CodeableConcept: Should vaccinate client with MCV2 as client is within approp…
 
 response-no-display.json became a transaction Bundle: 1 Immunization and 8 Observation
+  Immunization.vaccineCode: {"system":"http://smart.who.int/immunizations/CodeSystem/IMMZ.Z","code":"DE9","display":"Measles-containing vaccines"}
   Immunization.protocolApplied: [{"series":"DE259","doseNumberInteger":1}]
-  decision on 2021-11-01, vaccineCode wrapped as a CodeableConcept: Should vaccinate client with MCV1 as no measles doses were administered, ...
+  decision on 2021-11-01, as extracted: Should vaccinate client with MCV1 as no measles doses were a…
+  decision on 2021-11-01, vaccineCode wrapped as a CodeableConcept: Should vaccinate client with MCV1 as no measles doses were a…
+
+IMMZ.IND.12 numerator for 2021, one child with the extracted dose (vaccineCode wrapped):
+  as extracted (DE9, doseNumberInteger 1): 0
+  vaccine changed to MMR (XM8TF3), doseNumberInteger 1: 0
+  MMR, with doseNumberString "1": 1
+
+...
+ok   WHO's indicator does not count the extracted dose, for its vaccine code or its integer dose number: 0, 0, 1
 ```
 
-Two problems show up, and neither is visible by reading the form or the logic alone:
+Three problems show up, and none is visible by reading the form or the logic alone:
 
 - **The vaccine code comes out in the wrong shape.** The map copies the answer, a `Coding`, into `Immunization.vaccineCode`, which FHIR defines as a `CodeableConcept` (a list of codings plus text). The validator's engine writes the Coding fields straight into it, which is not valid FHIR, and the decision engine then finds no code at all and treats the child as unvaccinated. Wrapped as `{"coding": [ ... ]}`, the dose counts and MCV2 is proposed. Other StructureMap engines may convert the type for you; check yours, and validate extracted resources against the IG's profiles before you store them.
 - **Without the display, the series is the code.** The second response's dose has `series = "DE259"`, so even with the vaccine code wrapped, the dose does not count and MCV1 is proposed again: the case described above, now seen.
+- **WHO's indicator does not count the dose.** The logical model types the dose number as an integer, and the helper map copies it into `protocolApplied.doseNumber` as it is (`immz.doseNumber as doseNumber -> pa.doseNumber = doseNumber`), with no conversion to a string. The validator's engine writes the result as `doseNumberInteger`, which is not an element of FHIR R4: `doseNumber[x]` is a `positiveInt` or a `string`, and WHO's own Immunization profile allows only the string. IMMZ.IND.12 counts a first dose only when `protocolApplied.doseNumber` is the string `'1'` ([Part 8](../indicators/#the-cql-behind-it)), so the integer is never matched. The decision logic does not read the dose number, so the decisions look right while the indicator undercounts. The vaccine code is a second, separate reason: the form records the vaccine type `IMMZ.Z#DE9`, *Measles-containing vaccines*, which the decision logic accepts, but the indicator's value set, `IMMZ.Z.DE32` (*Measles and rubella-containing vaccines*), does not contain `DE9`. The three numerators above separate the two: 0 as extracted, still 0 with an MMR code, and 1 only with the MMR code and the dose number written as the string `"1"`.
 
 CI runs this lab on every change. WHO's own *Testing* page describes another set-up, with **matchbox**, an open-source FHIR server that runs StructureMap transformations through `StructureMap/$transform`.
 
@@ -110,7 +128,7 @@ On mobile, the **Android FHIR SDK**'s SDC library renders Questionnaires and sup
 
 - Each data-capturing workflow activity has a Questionnaire whose items are the DAK's data elements, coded and with the dictionary's answer options and conditions.
 - The forms are a reference. Countries and vendors often build their own screens, and that is fine, **as long as the data they produce matches the profiles** that decision support and indicators read.
-- Extraction is the contract between data capture and logic. Read the maps, and test them from a filled form to a decision, before trusting either side: the lab above found two ways a correctly filled form can produce a dose the logic never sees.
+- Extraction is the contract between data capture and logic. Read the maps, and test them from a filled form to a decision and to the indicators, before trusting either side: the lab above found two ways a correctly filled form can produce a dose the logic never sees, and two reasons the indicator does not count it.
 
 ## Things to try
 
@@ -128,7 +146,7 @@ On mobile, the **Android FHIR SDK**'s SDC library renders Questionnaires and sup
 
    </details>
 
-2. In the lab above, the response without a display gave the series `DE259`. Find where the map makes that choice: in `smart-work/smart-immunizations`, run `grep -n "pa.series" input/maps/IMMZ.Helpers.fml`.
+2. In the lab above, the response without a display gave the series `DE259`. Find where the map makes that choice: in `smart-work/smart-immunizations`, run `grep -n "pa.series =" input/maps/IMMZ.Helpers.fml`.
 
    <details><summary>What you should see</summary>
 
@@ -143,8 +161,8 @@ On mobile, the **Android FHIR SDK**'s SDC library renders Questionnaires and sup
 
 ## Sources
 
-- WHO Immunizations IG source, tag `v1.0.0`: `input/fsh/questionnaires/QIMMZD1.fsh`, `input/maps/IMMZ.D1.QRToLM.fml`, `input/maps/IMMZ.Helpers.fml`, `input/fsh/examples/IMMZ.D1.QuestionnaireResponse.Measles.fsh`, `input/pagecontent/testing.md` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
+- WHO Immunizations IG source, tag `v1.0.0`: `input/fsh/questionnaires/QIMMZD1.fsh`, `input/maps/IMMZ.D1.QRToLM.fml`, `input/maps/IMMZ.Helpers.fml`, `input/fsh/models/IMMZD1.fsh` (the dose number), `input/fsh/profiles/IMMZImmunization.fsh`, `input/cql/IMMZCommon.cql` (`getDose`), `input/fsh/valuesets/IMMZ.Z.DE32.fsh`, `input/fsh/examples/IMMZ.D1.QuestionnaireResponse.Measles.fsh`, `input/pagecontent/testing.md` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
 - HL7 Structured Data Capture IG 3.0.0: forms, behaviour and extraction ([hl7.org/fhir/uv/sdc](https://hl7.org/fhir/uv/sdc/extraction.html)).
-- HL7 FHIR R4, FHIR Mapping Language and `StructureMap/$transform` ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/mapping-language.html)).
+- HL7 FHIR R4, `Immunization.protocolApplied.doseNumber[x]` (`positiveInt` or `string`, read from the `hl7.fhir.r4.core#4.0.1` package, 26 December 2026), FHIR Mapping Language and `StructureMap/$transform` ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/mapping-language.html)).
 - matchbox FHIR server ([github.com/ahdis/matchbox](https://github.com/ahdis/matchbox)).
 - Android FHIR SDK, Structured Data Capture library ([google.github.io/android-fhir](https://google.github.io/android-fhir/)).

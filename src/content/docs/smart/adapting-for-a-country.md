@@ -1,6 +1,6 @@
 ---
 title: "Adapting WHO's logic for a country"
-description: "Build a national adaptation of the immunizations IG: a national IG that depends on WHO's, a measles logic library that changes only the MCV2 age, a PlanDefinition derived from WHO's, tests that run WHO's test patients through both and check every changed result, and the same plan on a HAPI FHIR server."
+description: "Build a national adaptation of WHO's measles logic: an IG that depends on WHO's, a library and PlanDefinition that change the MCV2 age, and tests that run WHO's patients through both."
 sidebar:
   order: 14
   label: "14. Adapting for a country"
@@ -16,6 +16,7 @@ The code is in `examples/smart/adaptation/`:
 adaptation/
 ├── ig/                               the national IG
 │   ├── sushi-config.yaml             depends on WHO's IG, at a fixed version
+│   ├── ig.ini                        the template, for the IG Publisher's full build
 │   └── input/
 │       ├── cql/NATD2DTMeaslesLogic.cql   the national logic
 │       ├── fsh/measles.fsh              the Library and the PlanDefinition
@@ -52,7 +53,7 @@ dependencies:
   hl7.fhir.uv.extensions.r4: 5.1.0
 ```
 
-Everything the country does not change stays WHO's, with WHO's canonical URLs: the measles value sets, the element libraries, the ActivityDefinitions, the profiles. The other four dependencies are ones WHO's IG itself builds on: SMART Base; the HL7 Clinical Practice Guidelines (CPG) and Canonical Resource Management Infrastructure (CRMI) IGs, whose profiles the national PlanDefinition claims; and the FHIR extensions pack, for one extension it uses. A real national IG would also use WHO's IG template ([Part 10](../country-adaptation/#how-an-adapted-ig-is-built)); this one uses SUSHI alone. The FHIR guide covers writing an IG from an empty folder ([FHIR guide, Part 12](../../fhir/writing-an-ig/)).
+Everything the country does not change stays WHO's, with WHO's canonical URLs: the measles value sets, the element libraries, the ActivityDefinitions, the profiles. The other four dependencies are ones WHO's IG itself builds on: SMART Base; the HL7 Clinical Practice Guidelines (CPG) and Canonical Resource Management Infrastructure (CRMI) IGs, whose profiles the national PlanDefinition claims; and the FHIR extensions pack, for one extension it uses. A real national IG would also use WHO's IG template ([Part 10](../country-adaptation/#how-an-adapted-ig-is-built)). This one's `ig.ini` names HL7's base template, `fhir2.base.template` version 1.1.1, for the IG Publisher's [full build](#what-a-real-adaptation-adds); the labs need only SUSHI. The FHIR guide covers writing an IG from an empty folder ([FHIR guide, Part 12](../../fhir/writing-an-ig/)).
 
 Pin the version. `smart.who.int.immunizations: 1.0.0` means a new WHO release never changes this IG by surprise; moving to it is a decision, with its own review and test run.
 
@@ -123,7 +124,7 @@ define "Client is due for MCV2":
     and WHO."No live vaccine was administered in the last 4 weeks"
 ```
 
-`Guidance` and `Has Guidance`, which the PlanDefinition reads, are the same `case` expression as WHO's. The national library is about 110 lines, and every line either reuses a WHO element or exists because the schedule changed. That is the point of WHO's element libraries: a country changes the rows that differ, and inherits the definitions of *MCV1 was administered* or *live vaccine in the last 4 weeks*, with all the care that went into them ([Part 5](../reading-a-dak-data-and-logic/)).
+`Guidance` and `Has Guidance`, which the PlanDefinition reads, are the same `case` expression as WHO's. The national library is about 120 lines, and every line either reuses a WHO element or exists because the schedule changed. That is the point of WHO's element libraries: a country changes the rows that differ, and inherits the definitions of *MCV1 was administered* or *live vaccine in the last 4 weeks*, with all the care that went into them ([Part 5](../reading-a-dak-data-and-logic/)).
 
 Why not edit WHO's library? Because it is WHO's. Its canonical URL, `http://smart.who.int/immunizations/Library/IMMZD2DTMeaslesOngoingTransmissionLogic`, means *WHO's ongoing-transmission logic, version 1.0.0*, everywhere. A changed copy under the same URL would make two different things claim one name. A new library, with a national URL, keeps both honest.
 
@@ -150,7 +151,7 @@ Usage: #definition
 * content[+].id = "ig-loader-NATD2DTMeaslesLogic.cql"
 ```
 
-`content.id = "ig-loader-..."` is the convention WHO's IGs use: the IG Publisher finds the CQL file of that name in `input/cql`, translates it, and puts both the CQL and the ELM into the Library ([Part 11](../the-tooling/)).
+`content.id = "ig-loader-..."` is the convention WHO's IGs use: with the IG parameter `path-binary` set to `input/cql` in `sushi-config.yaml`, as here, the IG Publisher finds the CQL file of that name, puts it into the Library, and translates it to ELM ([Part 11](../the-tooling/)). For this IG the translation fails, as the [full build](#what-a-real-adaptation-adds) below shows, so the built Library carries the CQL without ELM. The labs do not depend on it: `run.mjs` and HAPI translate the CQL themselves.
 
 The PlanDefinition has the same three actions as WHO's: propose a measles vaccine when MCV1 is due, propose one when MCV2 is due, and show the guidance. It points at the national library, and records what it was derived from:
 
@@ -178,6 +179,7 @@ Usage: #definition
 * relatedArtifact[=].citation = "National immunization schedule (example): MCV1 at 9 months, MCV2 at 18 months."
 * library = Canonical(NATD2DTMeaslesLogic)
 
+...
 * action[+].title = "Determine if the client is due for MCV2, at 18 months."
 * action[=].condition[+].kind = #applicability
 * action[=].condition[=].expression.language = #text/cql-identifier
@@ -255,6 +257,7 @@ Outside the workbench, also run `(cd ../../cql && npm ci)` once, for the CQL tra
 
 `run.mjs` loads the national IG's compiled resources and CQL alongside WHO's package, then applies WHO's PlanDefinition and the national one to the same nine patients with the capstone's `apply.mjs`:
 
+<!-- check-output dir=examples/smart/adaptation run="node run.mjs 2>/dev/null" -->
 ```text
 ok   Measles08.1  same     WHO: Should not vaccinate client as client's age is less than 9 months.
                            national: Should not vaccinate client as client's age is less than 9 months.
@@ -292,6 +295,7 @@ In the workbench the `smart` profile runs the server; elsewhere, start it as [Pa
 node hapi.mjs
 ```
 
+<!-- check-output dir=examples/smart/adaptation run="node hapi.mjs 2>/dev/null" -->
 ```text
 loaded 480 WHO knowledge resources and the national Library and PlanDefinition
 ok   Measles08.1  CommunicationRequest(active, "Should not vaccinate client as client's age is les…")
@@ -316,8 +320,27 @@ Two engines agreeing is stronger evidence than one engine passing: `run.mjs` che
 - **The DAK first.** Change the national DAK's decision table and guidance before the CQL, and cite the national policy, so that people who do not read CQL can review the change ([Part 10](../country-adaptation/#a-small-worked-example)).
 - **The rest of the measles content.** The scheduling table (when the next dose is due) needs the same change, and so may the indicators: an MCV2 coverage indicator counts children by age, and its age group must follow the schedule.
 - **National terminology.** Local vaccine product codes, mapped to WHO's value sets by composition rather than copies ([Part 10](../country-adaptation/#what-countries-change)).
-- **The full build.** Run the IG Publisher, which translates the CQL into the Library and checks every artifact, and review the QA report ([Part 11](../the-tooling/#building-an-ig-yourself)).
+- **The full build.** Run the IG Publisher, which renders the site, puts the CQL into the Library and translates it, checks every artifact and writes a QA report ([Part 11](../the-tooling/#building-an-ig-yourself)). In `ig`, after `sushi .`, that is `publisher -ig .`. On this IG it ran in between one and a half and three minutes in the workbench, over several runs (IG Publisher 3.0.11, 26 December 2026), wrote the site to `ig/output/`, and reported 28 errors. Fourteen are the CQL: the translator inside the publisher does not find the WHO libraries that the national one includes (`Could not load source for library IMMZEncounterElements`), so the Library gets no ELM. The publisher's log sums these up as `Translation failed with (13) errors`; the QA report lists the thirteen and one more line, `CQL Processing failed with (13) errors`. Thirteen follow from that, in the PlanDefinition's generated page: links to expressions that were never translated. The last says the file of suppressed messages, `input/ignoreWarnings.txt`, does not exist. The publisher did not report the licence identifier `CC-BY-NC-SA-3.0-IGO`. Getting the publisher to translate a library that includes another package's CQL is a task of its own, which this guide leaves out; review the QA report of every build all the same. The build also writes `output/`, `temp/`, `input-cache/`, `template/`, `translations/` and `Requirements-fromNarrative.json` into `ig`, all ignored by git, and installs the built package, as `healthdataguides.example.immz#dev`, in the FHIR package cache in your home folder (`~/.fhir/packages`).
 - **Governance and versions.** Publish through the country's HL7 affiliate or health ministry, version the national IG separately from WHO's, and plan each move to a new WHO release as a change with its own test run.
+
+## Cleaning up
+
+When you have finished the guide, including this part's Things to try below, everything the labs wrote can go. Git ignores all of it, and the labs download or rebuild what they need when you run them again. The folders, from the root of the guides repository, with their sizes after a run of the labs on 26 December 2026:
+
+- `smart-work/`: WHO's clone, the package unpacked in Part 6 and the packages compared in Part 10, about 270 MB; after Part 11's full build, which writes `output/`, `temp/` and other files into the clone, over 2 GB.
+- `examples/smart/capstone/who/`: WHO's package and test patients, from `fetch.mjs`, 57 MB.
+- `examples/smart/capture/out/`: Part 9's responses, bundles and logs, under 1 MB.
+- `examples/smart/adaptation/ig/fsh-generated/`: SUSHI's output, under 1 MB. If you ran the full build, also `output/`, `temp/`, `input-cache/`, `template/`, `translations/` and `Requirements-fromNarrative.json` in the same folder, about 125 MB together.
+
+Outside the repository, SUSHI, the validator and the IG Publisher keep the FHIR packages they download in `~/.fhir/packages` in your home folder, and the publisher records the templates you trusted in `~/.fhir/fhir-settings.json` ([Part 11](../the-tooling/#step-2-build-the-ig)). Other guides' labs use the same cache. Deleting `~/.fhir/packages` is safe, since the tools download what they need again, but it makes the next build slow; the folder `healthdataguides.example.immz#dev` in it is the national IG's own build and can go on its own. In the workbench these files are inside the tools container, and go with it.
+
+The HAPI FHIR server still holds WHO's content and the seven test patients. In the workbench, stop the `smart` profile and delete its data, from the repository's `workbench` folder:
+
+```bash
+docker compose --profile smart down -v
+```
+
+Outside the workbench, `docker rm -f hapi` removes the server you started in [Part 13](../capstone/#step-8-the-same-on-a-real-engine).
 
 ## Things to try
 
@@ -339,7 +362,7 @@ Each of these edits a file in `examples/smart/adaptation`. Undo with `git checko
 
    </details>
 
-3. **Drop a dynamic value.** In `ig/input/fsh/measles.fsh`, delete the three lines that set `status` to `'draft'` in the MCV2 action (the second action), run `sushi .` in `ig`, then `node run.mjs` and `node hapi.mjs`.
+3. **Drop a dynamic value.** In `ig/input/fsh/measles.fsh`, delete the three lines that set `status` to `'draft'` in the action titled *Determine if the client is due for MCV2, at 18 months.* (the second action; the first, for MCV1, has the same three lines), run `sushi .` in `ig`, then `node run.mjs` and `node hapi.mjs`.
 
    <details><summary>What you should see</summary>
 
@@ -354,5 +377,6 @@ Each of these edits a file in `examples/smart/adaptation`. Undo with `git checko
 - WHO, *SMART Guidelines starter kit*: adaptation and versioning SOPs ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)).
 - HL7, *FHIR Shorthand* 3.0.0 ([hl7.org/fhir/uv/shorthand](https://hl7.org/fhir/uv/shorthand/)); SUSHI 3.21.1.
 - HL7, *Clinical Practice Guidelines* IG 2.0.0 ([hl7.org/fhir/uv/cpg](https://hl7.org/fhir/uv/cpg/)) and *Canonical Resource Management Infrastructure* IG 1.0.0 ([hl7.org/fhir/uv/crmi](https://hl7.org/fhir/uv/crmi/)): the profiles the national PlanDefinition claims.
+- HL7 IG Publisher 3.0.11 ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)) with the template `fhir2.base.template` 1.1.1 from the FHIR package registry: the full build of the national IG in the workbench, 26 December 2026, and its QA report and log.
 - HAPI FHIR server `hapiproject/hapi:v9.0.0-1` with clinical reasoning, as in [Part 13](../capstone/#step-8-the-same-on-a-real-engine).
 - The national adaptation in `examples/smart/adaptation/`, run with the capstone's `apply.mjs` and the CQL reference translator and `cql-execution`, and on HAPI FHIR, December 2026.

@@ -1,8 +1,10 @@
 """Compare two releases of a FHIR package: what was added, removed and changed
 (WHO SMART Guidelines guide, Part 10, "Moving to a new WHO release").
 
-    python3 compare_packages.py <package id> <old version> <new version>
+    python3 compare_packages.py <package id> <old version> <new version> [--all]
     python3 compare_packages.py smart.who.int.base 0.2.0 1.0.0
+
+Each list shows its first 15 resources; --all shows every one.
 
 Downloads both versions from packages.fhir.org into smart-work/packages/ (made if missing, in
 the current folder) and compares the resources by type and canonical URL (or file name, for
@@ -38,9 +40,12 @@ def package(pid, version):
 
 
 def main():
-    if len(sys.argv) != 4:
+    args = [a for a in sys.argv[1:] if a != "--all"]
+    show_all = len(args) < len(sys.argv) - 1
+    if len(args) != 3:
         sys.exit(__doc__)
-    pid, old_v, new_v = sys.argv[1:]
+    pid, old_v, new_v = args
+    limit = None if show_all else 15
     old, new = package(pid, old_v), package(pid, new_v)
     added = sorted(set(new) - set(old))
     removed = sorted(set(old) - set(new))
@@ -49,10 +54,10 @@ def main():
     print(f"{pid}: {old_v} has {len(old)} resources, {new_v} has {len(new)}")
     for title, keys in (("removed", removed), ("changed", changed), ("added", added)):
         print(f"\n{len(keys)} {title}")
-        for kind, name in keys[:15]:
+        for kind, name in keys[:limit]:
             print(f"  {kind:22} {name}")
-        if len(keys) > 15:
-            print(f"  ... and {len(keys) - 15} more")
+        if limit and len(keys) > limit:
+            print(f"  ... and {len(keys) - limit} more")
     print(f"\n{same} unchanged apart from version and date")
 
 

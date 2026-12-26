@@ -1,6 +1,6 @@
 ---
 title: "Decision support: from decision table to PlanDefinition"
-description: "How a DAK decision table becomes a PlanDefinition with CQL conditions, what the FHIR Clinical Practice Guidelines IG adds, what $apply does, and what comes out: a CarePlan with a RequestGroup, or a Bundle."
+description: "How a DAK decision table becomes a PlanDefinition with CQL conditions, what the CPG IG adds, what $apply does, and what comes out: a CarePlan with a RequestGroup, or a Bundle."
 sidebar:
   order: 7
   label: "7. Decision support"
@@ -127,10 +127,10 @@ Two of those mappings are interpretations. The DAK defines *Live vaccine* as a y
 
 Reviewing the live-vaccine one shows why that matters. The value set `IMMZ.Z.LiveAttenuated` lists every live vaccine: measles-containing ones, yellow fever, varicella, rotavirus, BCG (tuberculosis), oral cholera and typhoid, and all three oral polio vaccines. The CQL then tests `duration in weeks between` the latest one and `Today` `< 4`. Two consequences, both tested with the capstone's engine on WHO's patient `Measles09.3`, a 9-month-old who is due for MCV1:
 
-- **Oral polio vaccine blocks the measles dose.** WHO's summary tables make an exception to the four-week rule: oral polio vaccine can be given at any time before or after measles vaccine. The value set does not, so a child who had bOPV two weeks ago is told “Should not vaccinate client with MCV1 as live vaccine was administered in the past 4 weeks”. Rotavirus and BCG in the last four weeks have the same effect.
+- **Oral polio vaccine blocks the measles dose.** WHO's summary tables make an exception to the four-week rule: oral polio vaccine can be given at any time before or after measles vaccine. The value set does not, so a child who had bivalent oral polio vaccine (bOPV) two weeks ago is told “Should not vaccinate client with MCV1 as live vaccine was administered in the past 4 weeks”. Rotavirus and BCG in the last four weeks have the same effect.
 - **“The same day” is not implemented.** A live vaccine recorded earlier at the same visit is zero weeks ago, which is less than four. Record yellow fever first, as many countries give it with MR at 9 months, and the child is sent home without MCV1.
 
-Both are logic stricter than the guidance, so a system that follows the IG risks missed vaccinations. An adapter should review the value set and the same-day case with the national EPI programme, and report both upstream ([Part 12](../implementing-l3-in-software/#common-pitfalls) lists them among the pitfalls; [Part 13's Things to try](../capstone/#things-to-try) lets you see the second).
+Both are logic stricter than the guidance, so a system that follows the IG risks missed vaccinations. An adapter should review the value set and the same-day case with the national Expanded Programme on Immunization (EPI), and report both upstream ([Part 12](../implementing-l3-in-software/#common-pitfalls) lists them among the pitfalls; [Part 13's Things to try](../capstone/#things-to-try) lets you see the second).
 
 The parameter `Today` (a date, defaulting to today) lets tests fix the evaluation date. The CQL guide explains [parameters](../../cql/anatomy-of-a-library/) and [working with FHIR data](../../cql/working-with-fhir-data/).
 
@@ -151,6 +151,8 @@ Content-Type: application/fhir+json
   ]
 }
 ```
+
+You can send exactly this request once a server holds WHO's content and test patients: Step 8 of [Part 13](../capstone/#step-8-the-same-on-a-real-engine) loads them and sends it with `curl`.
 
 The main inputs are the **subject** (the patient), optional context (encounter, practitioner, setting), **parameters** for the CQL (here `Today`), and the patient's **data**: either supplied in the request as bundles, or read from the server (`useServerData`, true by default), or from a separate data endpoint.
 

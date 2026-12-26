@@ -86,11 +86,11 @@ Compare this with the DAK row, and three things stand out.
 
 Read the elements behind the numerator, and two more differences appear:
 
-**The value set leaves out measles-only vaccine.** The numerator uses the value set *Measles and rubella-containing vaccines* (`IMMZ.Z.DE32`): MR, MMR and MMRV, by ICD-11 (`XM21H2`, `XM8TF3`, `XM4AJ8`) and ATC codes, plus one LOINC code. Monovalent measles vaccine (ICD-11 `XM8L15`, ATC `J07BD01`) is not in it, although the decision logic in [Part 7](../decision-support/) counts it as a measles-containing vaccine. A country that still gives measles-only vaccine would report a numerator of zero.
+**The value set leaves out measles-only vaccine.** The numerator uses the value set *Measles and rubella-containing vaccines* (`IMMZ.Z.DE32`, named after code `DE32` of the vaccine library `IMMZ.Z`; it has nothing to do with the stratifier code `DE32` above, which is in `IMMZ.I`): MR, MMR and MMRV, by ICD-11 (`XM21H2`, `XM8TF3`, `XM4AJ8`) and ATC codes, plus one LOINC code. Monovalent measles vaccine (ICD-11 `XM8L15`, ATC `J07BD01`) is not in it, although the decision logic in [Part 7](../decision-support/) counts it as a measles-containing vaccine. A country that still gives measles-only vaccine would report a numerator of zero.
 
-**“First dose” means dose number 1, nothing more.** `getDose('1')` keeps immunizations whose `protocolApplied.doseNumber` is `'1'` (`IMMZCommon.cql`); it does not look at the series. An MCV0 dose, or a dose from a supplementary campaign, recorded as dose number 1 is counted, and nothing implements the DAK's “through routine services”.
+**“First dose” means dose number 1, nothing more.** `getDose('1')` keeps immunizations whose `protocolApplied.doseNumber` is `'1'` (`IMMZCommon.cql`); it does not look at the series. An MCV0 dose, or a dose from a supplementary campaign, recorded as dose number 1 is counted, and nothing implements the DAK's “through routine services”. And the test compares strings: FHIR R4 allows the dose number as a string (`doseNumberString`) or a positive integer (`doseNumberPositiveInt`), WHO's profile allows only the string, and a dose recorded as the integer 1 is not counted. Tested with the capstone's engine: one MMR dose in the measurement period with `doseNumberString` `"1"` gives a numerator of 1, the same dose with `doseNumberPositiveInt` 1 gives 0. WHO's own extraction map writes an integer, so a dose captured with WHO's form is not counted ([Part 9](../data-capture/#trying-it)).
 
-None of these is a mistake. They are the IG's choices, written down where you can see them. Your job when implementing is to notice them and decide whether they fit your reporting.
+Most of these are the IG's modelling choices, written down where you can see them: the `true` denominator, counting patients, age at the end of the period, the value set, the dose test that ignores the series. Your job when implementing is to notice them and decide whether they fit your reporting. The integer dose number from WHO's map is different: it is a fault in the map, which writes a value WHO's own profile does not allow ([Part 9](../data-capture/#trying-it)).
 
 ## Evaluating a Measure: the MeasureReport
 
@@ -100,7 +100,7 @@ A measure engine evaluates a Measure with the **`$evaluate-measure`** operation:
 GET [base]/Measure/IMMZIND12/$evaluate-measure?periodStart=2025-01-01&periodEnd=2025-12-31
 ```
 
-The engine sets the `"Measurement Period"` parameter from the dates, evaluates the population and stratifier expressions for each patient, and returns a **MeasureReport**: the counts, overall and per stratum. A summary report for IMMZ.IND.12 looks like this, trimmed: the full report has four stratifiers, all three populations in every stratum, and code system URLs on every code:
+Step 8 of [Part 13](../capstone/#step-8-the-same-on-a-real-engine) sends this request with `curl` to a HAPI FHIR server, once it holds WHO's content and test patients. The engine sets the `"Measurement Period"` parameter from the dates, evaluates the population and stratifier expressions for each patient, and returns a **MeasureReport**: the counts, overall and per stratum. A summary report for IMMZ.IND.12 looks like this, trimmed: the full report has four stratifiers, all three populations in every stratum, and code system URLs on every code:
 
 ```json
 {
@@ -187,8 +187,9 @@ The DHIS2 guide covers all of this in depth: [Part 12](../../dhis2/dhis2-and-fhi
 ## Sources
 
 - WHO Immunizations IG 1.0.0: `Measure-IMMZIND12`, *Indicators and Measures* page ([smart.who.int/immunizations](https://smart.who.int/immunizations/indicators-measures.html)).
-- Immunizations IG source, tag `v1.0.0`: `input/cql/IMMZIND12Logic.cql`, `input/cql/IMMZIndicatorElements.cql`, `input/fsh/measures/IMMZIND12.fsh`, `input/testing/features/measure/IMMZIND01/IMMZIND01.feature`, and the DAK indicator table `input/L2/IMMZ DAK_indicators.xlsx` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
+- Immunizations IG source, tag `v1.0.0`: `input/cql/IMMZIND12Logic.cql`, `input/cql/IMMZIndicatorElements.cql`, `input/cql/IMMZCommon.cql` (`getDose`), `input/fsh/profiles/IMMZImmunization.fsh`, `input/fsh/measures/IMMZIND12.fsh`, `input/testing/features/measure/IMMZIND01/IMMZIND01.feature`, and the DAK indicator table `input/L2/IMMZ DAK_indicators.xlsx` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
 - HL7 FHIR R4, `Measure`, `MeasureReport` and `$evaluate-measure` ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/measure.html)).
 - HL7 CQF Measures IG, proportion measure profile and population basis ([hl7.org/fhir/us/cqfmeasures](https://hl7.org/fhir/us/cqfmeasures/)).
 - IHE QRPH, *Mobile Aggregate Data Exchange (mADX)* ([profiles.ihe.net](https://profiles.ihe.net/QRPH/mADX)).
+- The dose-number test (string against integer) run with the capstone's `indicator.mjs` on 26 December 2026.
 - MeasureReport figures computed by this guide from the IG's measles test bundles (`input/testing/features/plandefinition/IMMZMeasles/data/`), with the CQL engine described in Part 13.

@@ -21,7 +21,7 @@ Take the recommendation this guide follows throughout. WHO's 2017 measles positi
 A nurse reads that and knows what to do. A developer building the “vaccines due today” screen of a registry has to answer questions the sentence does not:
 
 1. **What does “at 9 months” mean in code?** Due from the day the child turns 9 months? Counted in whole calendar months, or 274 days? What if the birth date is estimated?
-2. **What counts as a measles-containing vaccine?** Measles alone, measles–rubella, MMR, MMRV? Which codes will the registry actually receive?
+2. **What counts as a measles-containing vaccine?** Measles alone, measles–rubella (MR), measles–mumps–rubella (MMR), or MMR with varicella (MMRV)? Which codes will the registry actually receive?
 3. **Does an earlier dose count?** A dose given at 7 months during an outbreak is called **MCV0** and does not count towards the routine series. The system has to know which doses are which.
 4. **What else stops the dose today?** As a general rule, live vaccines are given either on the same day or at least four weeks apart. A child who had a live vaccine two weeks ago is not due today, even at 10 months. But WHO's summary tables make an exception: oral polio vaccine can be given at any time before or after measles vaccine. Which vaccines count as “live” for this rule, and does “the same day” include a vaccine given an hour earlier at the same visit? [Part 13](../capstone/#things-to-try) shows how WHO's own logic answers, and where it is stricter than the guidance.
 5. **What does the screen say?** “Due”, “not due”, and what should the health worker tell the caregiver?
@@ -44,7 +44,7 @@ When each project answers these questions independently:
 
 WHO's answer is **SMART Guidelines**: Standards-based, Machine-readable, Adaptive, Requirements-based and Testable. Each word answers one of the problems above.
 
-- **Standards-based.** The content uses international standards: HL7 FHIR for data and workflow (HL7, Health Level Seven International, is the standards body that publishes FHIR), CQL for logic, and code systems such as ICD-11, LOINC and SNOMED CT for meaning. Any vendor can read it, not just one product.
+- **Standards-based.** The content uses international standards: HL7 FHIR for data and workflow (HL7, Health Level Seven International, is the standards body that publishes FHIR), CQL for logic, and code systems for meaning: ICD-11 (WHO's International Classification of Diseases, 11th revision, which also has codes for vaccines), LOINC (codes for laboratory tests and other observations) and SNOMED CT (a large clinical terminology, owned by SNOMED International). The [clinical terminologies guide](../../terminology/) covers all three. Any vendor can read it, not just one product.
 - **Machine-readable.** The logic is published as files a program can load, not only as prose.
 - **Adaptive.** The content is a starting point. Countries change ages, add local vaccines, and map to their own codes, and the structure makes those changes visible.
 - **Requirements-based.** The machine-readable content is built on an explicit set of requirements: who the users are, what workflows they follow, what data they record. Those requirements are useful even to a project that never touches FHIR.
@@ -74,7 +74,7 @@ Both use the clone of WHO's IG from the [guide's first page](../#setting-up). Fr
 
    <details><summary>What you should see</summary>
 
-   `6`: three oral polio vaccines (monovalent, trivalent, bivalent), each with an ATC and an ICD-11 code. So the logic treats a recent oral polio dose like any other live vaccine and holds back the measles dose, although WHO's rule says it need not. This is the kind of gap between L1 and L3 the guide keeps returning to; [Part 7](../decision-support/) tests it.
+   `6`: three oral polio vaccines (monovalent, trivalent, bivalent), each with an ATC code (the Anatomical Therapeutic Chemical classification of medicines, maintained by the WHO Collaborating Centre for Drug Statistics Methodology in Oslo) and an ICD-11 code. So the logic treats a recent oral polio dose like any other live vaccine and holds back the measles dose, although WHO's rule says it need not. This is the kind of gap between L1 and L3 the guide keeps returning to; [Part 7](../decision-support/) tests it.
 
    </details>
 
@@ -82,7 +82,7 @@ Both use the clone of WHO's IG from the [guide's first page](../#setting-up). Fr
 
    <details><summary>What you should see</summary>
 
-   The guidance, split over two lines, ends with *Check for contraindications.* The decision that a dose is due does not cover contraindications: those are a separate decision table, D5, run afterwards ([Part 13](../capstone/#step-10-beyond-one-table)).
+   Two hits, each split over two lines. The first, at line 68, is the guidance itself, and it ends with *Check for contraindications.* The second, at line 166, is the same text inside WHO's `"Test Validation"` expression, which checks the answer for the test patient `Measles09.3` ([Part 5](../reading-a-dak-data-and-logic/#component-9-test-scenarios) introduces WHO's test patients). The decision that a dose is due does not cover contraindications: those are a separate decision table, D5, run afterwards ([Part 13](../capstone/#step-10-beyond-one-table)).
 
    </details>
 
