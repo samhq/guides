@@ -123,7 +123,7 @@ Some systems cannot reach any terminology server: a mobile app used in villages 
 - **Refresh on a schedule**, whenever the device is online, and when the value set or a code system changes.
 - **Know the limits.** An expansion answers “is this code in the set?” and “what is its display?”. It cannot answer questions about codes outside it, check a post-coordinated expression, or test subsumption for arbitrary codes.
 
-Implementation guides often ship expansions for this reason. The WHO SMART Guidelines immunization implementation guide includes pre-computed expansions in its value sets, so that decision logic can run without a terminology server ([WHO SMART Guidelines guide](../../smart/implementing-l3-in-software/)).
+Implementation guides often ship expansions for this reason. The WHO SMART Guidelines immunisation implementation guide includes pre-computed expansions in its value sets, so that decision logic can run without a terminology server ([WHO SMART Guidelines guide](../../smart/implementing-l3-in-software/)).
 
 Do not assume a FHIR server will use a stored expansion for you. HAPI FHIR 9.0.0, tested in December 2026 with the capstone's measles vaccine value set and its expansion stored inside it, still tried to expand the value set itself for `$validate-code`, and failed because it did not hold SNOMED CT; a value set holding only an expansion fared no better. Check how your server treats stored expansions before you rely on them, or do the membership check in your own code.
 

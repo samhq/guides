@@ -29,7 +29,7 @@
       "onAutoForward": "silent"
     },
     "8090": {
-      "label": "FHIR server (Part 21)",
+      "label": "FHIR server (Part 22)",
       "onAutoForward": "silent"
     },
     "9000": {
@@ -37,7 +37,7 @@
       "onAutoForward": "silent"
     },
     "8000": {
-      "label": "Part 21 app",
+      "label": "Part 22 app",
       "onAutoForward": "silent"
     }
   }

@@ -6,7 +6,7 @@ sidebar:
   label: "3. Just enough FHIR, CQL and FSH"
 ---
 
-An L3 implementation guide is written in three languages: **FHIR** for data and definitions, **CQL** for logic, and **FHIR Shorthand (FSH)** for the source files. You do not need to master any of them to read this guide, but you need to recognise them. This part gives you that, using real content from the immunizations IG. Each section links to the guide on this site that covers the topic properly.
+An L3 implementation guide is written in three languages: **FHIR** for data and definitions, **CQL** for logic, and **FHIR Shorthand (FSH)** for the source files. You do not need to master any of them to read this guide, but you need to recognise them. This part gives you that, using real content from the immunizations IG. Each section links to the guide on this site that covers the topic properly; the site's [FHIR for the other guides](../../fhir-primer/) puts the FHIR ideas on one page.
 
 ## FHIR in five ideas
 
@@ -29,7 +29,7 @@ An L3 implementation guide is written in three languages: **FHIR** for data and 
 
 **4. Profiles and extensions narrow and extend the base.** A **profile** is a set of constraints on a resource for a use case, written as a `StructureDefinition`. An **extension** adds an element the base resource does not have. A **logical model** is a `StructureDefinition` that describes a data structure without being a FHIR resource itself; SMART IGs use them to represent the DAK's data dictionary. See [profiles and IGs](../../fhir/profiles-and-igs/).
 
-**5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. A value set's **expansion** is the full list of codes it contains, worked out from its rules; a **terminology server** is a FHIR server that answers questions about codes, such as expanding a value set or checking whether a code is in it. WHO's IG stores an expansion in 190 of its 192 value sets, including every one the measles logic tests, so an engine can test a code without a terminology server ([Part 12](../implementing-l3-in-software/#offline-or-on-a-server)). See [terminology](../../fhir/terminology/) in the FHIR guide, and the [clinical terminologies guide](../../terminology/) for ICD-11, SNOMED CT and LOINC themselves.
+**5. Codes come from code systems, grouped into value sets.** A **code system** defines codes, such as ICD-11. A **value set** selects codes for a purpose, possibly from several code systems: “measles-containing vaccines” is a value set. A **concept map** links codes between systems. A value set's **expansion** is the full list of codes it contains, worked out from its rules; a **terminology server** is a FHIR server that answers questions about codes, such as expanding a value set or checking whether a code is in it. WHO's IG stores an expansion in 190 of its 192 value sets, including every one the measles logic tests, so an engine can test a code without a terminology server ([Part 12](../implementing-l3-in-software/#offline-or-on-a-server)). See [terminology](../../fhir/terminology/) in the FHIR guide, and the [terminologies guide](../../terminology/) for ICD-11, SNOMED CT and LOINC themselves.
 
 ### What a patient record looks like
 
@@ -110,7 +110,7 @@ Reading it line by line:
 - `context Patient` means every expression is evaluated for one patient at a time.
 - `define "…":` names an expression. Names can be whole sentences in double quotes, and WHO uses that to keep the CQL readable next to the DAK.
 
-Deeper in the include chain, expressions read data with **retrieves**. `[Immunization]` fetches the patient's immunizations; `I.vaccineCode in Concepts."Measles-containing vaccines"` tests a code against a value set:
+Deeper in the include chain, expressions read data with **retrieves**. `[Immunization]` fetches the patient's immunisations; `I.vaccineCode in Concepts."Measles-containing vaccines"` tests a code against a value set:
 
 ```cql
 define "Measles Doses Administered to Patient":

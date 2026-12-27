@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | ActivityDefinition | A FHIR template for one kind of action, such as “propose a measles vaccine”; `$apply` turns it into a request resource |
@@ -35,7 +37,7 @@ sidebar:
 | CPG | The HL7 FHIR Clinical Practice Guidelines IG (version 2.0.0), which defines how to represent guidelines as recommendation, strategy and pathway definitions |
 | CQL | Clinical Quality Language, the HL7 language for clinical logic; see the [CQL guide](../../cql/) |
 | CRMI | The HL7 Canonical Resource Management Infrastructure IG, which defines how knowledge artifacts are versioned, packaged and published |
-| D2, D5, D18 | Activities in the immunizations DAK: D2 determines which vaccines are due, D5 checks for contraindications, D18 determines when the next dose is due |
+| D2, D5, D18 | Activities in the immunisations DAK: D2 determines which vaccines are due, D5 checks for contraindications, D18 determines when the next dose is due |
 | DAK | Digital Adaptation Kit, the L2 layer: a guideline's personas, workflows, data, logic, indicators and requirements, written for people and independent of software |
 | Data dictionary | The DAK component listing every data element, with its type, valid values, conditions and code mappings |
 | Data element | One item in the data dictionary, such as *Date of birth*; identified as `IMMZ.C.DE.10` in the DAK spreadsheet and code `DE10` in the IG's `IMMZ.C` code system |
@@ -49,10 +51,10 @@ sidebar:
 | Dynamic value | An expression on a `PlanDefinition` action that sets a field of the resulting request, such as the guidance text |
 | ECA rule | Event-condition-action rule, the kind of `PlanDefinition` that SMART decision tables use |
 | Effective data requirements | A contained `Library` on a published PlanDefinition that lists every CQL expression the plan depends on, across all included libraries |
-| EIR | Electronic immunization registry: the system that holds each person's immunization record |
+| EIR | Electronic immunisation registry: the system that holds each person's immunisation record |
 | ELM | Expression Logical Model, the compiled form of CQL, as XML or JSON, that engines run |
 | Encounter | A FHIR resource for one visit or contact between a patient and a health service |
-| EPI | Expanded Programme on Immunization, a country's national immunization programme |
+| EPI | Expanded Programme on Immunization, a country's national immunisation programme |
 | `$evaluate-measure` | The FHIR operation that evaluates a `Measure` for a period and returns a `MeasureReport` |
 | Expansion | The full list of codes in a value set, worked out from its rules; WHO's IG stores one in 190 of its 192 value sets |
 | Extension | A FHIR element added beyond the base specification, defined with a `StructureDefinition` |
@@ -89,7 +91,7 @@ sidebar:
 | MCV0, MCV1, MCV2 | Measles-containing vaccine doses: MCV0 is a dose given before 9 months, outside the routine series; MCV1 and MCV2 are the first and second doses of the primary series |
 | Measure | The FHIR resource for an indicator: its populations, stratifiers and scoring, with CQL behind each |
 | MeasureReport | The result of evaluating a `Measure`: the counts per population and stratum |
-| MedicationRequest | The request resource SMART immunization logic uses to propose (or advise against) a vaccine |
+| MedicationRequest | The request resource SMART immunisation logic uses to propose (or advise against) a vaccine |
 | MR, MMR, MMRV | Combination vaccines: measles–rubella; measles–mumps–rubella; and MMR with varicella |
 | Observation | The FHIR resource for a measurement or finding, such as a recorded contraindication |
 | Operation | A FHIR function called on a server with `$` and its name, such as `$apply`; it can take and return a `Parameters` resource |
@@ -101,7 +103,7 @@ sidebar:
 | Persona | A DAK description of a type of user or client, often with an ISCO occupation code |
 | PlanDefinition | A FHIR resource describing actions and when to take them; a decision table becomes one |
 | Population | A group of patients or events in a `Measure`: initial population, denominator, numerator and exclusions |
-| Population basis | Whether a `Measure` counts patients (`boolean`, as IMMZ.IND.12 does) or resources such as immunizations |
+| Population basis | Whether a `Measure` counts patients (`boolean`, as IMMZ.IND.12 does) or resources such as immunisations |
 | Primary series | A *Type of dose* in the DAK: the routine doses of a vaccine's schedule, such as MCV1 and MCV2. The data sits in `Immunization.protocolApplied.series`, and the measles logic counts only doses whose series is `Primary series` |
 | Profile | A constrained version of a FHIR resource, such as `IMMZImmunization` (id `IMMZ.Immunization`) |
 | Proportion | A `Measure` scoring: numerator divided by denominator |

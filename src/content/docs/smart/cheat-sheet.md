@@ -13,7 +13,7 @@ Checked against the WHO Immunizations IG **1.0.0** (October 2026) and SMART Base
 | Layer | What | Who | Immunization example |
 |---|---|---|---|
 | L1 | Narrative guideline | WHO | 2017 measles position paper |
-| L2 | Digital Adaptation Kit | WHO | DAK for immunizations (January 2025) |
+| L2 | Digital Adaptation Kit | WHO | DAK for immunisations (January 2025) |
 | L3 | Machine-readable FHIR IG | WHO | `smart.who.int.immunizations#1.0.0` |
 | L4 | Executable software | Implementers | A registry, an app, a server |
 | L5 | Dynamic, data-driven updates | Future | Not yet in practice |
@@ -36,7 +36,7 @@ Checked against the WHO Immunizations IG **1.0.0** (October 2026) and SMART Base
 
 | Identifier | Means |
 |---|---|
-| `IMMZ` | The guideline: immunizations (`ANC` antenatal care, `HIV`, …) |
+| `IMMZ` | The guideline: immunisations (`ANC` antenatal care, `HIV`, …) |
 | `IMMZ.D` | Business process D, *Administer vaccine* |
 | `IMMZ.D2` | Activity 2 in process D, *Determine required vaccination(s)* |
 | `IMMZ.D2.DT.Measles.Ongoing transmission` | A decision table used at step D2 |

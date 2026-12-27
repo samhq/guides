@@ -6,9 +6,9 @@ sidebar:
   label: "1. Why SMART Guidelines exist"
 ---
 
-WHO publishes recommendations for almost every area of health care: antenatal care, immunization, HIV, tuberculosis, child health. They are written for people: guideline panels weigh evidence, and the result is a document that a trained health worker reads and applies with judgement.
+WHO publishes recommendations for almost every area of health care: antenatal care, immunisation, HIV, tuberculosis, child health. They are written for people: guideline panels weigh evidence, and the result is a document that a trained health worker reads and applies with judgement.
 
-Software has no judgement. When a ministry buys an electronic immunization registry or a community health app, someone has to turn those documents into rules a computer can follow. Until recently, every country and every software vendor did that translation separately, from the PDF, again and again. This part shows why that is harder than it looks, and what WHO SMART Guidelines change.
+Software has no judgement. When a ministry buys an electronic immunisation registry or a community health app, someone has to turn those documents into rules a computer can follow. Until recently, every country and every software vendor did that translation separately, from the PDF, again and again. This part shows why that is harder than it looks, and what WHO SMART Guidelines change.
 
 :::note[Two different “SMART”s]
 WHO SMART Guidelines have nothing to do with **SMART on FHIR**, the standard for launching apps inside an electronic record that the FHIR guide covers in [SMART App Launch](../../fhir/smart-app-launch/). The names are a coincidence. In the workbench, the `smart` profile is for this guide; the “SMART launcher” in the `fhir` profile is for the other.
@@ -28,7 +28,7 @@ A nurse reads that and knows what to do. A developer building the “vaccines du
 6. **What is recorded, and what is reported?** Which data elements are stored for each dose, and how they add up to the coverage figures the national programme reports every month.
 7. **What changes by country?** A country with low transmission gives MCV1 at 12 months instead. Which parts of the logic are WHO's, and which are national policy?
 
-Each question has a right answer somewhere: in the position paper's remarks, in WHO's summary tables of routine immunization schedules, in the WHO handbook on immunization data, or in national policy. Finding and combining them is skilled work.
+Each question has a right answer somewhere: in the position paper's remarks, in WHO's summary tables of routine immunisation schedules, in the WHO handbook on immunisation data, or in national policy. Finding and combining them is skilled work.
 
 ## What happens when everyone fills the gap alone
 
@@ -36,7 +36,7 @@ When each project answers these questions independently:
 
 - **Fidelity suffers.** A subtly wrong rule, such as counting MCV0 as MCV1 or ignoring the live-vaccine interval, ends up in software used for millions of children, and nobody notices until an evaluation or an outbreak.
 - **Work is repeated.** Every vendor, NGO and ministry pays for the same analysis, often with the same consultants, and the results cannot be shared because they are written in different forms.
-- **Systems disagree.** Two apps in the same country count “fully immunized” differently, and their reports do not add up in the national health management information system (HMIS).
+- **Systems disagree.** Two apps in the same country count “fully immunised” differently, and their reports do not add up in the national health management information system (HMIS).
 - **Updates are slow.** When WHO revises a recommendation, nobody can say which systems need changing, or where in their code.
 - **Nothing can be tested.** Without a shared, precise statement of the expected behaviour, there is no way to check that a system follows the guideline.
 
@@ -44,7 +44,7 @@ When each project answers these questions independently:
 
 WHO's answer is **SMART Guidelines**: Standards-based, Machine-readable, Adaptive, Requirements-based and Testable. Each word answers one of the problems above.
 
-- **Standards-based.** The content uses international standards: HL7 FHIR for data and workflow (HL7, Health Level Seven International, is the standards body that publishes FHIR), CQL for logic, and code systems for meaning: ICD-11 (WHO's International Classification of Diseases, 11th revision, which also has codes for vaccines), LOINC (codes for laboratory tests and other observations) and SNOMED CT (a large clinical terminology, owned by SNOMED International). The [clinical terminologies guide](../../terminology/) covers all three. Any vendor can read it, not just one product.
+- **Standards-based.** The content uses international standards: HL7 FHIR for data and workflow (HL7, Health Level Seven International, is the standards body that publishes FHIR), CQL for logic, and code systems for meaning: ICD-11 (WHO's International Classification of Diseases, 11th revision, which also has codes for vaccines), LOINC (codes for laboratory tests and other observations) and SNOMED CT (a large clinical terminology, owned by SNOMED International). The [terminologies guide](../../terminology/) covers all three. Any vendor can read it, not just one product.
 - **Machine-readable.** The logic is published as files a program can load, not only as prose.
 - **Adaptive.** The content is a starting point. Countries change ages, add local vaccines, and map to their own codes, and the structure makes those changes visible.
 - **Requirements-based.** The machine-readable content is built on an explicit set of requirements: who the users are, what workflows they follow, what data they record. Those requirements are useful even to a project that never touches FHIR.
@@ -56,7 +56,7 @@ In practice, SMART Guidelines are a set of published products that sit between t
 
 The idea of describing clinical knowledge in layers, from narrative text to software, predates WHO's work. Researchers described a four-level model in 2011: narrative, semi-structured, structured and executable. The HL7 Clinical Practice Guidelines IG (CPG), which SMART Guidelines build on, uses the same levels.
 
-WHO set out its own approach in *The Lancet Digital Health* in 2021, and published the first DAK, for antenatal care, the same year. Since then it has published DAKs for family planning, HIV, tuberculosis, immunizations, postnatal care, child health in humanitarian emergencies and other areas, with FHIR implementation guides following for several of them. The list on [smart.who.int](https://smart.who.int/) is the current one.
+WHO set out its own approach in *The Lancet Digital Health* in 2021, and published the first DAK, for antenatal care, the same year. Since then it has published DAKs for family planning, HIV, tuberculosis, immunisations, postnatal care, child health in humanitarian emergencies and other areas, with FHIR implementation guides following for several of them. The list on [smart.who.int](https://smart.who.int/) is the current one.
 
 ## What SMART Guidelines are not
 
@@ -91,6 +91,6 @@ Both use the clone of WHO's IG from the [guide's first page](../#setting-up). Fr
 - WHO, *SMART Guidelines* overview ([who.int](https://www.who.int/teams/digital-health-and-innovation/smart-guidelines)).
 - Mehl GL, Tunçalp Ö, Ratanaprayul N, et al. *WHO SMART guidelines: optimising country-level use of guideline recommendations in the digital age.* The Lancet Digital Health 2021;3(4):e213–e216 ([thelancet.com](https://www.thelancet.com/journals/landig/article/PIIS2589-7500(21)00038-8/fulltext)).
 - WHO, *Measles vaccines: WHO position paper – April 2017*, Weekly Epidemiological Record 92(17):205–228 ([who.int](https://www.who.int/teams/immunization-vaccines-and-biologicals/policies/position-papers/measles)).
-- WHO Immunizations IG 1.0.0: decision table IMMZ.D2.DT.Measles and its annotations ([smart.who.int/immunizations](https://smart.who.int/immunizations/decision-logic.html)).
+- WHO Immunizations IG 1.0.0: decision table IMMZ.D2.DT.Measles and its annotations ([smart.who.int/immunisations](https://smart.who.int/immunizations/decision-logic.html)).
 - Boxwala AA, et al. *A multi-layered framework for disseminating knowledge for computer-based decision support.* J Am Med Inform Assoc 2011;18:i132–i139, as summarised in the CPG IG's levels of knowledge representation ([hl7.org](https://hl7.org/fhir/uv/cpg/documentation-approach-06-01-levels-of-knowledge-representation.html)).
 - List of published DAKs and IGs ([smart.who.int](https://smart.who.int/)).

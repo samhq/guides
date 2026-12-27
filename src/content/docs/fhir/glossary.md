@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | ACK | An HL7 v2 acknowledgement message; MSA-1 says whether the message was accepted (AA), had an error (AE) or was rejected (AR) ([Part 28](../hl7-v2/)) |

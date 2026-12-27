@@ -16,12 +16,12 @@ sidebar:
 - **Community:** the `#cql` stream on [chat.fhir.org](https://chat.fhir.org), where the spec authors and tool maintainers answer questions.
 - **On this site:**
   - The [FHIR guide](../../fhir/) for the data CQL reads.
-  - The [clinical terminologies guide](../../terminology/) for the value sets it tests against.
+  - The [terminologies guide](../../terminology/) for the value sets it tests against.
   - The [CDS Hooks guide](../../cds-hooks/) for running CQL rules behind a decision support service.
   - The [HIE guide](../../hie/) for the shared record that population logic can run over.
   - The [DICOM guide](../../dicom/) for imaging, which CQL rarely touches directly but whose results end up as FHIR Observations.
   - The [DHIS2 guide](../../dhis2/) for CQL indicators reported to a national HMIS.
   - The [WHO SMART Guidelines guide](../../smart/) for CQL in WHO's digital guidelines.
-  - The [analytics and privacy guide](../../analytics/) for computing indicators over whole populations and releasing them safely.
+  - The [analytics guide](../../analytics/) for computing indicators over whole populations and releasing them safely.
 
 A suggested path after this guide: rebuild the [Part 15](../worked-example/) measure from scratch in the Playground or VS Code, without looking. Then add a denominator exclusion and a stratifier. Then read one published measure, or a WHO SMART Guidelines IG, from top to bottom.

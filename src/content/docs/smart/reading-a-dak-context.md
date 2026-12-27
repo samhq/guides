@@ -1,6 +1,6 @@
 ---
 title: "Reading a DAK, part 1: context"
-description: "How a Digital Adaptation Kit is laid out, and its first four components (interventions, personas, user scenarios and workflows), read from WHO's DAK for immunizations."
+description: "How a Digital Adaptation Kit is laid out, and its first four components (interventions, personas, user scenarios and workflows), read from WHO's DAK for immunisations."
 sidebar:
   order: 4
   label: "4. Reading a DAK: context"
@@ -13,9 +13,9 @@ A **Digital Adaptation Kit** (DAK) describes what a digital system must do to fo
 A DAK has two parts:
 
 - **The document**, a WHO publication with one chapter per component. It explains scope, assumptions and context, and contains the personas, scenarios and workflow diagrams.
-- **Web annexes**, spreadsheets for the content too large or too structured for a document: the data dictionary (Web Annex A for immunizations), the decision-support and scheduling logic, the indicators (Web Annex C) and the functional and non-functional requirements (Web Annex D).
+- **Web annexes**, spreadsheets for the content too large or too structured for a document: the data dictionary (Web Annex A for immunisations), the decision-support and scheduling logic, the indicators (Web Annex C) and the functional and non-functional requirements (Web Annex D).
 
-The immunizations DAK covers content requirements for systems that health workers use at the point of service, in primary health care immunization services. It is generic: it names no product and assumes no particular technology.
+The immunisations DAK covers content requirements for systems that health workers use at the point of service, in primary health care immunisation services. It is generic: it names no product and assumes no particular technology.
 
 The spreadsheets are also in the L3 IG's source repository, which is the easiest way to get them:
 
@@ -36,7 +36,7 @@ The functional and non-functional requirements spreadsheet is in the separate DA
 
 ### Identifiers tie it together
 
-Everything in a DAK has an identifier built from the same pattern, and learning it early pays off. For immunizations, the prefix is **IMMZ**:
+Everything in a DAK has an identifier built from the same pattern, and learning it early pays off. For immunisations, the prefix is **IMMZ**:
 
 | Identifier | Meaning |
 |---|---|
@@ -54,11 +54,11 @@ The spreadsheets write data element IDs with an extra dot (`IMMZ.D.DE.19`); the 
 
 The first component lists the **health interventions** the DAK covers and the **recommendations** behind them, with references to the WHO guidelines and guidance they come from. SMART Base models this component simply: each intervention has an identifier, a description and one or more references.
 
-For immunizations, the recommendations come mainly from WHO's vaccine position papers and from **WHO recommendations for routine immunization – summary tables**, which condense the position papers into schedules. You will see the summary tables cited as the reference on almost every row of the decision-support logic.
+For immunisations, the recommendations come mainly from WHO's vaccine position papers and from **WHO recommendations for routine immunization – summary tables**, which condense the position papers into schedules. You will see the summary tables cited as the reference on almost every row of the decision-support logic.
 
 When you read this component, look for:
 
-- **Scope.** Which interventions are in, and which are explicitly out. The immunizations DAK covers routine immunization at the point of service, not, for example, cold chain management (keeping vaccines at the right temperature from factory to clinic) in depth.
+- **Scope.** Which interventions are in, and which are explicitly out. The immunisations DAK covers routine immunisation at the point of service, not, for example, cold chain management (keeping vaccines at the right temperature from factory to clinic) in depth.
 - **Sources.** Which documents, and which versions. When a source changes, everything built from it may need to change.
 - **Conditional recommendations.** Many recommendations apply only in some settings, such as “countries with ongoing transmission”. Those conditions become country choices later.
 
@@ -66,7 +66,7 @@ When you read this component, look for:
 
 A **persona** is a description of a type of user. A DAK's personas are **generic**: defined by competencies, not by job titles in a particular country, and linked to the International Standard Classification of Occupations (ISCO-08) so that countries can match them to their own workforce.
 
-The immunizations DAK targets three personas:
+The immunisations DAK targets three personas:
 
 | Persona | What they do | ISCO-08 |
 |---|---|---|
@@ -100,7 +100,7 @@ Read it as a requirements analyst would:
 
 A **business process** is a set of related activities that achieves one objective of the programme, such as registering a client or administering a vaccine. A **workflow** diagram shows the activities in order, who does them and where the decisions are. DAKs draw workflows in **BPMN** (Business Process Model and Notation), a standard notation, so analysts and developers read them the same way.
 
-The immunizations DAK has nine processes:
+The immunisations DAK has nine processes:
 
 | ID | Process | Main persona |
 |---|---|---|
@@ -141,7 +141,7 @@ The hexagons are **business rule tasks**. (The hexagon is this page's drawing co
 | D5 | Which of those are contraindicated | `IMMZ.D5.DT.*`, such as `IMMZ.D5.DT.Measles contraindications` |
 | D18 | When the client should return | `IMMZ.D18.S.*`, the scheduling tables |
 
-This is the most useful thing to take from the workflows: **the business rule tasks are the hooks where decision support plugs in**. In the L3 IG, each of those tables becomes a `PlanDefinition` (Part 7). The later steps of process D cover adverse events following immunization, reporting them, and, where needed, issuing a verifiable digital vaccination certificate.
+This is the most useful thing to take from the workflows: **the business rule tasks are the hooks where decision support plugs in**. In the L3 IG, each of those tables becomes a `PlanDefinition` (Part 7). The later steps of process D cover adverse events following immunisation, reporting them, and, where needed, issuing a verifiable digital vaccination certificate.
 
 ### Reading workflows well
 
@@ -178,7 +178,7 @@ This is the most useful thing to take from the workflows: **the business rule ta
 ## Sources
 
 - WHO, *Digital adaptation kit for immunizations: operational requirements for implementing WHO recommendations in digital systems*, 27 January 2025, ISBN 9789240099456 ([who.int](https://www.who.int/publications/i/item/9789240099456)).
-- WHO Immunizations IG 1.0.0: *Generic Personas*, *User Scenarios* and *Business Processes* pages ([smart.who.int/immunizations](https://smart.who.int/immunizations/personas.html)).
+- WHO Immunizations IG 1.0.0: *Generic Personas*, *User Scenarios* and *Business Processes* pages ([smart.who.int/immunisations](https://smart.who.int/immunizations/personas.html)).
 - SMART Base 1.0.0 logical models `HealthInterventions`, `GenericPersona` and `UserScenario` ([smart.who.int/base](https://smart.who.int/base/), source tag `v1.0.0`).
 - Process D workflow, `input/business-processes/IMMZ.D.bpmn`, in the immunizations IG continuous build ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/main/input/business-processes)).
 - DAK spreadsheets in the immunizations IG source, tag `v1.0.0` (`input/L2/`, `input/decision-logic/`), and the requirements spreadsheet in [smart-dak-immz](https://github.com/WorldHealthOrganization/smart-dak-immz).

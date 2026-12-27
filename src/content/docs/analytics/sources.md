@@ -41,8 +41,8 @@ Checked in December 2026. Every count, table and output in the guide comes from 
 
 ## Software
 
-- Synthea ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea)), Apache 2.0, generated data in the public domain; Walonoski J, et al. *JAMIA* 2018;25(3):230–238. doi:10.1093/jamia/ocx079.
-- DuckDB ([duckdb.org](https://duckdb.org/docs/stable/)), MIT; release announcements for 1.4.0, 1.5.2 and 2.0.1.
+- Synthea ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea)), release v4.0.0 ([github.com](https://github.com/synthetichealth/synthea/releases/tag/v4.0.0)), Apache 2.0, generated data in the public domain; Walonoski J, et al. *JAMIA* 2018;25(3):230–238. doi:10.1093/jamia/ocx079.
+- DuckDB ([duckdb.org](https://duckdb.org/docs/stable/)), MIT; release announcements for 1.4.0, 1.5.2 and 2.0.1 ([2.0.1 LTS, 20 November 2026](https://duckdb.org/2026/11/20/announcing-duckdb-201)); JSON functions ([duckdb.org/docs](https://duckdb.org/docs/stable/data/json/overview)).
 - fhirpathpy ([pypi.org/project/fhirpathpy](https://pypi.org/project/fhirpathpy/)); pysof ([pypi.org/project/pysof](https://pypi.org/project/pysof/)).
 - OHDSI Data Quality Dashboard (version 2.9.1: 24 check types, about 4,000 checks), Achilles, ATLAS, HADES, WhiteRabbit and Rabbit-in-a-Hat, Usagi, Athena, EunomiaDatasets ([github.com/OHDSI](https://github.com/OHDSI)).
 - OpenDP ([docs.opendp.org](https://docs.opendp.org)), MIT.

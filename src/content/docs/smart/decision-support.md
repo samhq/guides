@@ -34,9 +34,9 @@ SMART IGs do not invent their own way of doing this. They use the HL7 **Clinical
 | **Strategy definition** | A group of recommendations, usually for one condition or state |
 | **Pathway definition** | A group of strategies, giving the longitudinal view of a guideline |
 
-CPG also defines **activity** profiles of `ActivityDefinition`: *immunization activity*, *communication activity*, *service request activity* and others, with matching request profiles for what they produce. And it defines **case features**, the patient facts a guideline reasons about, and **metrics**, the measures that monitor it.
+CPG also defines **activity** profiles of `ActivityDefinition`: *immunisation activity*, *communication activity*, *service request activity* and others, with matching request profiles for what they produce. And it defines **case features**, the patient facts a guideline reasons about, and **metrics**, the measures that monitor it.
 
-The measles PlanDefinition is a CPG **recommendation definition**. Its ActivityDefinitions are a CPG *immunization activity* (producing a `cpg-immunizationrequest`) and a CPG *communication activity* (producing a `cpg-communicationrequest`).
+The measles PlanDefinition is a CPG **recommendation definition**. Its ActivityDefinitions are a CPG *immunisation activity* (producing a `cpg-immunizationrequest`) and a CPG *communication activity* (producing a `cpg-communicationrequest`).
 
 ## The PlanDefinition, line by line
 
@@ -242,13 +242,13 @@ Run these in `smart-work`, with the package from [Part 6](../reading-an-l3-ig/#g
 
    <details><summary>What you should see</summary>
 
-   `IMMZD2DTCR: CommunicationRequest, intent proposal, profile cpg-communicationrequest` and `IMMZD2DTMR: MedicationRequest, intent proposal, profile cpg-immunizationrequest`. Both are proposals, not orders: the health worker decides. The CPG profiles say how a proposed immunization and a message to show should look.
+   `IMMZD2DTCR: CommunicationRequest, intent proposal, profile cpg-communicationrequest` and `IMMZD2DTMR: MedicationRequest, intent proposal, profile cpg-immunizationrequest`. Both are proposals, not orders: the health worker decides. The CPG profiles say how a proposed immunisation and a message to show should look.
 
    </details>
 
 ## Sources
 
-- WHO Immunizations IG 1.0.0: `PlanDefinition-IMMZD2DTMeaslesOngoingTransmission`, `ActivityDefinition-IMMZD2DTMR`, `ActivityDefinition-IMMZD2DTCR`, `ActivityDefinition-IMMZD5DTMR` ([smart.who.int/immunizations](https://smart.who.int/immunizations/artifacts.html)).
+- WHO Immunizations IG 1.0.0: `PlanDefinition-IMMZD2DTMeaslesOngoingTransmission`, `ActivityDefinition-IMMZD2DTMR`, `ActivityDefinition-IMMZD2DTCR`, `ActivityDefinition-IMMZD5DTMR` ([smart.who.int/immunisations](https://smart.who.int/immunizations/artifacts.html)).
 - Immunizations IG source, tag `v1.0.0`: `input/cql/IMMZD2DTMeaslesOngoingTransmissionLogic.cql`, `input/cql/IMMZD2DTMeaslesEncounterElements.cql`, `input/cql/IMMZEncounterElements.cql`, `input/cql/IMMZD18SMeaslesOngoingTransmissionLogic.cql`, `input/fsh/rulesets/rulesets-plandefinition.fsh`, and the Karate tests in `input/testing/features/plandefinition/` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
 - HL7 Clinical Practice Guidelines IG 2.0.0 (STU2): profiles and the *CPG PlanDefinition Apply* operation ([hl7.org/fhir/uv/cpg](https://hl7.org/fhir/uv/cpg/STU2/OperationDefinition-cpg-plandefinition-apply.html)); source at tag `2.0.0` ([GitHub](https://github.com/HL7/cqf-recommendations/tree/2.0.0)).
 - HL7 FHIR R4, *PlanDefinition $apply* ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/plandefinition-operation-apply.html)).

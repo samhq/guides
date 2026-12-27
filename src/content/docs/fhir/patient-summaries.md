@@ -134,7 +134,7 @@ The lesson is general. Generators, converters and servers all have bugs at the e
 
 A summary is for people first. Each section's narrative is what a doctor reads, often in a viewer that knows nothing about FHIR. `ips.to_html()` puts the narratives together in one page, `ips/out/summary.html`:
 
-![The narrative of Farida's patient summary: tables of allergies, medicines, problems, immunizations, results and vital signs](../../../assets/fhir/ips-narrative.png)
+![The narrative of Farida's patient summary: tables of allergies, medicines, problems, immunisations, results and vital signs](../../../assets/fhir/ips-narrative.png)
 
 Look at it critically, as a clinician would. The allergy table has no column for criticality, so the *high criticality* recorded for the penicillin allergy does not appear in the text a person reads. The dates have moved from Dhaka time to GMT. The blood pressure shows LOINC codes where a person expects *152/96 mmHg*. None of this is wrong by the profile, but all of it matters to the reader. When you generate narratives, test them with the people who will read them.
 

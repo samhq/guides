@@ -175,7 +175,7 @@ Four more things to check against the records you will really get:
 - **`intent`.** An order can be `order`, `original-order`, `filler-order`, `instance-order` and more, and some EHRs record medicines the patient reports taking with intent `plan` (US Core, the US baseline set of FHIR profiles, does). The blood pressure rule counts all of these as treatment; a `proposal` does not count. A request with `doNotPerform` set to `true` is an order *not* to give the medicine, so both rules leave it out.
 - **`effectivePeriod`.** A reading can carry its time as a period (`effectivePeriod`, a start and an end) instead of a moment (`effectiveDateTime`). Both rules read only `effectiveDateTime`, so they drop such readings without a word: two raised readings recorded with periods give no card. Find out which form your sources use.
 - **Other resources.** Some systems record current medicines as `MedicationStatement`, which neither rule reads.
-- **Value sets at the right level.** The example value sets list one product code each (a strength of one tablet). A real rule needs every product containing the ingredient, which is what an ingredient-level value set from a terminology service gives ([terminology guide](../../terminology/)).
+- **Value sets at the right level.** The example value sets list one product code each (a strength of one tablet). A real rule needs every product containing the ingredient, which is what an ingredient-level value set from a terminology service gives ([terminologies guide](../../terminology/)).
 
 ## Things to try
 

@@ -65,7 +65,7 @@ L3 maps the DAK onto interoperability standards. The immunizations IG describes 
 - **Measures** for indicators;
 - **test cases** and example data.
 
-It is published as a website (for immunizations, [smart.who.int/immunizations](https://smart.who.int/immunizations/)), as a FHIR **package** that tools can download, and as source code on GitHub.
+It is published as a website (for immunisations, [smart.who.int/immunisations](https://smart.who.int/immunizations/)), as a FHIR **package** that tools can download, and as source code on GitHub.
 
 **Who produces it:** WHO and the technical partners who work with it, using HL7 FHIR tooling. Parts [6](../reading-an-l3-ig/) to [9](../data-capture/) read one.
 
@@ -148,7 +148,7 @@ From the root of the guides repository, `cd smart-work/smart-immunizations`, the
 
 ## Sources
 
-- WHO Immunizations IG 1.0.0, *Adapting Guidelines for Country use* (descriptions of L3 and L4) and the IG home page template (L1 to L5 sections) ([smart.who.int/immunizations](https://smart.who.int/immunizations/adapting.html)).
+- WHO Immunizations IG 1.0.0, *Adapting Guidelines for Country use* (descriptions of L3 and L4) and the IG home page template (L1 to L5 sections) ([smart.who.int/immunisations](https://smart.who.int/immunizations/adapting.html)).
 - SMART Base 1.0.0, home page and the DAK logical model ([smart.who.int/base](https://smart.who.int/base/), source tag `v1.0.0`).
 - Mehl GL, et al. *WHO SMART guidelines: optimising country-level use of guideline recommendations in the digital age.* The Lancet Digital Health 2021;3(4):e213–e216 ([thelancet.com](https://www.thelancet.com/journals/landig/article/PIIS2589-7500(21)00038-8/fulltext)).
 - WHO, *SMART Guidelines* overview ([who.int](https://www.who.int/teams/digital-health-and-innovation/smart-guidelines)).

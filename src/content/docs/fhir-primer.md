@@ -1,6 +1,6 @@
 ---
 title: FHIR for the other guides
-description: The FHIR ideas the CQL, CDS Hooks, HIE, DICOM, DHIS2, SMART Guidelines and analytics guides rely on, on one page, each with a real example and a link to the part of the FHIR guide that teaches it fully.
+description: The FHIR ideas the CQL, CDS Hooks, HIE, DICOM, DHIS2, SMART Guidelines, terminologies and analytics guides rely on, each with an example and a link to the FHIR guide.
 template: splash
 ---
 

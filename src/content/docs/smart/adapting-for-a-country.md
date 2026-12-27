@@ -372,7 +372,7 @@ Each of these edits a file in `examples/smart/adaptation`. Undo with `git checko
 
 ## Sources
 
-- WHO, *SMART Guidelines immunizations IG*, version 1.0.0: `IMMZ.D2.DT.Measles.Ongoing transmission`, its PlanDefinition, logic and element libraries, and the measles test bundles and Karate test ([smart.who.int/immunizations](https://smart.who.int/immunizations/); source at [github.com/WorldHealthOrganization/smart-immunizations](https://github.com/WorldHealthOrganization/smart-immunizations), tag `v1.0.0`). Content under CC BY-NC-SA 3.0 IGO, downloaded at run time and not copied into this repository.
+- WHO, *SMART Guidelines immunizations IG*, version 1.0.0: `IMMZ.D2.DT.Measles.Ongoing transmission`, its PlanDefinition, logic and element libraries, and the measles test bundles and Karate test ([smart.who.int/immunisations](https://smart.who.int/immunizations/); source at [github.com/WorldHealthOrganization/smart-immunisations](https://github.com/WorldHealthOrganization/smart-immunizations), tag `v1.0.0`). Content under CC BY-NC-SA 3.0 IGO, downloaded at run time and not copied into this repository.
 - WHO, *Recommendations for routine immunization: summary tables*, as cited by the measles PlanDefinition's rationale (MCV2 at 15–18 months in countries with ongoing transmission).
 - WHO, *SMART Guidelines starter kit*: adaptation and versioning SOPs ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)).
 - HL7, *FHIR Shorthand* 3.0.0 ([hl7.org/fhir/uv/shorthand](https://hl7.org/fhir/uv/shorthand/)); SUSHI 3.21.1.

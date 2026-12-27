@@ -1,10 +1,12 @@
 ---
 title: "Glossary"
-description: "Glossary for the health data analytics and privacy guide: the terms used for pipelines, SQL-on-FHIR, cohorts and indicators, OMOP, data quality, privacy, de-identification and disclosure control."
+description: "Glossary for the health data analytics guide: the terms used for pipelines, SQL-on-FHIR, cohorts and indicators, OMOP, data quality, privacy, de-identification and disclosure control."
 sidebar:
   order: 20
   label: "Glossary"
 ---
+
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
 
 | Term | Meaning |
 | --- | --- |
@@ -132,7 +134,7 @@ sidebar:
 | Secondary suppression | Hiding extra cells so that suppressed cells cannot be worked out from totals ([Part 10](../releasing-aggregates/#secondary-suppression)) |
 | Secondary use | Using health data for a purpose other than the care it was collected for, such as monitoring or research |
 | Sensitivity | In differential privacy, the most one person can change a result; 1 for a count ([Part 10](../releasing-aggregates/)). For a model or test, it means something else: of the people who have the outcome, the share it flags ([Part 16](../machine-learning/#4-is-it-better-than-a-rule)) |
-| SNOMED CT | A clinical terminology for diagnoses, findings and procedures ([clinical terminologies guide](../../terminology/snomed-ct-the-model/)) |
+| SNOMED CT | A clinical terminology for diagnoses, findings and procedures ([terminologies guide](../../terminology/snomed-ct-the-model/)) |
 | Source value | In OMOP, a code or value as it appeared in the source, kept beside the standard concept for tracing, not for analysis ([Part 12](../omop-tables/#three-columns-for-one-code)) |
 | Special category data | Under GDPR Article 9, data whose processing is prohibited unless a listed condition applies; includes health data |
 | SQL-on-FHIR | The specification for flattening FHIR resources into tables with ViewDefinitions (version 2.0.0 published by the SQL on FHIR project; HL7 from version 3) ([Part 3](../sql-on-fhir/)) |

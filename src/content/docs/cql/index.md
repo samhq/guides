@@ -18,8 +18,6 @@ By the end you will be able to:
 - Understand how CQL becomes ELM and how an engine evaluates it.
 - Use the reference tooling from Java, Kotlin, JavaScript and Python, and plan your own engine or translator.
 
-## How this guide relates to the FHIR guide
-
 CQL usually runs over FHIR data, so you need some FHIR. This guide is standalone: [Part 2](./just-enough-fhir/) explains the FHIR you need in a few pages. Whenever a topic needs more depth, the text points to the companion [FHIR guide](../fhir/) by part number. For example: “see [FHIR guide, Part 6](../fhir/terminology/)” for terminology.
 
 ## How the guide is organised
@@ -54,4 +52,4 @@ Every example in this guide runs in the [workbench](../run-the-examples/), which
 
 ## Where this guide fits
 
-This guide is part of the “New to all of it”, “Building clinical software” and “Decision support” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes after the [clinical terminologies guide](../terminology/) and before the [CDS Hooks guide](../cds-hooks/).
+This guide is part of the “New to all of it”, “Building clinical software” and “Decision support” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes after the [terminologies guide](../terminology/) and before the [CDS Hooks guide](../cds-hooks/).

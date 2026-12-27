@@ -22,6 +22,6 @@ sidebar:
   - The [DICOM guide](../../dicom/) for the SNOMED CT and DICOM codes inside imaging reports.
   - The [DHIS2 guide](../../dhis2/) for where indicators end up.
   - The [WHO SMART Guidelines guide](../../smart/) for value sets inside WHO's digital guidelines.
-  - The [analytics and privacy guide](../../analytics/) for counting with value sets across whole populations.
+  - The [analytics guide](../../analytics/) for counting with value sets across whole populations.
 
 A suggested path after this guide: take one form your health system uses, list its coded fields, and for each one write down which code system it uses today, which value set it should be bound to, and where that value set lives. Then expand one of those value sets on a terminology server and compare the expansion with what the form really offers. The differences you find are the work a terminology project needs to do.

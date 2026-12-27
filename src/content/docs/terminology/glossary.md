@@ -1,10 +1,12 @@
 ---
 title: "Glossary"
-description: "Glossary for the clinical terminologies guide: the terms used for code systems, SNOMED CT, LOINC, ICD, value sets, maps and terminology servers."
+description: "Glossary for the terminologies guide: the terms used for code systems, SNOMED CT, LOINC, ICD, value sets, maps and terminology servers."
 sidebar:
   order: 20
   label: "Glossary"
 ---
+
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
 
 | Term | Meaning |
 | --- | --- |
@@ -35,7 +37,7 @@ sidebar:
 | Concept model | The rules for which attributes may define which kinds of SNOMED CT concepts |
 | CQL | Clinical Quality Language, the HL7 language for clinical logic, which refers to value sets by URL ([CQL guide](../../cql/)) |
 | CRVS | Civil registration and vital statistics: the registration of births and deaths, and the statistics made from them |
-| CVX | Vaccines Administered, a code set from the US CDC, used in immunization software |
+| CVX | Vaccines Administered, a code set from the US CDC, used in immunisation software |
 | Description | A term for a SNOMED CT concept: a fully specified name, a preferred term or a synonym |
 | Designation | Any term for a code in a FHIR `CodeSystem`: the display, synonyms, or terms in other languages |
 | Display | The human-readable text for a code, as given by the code system |

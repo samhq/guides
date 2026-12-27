@@ -19,6 +19,13 @@ The guides assume no health knowledge, only some programming; each guide's first
 
 ## Tested examples
 
+The FHIR examples in [`examples/fhir`](examples/fhir) run on every push against a HAPI FHIR server
+and a SMART launcher: the four labs (curl, Python, Java and Kotlin, JavaScript), the two
+implementation guides (compiled with SUSHI, every instance validated, broken test resources checked
+for the right errors), the capstone, forms, HL7 v2, patient summaries, SMART launches,
+Subscriptions and Bulk Data, and the examples on the "FHIR for the other guides" page. The labs and
+capstone run twice. See [`examples/fhir/README.md`](examples/fhir/README.md).
+
 Every CQL example in the CQL guide lives in [`examples/cql`](examples/cql) and is
 compiled with the reference CQL translator and run against sample patients on every
 push. If an edit changes a result, CI fails. See [`examples/cql/README.md`](examples/cql/README.md).
@@ -81,6 +88,9 @@ path.
 src/content/docs/
   index.mdx            home page
   run-the-examples.md  setting up the workbench
+  field.md             the field at a glance: which guide covers what
+  fhir-primer.md       FHIR for the other guides, on one page
+  words.md             words that change meaning between guides
   <guide>/             one folder per guide (fhir, cql, dhis2, smart, terminology,
                        analytics, cds-hooks, dicom, hie), one page per part
 src/components/        home page cards, learning paths, sidebar, footer

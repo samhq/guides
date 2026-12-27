@@ -79,7 +79,7 @@ A **stem code** can be used alone. An **extension code** adds detail: laterality
 
 Not every extension code is allowed with every stem code. The rules live in the foundation, and the ICD-11 browser, coding tool and API show which **axes** of post-coordination a stem code allows. A terminology server can check a cluster: tx.fhir.org accepts `NC72.2&XK8G` and displays it as *Fracture of neck of femur [Left]*.
 
-The vaccine extension codes are how WHO's SMART Guidelines for immunization code vaccines in ICD-11 ([WHO SMART Guidelines guide](../../smart/reading-an-l3-ig/#concept-maps-and-value-sets-connecting-to-standard-terminologies)). In that use, an extension code is used alone, as a vaccine identifier, outside statistical classification.
+The vaccine extension codes are how WHO's SMART Guidelines for immunisation code vaccines in ICD-11 ([WHO SMART Guidelines guide](../../smart/reading-an-l3-ig/#concept-maps-and-value-sets-connecting-to-standard-terminologies)). In that use, an extension code is used alone, as a vaccine identifier, outside statistical classification.
 
 ## Using ICD-11 in software
 

@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I have never used DHIS2” to “I can design an integration that reports indicators into a national DHIS2 without getting the mapping wrong.” It assumes you know a little programming and how a web API works. It assumes nothing about DHIS2, health information systems, FHIR or CQL.
+This guide takes you from “I have never used DHIS2” to “I can design an integration that reports indicators into a national DHIS2 without getting the mapping wrong.” It assumes you know a little programming and how a web API works. It assumes nothing about DHIS2, health information systems, FHIR or CQL. No health knowledge assumed.
 
 By the end you will be able to:
 
@@ -101,9 +101,3 @@ A word of encouragement: DHIS2 looks huge at first. It has hundreds of API endpo
 ## Where this guide fits
 
 This guide is part of the “New to all of it”, “Public health programmes” and “Health information exchange” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [DICOM guide](../dicom/) and before the [WHO SMART Guidelines guide](../smart/).
-
-## Sources
-
-- DHIS2 demo instances and login details: [play.dhis2.org](https://play.dhis2.org).
-- DHIS2 2.43 Web API documentation, *Overview* and *Data*: [docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html).
-- DHIS2 release notes for 2.43: [github.com/dhis2/dhis2-releases](https://github.com/dhis2/dhis2-releases/tree/master/releases/2.43).

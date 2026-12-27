@@ -69,7 +69,7 @@ Publisher, WHO's immunization package (SMART guide), and the OHDSI sample databa
 ## Build it yourself
 
 ```bash
-docker build -f workbench/Dockerfile -t ghcr.io/samhq/guides-workbench:latest .   # from the top of the repository
+docker build -f workbench/Dockerfile -t ghcr.io/samhq/guides-workbench:2026-12-27 .   # from the top of the repository
 ```
 
 CI builds and tests both images for both architectures, and publishes them from `main`.

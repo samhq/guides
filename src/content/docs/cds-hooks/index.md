@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “what is a CDS hook?” to “I can build, secure, test and run a CDS Hooks service, and the client that calls it.” It assumes you know a little programming and can send an HTTP request. It assumes nothing about clinical decision support.
+This guide takes you from “what is a CDS hook?” to “I can build, secure, test and run a CDS Hooks service, and the client that calls it.” It assumes you know a little programming and can send an HTTP request. It assumes nothing about clinical decision support. No health knowledge assumed.
 
 **CDS Hooks** is an HL7 standard for one job: when something happens in an electronic health record (a clinician opens a chart, or is about to sign an order), the record calls out to a decision support service, and the service answers with **cards** the clinician sees at that moment. A card can carry advice, a suggested change the clinician can accept in one click, and links to an app or a guideline.
 

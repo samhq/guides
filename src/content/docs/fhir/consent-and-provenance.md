@@ -104,7 +104,7 @@ Consent changed a good deal in R5. The main differences:
 | `policyRule`, `policy` | `regulatoryBasis`, `policyBasis` |
 | `provision.type` on each nested provision (not on the root) | `decision` once, on the Consent; nested provisions are exceptions to it |
 
-R5 also adds a separate **Permission** resource for access rules that are not a person's consent, such as an organization's sharing agreement. If you work across versions, map Consent carefully ([Part 26](../versions-in-practice/)).
+R5 also adds a separate **Permission** resource for access rules that are not a person's consent, such as an organisation's sharing agreement. If you work across versions, map Consent carefully ([Part 26](../versions-in-practice/)).
 
 ## Provenance
 

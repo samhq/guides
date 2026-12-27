@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | Alias | The name for the current item in a query, such as `O` in `[Observation] O` |

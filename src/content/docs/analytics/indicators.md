@@ -51,11 +51,11 @@ The three guides on this site that measure measles vaccination each use a differ
 | | DHIS2 demo: *Measles Coverage <1y* | WHO SMART: IMMZ.IND.12 | This guide's capstone: MCV1 coverage |
 |---|---|---|---|
 | **Kind** | Population-based | Patient-based numerator; denominator left to the country | Patient-based (cohort) |
-| **Numerator** | Measles doses given to children aged 0–11 months in the period (fixed and outreach), a count of doses | Patients with an immunization recorded as dose number 1 of a measles and rubella-containing vaccine in the period | Children in the denominator with a measles-containing dose at or after 9 months of age, on or before the reference date |
+| **Numerator** | Measles doses given to children aged 0–11 months in the period (fixed and outreach), a count of doses | Patients with an immunisation recorded as dose number 1 of a measles and rubella-containing vaccine in the period | Children in the denominator with a measles-containing dose at or after 9 months of age, on or before the reference date |
 | **Denominator** | Estimated number of infants under one (census projection), annualised | Everyone whose records were evaluated (`true`), so not the target population | Children alive on the reference date, aged 12–23 months on it |
 | **Vaccines** | Whatever the facility recorded as measles | MR, MMR, MMRV (not measles-only) | MMR, M/R, measles-only, MMRV (CVX `03`, `04`, `05`, `94`) |
 | **Can exceed 100%** | Yes | Meaningless as a proportion | No |
-| **Where** | [DHIS2 guide](../../dhis2/indicators/) | [SMART guide](../../smart/indicators/) | [The definition](#the-definition), above |
+| **Where** | [DHIS2 guide](../../dhis2/indicators/) | [SMART Guidelines guide](../../smart/indicators/) | [The definition](#the-definition), above |
 
 When someone reports "measles coverage", the first question is which of these they computed.
 
@@ -218,7 +218,7 @@ The average of percentages gives a district of 1 child the same weight as a dist
 
 Many countries collect routine indicators in an HMIS, often DHIS2. The rule there is **send inputs, not results**: send counts, per organisation unit and period, and let the HMIS calculate the percentage at every level of its hierarchy ([DHIS2 guide](../../dhis2/indicators/#send-inputs-not-results)). Which counts depends on the kind of denominator ([Two kinds of denominator](#two-kinds-of-denominator)):
 
-- **Population-based**, such as the DHIS2 and WHO SMART guides' measles coverage: send only the numerator, the doses given, per facility, in the data set the HMIS team names. The denominator is the ministry's population estimate, already in the HMIS, and it belongs to the ministry.
+- **Population-based**, such as the DHIS2 and SMART Guidelines guides' measles coverage: send only the numerator, the doses given, per facility, in the data set the HMIS team names. The denominator is the ministry's population estimate, already in the HMIS, and it belongs to the ministry.
 - **Register-based**, such as this guide's MCV1 coverage: the denominator is the children in your register, which the HMIS does not have. Send both counts, as two data elements of a data set agreed with the HMIS team, so that it can still add them up and calculate the percentage itself.
 
 The capstone's `snippets/dhis2_payload.py` turns November's MCV1 counts into a DHIS2 **data value set** for the register-based case. From the `examples/analytics` folder, after the capstone has run:
@@ -267,7 +267,7 @@ Three things to agree with the HMIS team before the first report:
 
    <details><summary>What you should see</summary>
 
-   CQL now finds 0 of 570, SQL still 476 of 570; the script lists 476 children "in the SQL numerator only", says the two definitions disagree, and exits with status 1, so CI would fail. Synthea gives only MMR, so leaving that one code out of a value set empties the numerator. The same thing happens to WHO's IMMZ.IND.12 in a country that gives measles-only vaccine ([SMART guide](../../smart/indicators/)).
+   CQL now finds 0 of 570, SQL still 476 of 570; the script lists 476 children "in the SQL numerator only", says the two definitions disagree, and exits with status 1, so CI would fail. Synthea gives only MMR, so leaving that one code out of a value set empties the numerator. The same thing happens to WHO's IMMZ.IND.12 in a country that gives measles-only vaccine ([SMART Guidelines guide](../../smart/indicators/)).
 
    </details>
 

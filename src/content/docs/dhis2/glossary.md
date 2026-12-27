@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | ADX | Aggregate Data Exchange, an IHE XML format for aggregate data; DHIS2 accepts it on `/api/dataValueSets` |
@@ -37,7 +39,7 @@ sidebar:
 | Dropout rate | The share of children who started a vaccination schedule but did not get a later vaccine, such as (Penta 1 − measles) ÷ Penta 1 × 100 |
 | Dry run | An import that validates without storing (`dryRun=true`) |
 | Enrollment | A tracked entity's registration in a tracker program |
-| EPI | Expanded Programme on Immunization: a country's national immunization programme |
+| EPI | Expanded Programme on Immunization: a country's national immunisation programme |
 | Event | One occurrence of a program stage: a visit, a test, a dose |
 | Event data | Single, anonymous events not linked to a person over time, such as one malaria test result; recorded in event programs |
 | Expiry days | How many days after a period ends data can still be entered |

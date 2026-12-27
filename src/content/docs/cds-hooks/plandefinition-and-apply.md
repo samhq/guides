@@ -236,7 +236,7 @@ Many real systems mix the two: guideline logic as shared content, with a service
 
 ## The standards around this
 
-- **HL7 Clinical Practice Guidelines** (CPG), an implementation guide on how to write computable guidelines with these resources, including the condition result extension seen above. The [WHO SMART Guidelines guide](../../smart/decision-support/) shows it at scale: its capstone runs WHO's measles immunization PlanDefinitions with `$apply`, against a server's own data.
+- **HL7 Clinical Practice Guidelines** (CPG), an implementation guide on how to write computable guidelines with these resources, including the condition result extension seen above. The [WHO SMART Guidelines guide](../../smart/decision-support/) shows it at scale: its capstone runs WHO's measles immunisation PlanDefinitions with `$apply`, against a server's own data.
 - **The CDS Hooks profile of PlanDefinition** and the `cqf-cdsHooksEndpoint` extension, which say which PlanDefinition a CDS service runs.
 - **"Using FHIR Clinical Reasoning with CDS Hooks"**, a draft HL7 implementation guide (1.0.0-draft, dated 4 November 2025) on using CDS Hooks with FHIR. Its home page says it describes logical models of CDS Hooks requests, responses and discovery, mappings from them to FHIR resources, and how CDS Hooks can surface FHIR clinical reasoning services, as this part's service does.
 

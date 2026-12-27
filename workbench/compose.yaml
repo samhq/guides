@@ -15,7 +15,7 @@ name: guides
 
 services:
   tools:
-    image: ${WORKBENCH_IMAGE:-ghcr.io/samhq/guides-workbench:latest}
+    image: ${WORKBENCH_IMAGE:-ghcr.io/samhq/guides-workbench:2026-12-27}
     build:
       context: ..
       dockerfile: workbench/Dockerfile
@@ -115,7 +115,7 @@ services:
   # memory and PostgreSQL up to 4 GB more. Run one DHIS2 profile at a time: both use port 8080.
   dhis2-demo-fetch:
     profiles: [dhis2-demo]
-    image: ${WORKBENCH_IMAGE:-ghcr.io/samhq/guides-workbench:latest}
+    image: ${WORKBENCH_IMAGE:-ghcr.io/samhq/guides-workbench:2026-12-27}
     network_mode: service:tools
     depends_on: [tools]
     entrypoint: ["bash", "-c"]

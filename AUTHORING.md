@@ -38,7 +38,8 @@ Contents: [Principles](#principles) · [Structure of a guide](#structure-of-a-gu
 ## Structure of a guide
 
 A guide is a folder in `src/content/docs/<guide>/` and a group in `sidebar.config.mjs`. Its
-examples live in `examples/<guide>/`, its servers in a workbench profile, and its checks in a CI
+examples live in `examples/<guide>/` (one exception: the CDS Hooks guide's examples are in
+`examples/cds/`), its servers in a workbench profile, and its checks in a CI
 job.
 
 Every guide has these pages, in this order in the sidebar (the "In production" page is optional,
@@ -303,6 +304,9 @@ Code that teaches a security, privacy or safety pattern must be safe to copy:
 
 - One image (`workbench/`), multi-arch (amd64 and arm64), with every tool pinned. New tools go in
   the image and the "What is in the workbench" table on the setup page, with versions.
+- Readers get the image by a dated tag that `workbench/compose.yaml` names
+  (`guides-workbench:YYYY-MM-DD`). When the image changes, put a new date there in the same
+  commit; CI pushes that tag from main and refuses to move an existing one to another image.
 - One Compose profile per guide, named like the guide's folder. Server images are pinned to a
   version that has arm64 builds.
 - **Every published port is bound to localhost**: `"127.0.0.1:8080:8080"`. The lab servers have
@@ -373,7 +377,9 @@ synthetic. Check a page's details against this table before adding to it.
    deploy job's `needs`.
 7. Setup page (`run-the-examples.md`): profile row, ports, Codespaces row, tools table.
 8. Cross-links both ways with every guide that touches the same topics; add the guide to every
-   other guide's "On this site" list.
+   other guide's "On this site" list; add it to the field map (`field.md`), and to the FHIR primer
+   (`fhir-primer.md`) and the words page (`words.md`) where it relies on FHIR or uses a word
+   differently.
 9. README (guide table, tested examples, repository layout), NOTICE (third-party material),
    AUTHORING.md scenario table.
 10. Build, check, screenshot (below), then a review run (`review/`).
@@ -386,7 +392,8 @@ synthetic. Check a page's details against this table before adding to it.
 3. "Things to try" with answers.
 4. New terms in the glossary; new commands in the cheat sheet; new sources in the part and on the
    sources page; new external resources in the licence table.
-5. Cross-links both ways; learning path notes if parts that others rely on moved.
+5. Cross-links both ways; learning path notes if parts that others rely on moved; the field map,
+   the FHIR primer and the words page if the part changes what they say.
 
 ### Fixing review findings
 

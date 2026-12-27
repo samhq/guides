@@ -140,7 +140,7 @@ Unmapped records (the second row) stay in `condition_occurrence` with concept `0
 
 ### Vaccines and blood pressure
 
-Completed immunizations become `drug_exposure` records, with type concept `32818` (*EHR administration record*): in OMOP, vaccines are drugs. CVX, the US vaccine code system, is itself a standard vocabulary for vaccines, so a CVX code maps to itself.
+Completed immunisations become `drug_exposure` records, with type concept `32818` (*EHR administration record*): in OMOP, vaccines are drugs. CVX, the US vaccine code system, is itself a standard vocabulary for vaccines, so a CVX code maps to itself.
 
 A FHIR blood pressure `Observation` holds two values, systolic and diastolic, as components. OMOP holds one value per row, so each reading becomes two `measurement` rows:
 

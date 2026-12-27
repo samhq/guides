@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | accession number | The number the RIS gives an imaging order; it ties the order, the study and the report together ([Part 4](../patients-studies-series-instances/#the-other-identifiers)) |
@@ -74,6 +76,7 @@ sidebar:
 | preamble | The first 128 bytes of a DICOM file, before `DICM`: usually zeros, and free for other uses, which is a risk ([Part 3](../your-first-dicom-file/#what-a-dicom-file-looks-like-inside), [Part 15](../security/#files-are-untrusted-input)) |
 | presentation context | An agreed combination of an abstract syntax (a SOP class) and a transfer syntax for an association |
 | private element | A data element in an odd-numbered group, defined by a vendor, found by its private creator ([Part 5](../data-elements/#private-elements)) |
+| Profile | FHIR and IHE both have profiles. A FHIR profile constrains a resource ([FHIR guide](../../fhir/profiles-and-igs/)); an IHE profile describes how several systems work together for one use case, such as PIXm or MHD ([HIE guide](../../hie/the-openhie-architecture/)) |
 | pseudonym | A consistent replacement for an identifier, such as `RES-2222BBE7E7650ABF` for a patient ID, made with a secret key |
 | QIDO-RS | Query based on ID for DICOM Objects: DICOMweb's search ([Part 9](../dicomweb/#qido-rs-search)) |
 | radiograph | An X-ray image, such as the chest radiograph in the examples ([Part 7](../pixel-data/#the-radiograph-and-burned-in-text)) |

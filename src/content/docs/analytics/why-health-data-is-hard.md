@@ -69,7 +69,7 @@ Codes bring three problems:
 - **Different systems use different code systems.** One clinic records vaccines in CVX, another in SNOMED CT, a third in its own local list.
 - **Codes change.** New codes are added and old ones retired, so a list made last year can miss this year's records.
 
-What a pipeline must do: define each concept it counts as a **value set**, a list of all the codes that mean it, kept and versioned like code. The [clinical terminologies guide](../../terminology/value-set-design/) covers this in depth; [Part 4](../modelling/#staging-one-clean-row-per-thing) shows the measles value set as a small reference table.
+What a pipeline must do: define each concept it counts as a **value set**, a list of all the codes that mean it, kept and versioned like code. The [terminologies guide](../../terminology/value-set-design/) covers this in depth; [Part 4](../modelling/#staging-one-clean-row-per-thing) shows the measles value set as a small reference table.
 
 ## Everything happens in time
 
@@ -124,7 +124,7 @@ What a pipeline must do: know which identifier it trusts for each source, link r
 
 ## Records are spread across systems
 
-The immunization register, the laboratory system, the hospital record and the HMIS (health management information system) each hold part of the picture. Links between them are often weak. Every synthetic immunization points to the place it was given like this:
+The immunisation register, the laboratory system, the hospital record and the HMIS (health management information system) each hold part of the picture. Links between them are often weak. Every synthetic immunisation points to the place it was given like this:
 
 ```json
 "location": {
@@ -133,7 +133,7 @@ The immunization register, the laboratory system, the hospital record and the HM
 }
 ```
 
-That is a **conditional reference**: a search to run on a server, not the id of a record you hold. In an export without the locations, it leads nowhere. All 66,462 synthetic immunizations reference their location this way, so the capstone attributes each child to a district by the child's home address instead, and says so.
+That is a **conditional reference**: a search to run on a server, not the id of a record you hold. In an export without the locations, it leads nowhere. All 66,462 synthetic immunisations reference their location this way, so the capstone attributes each child to a district by the child's home address instead, and says so.
 
 Systems also disagree. A clinic's list of children differs from the census estimate of children in the district; the clinic's count of doses differs from the register's. These differences are worth measuring rather than hiding ([Part 7](../data-quality/#what-quality-means)).
 
@@ -158,7 +158,7 @@ Keep the raw records as they arrived, so you can always rebuild. Flatten them in
 
 ## Things to try
 
-1. How many immunization records does the capstone hold, and how many different vaccines (CVX codes) do they use? After `run.py`, from `examples/analytics`:
+1. How many immunisation records does the capstone hold, and how many different vaccines (CVX codes) do they use? After `run.py`, from `examples/analytics`:
 
    ```python
    import duckdb
@@ -180,7 +180,7 @@ Keep the raw records as they arrived, so you can always rebuild. Flatten them in
 
    </details>
 
-3. How many children aged 12 to 23 months on 30 November 2026 have no immunization record at all?
+3. How many children aged 12 to 23 months on 30 November 2026 have no immunisation record at all?
 
    <details><summary>What you should see</summary>
 

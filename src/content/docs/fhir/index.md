@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I have never heard of FHIR” to “I can build software that speaks FHIR.” It assumes you know a little programming and how a web API works. It assumes nothing about healthcare.
+This guide takes you from “I have never heard of FHIR” to “I can build software that speaks FHIR.” It assumes you know a little programming and how a web API works. No health knowledge assumed.
 
 By the end you will be able to:
 
@@ -67,4 +67,4 @@ A word of encouragement: FHIR looks huge at first. The specification has around 
 
 ## Where this guide fits
 
-This guide is part of the “New to all of it”, “Building clinical software”, “Public health programmes”, “Data analysis and research”, “Decision support”, “Health information exchange” and “Imaging” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes first, before the [clinical terminologies guide](../terminology/).
+This guide is part of the “New to all of it”, “Building clinical software”, “Public health programmes”, “Data analysis and research”, “Decision support”, “Health information exchange” and “Imaging” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes first, before the [terminologies guide](../terminology/).

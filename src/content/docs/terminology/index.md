@@ -6,13 +6,13 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “codes are just numbers” to “I can choose the right code system for a data element, find and check codes, design value sets, map local codes, and work with a terminology server.” It assumes you know a little programming and can send an HTTP request. It assumes nothing about clinical terminology.
+This guide takes you from “codes are just numbers” to “I can choose the right code system for a data element, find and check codes, design value sets, map local codes, and work with a terminology server.” It assumes you know a little programming and can send an HTTP request. It assumes nothing about clinical terminology. No health knowledge assumed.
 
 The [FHIR guide](../fhir/terminology/) already explains, at a basic level, the FHIR resources that carry terminology: `CodeSystem`, `ValueSet`, `ConceptMap` and bindings. This guide goes deeper into the code systems themselves and into the work of using them. Where it needs a FHIR detail, it links to the FHIR guide instead of repeating it.
 
 ### Before you start: the FHIR you need
 
-From [Part 1](./why-terminology-matters/) on, the guide shows codes inside FHIR records and FHIR terminology requests. If these words are new, read the FHIR guide's [first parts](../fhir/) up to its [terminology part](../fhir/terminology/) first, or keep this list at hand:
+From [Part 1](./why-terminology-matters/) on, the guide shows codes inside FHIR records and FHIR terminology requests. If these words are new, read the FHIR guide's [first parts](../fhir/) up to its [terminology part](../fhir/terminology/) first, or the site's one-page [FHIR for the other guides](../fhir-primer/), or keep this list at hand:
 
 - A **resource** is one FHIR record, such as a `Patient`, an `Immunization` (one vaccine dose) or an `Observation` (one measurement or test result). Its fields are **elements**: `Immunization.vaccineCode` is the element that says which vaccine.
 - A **Coding** is one code: `system` (the code system's URI), `code` and `display`. A **CodeableConcept** holds one or more Codings for the same thing, and optional text.
@@ -50,7 +50,7 @@ By the end you will be able to:
 
 If you only have an afternoon, read Parts 1, 2, 8 and 10, and the *ICD-11 in FHIR* section of [Part 6](./icd-10-and-icd-11/#icd-11-in-fhir), then do the capstone: its hardest lesson depends on that section.
 
-## The running examples
+## The running example
 
 The guide follows two clinical topics from start to finish.
 
@@ -143,9 +143,3 @@ A few labs ask tx.fhir.org to use SNOMED CT's real hierarchy: the ECL examples a
 ## Where this guide fits
 
 This guide is part of the “New to all of it”, “Building clinical software”, “Data analysis and research”, “Decision support”, “Health information exchange” and “Imaging” [learning paths](../#learning-paths) on the home page. Some of those paths need only some of its parts, and say which. In “New to all of it” it comes after the [FHIR guide](../fhir/) and before the [CQL guide](../cql/).
-
-## Sources
-
-- tx.fhir.org, the HL7 FHIR terminology server ([tx.fhir.org](https://tx.fhir.org/)); code system versions from its `metadata?mode=terminology` endpoint, December 2026.
-- HL7 FHIR R4, *Terminology Service* ([hl7.org/fhir/R4](https://hl7.org/fhir/R4/terminology-service.html)).
-- The FHIR guide on this site, [Terminology](../fhir/terminology/).

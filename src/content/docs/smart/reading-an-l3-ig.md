@@ -10,7 +10,7 @@ The L3 implementation guide expresses the DAK in FHIR. Opening one for the first
 
 ## Finding your way around
 
-Open [smart.who.int/immunizations](https://smart.who.int/immunizations/). SMART IGs share a menu, built from the same template:
+Open [smart.who.int/immunisations](https://smart.who.int/immunizations/). SMART IGs share a menu, built from the same template:
 
 | Menu | What is there |
 |---|---|
@@ -127,7 +127,7 @@ The LOINC entry is an oddity: it is the code for counting doses, not for a vacci
 
 When the CQL tests `I.vaccineCode in Concepts."Measles-containing vaccines"`, it is this list that decides. A system that records vaccines with a code outside it, a national product code for instance, will never see a measles dose. That is why terminology is one of the first things a country adapts ([Part 10](../country-adaptation/)).
 
-The codes in these value sets keep their own terms of use, whatever the IG's licence says. Reading them in the IG is fine. ICD-11 and LOINC can be used in a system without fees, under WHO's ICD-11 licence (with attribution; mappings and translations of ICD-11 need a separate written agreement with WHO) and Regenstrief's LOINC licence ([Clinical terminologies guide](../../terminology/icd-10-and-icd-11/#licence)). SNOMED CT needs care: storing, exchanging and validating its codes is allowed everywhere under its Global Patient Set licence, but using its hierarchy, for instance to build a value set from it or to test whether a code falls under another, needs an Affiliate Licence, free in member countries and subject to fees elsewhere ([Clinical terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing)). WHO's measles value set lists its codes one by one, so a system that only checks membership needs no hierarchy.
+The codes in these value sets keep their own terms of use, whatever the IG's licence says. Reading them in the IG is fine. ICD-11 and LOINC can be used in a system without fees, under WHO's ICD-11 licence (with attribution; mappings and translations of ICD-11 need a separate written agreement with WHO) and Regenstrief's LOINC licence ([terminologies guide](../../terminology/icd-10-and-icd-11/#licence)). SNOMED CT needs care: storing, exchanging and validating its codes is allowed everywhere under its Global Patient Set licence, but using its hierarchy, for instance to build a value set from it or to test whether a code falls under another, needs an Affiliate Licence, free in member countries and subject to fees elsewhere ([terminologies guide, Part 4](../../terminology/snomed-ct-in-practice/#licensing)). WHO's measles value set lists its codes one by one, so a system that only checks membership needs no hierarchy.
 
 ## Logical models: the data dictionary as structures
 
@@ -226,8 +226,8 @@ Run these in `smart-work`, where you unpacked the package above.
 ## Sources
 
 - WHO Digital Documentation of COVID-19 Certificates (DDCC) IG ([smart.who.int/ddcc](https://smart.who.int/ddcc/)).
-- WHO Immunizations IG 1.0.0: home page, menu, *Artifact Index*, *Testing* ([smart.who.int/immunizations](https://smart.who.int/immunizations/artifacts.html)).
+- WHO Immunizations IG 1.0.0: home page, menu, *Artifact Index*, *Testing* ([smart.who.int/immunisations](https://smart.who.int/immunizations/artifacts.html)).
 - Immunizations IG source, tag `v1.0.0`: `input/fsh/codesystems/`, `input/fsh/valuesets/IMMZ.Z.DE9.fsh`, `input/fsh/conceptmaps/IMMZ.Z.ConceptMap.fsh`, `input/fsh/models/IMMZD2.fsh`, `input/fsh/profiles/IMMZImmunization.fsh`, `input/fsh/questionnaires/`, `input/maps/`, `input/fsh/plandefinitions/`, `input/fsh/activitydefinitions/`, `input/cql/`, `input/fsh/measures/` ([GitHub](https://github.com/WorldHealthOrganization/smart-immunizations/tree/v1.0.0/input)).
-- The immunizations package `smart.who.int.immunizations`, its `.index.json` ([packages.fhir.org](https://packages.fhir.org/smart.who.int.immunizations)).
+- The immunisations package `smart.who.int.immunizations`, its `.index.json` ([packages.fhir.org](https://packages.fhir.org/smart.who.int.immunizations)).
 - HL7 Structured Data Capture IG ([hl7.org/fhir/uv/sdc](https://hl7.org/fhir/uv/sdc/)) and the FHIR Mapping Language ([hl7.org/fhir/R4/mapping-language.html](https://hl7.org/fhir/R4/mapping-language.html)).
 - HL7 FHIR package specification, `.index.json` ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/NPM+Package+Specification)).

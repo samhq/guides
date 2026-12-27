@@ -99,7 +99,7 @@ WHEN NOT MATCHED THEN INSERT VALUES (s.resource_type, s.id, s.last_updated, s.re
 RETURNING merge_action;
 ```
 
-On day 1 it loads 60,000 immunizations. On day 2 the batch holds the remaining 6,462, three corrections (marked `entered-in-error`, with a newer `lastUpdated`) and one stale copy of an old record with an *older* `lastUpdated`:
+On day 1 it loads 60,000 immunisations. On day 2 the batch holds the remaining 6,462, three corrections (marked `entered-in-error`, with a newer `lastUpdated`) and one stale copy of an old record with an *older* `lastUpdated`:
 
 ```text
 day 1: {'INSERT': 60000}
@@ -133,7 +133,7 @@ When files need updates and several writers, **table formats** add transactions 
 
 ## File formats: NDJSON, CSV and Parquet
 
-The same 66,462 synthetic immunizations, in four forms:
+The same 66,462 synthetic immunisations, in four forms:
 
 | Form | Size |
 |---|---|
@@ -160,13 +160,13 @@ An **engine** is the software that runs your SQL. Three cover most needs:
 | JSON | Reads NDJSON and JSON; JSON functions | `jsonb` type and functions | Reads JSON; nested types |
 | Cost to run | Nothing extra | A server | A cluster, or a managed service |
 
-For a district, a region or most countries' routine health data, DuckDB on one machine is enough, and it is what this guide uses. A national immunization register with tens of millions of children, plus their visits and doses, may still fit; a national hospital record system with billions of observations may need Spark, or a cloud data warehouse. Write the SQL portably and you can move later: most of this guide's SQL runs on PostgreSQL with small changes, and SQL-on-FHIR views ([Part 3](../sql-on-fhir/)) are designed to run on any of them.
+For a district, a region or most countries' routine health data, DuckDB on one machine is enough, and it is what this guide uses. A national immunisation register with tens of millions of children, plus their visits and doses, may still fit; a national hospital record system with billions of observations may need Spark, or a cloud data warehouse. Write the SQL portably and you can move later: most of this guide's SQL runs on PostgreSQL with small changes, and SQL-on-FHIR views ([Part 3](../sql-on-fhir/)) are designed to run on any of them.
 
 Many ministries' real choice is between PostgreSQL, which their teams already run, and a managed cloud warehouse such as BigQuery, Snowflake or Azure Synapse. Moving the capstone to either changes less than it seems: the views and the models are SQL, and the date functions and file reading are what differ. What does change is the setting: where the data physically sits, who operates the machines, and whether health data may leave the country, which can rule a foreign cloud out before any technical question ([Part 8](../privacy-principles/#other-countries)).
 
 ## Things to try
 
-1. Compare the size of the children's raw immunization file with its Parquet view: `ls -l data/synthea/children/fhir/Immunization.ndjson data/views/immunization.parquet`.
+1. Compare the size of the children's raw immunisation file with its Parquet view: `ls -l data/synthea/children/fhir/Immunization.ndjson data/views/immunization.parquet`.
 
    <details><summary>What you should see</summary>
 
@@ -174,7 +174,7 @@ Many ministries' real choice is between PostgreSQL, which their teams already ru
 
    </details>
 
-2. Query the NDJSON directly, without any view: count the children's immunizations by status.
+2. Query the NDJSON directly, without any view: count the children's immunisations by status.
 
    ```python
    import duckdb

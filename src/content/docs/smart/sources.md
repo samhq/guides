@@ -15,7 +15,7 @@ The HL7 IGs are at the versions WHO's immunizations IG 1.0.0 depends on, which i
 | What | Version |
 |---|---|
 | WHO Immunizations IG | **1.0.0**, released 2 October 2026; package `smart.who.int.immunizations#1.0.0`; source tag `v1.0.0` |
-| WHO DAK for immunizations | Published 27 January 2025, ISBN 9789240099456 |
+| WHO DAK for immunisations | Published 27 January 2025, ISBN 9789240099456 |
 | WHO SMART Base | 1.0.0 (`smart.who.int.base`) |
 | WHO SMART Guidelines Starter Kit | 2.0.0 |
 | HL7 Clinical Practice Guidelines (CPG) | 2.0.0 (STU2) |
@@ -36,7 +36,7 @@ The HL7 IGs are at the versions WHO's immunizations IG 1.0.0 depends on, which i
 - Mehl GL, Tunçalp Ö, Ratanaprayul N, et al. *WHO SMART guidelines: optimising country-level use of guideline recommendations in the digital age.* The Lancet Digital Health 2021;3(4):e213–e216 ([thelancet.com](https://www.thelancet.com/journals/landig/article/PIIS2589-7500(21)00038-8/fulltext)).
 - WHO, *Digital adaptation kit for immunizations: operational requirements for implementing WHO recommendations in digital systems*, 2025 ([who.int](https://www.who.int/publications/i/item/9789240099456)). Its spreadsheets were read from the IG source: `input/L2/` and `input/decision-logic/`; the requirements from [smart-dak-immz](https://github.com/WorldHealthOrganization/smart-dak-immz).
 - WHO, *Measles vaccines: WHO position paper – April 2017*, Weekly Epidemiological Record 92(17):205–228 ([who.int](https://www.who.int/teams/immunization-vaccines-and-biologicals/policies/position-papers/measles)).
-- WHO Immunizations IG 1.0.0 ([smart.who.int/immunizations](https://smart.who.int/immunizations/)), its package ([packages.fhir.org](https://packages.fhir.org/smart.who.int.immunizations)) and its source ([github.com/WorldHealthOrganization/smart-immunizations](https://github.com/WorldHealthOrganization/smart-immunizations), tag `v1.0.0`, and `main` for the continuous build).
+- WHO Immunizations IG 1.0.0 ([smart.who.int/immunisations](https://smart.who.int/immunizations/)), its package ([packages.fhir.org](https://packages.fhir.org/smart.who.int.immunizations)) and its source ([github.com/WorldHealthOrganization/smart-immunisations](https://github.com/WorldHealthOrganization/smart-immunizations), tag `v1.0.0`, and `main` for the continuous build).
 - WHO SMART Base 1.0.0 ([smart.who.int/base](https://smart.who.int/base/)).
 - WHO SMART Guidelines Starter Kit ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)) and its source ([smart-ig-starter-kit](https://github.com/WorldHealthOrganization/smart-ig-starter-kit)), including the SOPs on IG setup, versioning, governance, QA and L4 compliance.
 - WHO template repository [smart-ig-empty](https://github.com/WorldHealthOrganization/smart-ig-empty), and the ANC IG source ([smart-anc](https://github.com/WorldHealthOrganization/smart-anc)) for the CQF tooling scripts.

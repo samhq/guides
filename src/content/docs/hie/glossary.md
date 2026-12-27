@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | 360X | IHE's profile for closed-loop referrals: the referral, its acceptance, the appointment and the report back ([Part 14](../orders-and-referrals/#other-ways-to-do-it)) |
@@ -105,6 +107,7 @@ sidebar:
 | precision | Of the pairs a method joined, the share that are really the same person ([Part 6](../patient-identity/#measuring-a-match)) |
 | prior | How likely two random records are to match before looking at them; turns a score into a probability ([Part 7](../record-linkage-by-hand/#5-the-prior-and-the-threshold)) |
 | probabilistic matching | Linkage that weighs the evidence of each field and adds it up, as Fellegi-Sunter does ([Part 6](../patient-identity/#two-ways-to-match)) |
+| Profile | FHIR and IHE both have profiles. A FHIR profile constrains a resource ([FHIR guide](../../fhir/profiles-and-igs/)); an IHE profile describes how several systems work together for one use case, such as PIXm or MHD ([Part 2](../the-openhie-architecture/)) |
 | Provenance | The FHIR resource recording who created or changed a resource, when and how ([Part 11](../the-shared-health-record/#who-sent-it)) |
 | purpose of use | Why data is asked for, such as treatment (`TREAT`) or emergency treatment (`ETREAT`), from HL7's ActReason codes; here it counts only inside a signed user token ([Part 16](../consent/#who-is-asking-signed-user-tokens)) |
 | QEDm | Query for Existing Data for Mobile: the IHE profile for searching a clinical repository's problems, medicines, allergies and results ([Part 11](../the-shared-health-record/#searches-by-any-name)) |

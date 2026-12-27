@@ -1,6 +1,6 @@
 ---
 title: "Reading a DAK, part 2: data and logic"
-description: "The DAK components you build from: data dictionary, decision tables, scheduling logic, indicators, requirements and test scenarios, followed through the immunizations DAK for measles."
+description: "The DAK components you build from: data dictionary, decision tables, scheduling logic, indicators, requirements and test scenarios, followed through the immunisations DAK for measles."
 sidebar:
   order: 5
   label: "5. Reading a DAK: data and logic"
@@ -29,7 +29,7 @@ It also prints decision tables (`python3 read_dak.py table "<decision ID>"`), sc
 
 ## Component 5: The core data dictionary
 
-The **core data dictionary** lists the minimum data a system must hold to run the workflows, the decision logic and the indicators. It is organised by business process: the immunizations dictionary has one sheet each for client registration (`IMMZ.C`, 17 data elements), administering vaccines (`IMMZ.D`, 194), report generation (`IMMZ.I`, 27) and a vaccine library (`IMMZ.Z`, 34): 272 in all.
+The **core data dictionary** lists the minimum data a system must hold to run the workflows, the decision logic and the indicators. It is organised by business process: the immunisations dictionary has one sheet each for client registration (`IMMZ.C`, 17 data elements), administering vaccines (`IMMZ.D`, 194), report generation (`IMMZ.I`, 27) and a vaccine library (`IMMZ.Z`, 34): 272 in all.
 
 Each row is one data element, and the columns are a compact specification:
 
@@ -65,7 +65,7 @@ The decision-support logic is a set of **decision tables**, one per decision. Th
 The header:
 
 - **Decision ID**: `IMMZ.D2.DT.Measles.Ongoing transmission`
-- **Business rule**: determine if the client is due for a measles vaccination according to the national immunization schedule
+- **Business rule**: determine if the client is due for a measles vaccination according to the national immunisation schedule
 - **Trigger**: `IMMZ.D2 Determine required vaccination(s) if any`, the workflow step from Part 4
 
 The body has these columns:
@@ -193,7 +193,7 @@ IMMZ.D18.S.Measles.Ongoing transmission schedule  (sheet Measles)
 
 ## Component 7: Indicators and performance metrics
 
-The indicator table defines what the programme counts, so that an HMIS can be filled automatically from individual records. The immunizations DAK defines 45 indicators. Each row has:
+The indicator table defines what the programme counts, so that an HMIS can be filled automatically from individual records. The immunisations DAK defines 45 indicators. Each row has:
 
 - an **ID** and **name**;
 - a **definition**;
@@ -208,16 +208,16 @@ IMMZ.IND.12, the one this guide and the DHIS2 guide use:
 | Name | Immunization coverage for measles and rubella-containing vaccine, 1st dose |
 | Definition | The percentage of the target population who received a first dose during the reporting period |
 | Numerator | Number of first doses administered through routine services in the period |
-| Numerator computation | COUNT of immunization events where “Vaccine type” = measles and rubella-containing vaccines, for the first dose in the primary series, with “Date and time of vaccination” in the reporting period |
+| Numerator computation | COUNT of immunisation events where “Vaccine type” = measles and rubella-containing vaccines, for the first dose in the primary series, with “Date and time of vaccination” in the reporting period |
 | Denominator | Number in the target group, as defined by the Member State |
 | Disaggregations | Administrative area, sex, age in years, age group (depending on schedule) |
-| References | WHO immunization facility analysis guide; WHO handbook on immunization data |
+| References | WHO immunisation facility analysis guide; WHO handbook on immunisation data |
 
 Notice that the numerator counts **events** (doses) and that the denominator is left to the country. Both matter later: [Part 8](../indicators/) shows how the L3 Measure handles them, and the [DHIS2 guide](../../dhis2/dhis2-and-fhir/) shows where the denominator comes from in a national HMIS.
 
 ## Component 8: Functional and non-functional requirements
 
-**Functional requirements** say what the system must do, written as user stories: *as a* persona, *I want* a capability, *so that* an outcome. The immunizations requirements spreadsheet has about 140, each tied to a workflow activity. For activity D2:
+**Functional requirements** say what the system must do, written as user stories: *as a* persona, *I want* a capability, *so that* an outcome. The immunisations requirements spreadsheet has about 140, each tied to a workflow activity. For activity D2:
 
 | ID | As a… | I want… |
 |---|---|---|
@@ -231,7 +231,7 @@ These lists are where a DAK is most directly useful in procurement: they are a r
 
 ## Component 9: Test scenarios
 
-SMART Base adds a ninth component, **test scenarios**: example cases with expected results. The immunizations repository writes them per decision table, one case per row. This is the case for the “due for MCV1” row, from `input/tests/plandefinition/IMMZD2DTMeaslesOngoingTransmissionLogic/IMMZD2DTMeaslesOngoingTransmissionLogic.yaml`, with the pseudocode comment lines removed:
+SMART Base adds a ninth component, **test scenarios**: example cases with expected results. The immunisations repository writes them per decision table, one case per row. This is the case for the “due for MCV1” row, from `input/tests/plandefinition/IMMZD2DTMeaslesOngoingTransmissionLogic/IMMZD2DTMeaslesOngoingTransmissionLogic.yaml`, with the pseudocode comment lines removed:
 
 ```yaml
 #No measles primary series doses were administered
@@ -246,7 +246,7 @@ patient:
     gender: female
 ```
 
-The comments repeat the row's inputs and output from the DAK; the data describes a patient who satisfies them (born 9 months before the test date, no immunizations). Tooling turns each case into a FHIR test bundle. The case's name comes from the spreadsheet: WHO's script that builds the tests (`tools/node/processDAK.js` in the IG source) joins the antigen, the row of the decision-support workbook on which the table row sits, and the number of inputs in that row. `Measles09.3` is row 9 of the *Measles* sheet, with three inputs; the seven cases for this table are rows 8 to 14. The capstone in [Part 13](../capstone/) runs these exact cases.
+The comments repeat the row's inputs and output from the DAK; the data describes a patient who satisfies them (born 9 months before the test date, no immunisations). Tooling turns each case into a FHIR test bundle. The case's name comes from the spreadsheet: WHO's script that builds the tests (`tools/node/processDAK.js` in the IG source) joins the antigen, the row of the decision-support workbook on which the table row sits, and the number of inputs in that row. `Measles09.3` is row 9 of the *Measles* sheet, with three inputs; the seven cases for this table are rows 8 to 14. The capstone in [Part 13](../capstone/) runs these exact cases.
 
 ## Tracing one recommendation through the DAK
 
@@ -300,6 +300,6 @@ Run these in `smart-work/smart-immunizations`, as above, with `python3 ../../exa
 - Functional and non-functional requirements spreadsheet in [smart-dak-immz](https://github.com/WorldHealthOrganization/smart-dak-immz) (`input/system-requirements/`).
 - Test cases: `input/tests/plandefinition/IMMZD2DTMeaslesOngoingTransmissionLogic/` in the immunizations IG source, tag `v1.0.0`; how their names are built: `tools/node/processDAK.js` (line 1082), same source, read 26 December 2026.
 - WHO's classification pages for ICHI ([who.int](https://www.who.int/standards/classifications/international-classification-of-health-interventions)) and ICF ([who.int](https://www.who.int/standards/classifications/international-classification-of-functioning-disability-and-health)).
-- WHO Immunizations IG 1.0.0, *Decision-support Logic* and *Indicator and Performance Metrics* pages ([smart.who.int/immunizations](https://smart.who.int/immunizations/decision-logic.html)).
+- WHO Immunizations IG 1.0.0, *Decision-support Logic* and *Indicator and Performance Metrics* pages ([smart.who.int/immunisations](https://smart.who.int/immunizations/decision-logic.html)).
 - SMART Base 1.0.0, DAK components ([smart.who.int/base](https://smart.who.int/base/)).
 - OMG, Decision Model and Notation ([omg.org/dmn](https://www.omg.org/dmn/)).

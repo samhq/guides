@@ -18,11 +18,11 @@ sidebar:
 - **On this site:**
   - The [FHIR guide](../../fhir/) for the records your integration reads.
   - The [CQL guide](../../cql/) for writing indicator logic over those records.
-  - The [clinical terminologies guide](../../terminology/) for the codes behind data elements and option sets.
+  - The [terminologies guide](../../terminology/) for the codes behind data elements and option sets.
   - The [CDS Hooks guide](../../cds-hooks/) for decision support at the point of care, the other half of a programme's digital tools.
   - The [HIE guide](../../hie/) for the exchange that collects records from facilities and feeds national reporting.
   - The [DICOM guide](../../dicom/) for imaging, which reaches DHIS2 only as counts.
   - The [WHO SMART Guidelines guide](../../smart/) for indicators defined in WHO's digital guidelines.
-  - The [analytics and privacy guide](../../analytics/) for computing indicators from records, checking their quality and publishing them without exposing patients.
+  - The [analytics guide](../../analytics/) for computing indicators from records, checking their quality and publishing them without exposing patients.
 
 A suggested path after this guide: pick a real data set from your country's HMIS (or a WHO metadata package installed on a test instance), write the mapping table for one programme's numbers, and run the capstone's preflight against it. The questions you cannot answer from metadata are the ones to take to the HMIS team.

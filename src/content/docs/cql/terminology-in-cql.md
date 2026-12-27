@@ -29,7 +29,7 @@ concept "T2DM": { "Type 2 diabetes", "E11" } display 'Type 2 diabetes'
 - A **code** declaration names one specific code, called a **direct reference code**. Use it when exactly one code is meant, such as LOINC `4548-4` for HbA1c.
 - A **concept** groups codes from different systems that mean the same thing.
 
-The terminologies guide's [Part 12](../../terminology/terminology-in-practice/#decision-support-value-sets-in-cql) uses a value set in a CQL decision the same way, and its capstone runs one. In US measures, value sets often come from the Value Set Authority Center (VSAC) and are identified by OID-based URLs, such as `'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.103.12.1001'`. Downloading or expanding them needs a free UMLS licence from the US National Library of Medicine. Elsewhere, value sets are usually published in an IG with readable canonical URLs. The [clinical terminologies guide](../../terminology/value-set-design/) covers how to design, version and test them.
+The terminologies guide's [Part 12](../../terminology/terminology-in-practice/#decision-support-value-sets-in-cql) uses a value set in a CQL decision the same way, and its capstone runs one. In US measures, value sets often come from the Value Set Authority Center (VSAC) and are identified by OID-based URLs, such as `'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.3.464.1003.103.12.1001'`. Downloading or expanding them needs a free UMLS licence from the US National Library of Medicine. Elsewhere, value sets are usually published in an IG with readable canonical URLs. The [terminologies guide](../../terminology/value-set-design/) covers how to design, version and test them.
 
 ## Matching data against terminology
 

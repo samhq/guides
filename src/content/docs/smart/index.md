@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I have heard of WHO SMART Guidelines” to “I can open any Digital Adaptation Kit and L3 implementation guide, understand what each part is for, and explain how it turns into working software.” It assumes you know a little programming. It assumes no health knowledge, nothing about SMART Guidelines, and no FHIR, CQL or DHIS2; where a part needs them, it explains just enough in place and links to the full guides on this site.
+This guide takes you from “I have heard of WHO SMART Guidelines” to “I can open any Digital Adaptation Kit and L3 implementation guide, understand what each part is for, and explain how it turns into working software.” It assumes you know a little programming. No health knowledge assumed. It assumes nothing about SMART Guidelines, and no FHIR, CQL or DHIS2; where a part needs them, it explains just enough in place and links to the full guides on this site.
 
 By the end you will be able to:
 
@@ -100,12 +100,4 @@ Outside the workbench, install the CQL translator and engine once first, from th
 
 ## Where this guide fits
 
-This guide is part of the “New to all of it”, “Public health programmes” and “Decision support” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [DHIS2 guide](../dhis2/) and before the [analytics and privacy guide](../analytics/).
-
-## Sources
-
-- WHO SMART Guidelines overview ([who.int](https://www.who.int/teams/digital-health-and-innovation/smart-guidelines)) and the list of published DAKs and IGs ([smart.who.int](https://smart.who.int/)).
-- WHO Immunizations IG 1.0.0 ([smart.who.int/immunizations](https://smart.who.int/immunizations/)) and its source ([github.com/WorldHealthOrganization/smart-immunizations](https://github.com/WorldHealthOrganization/smart-immunizations), tag `v1.0.0`).
-- WHO, *Digital adaptation kit for immunizations* (January 2025) ([who.int](https://www.who.int/publications/i/item/9789240099456)).
-- WHO, *Measles vaccines: WHO position paper – April 2017*, Weekly Epidemiological Record 92(17) ([who.int](https://www.who.int/teams/immunization-vaccines-and-biologicals/policies/position-papers/measles)).
-- Licence statement in the immunizations IG repository (`LICENSE.md`).
+This guide is part of the “New to all of it”, “Public health programmes” and “Decision support” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes after the [DHIS2 guide](../dhis2/) and before the [analytics guide](../analytics/).

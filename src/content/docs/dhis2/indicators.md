@@ -142,7 +142,7 @@ A **validation rule** compares two expressions and flags data that breaks the co
 | Importance | MEDIUM |
 | Period type | Monthly |
 
-LLITN stands for a long-lasting insecticide-treated net, a bed net that protects against malaria; WHO calls them LLINs, and recommends handing them out at immunization contacts such as the measles dose. In words: of the children vaccinated at the facility under one, the number who slept under a bed net cannot exceed the number vaccinated. A facility that reports 12 bed-net children but 9 doses has a data error somewhere.
+LLITN stands for a long-lasting insecticide-treated net, a bed net that protects against malaria; WHO calls them LLINs, and recommends handing them out at immunisation contacts such as the measles dose. In words: of the children vaccinated at the facility under one, the number who slept under a bed net cannot exceed the number vaccinated. A facility that reports 12 bed-net children but 9 doses has a data error somewhere.
 
 You can list the rules that touch a data element:
 
@@ -193,4 +193,4 @@ Validation rules are also a good place to catch the “valid but wrong cell” m
 - DHIS2 2.43 Web API documentation, *Metadata*: aggregate indicators (expression variables), program indicators, indicator types, `/api/expressions/description` ([docs.dhis2.org](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html)).
 - DHIS2 2.43 user documentation, *Configure metadata*: indicators, annualisation and validation rules ([docs.dhis2.org](https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/metadata.html)).
 - Indicator, program indicator, validation rule definitions and analytics values recorded on the public demo, DHIS2 2.43.3, December 2026; the expression with a UID typo on 26 December 2026.
-- WHO, *Long-lasting insecticidal nets (LLINs)*, on handing out nets at immunization contacts ([who.int](https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/integration/linking-with-other-health-interventions/long-lasting-insecticidal-nets-(llins))).
+- WHO, *Long-lasting insecticidal nets (LLINs)*, on handing out nets at immunisation contacts ([who.int](https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/integration/linking-with-other-health-interventions/long-lasting-insecticidal-nets-(llins))).

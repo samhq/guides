@@ -35,7 +35,7 @@ In the DAK, the recommendation becomes table `IMMZ.D2.DT.Measles.Ongoing transmi
 | 0 | ≥ 9 months | no | **Due for MCV1** |
 | 0 | ≥ 9 months | yes | Not due for MCV1 |
 
-The annotation on the first row quotes the recommendation and the live-vaccine rule; the reference is WHO's summary tables of routine immunization recommendations. That is the L2 → L1 link.
+The annotation on the first row quotes the recommendation and the live-vaccine rule; the reference is WHO's summary tables of routine immunisation recommendations. That is the L2 → L1 link.
 
 ## Step 3: The PlanDefinition and CQL (L3)
 
@@ -270,7 +270,7 @@ curl -s 'http://localhost:8080/fhir/Measure/IMMZIND12/$evaluate-measure?periodSt
 Here HAPI evaluates WHO's CQL against the patients stored on the server, and it works. Do not take that as a rule: the same server image fails on another library whose queries ask the server for different searches ([CDS Hooks guide, Part 15](../../cds-hooks/plandefinition-and-apply/#read-the-answer-carefully) shows the failure and how to catch it). Test each library on the engine you will run it on, and treat an error or an empty result as a failure, never as "nothing to do".
 
 :::caution[A decision-support server holds patient data]
-This lab loads test patients into a server with no authentication, on your own machine. A real decision-support server receives full immunization histories, so it needs what any FHIR server with patient data needs: authentication, access control, TLS and audit ([FHIR guide, Part 23](../../fhir/securing-a-server/)). Part 12's pitfalls come back to this ([Part 12](../implementing-l3-in-software/#common-pitfalls)).
+This lab loads test patients into a server with no authentication, on your own machine. A real decision-support server receives full immunisation histories, so it needs what any FHIR server with patient data needs: authentication, access control, TLS and audit ([FHIR guide, Part 23](../../fhir/securing-a-server/)). Part 12's pitfalls come back to this ([Part 12](../implementing-l3-in-software/#common-pitfalls)).
 :::
 
 ## Step 9: The indicator
@@ -287,7 +287,7 @@ HAPI's `$evaluate-measure`, at the end of Step 8's output, gives the same popula
 
 ## Step 10: Beyond one table
 
-A real visit runs more than one decision table. WHO's immunization workflow ([Part 4](../reading-a-dak-context/)) decides which vaccines are due (**D2**), then checks each one for contraindications (**D5**), and keeps a schedule for when each dose falls due (**D18**). Each table has its own PlanDefinition and library, and they pass work to each other through the record, not by calling each other: D2's proposal is saved as a **draft** MedicationRequest, and D5's logic reads drafts back with `[MedicationRequest] MR where MR.status = 'draft'`.
+A real visit runs more than one decision table. WHO's immunisation workflow ([Part 4](../reading-a-dak-context/)) decides which vaccines are due (**D2**), then checks each one for contraindications (**D5**), and keeps a schedule for when each dose falls due (**D18**). Each table has its own PlanDefinition and library, and they pass work to each other through the record, not by calling each other: D2's proposal is saved as a **draft** MedicationRequest, and D5's logic reads drafts back with `[MedicationRequest] MR where MR.status = 'draft'`.
 
 `workflow.mjs` runs that chain for one child, Measles09.3, with the same `apply.mjs`:
 

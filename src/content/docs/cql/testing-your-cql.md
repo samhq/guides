@@ -351,7 +351,7 @@ These edit files in `examples/cql`; undo each one with `git checkout libraries/ 
 
    </details>
 
-3. Write a test for an HbA1c reported as 75 `mmol/mol`. Today the library says `"Poor Control"` is false. UCUM treats both `mmol/mol` and `%` as plain ratios, so the engine converts 75 mmol/mol to 7.5%: correct arithmetic, wrong medicine. The IFCC scale in mmol/mol (from the International Federation of Clinical Chemistry and Laboratory Medicine) and the NGSP scale in % (from the National Glycohemoglobin Standardization Program) are different measurements, and 75 mmol/mol is about 9.0% NGSP. IFCC results usually carry a LOINC code of their own (the [terminology guide's LOINC part](../../terminology/loinc/) explains why one test can have several codes), but data has mistakes. Decide what the library should do with such a result, write the test, and make it pass.
+3. Write a test for an HbA1c reported as 75 `mmol/mol`. Today the library says `"Poor Control"` is false. UCUM treats both `mmol/mol` and `%` as plain ratios, so the engine converts 75 mmol/mol to 7.5%: correct arithmetic, wrong medicine. The IFCC scale in mmol/mol (from the International Federation of Clinical Chemistry and Laboratory Medicine) and the NGSP scale in % (from the National Glycohemoglobin Standardization Program) are different measurements, and 75 mmol/mol is about 9.0% NGSP. IFCC results usually carry a LOINC code of their own (the [terminologies guide's LOINC part](../../terminology/loinc/) explains why one test can have several codes), but data has mistakes. Decide what the library should do with such a result, write the test, and make it pass.
 
    <details><summary>What you should see</summary>
 

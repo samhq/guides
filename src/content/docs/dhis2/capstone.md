@@ -1,6 +1,6 @@
 ---
 title: "Capstone: measles doses from FHIR to DHIS2"
-description: "End to end: compute first measles doses from FHIR immunization records, in Python and in CQL, map them to DHIS2 cells, dry-run, send to your copy of the demo, read back, and tidy up."
+description: "End to end: compute first measles doses from FHIR immunisation records, in Python and in CQL, map them to DHIS2 cells, dry-run, send to your copy of the demo, read back, and tidy up."
 sidebar:
   order: 14
   label: "14. Capstone"
@@ -475,7 +475,7 @@ docker compose --profile dhis2-demo down -v
 - **More facilities and a window.** Add facilities to `mapping.json` and compute the last three months on every run.
 - **Quality checks after sending.** Call the validation rule analysis and outlier detection from [Part 11](../data-quality/) on the cells you sent.
 - **A MeasureReport in the middle.** Have the computation produce an mADX-style MeasureReport and the sender translate it ([Part 12](../dhis2-and-fhir/#aggregate-data-measurereport-madx-and-adx)), if other programmes need the same interface.
-- **The WHO libraries themselves.** The SMART immunization IG's CQL for IMMZ.IND.12 can replace our dose test, with our own functions for session, age at dose and facility. Watch the dose number: WHO's test matches only the string `'1'`, and every record here carries the integer `1`, so the swap as it stands would count nothing on these records, without an error. Either give the records `doseNumberString`, or wrap WHO's test so that it also accepts the integer. The CQL guide's [worked example](../../cql/worked-example/) shows how to package and run libraries on a FHIR server.
+- **The WHO libraries themselves.** The SMART immunisation IG's CQL for IMMZ.IND.12 can replace our dose test, with our own functions for session, age at dose and facility. Watch the dose number: WHO's test matches only the string `'1'`, and every record here carries the integer `1`, so the swap as it stands would count nothing on these records, without an error. Either give the records `doseNumberString`, or wrap WHO's test so that it also accepts the integer. The CQL guide's [worked example](../../cql/worked-example/) shows how to package and run libraries on a FHIR server.
 
 ## Things to try
 

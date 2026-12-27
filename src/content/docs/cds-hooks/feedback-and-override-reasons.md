@@ -143,7 +143,7 @@ appendFileSync(FEEDBACK_LOG, JSON.stringify({
 }) + "\n");
 ```
 
-Free-text comments are the most useful feedback and the most dangerous to keep: clinicians write patient details in them. If you keep them, treat the store as patient data, with the access controls, retention limits and agreements that requires. The [analytics and privacy guide](../../analytics/privacy-principles/) covers this.
+Free-text comments are the most useful feedback and the most dangerous to keep: clinicians write patient details in them. If you keep them, treat the store as patient data, with the access controls, retention limits and agreements that requires. The [analytics guide](../../analytics/privacy-principles/) covers this.
 
 ## What to measure
 

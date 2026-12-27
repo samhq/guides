@@ -6,6 +6,8 @@ sidebar:
   label: "Glossary"
 ---
 
+Some words mean different things in different guides: [Words that change meaning](../../words/) lists them.
+
 | Term | Meaning |
 | --- | --- |
 | ACE inhibitor | One of a group of blood pressure medicines, such as lisinopril, that can raise the level of potassium in the blood ([Part 12](../building-the-service/#add-a-service-of-your-own)) |

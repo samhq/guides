@@ -83,7 +83,7 @@ The Centre's copyright notice requires a reference to the Centre when you use th
 
 ## CVX: vaccines administered
 
-**CVX** is a list of vaccine codes maintained by the CDC's National Center for Immunization and Respiratory Diseases for immunization registries in the United States. Codes are short numbers: `03` MMR, `04` M/R (measles and rubella), `05` measles, `94` MMRV. With an **MVX** manufacturer code, a CVX code can identify a trade-named vaccine.
+**CVX** is a list of vaccine codes maintained by the CDC's National Center for Immunization and Respiratory Diseases for immunisation registries in the United States. Codes are short numbers: `03` MMR, `04` M/R (measles and rubella), `05` measles, `94` MMRV. With an **MVX** manufacturer code, a CVX code can identify a trade-named vaccine.
 
 Each code has a status about availability **in the United States**:
 
@@ -116,7 +116,7 @@ Every real system has codes that no international standard provides: national dr
 - **Version it**, and never reuse a code for a different meaning.
 - **Map it to the standard** where a standard exists ([Part 9](../mapping/)), and send both codes when you exchange data: the local code for the local system, the standard code for everyone else. FHIR's `CodeableConcept` holds several codings for exactly this.
 
-Some lists in this category are internationally important. The WHO SMART Guidelines define their own code systems for every data element of a digital adaptation kit (the WHO document that turns a guideline into data elements, workflows and decision rules), such as `IMMZ.Z` for the immunization vaccine library, and map them to ICD-11, SNOMED CT, LOINC and ATC with concept maps ([WHO SMART Guidelines guide](../../smart/reading-an-l3-ig/#code-systems-the-daks-own-vocabulary)). DHIS2's option sets are local code lists too, and the codes in them are what an integration must map ([DHIS2 guide](../../dhis2/dhis2-and-fhir/)).
+Some lists in this category are internationally important. The WHO SMART Guidelines define their own code systems for every data element of a digital adaptation kit (the WHO document that turns a guideline into data elements, workflows and decision rules), such as `IMMZ.Z` for the immunisation vaccine library, and map them to ICD-11, SNOMED CT, LOINC and ATC with concept maps ([WHO SMART Guidelines guide](../../smart/reading-an-l3-ig/#code-systems-the-daks-own-vocabulary)). DHIS2's option sets are local code lists too, and the codes in them are what an integration must map ([DHIS2 guide](../../dhis2/dhis2-and-fhir/)).
 
 The **CIEL dictionary** (Columbia International eHealth Laboratory) is the one most low- and middle-income settings meet first. It is the concept dictionary behind most sites of OpenMRS and Bahmni, two open-source medical record systems: tens of thousands of concepts written for clinical forms and reports in those settings, in several languages, each mapped to reference terminologies such as SNOMED CT, LOINC, ICD-10 and RxNorm. It is distributed through **Open Concept Lab**, where you can search it online, and is listed as a digital public good under CC BY 4.0. In FHIR, CIEL codes are local codes with their own system URI, and their mappings are what connect an OpenMRS record to the standards. Using its SNOMED CT mappings still follows SNOMED CT's licence ([Part 4](../snomed-ct-in-practice/#licensing)).
 

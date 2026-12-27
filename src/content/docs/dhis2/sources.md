@@ -28,6 +28,7 @@ Checked in December 2026.
 
 ### DHIS2
 
+- DHIS2 demo instances and login details: [play.dhis2.org](https://play.dhis2.org).
 - Developer documentation for 2.43, “Using the API”: [introduction](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/introduction.html), [metadata](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html), [data](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data.html), [data validation](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-validation.html), [data exchange](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/data-exchange.html), [tracker](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/tracker.html), [analytics](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/analytics.html), [maintenance](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/maintenance.html). The documentation source (the `dhis2/dhis2-docs` repository, 2.43 branch) was read alongside.
 - User guide for 2.43, [configuring the system: metadata](https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/metadata.html).
 - DHIS2 source, `ErrorCode.java` at tag `2.43.3` and on branch `2.42`, for the error codes and the version differences in [Part 8](../aggregate-data-exchange/#error-codes-you-will-meet).

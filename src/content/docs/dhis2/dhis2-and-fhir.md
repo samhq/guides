@@ -6,7 +6,7 @@ sidebar:
   label: "12. DHIS2 and FHIR"
 ---
 
-Most integrations that feed DHIS2 start from clinical systems, and more and more of those speak **FHIR**. This part maps the territory between the two. You do not need deep FHIR knowledge to follow it; each FHIR idea is explained where it appears, with a link to the [FHIR guide](../../fhir/) for more.
+Most integrations that feed DHIS2 start from clinical systems, and more and more of those speak **FHIR**. This part maps the territory between the two. You do not need deep FHIR knowledge to follow it; each FHIR idea is explained where it appears, with a link to the [FHIR guide](../../fhir/) for more. The site's [FHIR for the other guides](../../fhir-primer/) puts those ideas on one page.
 
 The first fact to hold on to: **DHIS2 core has no FHIR API.** The 2.43 Web API documentation and release notes do not mention FHIR, and asking the demo for `/api/fhir/metadata` returns 404. Everything in this part happens in tools, adapters and agreements around DHIS2, not inside it. Your integration talks FHIR on one side and the DHIS2 Web API on the other.
 
@@ -158,7 +158,7 @@ Turning that into a DHIS2 data value set is a lookup per stratum: stratum to COC
 
 **WHO SMART Guidelines** publish WHO recommendations in machine-readable layers: narrative guidance, a **Digital Adaptation Kit** (DAK) that lists data elements, decision logic and indicators in spreadsheets, and FHIR IGs that turn those into profiles, CQL libraries and Measures. The CQL guide has a [short introduction](../../cql/cql-in-the-fhir-ecosystem/#who-smart-guidelines), and the [WHO SMART Guidelines guide](../../smart/) covers them in full.
 
-The immunization IG defines **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose”. The table below is checked against the published WHO Immunizations IG 1.0.0 ([smart.who.int/immunizations](https://smart.who.int/immunizations/Measure-IMMZIND12.html)), the version the [SMART Guidelines guide](../../smart/indicators/) uses; WHO's continuous build at build.fhir.org shows what is coming next. Put it next to the demo's indicator:
+The immunisation IG defines **IMMZ.IND.12**, “Immunization coverage for measles and rubella-containing vaccine, 1st dose”. The table below is checked against the published WHO Immunizations IG 1.0.0 ([smart.who.int/immunisations](https://smart.who.int/immunizations/Measure-IMMZIND12.html)), the version the [SMART Guidelines guide](../../smart/indicators/) uses; WHO's continuous build at build.fhir.org shows what is coming next. Put it next to the demo's indicator:
 
 | | WHO IMMZ.IND.12 (FHIR Measure) | DHIS2 demo: Measles Coverage <1y |
 |---|---|---|

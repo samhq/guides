@@ -35,10 +35,10 @@ const paths: Path[] = [
   },
   {
     title: 'Public health programmes',
-    who: 'National reporting and indicators, connecting a country’s facilities, and putting WHO recommendations into its systems.',
+    who: 'National reporting and indicators, connecting a country’s facilities, and putting WHO recommendations into its systems. The SMART Guidelines guide explains the CQL and codes it uses where they appear, and links to the CQL and terminologies guides for more.',
     steps: [
       { guide: 'dhis2' },
-      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
       { guide: 'hie' }, { guide: 'smart' }, { guide: 'analytics' },
     ],
   },
@@ -64,7 +64,7 @@ const paths: Path[] = [
     title: 'Health information exchange',
     who: 'Connecting clinics, hospitals and laboratories: patient identity, registries, a shared record, and the reporting it feeds.',
     steps: [
-      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
       { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/loinc', 'terminology/value-set-design', 'terminology/terminology-server-operations'] },
       { guide: 'hie' }, { guide: 'dhis2' },
     ],
@@ -73,7 +73,7 @@ const paths: Path[] = [
     title: 'Imaging',
     who: 'Medical images and the systems around them: archives, viewers, measurement reports, and linking imaging to the patient record.',
     steps: [
-      { guide: 'fhir', parts: [FHIR_BASICS] },
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/hl7-v2'] },
       { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/snomed-ct-the-model'] },
       { guide: 'dicom' },
     ],

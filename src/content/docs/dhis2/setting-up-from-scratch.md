@@ -28,7 +28,7 @@ The Metadata Management app (the Maintenance app before 2.43) is the usual way t
 - **Reviewed and versioned.** The file lives in version control. A change to an indicator formula is a line in a diff that a colleague can review, not a click nobody saw.
 - **Testable.** The file can be imported into an empty instance and checked automatically, as here.
 
-DHIS2 itself distributes configuration this way: the metadata packages that WHO and the University of Oslo publish, for immunization, TB, HIV and other programmes, are metadata files that countries import into their own instances ([Part 12](../dhis2-and-fhir/#who-metadata-packages)).
+DHIS2 itself distributes configuration this way: the metadata packages that WHO and the University of Oslo publish, for immunisation, TB, HIV and other programmes, are metadata files that countries import into their own instances ([Part 12](../dhis2-and-fhir/#who-metadata-packages)).
 
 ## Start an empty DHIS2
 

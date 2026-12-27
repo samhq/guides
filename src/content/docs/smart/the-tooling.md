@@ -52,13 +52,13 @@ A SMART IG has several addresses, each for a different purpose:
 
 | Where | What | Example |
 |---|---|---|
-| `smart.who.int/<code>` | The **published** releases, with a version history | [smart.who.int/immunizations](https://smart.who.int/immunizations/) (1.0.0) |
+| `smart.who.int/<code>` | The **published** releases, with a version history | [smart.who.int/immunisations](https://smart.who.int/immunizations/) (1.0.0) |
 | GitHub Pages | The **continuous build** of every commit, per branch | `worldhealthorganization.github.io/smart-immunizations` |
 | `build.fhir.org/ig/WorldHealthOrganization/<repo>` | HL7's continuous build, which registries and tools watch | [build.fhir.org/ig/WorldHealthOrganization/smart-anc](https://build.fhir.org/ig/WorldHealthOrganization/smart-anc/), the antenatal care IG, which has no release yet |
 | `packages.fhir.org` | The **package registry**, where software gets released packages | `smart.who.int.immunizations#1.0.0` |
-| GitHub | The **source** | [github.com/WorldHealthOrganization/smart-immunizations](https://github.com/WorldHealthOrganization/smart-immunizations) |
+| GitHub | The **source** | [github.com/WorldHealthOrganization/smart-immunisations](https://github.com/WorldHealthOrganization/smart-immunizations) |
 
-Use a published release for anything you build on. The continuous builds change with every commit, and say so on every page. Each IG's `package-list.json` lists its releases; for immunizations it shows the continuous build and the 1.0.0 release of 2 October 2026.
+Use a published release for anything you build on. The continuous builds change with every commit, and say so on every page. Each IG's `package-list.json` lists its releases; for immunisations it shows the continuous build and the 1.0.0 release of 2 October 2026.
 
 ## Building an IG yourself
 
@@ -151,7 +151,7 @@ Both work in `smart-work/smart-immunizations`, after Step 1.
 - The Open Group, *About the ArchiMate Modeling Language* ([opengroup.org](https://www.opengroup.org/archimate-forum/archimate-overview)).
 - SMART Guidelines Starter Kit, *IG Setup*, *GitHub Setup*, *Configuration*, *Publication*, *Versioning*, *Governance* and *QA Check* SOPs ([smart.who.int/ig-starter-kit](https://smart.who.int/ig-starter-kit/)); source in [smart-ig-starter-kit](https://github.com/WorldHealthOrganization/smart-ig-starter-kit).
 - WHO template repository [smart-ig-empty](https://github.com/WorldHealthOrganization/smart-ig-empty).
-- Immunizations IG source, tag `v1.0.0`: `ig.ini`, `sushi-config.yaml`, `_genonce.sh`, `_updatePublisher.sh`; and `package-list.json` on [smart.who.int/immunizations](https://smart.who.int/immunizations/package-list.json).
+- Immunizations IG source, tag `v1.0.0`: `ig.ini`, `sushi-config.yaml`, `_genonce.sh`, `_updatePublisher.sh`; and `package-list.json` on [smart.who.int/immunisations](https://smart.who.int/immunizations/package-list.json).
 - ANC IG source: `_processDecisionTables.sh`, `_processDataDictionary.sh` ([github.com/WorldHealthOrganization/smart-anc](https://github.com/WorldHealthOrganization/smart-anc)).
 - HL7 IG Publisher ([github.com/HL7/fhir-ig-publisher](https://github.com/HL7/fhir-ig-publisher)), version 3.0.11, and its documentation ([confluence.hl7.org](https://confluence.hl7.org/display/FHIR/IG+Publisher+Documentation)).
 - HL7 FHIR Foundation, *Potential Exploit: NPM Package Dependencies*, security notice of 17 March 2026 ([fhir.org](https://www.fhir.org/guides/security-notices/2026-03-npm-dependencies.html)).

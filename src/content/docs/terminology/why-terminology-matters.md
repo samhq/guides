@@ -14,7 +14,7 @@ A nurse gives a 9-month-old child a dose of measles-rubella vaccine. That one fa
 | `MR` | A clinic's own list of vaccine codes |
 | `04` *M/R* | CVX, the vaccine code list of the US CDC, common in FHIR examples |
 | `J07BD53` *measles, combinations with rubella, live attenuated* | ATC, WHO's classification of medicines |
-| `XM21H2` *Measles, combinations with rubella, live attenuated* | ICD-11, as used in the WHO SMART Guidelines for immunization |
+| `XM21H2` *Measles, combinations with rubella, live attenuated* | ICD-11, as used in the WHO SMART Guidelines for immunisation |
 | `2231000221105` *Live attenuated Measles morbillivirus and Rubella virus antigens only vaccine product* | SNOMED CT |
 
 A person reads all six and sees the same thing. A computer sees six unrelated strings. Unless someone has told it that they mean the same, it cannot count them together, check them against a rule, or pass them on to another system that understands them.
@@ -34,7 +34,7 @@ Free text is how clinicians think and write, and it should stay in the record. B
 
 Bad coding rarely fails loudly. Systems keep running; they just quietly give wrong answers. Three examples, all from the running topics of this site's guides:
 
-**Exchange.** A clinic sends an immunization record to the national registry with `vaccineCode` set to its own code `MR`, under the clinic's own system URI. The registry does not know that code system. It may reject the record, store it as “unknown vaccine”, or store it and never use it. The dose happened; the national record says it did not.
+**Exchange.** A clinic sends an immunisation record to the national registry with `vaccineCode` set to its own code `MR`, under the clinic's own system URI. The registry does not know that code system. It may reject the record, store it as “unknown vaccine”, or store it and never use it. The dose happened; the national record says it did not.
 
 **Decision support.** The WHO SMART Guidelines logic for measles decides whether a child is due for a dose by counting earlier doses whose vaccine code (the `vaccineCode` element of a FHIR `Immunization` record) is in the value set *Measles-containing vaccines*, a named list of the codes that count ([Part 8](../value-set-design/)). If the clinic's code is not in that value set, the logic sees no doses, and recommends MCV1 (the first dose of measles-containing vaccine) to a child who has already had two. The [WHO SMART Guidelines guide](../../smart/capstone/#things-to-try) has you break the codes on purpose and watch exactly this happen.
 
@@ -93,5 +93,5 @@ None of this happens by itself. Someone has to choose the code system for each d
 - SNOMED CT International Edition, July 2026: concept `398254007 |Pre-eclampsia|`, `2231000221105`, `836382004`, `14189004`, read through tx.fhir.org `CodeSystem/$lookup`.
 - LOINC 2.83, `8480-6`; CVX (CDC), code `04`; ATC 2026, `J07BD53`; ICD-11 MMS 2026-01, `XM21H2`; all read through tx.fhir.org.
 - tx.fhir.org `CodeSystem/$validate-code` responses for `https://loinc.org` and for a wrong display, December 2026.
-- WHO SMART Guidelines immunization IG 1.0.0, decision logic for measles, as described in this site's [WHO SMART Guidelines guide](../../smart/decision-support/).
+- WHO SMART Guidelines immunisation IG 1.0.0, decision logic for measles, as described in this site's [WHO SMART Guidelines guide](../../smart/decision-support/).
 - The [DHIS2 guide's capstone](../../dhis2/capstone/) on this site.

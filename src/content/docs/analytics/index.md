@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “I can write SQL” to “I can design a pipeline that turns health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients.” It assumes you can write basic SQL: `SELECT`, `JOIN`, `GROUP BY`; [Part 16](./machine-learning/), on prediction models, also asks you to read and write a little Python. It assumes nothing about health analytics, and you do not need to know FHIR, CQL or DHIS2. Where a part touches them, it explains just enough in place and links to the other guides on this site.
+This guide takes you from “I can write SQL” to “I can design a pipeline that turns health records into trustworthy tables and indicators, check their quality, and share the results without exposing patients.” It assumes you can write basic SQL: `SELECT`, `JOIN`, `GROUP BY`; [Part 16](./machine-learning/), on prediction models, also asks you to read and write a little Python. It assumes nothing about health analytics, and you do not need to know FHIR, CQL or DHIS2. No health knowledge assumed. Where a part touches them, it explains just enough in place and links to the other guides on this site.
 
 By the end you will be able to:
 
@@ -28,7 +28,7 @@ By the end you will be able to:
 
 If you only have an afternoon, read Parts 1, 4, 7 and 10, then run the capstone.
 
-## The running examples
+## The running example
 
 Everything uses **synthetic data**: records of people who never existed, made by [Synthea](https://synthetichealth.github.io/synthea/), an open-source patient simulator. Synthea's data is in the public domain and contains no real person, so you can explore it freely, share it and make mistakes with it. Real health data needs the care described in Parts 8 to 10 from the first day.
 
@@ -46,7 +46,7 @@ The records arrive as **FHIR** resources, the standard most new health systems u
 
 - A **resource** is one record of one kind: a `Patient`, an `Immunization`, an `Observation` (a measurement such as a blood pressure), a `Condition` (a diagnosis). Each has an `id`, and records point to each other by reference, such as `"patient": {"reference": "Patient/123"}`.
 - A **CodeableConcept** is how FHIR stores a coded value: a list of `coding`s, each with a `system` (the code list's web address) and a `code`, plus optional text. One vaccine can carry several codings from different code lists.
-- **Choice elements** end in their type: an immunization's date is `occurrenceDateTime` in the JSON, which FHIRPath, the path language of [Part 3](./sql-on-fhir/), reads as `occurrence.ofType(dateTime)`.
+- **Choice elements** end in their type: an immunisation's date is `occurrenceDateTime` in the JSON, which FHIRPath, the path language of [Part 3](./sql-on-fhir/), reads as `occurrence.ofType(dateTime)`.
 
 ### Code lists used in this guide
 
@@ -54,7 +54,7 @@ The records arrive as **FHIR** resources, the standard most new health systems u
 - **SNOMED CT**: a clinical terminology for diagnoses, findings and procedures. `59621000` is essential hypertension.
 - **LOINC**: codes for laboratory tests and measurements. `85354-9` is a blood pressure panel, with systolic (`8480-6`) and diastolic (`8462-4`) parts.
 
-The [clinical terminologies guide](../terminology/) explains each code system, and their licences, in depth.
+The [terminologies guide](../terminology/) explains each code system, and their licences, in depth.
 
 ### Clinical words
 
@@ -140,9 +140,3 @@ Run it with `python3` from `examples/analytics`. The capstone's [Querying the da
 ## Where this guide fits
 
 This guide is part of the “New to all of it”, “Public health programmes” and “Data analysis and research” [learning paths](../#learning-paths) on the home page. In “New to all of it” it comes last, after the [WHO SMART Guidelines guide](../smart/).
-
-## Sources
-
-- Synthea, *Synthetic Patient Population Simulator*, README: Java requirement and licence ([github.com/synthetichealth/synthea](https://github.com/synthetichealth/synthea)); release v4.0.0 ([github.com](https://github.com/synthetichealth/synthea/releases/tag/v4.0.0)); data licence on the Synthea wiki ([github.com](https://github.com/synthetichealth/synthea/wiki/DPG)).
-- DuckDB, *Announcing DuckDB 2.0.1 LTS*, 20 November 2026 ([duckdb.org](https://duckdb.org/2026/11/20/announcing-duckdb-201)); JSON functions ([duckdb.org/docs](https://duckdb.org/docs/stable/data/json/overview)).
-- *SQL on FHIR* 2.0.0, published at sql-on-fhir.org ([sql-on-fhir.org](https://sql-on-fhir.org/ig/2.0.0/)).

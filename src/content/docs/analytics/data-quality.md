@@ -29,13 +29,13 @@ The capstone's checks borrow WHO's dimensions, because its indicators are routin
 |---|---|---|---|
 | Completeness | Patients with a birth date | 0.1% missing | warn |
 | Completeness | Patients whose city maps to a district | 0.1% unmatched | warn |
-| Completeness | District-months with immunizations received | none missing | stop |
+| Completeness | District-months with immunisations received | none missing | stop |
 | Timeliness | Immunizations recorded within 30 days | 5% late | warn |
 | Consistency | Doses given before birth | none | stop |
 | Consistency | Doses given after death | none | stop |
 | Consistency | Duplicate doses (same child, vaccine and day) | none | stop |
 | Consistency | Blood pressure readings out of range | none | warn |
-| Outliers | District-months with an outlying number of immunizations | none | warn |
+| Outliers | District-months with an outlying number of immunisations | none | warn |
 
 Each check is a small SQL query returning two numbers, failing and total:
 
@@ -97,11 +97,11 @@ Timeliness shows 0 of 0 and `n/a`: Synthea does not record when a dose was enter
 
 `make_faulty.py` copies the data and adds faults, each a known number of times, with a fixed random seed:
 
-- every immunization for **Essex County in March 2026 sent twice**, the copies with new ids (a batch re-sent);
+- every immunisation for **Essex County in March 2026 sent twice**, the copies with new ids (a batch re-sent);
 - 15 patients without a birth date, and 20 with a misspelled city;
 - 5 measles doses dated a year before the child was born;
-- every immunization for **Worcester County in July 2026 removed** (a batch never sent);
-- a `recorded` date on every immunization, about 1 in 10 of them 31 to 120 days late;
+- every immunisation for **Worcester County in July 2026 removed** (a batch never sent);
+- a `recorded` date on every immunisation, about 1 in 10 of them 31 to 120 days late;
 - 10 implausible blood pressure readings: 6 with an extra digit (128 typed as 1280), 4 with the numbers swapped.
 
 ```bash
@@ -138,11 +138,11 @@ Every injected fault is caught. The script exits with status 1, so a pipeline st
 
 **Field completeness**: 15 patients without a birth date (0.31%) and 20 whose city does not match the district lookup (0.42%). Both are small, and both matter: a child without a birth date drops out of every age-based denominator without a sound, and a child without a district disappears from every district table. The threshold of 0.1% makes them visible as warnings. Real data also needs checks for disguised missing values, like the postal code `00000` in [Part 1](../why-health-data-is-hard/#data-is-missing-and-the-absence-means-different-things).
 
-**Reporting completeness**: WHO's desk review measures the share of expected facility reports that arrived. With record-level data the equivalent is: for every district and month where records are expected, did any arrive? The check looks at the 11 districts with at least 100 patients (smaller ones have months without immunizations by chance) over 11 months: 121 district-months. Worcester County in July has none. That is a stop: an indicator calculated now would show Worcester's coverage falling for a reason that has nothing to do with vaccination.
+**Reporting completeness**: WHO's desk review measures the share of expected facility reports that arrived. With record-level data the equivalent is: for every district and month where records are expected, did any arrive? The check looks at the 11 districts with at least 100 patients (smaller ones have months without immunisations by chance) over 11 months: 121 district-months. Worcester County in July has none. That is a stop: an indicator calculated now would show Worcester's coverage falling for a reason that has nothing to do with vaccination.
 
 ## Timeliness
 
-9.9% of immunizations were recorded more than 30 days after they were given, above the 5% threshold. Late records are normal; what matters is how late, and whether the reporting schedule allows for it. If most records arrive within 30 days, calculate each month's indicators at least 30 days after it ends, or label recent months as provisional ([Part 4](../modelling/#freeze-or-recalculate)). Track timeliness by source: one facility that always records weeks late explains a lot of strange trends.
+9.9% of immunisations were recorded more than 30 days after they were given, above the 5% threshold. Late records are normal; what matters is how late, and whether the reporting schedule allows for it. If most records arrive within 30 days, calculate each month's indicators at least 30 days after it ends, or label recent months as provisional ([Part 4](../modelling/#freeze-or-recalculate)). Track timeliness by source: one facility that always records weeks late explains a lot of strange trends.
 
 ## Consistency
 
@@ -156,7 +156,7 @@ WHO's desk review also checks consistency **between related indicators**: for ex
 
 ## Outliers
 
-An **outlier** is a value far from the others, worth a look because it is often an error: a batch sent twice, a batch missing, a decimal point in the wrong place. The check looks at the number of immunization records received for each district and month, and compares each month with that district's other months.
+An **outlier** is a value far from the others, worth a look because it is often an error: a batch sent twice, a batch missing, a decimal point in the wrong place. The check looks at the number of immunisation records received for each district and month, and compares each month with that district's other months.
 
 The ordinary z-score, (value − mean) ÷ standard deviation, is distorted by the very outliers it looks for: one huge month raises the mean and the standard deviation, and hides itself. The **modified z-score** uses the median and the **median absolute deviation** (MAD: the median distance of the values from their median), which barely move when a few values are extreme:
 
@@ -174,7 +174,7 @@ Compare the list with the clean run, though: the count is 4 both times, but two 
 
 Some problems are invisible from inside one dataset. WHO's desk review compares with other sources:
 
-- **External comparisons**: the same indicator from a different source, such as coverage from the immunization register against coverage from a household survey. Large, persistent differences mean one of them is wrong.
+- **External comparisons**: the same indicator from a different source, such as coverage from the immunisation register against coverage from a household survey. Large, persistent differences mean one of them is wrong.
 - **Consistency of population data**: the denominators. Children in the register against census projections of children in the district; the census projections for this year against last year's. A population-based indicator is only as good as its denominator ([Part 6](../indicators/#two-kinds-of-denominator)).
 
 These checks usually need data from outside the pipeline, and a person to interpret them, so they run less often: monthly or yearly rather than on every load.
@@ -222,7 +222,7 @@ The same idea applies to a records pipeline: draw a random sample of records fro
 
    </details>
 
-2. The timeliness check says `n/a`, with 0 of 0. Find out why: count the children's immunizations that have a `recorded` element.
+2. The timeliness check says `n/a`, with 0 of 0. Find out why: count the children's immunisations that have a `recorded` element.
 
    <details><summary>What you should see</summary>
 
@@ -234,7 +234,7 @@ The same idea applies to a records pipeline: draw a random sample of records fro
 
    <details><summary>What you should see</summary>
 
-   `3 stopping, 5 warnings, 1 ok`, and exit status 1. Three checks stop it: a district-month with no immunizations, 5 doses given before birth, and 142 duplicate doses (the Essex batch sent twice). Five warn, among them the 20 patients whose city maps to no district and the late entries. The [faulty-data section](#run-on-data-with-known-faults) explains each. This is the run that `run.py` expects to fail.
+   `3 stopping, 5 warnings, 1 ok`, and exit status 1. Three checks stop it: a district-month with no immunisations, 5 doses given before birth, and 142 duplicate doses (the Essex batch sent twice). Five warn, among them the 20 patients whose city maps to no district and the late entries. The [faulty-data section](#run-on-data-with-known-faults) explains each. This is the run that `run.py` expects to fail.
 
    </details>
 

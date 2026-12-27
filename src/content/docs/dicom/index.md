@@ -6,7 +6,7 @@ sidebar:
   label: "How to use this guide"
 ---
 
-This guide takes you from “what is a DICOM file?” to “I can read, move, search, report on, de-identify and connect medical images, and link them to FHIR.” It assumes you know a little Python and can send an HTTP request. It assumes nothing about medical imaging.
+This guide takes you from “what is a DICOM file?” to “I can read, move, search, report on, de-identify and connect medical images, and link them to FHIR.” It assumes you know a little Python and can send an HTTP request. It assumes nothing about medical imaging. No health knowledge assumed.
 
 **DICOM** (Digital Imaging and Communications in Medicine) is the standard behind almost every medical image: every CT and MRI scan, X-ray, ultrasound, mammogram and more. It is a file format, an information model and a set of network protocols in one, and it is older and larger than most standards you will meet. A hospital's imaging department runs on it: scanners send images to the archive in DICOM, viewers fetch them in DICOM, and reports about them are often DICOM too.
 

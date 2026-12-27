@@ -65,7 +65,7 @@ Going through the logical model keeps each step simple: the first map only reorg
 
 ### Where the details matter
 
-Extraction is where data meets logic, so small choices have big effects. One example from the immunizations maps: the form captures *Type of dose* as a coded answer, `IMMZ.D#DE259 "Primary series"`. The Immunization profile stores it in `protocolApplied.series`, which is a string. The helper map writes the code into `series`, then overwrites it with the display text if there is one:
+Extraction is where data meets logic, so small choices have big effects. One example from the immunisations maps: the form captures *Type of dose* as a coded answer, `IMMZ.D#DE259 "Primary series"`. The Immunization profile stores it in `protocolApplied.series`, which is a string. The helper map writes the code into `series`, then overwrites it with the display text if there is one:
 
 ```text
 typeOfDose.code as code -> pa.series = code "SetSeriesToCode"; // if display is missing
