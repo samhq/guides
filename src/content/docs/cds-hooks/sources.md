@@ -28,7 +28,7 @@ Checked in December 2026. Every request, response and log line in the guide come
 - HL7, [CDS Hooks Library 1.0.1](https://cds-hooks.hl7.org/hooks/STU1/): the definitions of [patient-view](https://cds-hooks.hl7.org/hooks/STU1/patient-view.html), [order-select](https://cds-hooks.hl7.org/hooks/STU1/order-select.html), [order-sign](https://cds-hooks.hl7.org/hooks/STU1/order-sign.html) and the other hooks, with their maturity.
 - HL7, [FHIR R4](https://hl7.org/fhir/R4/): Observation, MedicationRequest, ServiceRequest, DetectedIssue, Bundle, OperationOutcome; and the [clinical reasoning module](https://hl7.org/fhir/R4/clinicalreasoning-module.html): PlanDefinition, `$apply`, Library, RequestGroup.
 - HL7, [Clinical Practice Guidelines 2.0.0](https://hl7.org/fhir/uv/cpg/), for the `cpg-action-condition-result` extension.
-- HL7, [SMART App Launch](https://hl7.org/fhir/smart-app-launch/), for `smart` links and the scopes in `fhirAuthorization`.
+- HL7, [SMART App Launch 2.2.0](https://hl7.org/fhir/smart-app-launch/) (STU 2.2), for `smart` links and the scopes in `fhirAuthorization`, checked 27 December 2026.
 - IETF: [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515) (JSON Web Signature), [RFC 7517](https://www.rfc-editor.org/rfc/rfc7517) (JSON Web Key), [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518) (algorithms, including ES384's signature format), [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519) (JSON Web Token), [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638) (JWK thumbprint), [RFC 2818](https://www.rfc-editor.org/rfc/rfc2818) (HTTP over TLS).
 - HL7 Da Vinci, [Coverage Requirements Discovery](https://hl7.org/fhir/us/davinci-crd/), and the CDC's [opioid prescribing implementation guide](https://fhir.org/guides/cdc/opioid-cds/), for the examples of use.
 
@@ -84,7 +84,8 @@ This guide links to, quotes from and shows you how to use the resources below. T
 |---|---|---|
 | CDS Hooks specification and CDS Hooks Library (HL7) | Copyright HL7 International and Boston Children's Hospital; licensed under CC BY 4.0 | Reuse and adapt it, including commercially, with attribution. Field names and short descriptions in this guide come from it |
 | FHIR specification (HL7) | CC0 1.0 public domain dedication; third-party content in it excluded. “FHIR” and the flame logo are HL7 trademarks | Copy and reuse the specification and its files freely. Using “FHIR” in a product or event name needs HL7's written permission |
-| HL7 implementation guides used here (SMART App Launch, Clinical Practice Guidelines) | Published by HL7 under the same terms as FHIR | Free to read and implement |
+| SMART App Launch 2.2.0 (HL7) | CC BY 4.0, as its package's metadata and its `ImplementationGuide` resource declare | Reuse and adapt it, including commercially, with attribution |
+| Clinical Practice Guidelines 2.0.0 (HL7) | CC0 1.0, as its package's metadata declares: the same terms as FHIR | Free to read, implement and reuse |
 | LOINC | Free, including commercial use, under the LOINC licence, with its copyright notice | Keep the notice in products. See the [terminologies guide](../../terminology/loinc/#licence) |
 | RxNorm and the RxNav API (US National Library of Medicine) | RxNorm content is non-proprietary; the RxNav APIs need no licence, except for SNOMED CT content in RxClass; 20 requests a second per address by default | Use the codes freely. A product built on NLM data should say that it uses publicly available NLM data and that NLM does not endorse it |
 | SNOMED CT | Free in member countries with an Affiliate Licence; annual fees in many non-member countries. Concept identifiers, fully specified names and preferred terms are free worldwide in the Global Patient Set, under CC BY-ND 4.0 | Exchanging, storing and displaying codes is open to all; using the hierarchy, relationships or reference sets needs an Affiliate Licence. See the [terminologies guide](../../terminology/snomed-ct-in-practice/#licensing) |
@@ -98,6 +99,7 @@ Where these terms come from:
 
 - HL7, [CDS Hooks](https://cds-hooks.hl7.org/), copyright and licence statement on the specification's home page, checked 24 December 2026.
 - HL7, *FHIR License and Legal Terms* ([hl7.org](https://hl7.org/fhir/license.html)).
+- `license` in the `package.json` of `hl7.fhir.uv.smart-app-launch#2.2.0` (`CC-BY-4.0`, also in its `ImplementationGuide` resource) and `hl7.fhir.uv.cpg#2.0.0` (`CC0-1.0`), from [packages.fhir.org](https://packages.fhir.org/), read 27 December 2026.
 - Regenstrief Institute, *LOINC License* ([loinc.org](https://loinc.org/license/)).
 - US National Library of Medicine, [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/) and the [RxNav terms of service](https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html).
 - SNOMED International, *Licensing* ([snomed.org](https://www.snomed.org/licensing)) and *Global Patient Set* ([snomed.org/gps](https://www.snomed.org/gps)).

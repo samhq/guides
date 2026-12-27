@@ -151,7 +151,14 @@ The medication template carries `_include=MedicationRequest:medication`, and the
 - **inline**, as `medicationCodeableConcept` with the code, as the guide's example orders do; or
 - **by reference**, as `medicationReference` pointing at a `Medication` resource, which holds the code. Many EHRs record orders this way. The `Medication` may be a separate resource, which `_include` brings into the same Bundle, or `contained` inside the request.
 
-A CQL retrieve such as `[MedicationRequest: "Antihypertensives"]` matches only the inline code. On data that uses references, the blood pressure rule would see "no treatment" for a treated patient, and the NSAID rule would stay silent for an NSAID order: a missed safety alert. So before the rule runs, `gather()` in `data.mjs` copies the code into each `MedicationRequest` from the `Medication` it names. It looks for that `Medication` in one of three places:
+What does a CQL retrieve such as `[MedicationRequest: "Antihypertensives"]` see of an order by reference? The CQL translator the service uses, 5.9.0, writes it as a union of two lists: the orders whose inline code is in the value set, and the orders whose reference, after its last `/`, is the id of a `Medication` in the data whose code is in the value set (the ELM is in the [CQL guide, Part 11](../../cql/working-with-fhir-data/#pitfall-4-a-medicine-can-be-a-code-or-a-reference)). Given Fay's order with her `Medication` beside it, and nothing copied, the blood pressure rule sees the order. The same runs show where the union stops (`test/medicines.test.mjs` checks each case):
+
+- a **contained** `Medication` (`#m1`) is not matched;
+- a **versioned** reference (`Medication/<id>/_history/1`) is not matched, because its last part is the version;
+- an order whose `Medication` is **not in the data** is not matched;
+- a full URL on **another server** is matched with a `Medication` in the data that has the same id, though it is another server's medicine.
+
+In the first three cases the blood pressure rule would see "no treatment" for a treated patient, and the NSAID rule would stay silent for an NSAID order: a missed safety alert. In the last, the rule would decide on a medicine the order does not name. And another translator, or another version, may not write the union at all. So before the rule runs, `gather()` in `data.mjs` copies the code into each `MedicationRequest` from the `Medication` it names, and leaves the `Medication` resources out of the rules' data, so that the rules see a medicine only by an inline code, whatever the translator does with references. It looks for that `Medication` in one of three places:
 
 - **contained** in the request, for a reference such as `#m1`;
 - **in the same data**: brought by the template's `_include`, or sent in the prefetch;

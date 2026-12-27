@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import * as bpFollowUp from "../services/bp-follow-up.mjs";
 import * as nsaidKidney from "../services/nsaid-kidney.mjs";
 import { gather } from "../data.mjs";
+import { run } from "../logic.mjs";
 import { MEDICINES, NOW, bp, bundle, egfr, order, patient, request } from "./builders.mjs";
 
 const RXNORM = "http://www.nlm.nih.gov/research/umls/rxnorm";
@@ -126,6 +127,47 @@ test("Fay's shape: an included Medication is used and nothing is read; without i
   assert.deepEqual(missing.unresolved.map((u) => u.reference), ["Medication/lis-10"]);
   // The rule wrongly sees no treatment; the server adds the info card beside its card.
   assert.equal((await bpFollowUp.handle(without, { resources: missing.resources, now: NOW, appLaunchUrl: APP })).cards.length, 1);
+});
+
+test("what the rule sees for a medicine by reference, on its own (translator 5.9.0) and after gather()", async () => {
+  // Translator 5.9.0 writes [MedicationRequest: "Antihypertensives"] as a union: orders coded inline,
+  // and orders whose reference, after its last "/", is the id of a Medication in the data whose code
+  // is in the value set. These pin what that union does and does not match, and what gather() adds.
+  const readings = [patient(), bp(50, 150, 95), bp(12, 144, 92)];
+  const lisinopril = medicationResource("lisinopril", "lis-10");
+  const byRef = (reference, extra = {}) =>
+    ({ ...order("lisinopril"), id: "fay-order", medicationCodeableConcept: undefined, medicationReference: { reference }, ...extra });
+  const seen = async (resources) =>
+    (await run(bpFollowUp.LIBRARY, resources, { now: NOW }))["Active antihypertensive orders"].map((m) => m.id);
+  const shapes = {
+    relative: [byRef("Medication/lis-10"), lisinopril],
+    contained: [byRef("#m1", { contained: [{ ...lisinopril, id: "m1" }] })],
+    versioned: [byRef("Medication/lis-10/_history/1"), lisinopril],
+    missing: [byRef("Medication/lis-10")],
+    otherServer: [byRef("http://other.example/fhir/Medication/lis-10"), lisinopril],
+  };
+  // On its own: the union matches a reference to a Medication in the data by id, even a full URL on
+  // another server (another server's medicine), and misses contained, versioned and missing ones.
+  const alone = {};
+  for (const [name, rs] of Object.entries(shapes)) alone[name] = await seen([...readings, ...rs]);
+  assert.deepEqual(alone, { relative: ["fay-order"], contained: [], versioned: [], missing: [], otherServer: ["fay-order"] });
+  // After gather() (no FHIR server to read from): a contained Medication is found and its code copied
+  // in; the others the rule cannot see are reported, and the other server's medicine is not taken
+  // for this one's.
+  const gathered = {};
+  for (const [name, rs] of Object.entries(shapes)) {
+    const { resources, unresolved } = await gather(bpFollowUp.definition.prefetch, request("patient-view", {
+      prefetch: { patient: patient(), bloodPressure: bundle(...readings.slice(1)), medications: bundle(...rs) },
+    }));
+    gathered[name] = { seen: await seen(resources), reported: unresolved.length };
+  }
+  assert.deepEqual(gathered, {
+    relative: { seen: ["fay-order"], reported: 0 },
+    contained: { seen: ["fay-order"], reported: 0 },
+    versioned: { seen: [], reported: 1 },
+    missing: { seen: [], reported: 1 },
+    otherServer: { seen: [], reported: 1 },
+  });
 });
 
 test("a full URL on another server is not matched with a Medication of the same id from this one", async (t) => {

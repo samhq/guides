@@ -205,11 +205,14 @@ async function readMedications(resources, byId, { fhirServer, fhirAuthorization 
 
 /**
  * A MedicationRequest names its medicine either inline (medicationCodeableConcept) or by
- * reference to a Medication resource (medicationReference), which many EHRs use. The rules
- * look for the code inline, so copy it in from the Medication: one contained in the request,
- * one in the same data (the template asks for _include=MedicationRequest:medication), or one
- * read from the FHIR server (readMedications). Returns { resource }, or { resource, problem }
- * when the medicine cannot be found, or its code has no coding with a system and a code: then
+ * reference to a Medication resource (medicationReference), which many EHRs use. The rules'
+ * retrieves match the inline code; translator 5.9.0 also matches a reference whose last part is
+ * the id of a Medication in the data, but not a contained or versioned one, and it matches a full
+ * URL on any server by that id alone. So copy the code in, and let the rules read each order by
+ * its inline code: from a Medication contained in the request, one in the same data (the
+ * template asks for _include=MedicationRequest:medication), or one read from the FHIR server
+ * (readMedications). Returns { resource }, or { resource, problem } when the medicine cannot be
+ * found, or its code has no coding with a system and a code: then
  * the rule cannot see it, and the server says so.
  */
 export function withMedicationCode(resource, byId, read = new Map(), fhirServer = undefined) {

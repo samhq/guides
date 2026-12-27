@@ -138,7 +138,7 @@ test("bp-follow-up: an order recorded as a plan, as some EHRs record reported me
 
 test("bp-follow-up: a medicine named by reference to a Medication counts once the service resolves it", async () => {
   const readings = [bp(40, 150, 95), bp(10, 150, 95)];
-  // Straight to the rule, unresolved, the reference has no code: the rule wrongly sees no treatment.
+  // Straight to the rule, with no Medication in the data: the rule wrongly sees no treatment.
   assert.equal((await viewCards(...readings, byReference("amlodipine"))).length, 1);
   // Through gather(), as the server does, the included Medication supplies the code.
   const req = request("patient-view", { prefetch: {

@@ -46,8 +46,10 @@ define "Raised twice":
 
 // Any active request counts as treatment: an order in any of its forms, or a plan, which is how
 // some EHRs record medicines the patient reports taking (US Core, for example). A request with
-// doNotPerform true says the medicine must not be given, so it is not treatment. Only requests
-// coded inline match the retrieve; the service copies the code in from a referenced Medication.
+// doNotPerform true says the medicine must not be given, so it is not treatment. The service
+// copies the code in from a Medication that a request names by reference, and reports a request
+// whose Medication it cannot find, so the rule reads medicines by their inline code (Part 6 of
+// the CDS Hooks guide says why).
 define "Active antihypertensive orders":
   [MedicationRequest: "Antihypertensives"] M
     where M.status = 'active'
