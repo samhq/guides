@@ -111,3 +111,9 @@ date,path,referrer_host,referrer_path,pageviews
 2026-12-24,/words/,healthdataguides.com,/,1
 2026-12-25,/,,,2
 2026-12-25,/,dataindex.pro,,1
+2026-12-26,/,,,3
+2026-12-26,/,healthdataguides.com,/dicom/dicomweb/,2
+2026-12-26,/,healthdataguides.com,/run-the-examples/,2
+2026-12-26,/dicom/,healthdataguides.com,/,1
+2026-12-26,/dicom/dicomweb/,healthdataguides.com,/dicom/viewers/,1
+2026-12-26,/dicom/viewers/,healthdataguides.com,/dicom/,1
