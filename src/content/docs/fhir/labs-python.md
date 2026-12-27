@@ -84,14 +84,14 @@ obs = {
 fhir_json(session.post(f"{BASE}/Observation", json=obs, timeout=30))
 
 # Search, following all pages
-for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "_sort": "-date"}):
+for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "status": "final,amended,corrected", "_sort": "-date"}):
     q = o.get("valueQuantity", {})
     print(o["id"], o.get("effectiveDateTime"), q.get("value"), q.get("unit"))
 ```
 
-Things to notice: `parse_float=Decimal` keeps `7.20` as `Decimal('7.20')`, not a float. Paging follows `next` links. Errors print the server’s OperationOutcome text. `Cache-Control: no-cache` matters when you run the script twice within a minute: without it, HAPI answers the second search from its cache, and the list misses the Observation you just added (B3 says more).
+Things to notice: `parse_float=Decimal` keeps `7.20` as `Decimal('7.20')`, not a float. The search asks only for results with `status` `final`, `amended` or `corrected`, so one entered in error is never listed ([Part 3](../anatomy-of-a-resource/#modifier-elements-the-ones-you-must-not-ignore)). Paging follows `next` links. Errors print the server’s OperationOutcome text. `Cache-Control: no-cache` matters when you run the script twice within a minute: without it, HAPI answers the second search from its cache, and the list misses the Observation you just added (B3 says more).
 
-One catch with `Decimal`: the standard `json` module cannot serialise it, so `session.put(..., json=resource)` fails with a `TypeError` on a resource you parsed this way. When you send such a resource back, serialise it yourself with a Decimal-aware encoder, such as `simplejson.dumps(resource, use_decimal=True)`, and pass the result as `data=`.
+One catch with `Decimal`: the standard `json` module cannot serialise it. `session.put(..., json=resource)` on a resource you parsed this way fails with a `TypeError`, unless `simplejson` happens to be installed, in which case `requests` quietly uses it instead (the workbench has it, so there it works). Do not depend on which library is installed: serialise the resource yourself with a Decimal-aware encoder, such as `simplejson.dumps(resource, use_decimal=True)`, and pass the result as `data=`.
 
 **B2. Typed models with `fhir.resources`.**
 
@@ -113,7 +113,7 @@ p = Patient.model_validate({
 print(p.name[0].family)                   # Rahman
 print(p.model_dump_json(exclude_none=True))  # back to JSON; the partial date stays "1988"
 
-obs = Observation.model_validate(next(search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}"})))  # uses B1's helpers
+obs = Observation.model_validate(next(search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "status": "final,amended,corrected"})))  # uses B1's helpers
 if obs.valueQuantity:
     print(obs.valueQuantity.value)          # a Decimal
 ```

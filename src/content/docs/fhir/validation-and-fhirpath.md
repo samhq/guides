@@ -107,6 +107,14 @@ And on Observations and Bundles:
 | `Patient.extension('http://example.org/fhir/StructureDefinition/preferred-script').value` | An extension’s value |
 | `Observation.subject.resolve()` | Follow a reference, where the engine can |
 
+To try an expression yourself, the Python library `fhirpathpy` (in the workbench) evaluates it on a resource, from `examples/fhir`:
+
+```bash
+python3 -c "import json; from fhirpathpy import evaluate; print(evaluate(json.load(open('validate/amina.json')), 'Patient.birthDate'))"
+```
+
+It prints `['1988-04-12']`: a collection, as the next point explains.
+
 A few ideas make FHIRPath predictable:
 
 - **Everything is a collection.** A single value is a collection of one. A missing value is an empty collection, not an error.
@@ -131,11 +139,11 @@ Good libraries exist for most stacks: [fhirpath.js](https://github.com/HL7/fhirp
 
    <details><summary>What you should see</summary>
 
-   `name.where(use = 'official').family.exists()`, which gives `[True]` for Amina. In Python: `from fhirpathpy import evaluate; evaluate(json.load(open("validate/amina.json")), "name.where(use = 'official').family.exists()")`.
+   `name.where(use = 'official').family.exists()`, which gives `[True]` for Amina. In Python, from `examples/fhir`: `import json; from fhirpathpy import evaluate; print(evaluate(json.load(open("validate/amina.json")), "name.where(use = 'official').family.exists()"))`.
 
    </details>
 
-2. Add `"gender": "f"` to a copy of `validate/amina.json` and validate it. Which kind of check catches it?
+2. In a copy of `validate/amina.json`, change `"gender": "female"` to `"gender": "f"` and validate it. Which kind of check catches it?
 
    <details><summary>What you should see</summary>
 

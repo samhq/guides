@@ -3,7 +3,7 @@ package labc
 import ca.uhn.fhir.context.FhirContext
 import org.hl7.fhir.r4.model.*
 
-/** Lab C from the FHIR guide (Part 18), in Kotlin: step C6, with checks. */
+/** Lab C from the FHIR guide ("Hands-on labs: Java and Kotlin"), in Kotlin: step C6, with checks. */
 fun main(args: Array<String>) {
     val base = args.firstOrNull() ?: "http://localhost:8080/fhir"
 

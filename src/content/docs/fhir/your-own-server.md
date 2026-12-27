@@ -24,7 +24,7 @@ Wait about a minute for it to start, then:
 curl -s http://localhost:8080/fhir/metadata | head -c 300
 ```
 
-The tag pins a version (HAPI FHIR 9.0.0), which is what this guide's labs, Part 13 and the capstone were tested with; `latest` changes under you. Your base URL is `http://localhost:8080/fhir`. There is also a simple web interface at `http://localhost:8080`. By default this image uses an embedded H2 database inside the container, so the data disappears when you remove the container. For anything longer-lived, configure PostgreSQL through the [hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter) project, which documents every setting.
+The tag pins a version (HAPI FHIR 9.0.0), which is what this guide's labs, [Part 13](../designing-an-ig/) and the capstone were tested with; `latest` changes under you. Your base URL is `http://localhost:8080/fhir`. There is also a simple web interface at `http://localhost:8080`. By default this image uses an embedded H2 database inside the container, so the data disappears when you remove the container. For anything longer-lived, configure PostgreSQL through the [hapi-fhir-jpaserver-starter](https://github.com/hapifhir/hapi-fhir-jpaserver-starter) project, which documents every setting.
 
 ## Other servers worth knowing
 
@@ -44,14 +44,21 @@ All of them speak the same REST API, but they differ in search coverage, conditi
 
 [Synthea](https://github.com/synthetichealth/synthea) generates realistic but fake patient histories: births, diseases, visits, medications and lab results over a lifetime. It outputs FHIR R4 transaction Bundles, one per patient.
 
-In the workbench, Synthea is already installed: run `synthea -p 20`. Elsewhere, with Java, download the release the guide was tested with:
+Work in a folder of your own: Synthea writes to `output/` in the folder it runs in, and from `examples/fhir`, folders named `my-…` are ignored by git. In the workbench, Synthea is already installed:
+
+```bash
+mkdir my-synthea && cd my-synthea
+synthea -s 2026 -cs 2026 -r 20261201 -e 20261201 -p 20
+```
+
+Elsewhere, with Java, download the release the guide was tested with, and run it the same way:
 
 ```bash
 curl -L -O https://github.com/synthetichealth/synthea/releases/download/v4.0.0/synthea-with-dependencies.jar
-java -jar synthea-with-dependencies.jar -p 20
+java -jar synthea-with-dependencies.jar -s 2026 -cs 2026 -r 20261201 -e 20261201 -p 20
 ```
 
-`-p 20` asks for 20 living patients. Synthea also keeps the records of anyone who died during their simulated lives, so it reports a few more ("You've just generated 25 patients!" in one run). The Bundles appear in `output/fhir/`. Load them into your server. Load the `hospitalInformation*` and `practitionerInformation*` files first, because the patient Bundles reference them:
+`-p 20` asks for 20 living patients. `-s` and `-cs` fix the seeds for patients and clinicians, and `-r` and `-e` the date the simulation is run as, so every reader gets the same people with the same histories. Synthea also keeps the records of anyone who died during their simulated lives, so it reports more: with these settings, "You've just generated 25 patients!" (20 alive, 5 dead), in one to two minutes. The Bundles appear in `output/fhir/`. Load them into your server. Load the `hospitalInformation*` and `practitionerInformation*` files first, because the patient Bundles reference them:
 
 ```bash
 for f in output/fhir/hospitalInformation*.json output/fhir/practitionerInformation*.json; do
@@ -62,13 +69,13 @@ for f in output/fhir/[A-Z]*_*.json; do
 done
 ```
 
-Loading 20 patients takes a minute or two and adds about 100 MB to the server's database. Later labs still pass with these patients loaded, but some counts in their output are larger than the pages show, because they now include Synthea's data.
+Loading these 25 patients takes a few minutes (3 to 4 minutes in our runs) and adds about 100 MB to the server's database. Later labs still pass with these patients loaded, but some counts in their output are larger than the pages show, because they now include Synthea's data.
 
 Synthea’s default population is American, with US codes such as RxNorm. That is fine for learning the API. For local realism, you would generate data that matches your own country’s profiles and terminology. Synthea's software is Apache 2.0 and the project describes the generated records as public domain; the SNOMED CT, LOINC and RxNorm codes inside them still carry their own terms ([terminologies guide](../../terminology/)).
 
 ## Running HAPI for real
 
-The starter image is configured for trying things out. Four things change when a server holds data someone depends on. `server/admin.sh` in `examples/fhir` runs the commands in this section against the local server, with checks, and CI runs it (from `examples/fhir`: `sh server/admin.sh`; it takes a couple of minutes).
+The starter image is configured for trying things out. Four things change when a server holds data someone depends on. `server/admin.sh` in `examples/fhir` runs the commands in this section against the local server, with checks, and CI runs it (from `examples/fhir`: `sh server/admin.sh`; on a fresh server it takes a minute or two, mostly waiting for the reindex below).
 
 ### A real database
 
@@ -107,7 +114,7 @@ curl -s -X PUT "http://localhost:8080/fhir/SearchParameter/preferred-script" \
   -H 'Content-Type: application/fhir+json' --data @server/searchparameter-preferred-script.json
 ```
 
-HAPI reloads its search parameters about once a minute, and by default then schedules a **reindex** of the resources the new parameter applies to, so the search starts finding existing patients a minute or two later. Other servers, or HAPI with that setting (`hapi.fhir.mark_resources_for_reindexing_upon_search_parameter_change`) off, need the reindex started by hand:
+HAPI knows the new parameter as soon as it is stored: a search with it is accepted at once, and resources stored from then on are indexed for it as they are stored. Resources that were already on the server are found only after a **reindex**, which HAPI schedules by default; in our runs on a fresh server, the patient stored before the parameter was found about a minute later. Other servers, or HAPI with that setting (`hapi.fhir.mark_resources_for_reindexing_upon_search_parameter_change`) off, need the reindex started by hand:
 
 ```bash
 curl -s -X POST "http://localhost:8080/fhir/\$reindex" -H 'Content-Type: application/fhir+json' \
@@ -120,25 +127,30 @@ It answers that the job has been accepted, with a URL to poll. On a large databa
 
 HAPI keeps the results of a search for a minute and answers an identical search from that copy. That is why the labs send `Cache-Control: no-cache` when they need fresh results:
 
+<!-- check-output dir=examples/fhir run="sh server/admin.sh" -->
 ```text
+...
 == The search cache
 ok   the same search again, within a minute: the cached answer: 0
 ok   with Cache-Control: no-cache: the new patient: 1
+...
 ```
 
 The setting is `hapi.fhir.reuse_cached_search_results_millis`. A server that applications poll heavily benefits from it; one whose clients must see their own writes at once may not.
 
 ### Erasing for good
 
-A delete hides a resource but keeps its history ([Part 7](../the-rest-api/#things-to-try)). For an erasure request, where the law requires the data to be gone, HAPI has **`$expunge`**, which removes deleted resources and old versions from the database:
+A delete hides a resource but keeps its history ([Part 7](../the-rest-api/#things-to-try)). For an erasure request, where the law requires the data to be gone, HAPI has **`$expunge`**, which removes deleted resources and old versions from the database. In place of `<id>`, use the id of a patient you have deleted, such as the one from [Part 7](../the-rest-api/#things-to-try)'s first exercise:
 
 ```bash
-curl -s -X POST "http://localhost:8080/fhir/Patient/2721/\$expunge" -H 'Content-Type: application/fhir+json' \
+curl -s -X POST "http://localhost:8080/fhir/Patient/<id>/\$expunge" -H 'Content-Type: application/fhir+json' \
   -d '{"resourceType":"Parameters","parameter":[{"name":"expungeDeletedResources","valueBoolean":true},
        {"name":"expungePreviousVersions","valueBoolean":true}]}'
 ```
 
+<!-- check-output dir=examples/fhir run="sh server/admin.sh" -->
 ```text
+...
 == Erasing for good
 ok   after a delete, the history still has both versions: 2
 ok   $expunge removes them: 2
@@ -160,7 +172,7 @@ ok   afterwards the server has never heard of it: 404
 
    <details><summary>What you should see</summary>
 
-   It is quicker: the SearchParameter already exists and its index entries are there, so the search finds patients at once. On a fresh server, HAPI first has to load the new parameter and reindex. The script's checks pass either way, because they wait for the result rather than for a fixed time.
+   Much quicker: in our test on HAPI 9.0.0, 67 seconds on a fresh server, then 1 second. Not because the parameter is still there: the script deletes the SearchParameter and stores it again on every run (both runs print `store the SearchParameter: 201`). But deleting it did not remove the index entries made while it existed: the first run's patient was indexed by the reindex during that run, so the second run's search finds it at once. On a fresh server, no patient has been indexed for the parameter yet, so the search waits for the reindex. The script's checks pass either way, because they wait for the result rather than for a fixed time.
 
    </details>
 

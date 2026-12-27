@@ -61,11 +61,13 @@ class Receiver(BaseHTTPRequestHandler):
 
 Then the script records a blood pressure and a weight for the patient:
 
+<!-- check-output dir=examples/fhir run="python3 subscriptions/run.py" mask="(Subscription|Observation)/\d+" mask="_jobId=\S+" mask="after \d+ polls?, \d+ s" mask="Observation \d+, Patient \d+" -->
 ```text
 == Subscriptions: tell me when Amina has a new reading
 ok   the server turns the Subscription from requested to active: Subscription/2710
 ok   one notification: the blood pressure, not the weight: PUT /notify/Observation/2711
 ok   it carries the whole resource, as the payload asked
+...
 ```
 
 HAPI delivers a rest-hook with a payload as a `PUT` to the endpoint, followed by the resource's type and id. The ids vary between runs.
@@ -83,18 +85,25 @@ R5 redesigned Subscriptions around published topics, and the **Subscriptions R5 
 Bulk Data exports many resources at once, as files, in three steps: kick off, poll, download. The script exports the Patients and Observations created since it started:
 
 ```bash
-curl -s -i "http://localhost:8080/fhir/\$export?_type=Patient,Observation&_since=2026-12-24T12:10:00+00:00" \
+curl -s -i "http://localhost:8080/fhir/\$export?_type=Patient,Observation&_since=2026-12-24T12:10:00%2B00:00" \
   -H 'Accept: application/fhir+json' -H 'Prefer: respond-async'
 ```
 
+The `+` of the time zone is written `%2B`: in a URL's query, a plain `+` means a space, and the server would refuse the time with `400`. (Python's `requests`, which the script uses, encodes it for you.) Use a time a little before you ran the script.
+
+<!-- check-output dir=examples/fhir run="python3 subscriptions/run.py" mask="(Subscription|Observation)/\d+" mask="_jobId=\S+" mask="after \d+ polls?, \d+ s" mask="Observation \d+, Patient \d+" -->
 ```text
+...
 == Bulk Data: export what this run created
 ok   kick-off: 202 Accepted, with a status URL in Content-Location: http://localhost:8080/fhir/$export-poll-status?_jobId=a1939301-b8cd-4d...
 ok   poll: 202 while it runs, then 200 with a manifest: after 2 polls, 120 s
 ok   download: one NDJSON line per resource: Observation 2, Patient 1
+...
 ```
 
-- **Kick off.** `Prefer: respond-async` is required: the server answers `202 Accepted` at once, with a status URL in `Content-Location`. `_type` limits the resource types and `_since` the time; Bulk Data 4.0.0 adds more, such as `_typeFilter` to send a search per type.
+The export asks for what changed since two seconds before the script started, so the counts are 2 Observations and 1 Patient when nothing else ran just before it; another lab's resources from those seconds, such as [Part 19](../your-own-server/)'s patients, are counted too. The job id and the timing vary.
+
+- **Kick off.** `Prefer: respond-async` is required: the server answers `202 Accepted` at once, with a status URL in `Content-Location`. `_type` limits the resource types and `_since` the time; there are other kick-off parameters, such as `_typeFilter`, which sends a search per type.
 - **Poll.** The status URL answers `202` while the job runs, with a `Retry-After` header saying when to ask again (HAPI says two minutes; the script obeys it), then `200` with a **manifest**: the time the export reflects (`transactionTime`), and a list of output files, one or more per resource type.
 - **Download.** Each file is **NDJSON**: one resource per line, ready to load into a database or an analytics tool line by line. HAPI serves them as Binary resources.
 
@@ -124,7 +133,7 @@ These change `subscriptions/run.py`; undo each change afterwards with `git check
 
    <details><summary>What you should see</summary>
 
-   One entry, of type `Patient`, with as many lines as the server has patients created since `_since`. Ask only for the types you need: exports are big, and every extra type is more data to protect.
+   One entry, of type `Patient`, with as many lines as the server has patients created or changed since `_since`. Ask only for the types you need: exports are big, and every extra type is more data to protect.
 
    </details>
 

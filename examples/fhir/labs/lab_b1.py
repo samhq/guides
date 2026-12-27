@@ -1,8 +1,8 @@
-"""Lab B1 from the FHIR guide (Part 17): plain HTTP with requests.
+"""Lab B1 from the FHIR guide ("Hands-on labs: Python"): plain HTTP with requests.
 
     python3 labs/lab_b1.py [base URL, default http://localhost:8080/fhir]
 
-Run it on your own server (Part 19). Requires: pip install requests
+Run it on your own server ("Running your own server"). Requires: pip install requests
 """
 import sys
 from decimal import Decimal
@@ -71,11 +71,11 @@ obs = {
 fhir_json(session.post(f"{BASE}/Observation", json=obs, timeout=30))
 
 # Search, following all pages
-for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "_sort": "-date"}):
+for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "status": "final,amended,corrected", "_sort": "-date"}):
     q = o.get("valueQuantity", {})
     print(o["id"], o.get("effectiveDateTime"), q.get("value"), q.get("unit"))
 
 # Checks, so this lab can run in CI
 assert r.status_code in (200, 201)
-assert [o["valueQuantity"]["value"] for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}"})][0] == Decimal("7.2")
+assert [o["valueQuantity"]["value"] for o in search_all(f"{BASE}/Observation", {"subject": f"Patient/{pid}", "status": "final,amended,corrected"})][0] == Decimal("7.2")
 print("Lab B1 ok")

@@ -8,7 +8,7 @@ sidebar:
 
 [Part 14](../security/#smart-app-launch) described SMART App Launch: how an app gets an access token for a FHIR server. The capstone in [Part 21](../capstone/) used a server that needed no token at all. This part closes that gap. You build a small app that launches with SMART, run it against an authorization server on your own computer, and test every step, including the ones that should fail.
 
-The app is written **without a SMART library**, so each step is a short function you can read. In production, use a maintained library (Part 14 names some); having written the steps once, you will know what it does for you and what to check when a launch fails.
+The app is written **without a SMART library**, so each step is a short function you can read. In production, use a maintained library ([Part 14](../security/) names some); having written the steps once, you will know what it does for you and what to check when a launch fails.
 
 The scenario: Dr Kwame Osei is seeing Grace Okafor, who has hypertension. From inside the EHR he opens **Hypertension review**, a small app that shows her blood pressure readings and lets him record a new one. Later, another patient, Tomás Rivera, opens the same app himself, from home. And every night a service with no user counts the readings for a report.
 
@@ -171,13 +171,15 @@ http://localhost:9000/v/r4/auth/authorize
   client_id=htn-review
   redirect_uri=http://localhost:8000/callback
   scope=launch openid fhirUser offline_access patient/Patient.r patient/Observation.rs patient/Observation.c
-  state=RSspCjLjniWTwPvazB5pqg
+  state=I5cant5Lprmr_0ridksdiQ
   aud=http://localhost:9000/v/r4/fhir
-  code_challenge=o-Hdl3mNQE9TGaR3LdH0ZJRqGXB6svKyCd6l6v4C7xE
+  code_challenge=6rcWRBUWQrWCV7ey1oabtyr8G9M60GT4m7dAOt4BEpk
   code_challenge_method=S256
-  nonce=oqOiTdqVxVCvTT72bCNPdg
-  launch=WzAsInNtYXJ0LWFtaW5hIiwic21hcnQtb3NlaSIsInNtYXJ0LWFtaW5hLXZpc2l0IiwwLDAsMSwiIiwi...
+  nonce=Ae1Y2iCEmOHvNKWL0VqRNA
+  launch=WzAsInNtYXJ0LWdyYWNlIiwic21hcnQtb3NlaSIsInNtYXJ0LWdyYWNlLXZpc2l0IiwwLDAsMSwiIiwi...
 ```
+
+`state`, `code_challenge` and `nonce` are new random values on every launch. The `launch` value is the one the EHR passed in, handed back unchanged. (This block is from one launch, decoded by hand; CI does not compare it, though `run.py` prints the start of the same URL and checks its parts.)
 
 `aud` is the `iss`: the server the token is for. The **scopes** ask for exactly what the app needs ([Part 14](../security/#smart-scopes)):
 
@@ -195,7 +197,7 @@ http://localhost:9000/v/r4/auth/authorize
 The user logs in and approves the app (in an EHR launch the user is usually already logged in), and the server sends the browser back:
 
 ```text
-http://localhost:8000/callback?code=eyJhbGciOiJIUzI1NiIs...&state=RSspCjLjniWTwPvazB5pqg
+http://localhost:8000/callback?code=eyJhbGciOiJIUzI1NiIs...&state=I5cant5Lprmr_0ridksdiQ
 ```
 
 ## 4. The callback and the code exchange
@@ -286,7 +288,7 @@ class Fhir:
                                      "Accept": "application/fhir+json"})
 ```
 
-The app reads `Patient/smart-grace` and her blood pressure panels, and records a new reading with the patient, the encounter and the practitioner from the launch:
+The app reads `Patient/smart-grace` and her blood pressure panels that stand (`status=final,amended,corrected`: a reading entered in error never reaches the chart, which `run.py` checks), and records a new reading with the patient, the encounter and the practitioner from the launch:
 
 ```python
 observation = {
@@ -426,7 +428,7 @@ The first two are the app's job, and no server can do them for it.
 The launcher is a tool for testing apps, not a model of a secure server. `run.py` records each of these as a check, so a change in the launcher shows up in CI:
 
 - **A request with no token at all is answered.** The launcher checks a token only if there is one. A real server answers 401.
-- **A token is not limited to its scopes.** Tomás's token, for `patient/Observation.rs` with Tomás in context, can read Grace's readings. A real server must refuse, or return only Tomás's data. Enforcing scopes is the resource server's job, and it is where real servers differ most: ask your vendor exactly how they do it. [Part 23](../securing-a-server/) builds a gateway that enforces them, and tests exactly these two holes.
+- **A token is not limited to its scopes.** Tomás's token, for `patient/Observation.rs` with Tomás in context, can read Grace's readings. A real server must refuse, or return only Tomás's data. Enforcing scopes is the resource server's job, and it is where real servers differ most: ask your vendor exactly how they do it. [Part 23](../securing-a-server/) explains what a resource server must check, and the tools that do it.
 - **A denied launch ends at the launcher.** When the user presses *Deny*, the launcher shows an error itself. OAuth says the server should redirect back to the app with `error=access_denied`, so the app can say what happened; `app.py` handles that, but this launcher never sends it.
 - **Any client and any password.** There is no client registration: any `client_id` and any redirect URI are accepted. A real server accepts only registered clients, and sends codes only to their registered redirect URIs.
 
@@ -440,7 +442,9 @@ python3 run.py
 
 It loads the test data, starts the app, then plays the EHR and the browser for each launch above:
 
+<!-- check-output dir=examples/fhir/smart-launch run="python3 run.py http://localhost:9000 http://localhost:8090/fhir" mask="reading that stands on the server: \d+" -->
 ```text
+...
 == Discovery
      authorize: http://localhost:9000/v/r4/auth/authorize
      token:     http://localhost:9000/v/r4/auth/token
@@ -453,11 +457,13 @@ ok   it supports EHR and standalone launch, public clients and v2 scopes
      3. server sends  http://localhost:8000/callback?code=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjb250ZXh0Ijp7I...
 ok   authorize request: response_type=code, aud is the iss, launch passed back
 ok   authorize request: PKCE challenge with S256, and a state
+...
 ok   token has the patient and encounter in context
 ok   ID token signature, issuer, audience and nonce verified; fhirUser is the practitioner: Practitioner/smart-osei
 ok   need_patient_banner is false: the EHR already shows the patient
 ok   app shows Grace's three readings, with no banner of its own
 ok   a new reading is saved with the patient, the encounter and the practitioner
+ok   marked entered-in-error, the reading leaves the app's chart: 3 readings shown
 
 == What the app checks
 ok   a callback with a state the app did not issue is refused
@@ -465,8 +471,8 @@ ok   a launch naming an unknown iss is refused before any request
 ok   look-alike servers are refused even if the list entry has no trailing slash: https://ehr.example.org.attacker.net/fhir, https://ehr.example.org@attacker.net/fhir
 
 == What the token endpoint checks
-ok   a code exchange with the wrong PKCE verifier is refused: token endpoint refused: HTTP 401 {"error":"invalid_grant",...
-ok   a code exchange with a different redirect_uri is refused: token endpoint refused: HTTP 401 {"error":"invalid_request",...
+ok   a code exchange with the wrong PKCE verifier is refused: token endpoint refused: HTTP 401 {"error":"invalid_grant","error_description":"Invalid gra
+ok   a code exchange with a different redirect_uri is refused: token endpoint refused: HTTP 401 {"error":"invalid_request","error_description":"Invalid r
 ok   a FHIR request with a tampered token gets 401
 
 == Refresh
@@ -478,10 +484,11 @@ ok   the server picked the patient; fhirUser is the patient
 ok   app shows his two readings and its own banner, and no form: no write scope
 
 == Backend services: a nightly report with no user
+...
 ok   a signed client assertion gets a token with system/Observation.rs
-ok   the service counts every blood pressure reading on the server: 6
-ok   a token request with a key that was not registered is refused: token endpoint refused: HTTP 401 {"error":"invalid_client",...
-ok   a token request with a patient/ scope is refused: token endpoint refused: HTTP 401 {"error":"invalid_scope",...
+ok   the service counts every blood pressure reading that stands on the server: 5
+ok   a token request with a key that was not registered is refused: token endpoint refused: HTTP 401 {"error":"invalid_client","error_description":"Invalid to
+ok   a token request with a patient/ scope is refused: token endpoint refused: HTTP 401 {"error":"invalid_scope","error_description":"Invalid sco
 
 == What this test launcher does not check (a real server must)
 ok   a request with no token at all is still answered: HTTP 200
@@ -491,11 +498,11 @@ ok   a denied launch ends at the launcher, not back at the app with error=access
 All checks passed
 ```
 
-(Trimmed slightly.) In the EHR launch, `run.py` asks the launcher to act as an EHR that shows the patient itself, so `need_patient_banner` is false and the app shows no banner. For the standalone launch, it tells the launcher to skip the login and approval pages, which a test cannot click.
+(Trimmed where the `...` lines are.) The count of blood pressure readings is 5 on a server with only this part's data, and higher after the capstone or other labs. In the EHR launch, `run.py` asks the launcher to act as an EHR that shows the patient itself, so `need_patient_banner` is false and the app shows no banner. For the standalone launch, it tells the launcher to skip the login and approval pages, which a test cannot click.
 
 ## From here to production
 
-- **Use a library.** A maintained SMART client library handles discovery, PKCE, state, refresh and the ID token, and is tested against many servers. You now know what to look for in its settings.
+- **Use a library.** A maintained SMART client library handles discovery, PKCE, state and refresh, and is tested against many servers. You now know what to look for in its settings. Check what it does with the ID token: some only decode it, without checking its signature, issuer, audience, expiry or nonce, as [Lab D](../labs-javascript/#write-it) shows for fhirclient. Then the app must verify the token itself before it trusts who the user is.
 - **Register the app** with each server: its client id, its redirect URIs, the scopes it may request, and, for a confidential client or a backend service, its credentials or public keys.
 - **Keep tokens on the server side.** This app keeps tokens in server memory and gives the browser only a session cookie. A browser-only app has to keep tokens in the browser; keep them in memory there, not in local storage.
 - **Expect less than you asked for.** Scopes can be cut down, launch context can be missing, tokens expire early. Handle each, as `app.py` does.
@@ -504,9 +511,31 @@ All checks passed
 
 ## Things to try
 
-1. Remove `patient/Observation.c` from `EHR_SCOPE` in `app.py` and launch again: the *Record a reading* form disappears, because the app shows it only when the scope is granted.
-2. Start the app with `TRUSTED_ISS=http://localhost:9999/ python3 app.py` and launch from the launcher: the app refuses, because the launcher's address is no longer on its list.
-3. Tick **Simulate launch within the EHR UI** in the launcher and launch again. The app opens inside a mock EHR, and its own patient banner disappears: the token now says `need_patient_banner: false`, because the EHR around the app is meant to show the patient. (With this set-up, the mock EHR's own header shows the patient as *Unknown*; the app is not affected.)
+These three need a browser and the launcher's pages, so CI does not run them. Undo changes to `app.py` afterwards with `git checkout app.py`.
+
+1. Remove `patient/Observation.c` from `EHR_SCOPE` in `app.py` and launch again. What changes on the app's page?
+
+   <details><summary>What you should see</summary>
+
+   The *Record a reading* form disappears. The app shows it only when the token's scope includes `patient/Observation.c`, and the launcher grants only what the app asked for.
+
+   </details>
+
+2. Start the app with `TRUSTED_ISS=http://localhost:9999/ python3 app.py` and launch from the launcher. What happens?
+
+   <details><summary>What you should see</summary>
+
+   The app refuses with *Unknown FHIR server* (HTTP 400), before it sends any request: the launcher's address is no longer on its list of trusted servers.
+
+   </details>
+
+3. Tick **Simulate launch within the EHR UI** in the launcher and launch again. What happens to the app's patient banner, and why?
+
+   <details><summary>What you should see</summary>
+
+   The app opens inside a mock EHR, and its own patient banner disappears: the token now says `need_patient_banner: false`, because the EHR around the app is meant to show the patient. (With this set-up, the mock EHR's own header shows the patient as *Unknown*; the app is not affected.)
+
+   </details>
 
 ## Sources
 

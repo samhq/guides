@@ -1,4 +1,4 @@
-"""Lab B2 from the FHIR guide (Part 17): typed models with fhir.resources.
+"""Lab B2 from the FHIR guide ("Hands-on labs: Python"): typed models with fhir.resources.
 
     python3 labs/lab_b2.py [base URL, default http://localhost:8080/fhir]
 
@@ -24,7 +24,7 @@ print(p.model_dump_json(exclude_none=True))   # back to JSON; the partial date s
 assert '"birthDate":"1988"' in p.model_dump_json(exclude_none=True)
 
 # A resource from the server, as a typed object
-bundle = requests.get(f"{BASE}/Observation", params={"code": "http://loinc.org|4548-4"},
+bundle = requests.get(f"{BASE}/Observation", params={"code": "http://loinc.org|4548-4", "status": "final,amended,corrected"},
                       headers={"Accept": "application/fhir+json", "Cache-Control": "no-cache"},
                       timeout=30).json()
 obs = Observation.model_validate(bundle["entry"][0]["resource"])

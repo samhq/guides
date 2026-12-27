@@ -1,4 +1,4 @@
-"""Every launch in Part 22 of the FHIR guide, played without a browser, with checks.
+"""Every launch in the FHIR guide's "Launching an app with SMART", played without a browser, with checks.
 
     python3 run.py [launcher URL] [FHIR server URL]
     defaults: http://localhost:9000  http://localhost:8090/fhir
@@ -140,6 +140,12 @@ saved = requests.get(f"{FHIR_DIRECT}/Observation", params={"patient": "smart-gra
 check("a new reading is saved with the patient, the encounter and the practitioner",
       response.status_code == 302 and saved["encounter"]["reference"] == "Encounter/smart-grace-visit"
       and saved["performer"][0]["reference"] == "Practitioner/smart-osei")
+saved["status"] = "entered-in-error"          # the reading was typed against the wrong patient
+requests.put(f"{FHIR_DIRECT}/Observation/{saved['id']}", json=saved, timeout=60,
+             headers={"Content-Type": "application/fhir+json"}).raise_for_status()
+page = browser.get(f"{APP}/", timeout=60)
+check("marked entered-in-error, the reading leaves the app's chart", readings_in(page.text) == 3,
+      f"{readings_in(page.text)} readings shown")
 
 # --- What the app checks ------------------------------------------------------
 
@@ -209,9 +215,9 @@ backend_config = smart.discover(backend_base)
 token = backend_service.get_token(backend_config, private_key=key, kid="htn-nightly-1",
                                   client_id="htn-nightly", scope="system/Observation.rs")
 total = smart.Fhir(backend_base, token["access_token"]).get(
-    "Observation", code="http://loinc.org|85354-9", _summary="count").json()["total"]
+    "Observation", code="http://loinc.org|85354-9", status="final,amended,corrected", _summary="count").json()["total"]
 check("a signed client assertion gets a token with system/Observation.rs", token.get("scope") == "system/Observation.rs")
-check("the service counts every blood pressure reading on the server", total >= 6, f"{total}")
+check("the service counts every blood pressure reading that stands on the server", total >= 5, f"{total}")
 for name, kwargs in (("a key that was not registered", {"private_key": backend_service.new_key(), "scope": "system/Observation.rs"}),
                      ("a patient/ scope", {"private_key": key, "scope": "patient/Observation.rs"})):
     try:

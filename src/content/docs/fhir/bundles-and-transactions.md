@@ -132,17 +132,19 @@ Use a batch when the entries are unrelated, for example to read 30 resources in 
 
 Keep transactions to a reasonable size, typically a few hundred entries. Very large transactions hold database locks for a long time, and many servers impose limits.
 
-## Try it
+## Run it
 
-The Bundle above is `examples/fhir/transaction-bundle.json`. With the server and the variables from [Part 7](../the-rest-api/#try-it), from `examples/fhir`, post it twice:
+The Bundle above is `examples/fhir/transaction-bundle.json`. With the server and the variables from [Part 7](../the-rest-api/#run-it), from `examples/fhir`, post it twice:
 
 ```bash
 curl -s -X POST "$B" -H "$H" --data @transaction-bundle.json
 ```
 
-The response is a `transaction-response` Bundle; the status of each entry, in order:
+The response is a `transaction-response` Bundle. `sh try/rest.sh` posts it twice too, and prints the status of each entry, in order:
 
+<!-- check-output dir=examples/fhir run="sh try/rest.sh" mask="Patient/\d+" mask="first: \['[^']*'" -->
 ```text
+...
 first: ['201 Created', '201 Created']
 second: ['200 OK', '201 Created']
 ```
@@ -159,11 +161,11 @@ The second time, the Patient already exists (`200 OK`), but the Observation is c
 
    </details>
 
-2. Break the transaction: in a copy, give the patient a new national id and set the Observation's `status` to `done`, which is not a valid code. Post it, then search for the new patient.
+2. Break the transaction: in a copy, give the patient a new national id, in the resource and in `request.ifNoneExist` (otherwise the old `ifNoneExist` finds the existing Amina and nothing new is created anyway), and point the Observation's `subject` at `Patient/does-not-exist`. Post it, then search for the new patient. Then change the copy's `type` to `batch`, give the patient another new id, and post it again.
 
    <details><summary>What you should see</summary>
 
-   `400`, with an OperationOutcome naming `Unknown ObservationStatus code 'done'`, and a search count of 0: the valid Patient was not stored either. All or nothing is the point of a transaction. A `batch` with the same entries would store the Patient and report the Observation's error alone.
+   As a transaction: `400`, with an OperationOutcome saying `HAPI-1094: Resource Patient/does-not-exist not found, specified in path: Observation.subject`, and a search count of 0 for the new id: the Patient entry was valid, but nothing from the transaction was stored. All or nothing is the point of a transaction. As a batch: `200`, with a status for each entry: the Patient `201 Created` (or `200 OK` if you have posted it before), the Observation `400 Bad Request` with the same HAPI-1094 message. The patient is stored and the reading is not: each entry stands alone. `sh try/exercises.sh` runs both.
 
    </details>
 

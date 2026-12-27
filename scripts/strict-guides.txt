@@ -10,3 +10,4 @@ dicom
 cql
 smart
 terminology
+fhir

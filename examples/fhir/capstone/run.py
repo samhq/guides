@@ -1,7 +1,7 @@
-"""The FHIR guide's capstone (Part 21): a day at the clinic, against a real FHIR server.
+"""The FHIR guide's capstone: a day at the clinic, against a real FHIR server.
 
 Start a local HAPI FHIR server with the packages the IG builds on (see README.md), compile
-the Part 13 IG (python3 check_ig.py ig-design), then:
+the IG from "Designing an IG for a real setting" (python3 check_ig.py ig-design), then:
 
     python3 capstone/run.py [base URL, default http://localhost:8080/fhir]
 
@@ -11,8 +11,10 @@ on the same server, and on a server the labs use too.
 """
 import json
 import pathlib
+import re
 import sys
 import time
+from decimal import Decimal
 
 import requests
 
@@ -65,6 +67,7 @@ def load_ig_definitions():
             count += 1
     # Wait until the server has picked up the new search parameter.
     for _ in range(36):
+        # safety-ok: only asks whether the server knows the parameter; the result is not used
         if requests.get(f"{BASE}/Observation?position=x&_summary=count", timeout=30).status_code == 200:
             break
         time.sleep(5)
@@ -77,15 +80,30 @@ def remove_earlier_run():
     removed = 0
     identifier = f"{CLINIC_NUMBER}|CN-000123"
     fresh = {"Cache-Control": "no-cache", "Accept": "application/fhir+json"}
+    # safety-ok: clean-up must find every reading, whatever its status
     for search in (f"Observation?subject:Patient.identifier={identifier}",
                    f"Condition?subject:Patient.identifier={identifier}",
                    f"Patient?identifier={identifier}"):
         bundle = requests.get(f"{BASE}/{search}&_count=200&_elements=id", headers=fresh, timeout=60).json()
         for entry in bundle.get("entry", []):
             r = entry["resource"]
-            requests.delete(f"{BASE}/{r['resourceType']}/{r['id']}", timeout=60).raise_for_status()
+            delete(f"{BASE}/{r['resourceType']}/{r['id']}")
             removed += 1
     return removed
+
+
+def delete(url):
+    """A delete, tried again if HAPI refuses it for a version conflict (HAPI-0826). By default HAPI
+    reindexes existing resources in the background when a SearchParameter is created or changed
+    (JpaStorageSettings, markResourcesForReindexingUponSearchParameterChange); check_api.py loads
+    the IG's search parameter just before this, and a delete that meets the reindex of the same
+    resource is refused with 409 HAPI-0826, though no other client is writing. A few tries, then fail."""
+    for attempt in range(5):
+        r = requests.delete(url, timeout=60)
+        if r.status_code != 409 or "HAPI-0826" not in r.text:
+            break
+        time.sleep(2)
+    r.raise_for_status()
 
 
 def main():
@@ -127,11 +145,11 @@ def main():
 
     value_set = ig("ValueSet-hypertension.json")
     essential = {"system": SNOMED, "code": "59621000", "display": "Essential hypertension"}
-    diabetes = {"system": SNOMED, "code": "44054006", "display": "Diabetes mellitus type 2"}
+    diabetes = {"system": SNOMED, "code": "44054006", "display": "Type 2 diabetes mellitus"}
     ok1, _ = app.code_in_value_set(essential, value_set)
     check("59621000 Essential hypertension is in the hypertension value set", ok1)
     ok2, msg = app.code_in_value_set(diabetes, value_set)
-    check("44054006 Diabetes mellitus type 2 is not", not ok2, msg[:110])
+    check("44054006 Type 2 diabetes mellitus is not", not ok2, msg[:110])
 
     step("UC2: record two visits, in one transaction each")
     first = app.record_visit("CN-000123", good)
@@ -174,14 +192,37 @@ def main():
 
     step("UC3: review readings, a page at a time")
     for month, (s, d) in enumerate([(138, 88), (134, 86), (130, 84), (128, 82), (126, 80)], start=2):
-        app.record_visit("CN-000123", app.blood_pressure(
-            f"2027-{month:02d}-05T10:00:00+06:00", s, d, "sitting", nurse_ref, f"Patient/{pid}"))
+        newest = app.record_visit("CN-000123", app.blood_pressure(
+            f"2027-{month:02d}-05T10:00:00+06:00", s, d, "sitting", nurse_ref, f"Patient/{pid}"))[0]
     rows = app.readings(pid, page_size=3)
     for row in rows:
         print("    ", *row)
     check("all seven readings, across pages of three", len(rows) == 7, f"{len(rows)} readings")
     check("newest first", [r[0] for r in rows] == sorted((r[0] for r in rows), reverse=True))
     check("the corrected value is the one stored", rows[-1][1:3] == (128, 84), f"{rows[-1][1]}/{rows[-1][2]}")
+
+    step("A reading entered in error")
+    wrong, etag = app.read(newest)
+    wrong["status"] = "entered-in-error"
+    app.update(wrong, etag)
+    rows = app.readings(pid, page_size=3)
+    check("the review leaves out the reading marked entered-in-error", len(rows) == 6 and rows[0][0] == "2027-05-05",
+          f"{len(rows)} readings, newest {rows[0][0]}")
+
+    step("Exact numbers: read a result, change it, write it back")
+    creatinine = {"resourceType": "Observation", "status": "final", "subject": {"reference": f"Patient/{pid}"},
+                  "code": {"coding": [{"system": "http://loinc.org", "code": "2160-0",
+                                       "display": "Creatinine [Mass/volume] in Serum or Plasma"}]},
+                  "effectiveDateTime": "2027-06-05T10:00:00+06:00",
+                  "valueQuantity": {"value": Decimal("1.10"), "unit": "mg/dL", "system": "http://unitsofmeasure.org",
+                                    "code": "mg/dL"}}
+    lab = app._send("POST", "Observation", creatinine).headers["Location"].split("/_history")[0]
+    result, etag = app.read(lab)
+    result["note"] = [{"text": "Fasting sample"}]
+    app.update(result, etag)
+    stored = requests.get(lab, headers={"Accept": "application/fhir+json"}, timeout=60).text
+    check("a creatinine of 1.10, read and written back with a note added, is still 1.10 on the server",
+          bool(re.search(r'"value"\s*:\s*1\.10\b', stored)) and "Fasting sample" in stored)
 
     step("When the server says no")
     bad = dict(good, effectiveDateTime="yesterday")

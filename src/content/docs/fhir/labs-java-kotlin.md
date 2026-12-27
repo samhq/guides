@@ -109,6 +109,7 @@ Bundle page = client.search()
     .forResource(Observation.class)
     .where(Observation.SUBJECT.hasId("Patient/" + pid))
     .and(Observation.CODE.exactly().systemAndCode("http://loinc.org", "4548-4"))
+    .and(Observation.STATUS.exactly().codes("final", "amended", "corrected"))
     .sort().descending(Observation.DATE)
     .count(50)
     .returnBundle(Bundle.class)
@@ -133,7 +134,7 @@ tx.addEntry()
 Bundle response = client.transaction().withBundle(tx).execute();
 ```
 
-`getValueQuantity()` throws an exception if the value is not a Quantity. In real code check `o.hasValueQuantity()` first. Choice types are where HAPI is strictest.
+The search keeps only results with `status` `final`, `amended` or `corrected`, as in Labs A and B, so a result entered in error is never listed ([Part 3](../anatomy-of-a-resource/#modifier-elements-the-ones-you-must-not-ignore)). `getValueQuantity()` throws an exception if the value is not a Quantity. In real code check `o.hasValueQuantity()` first. Choice types are where HAPI is strictest.
 
 **C5. Validate against the base spec (Java).**
 
@@ -206,11 +207,11 @@ On Android, the **Android FHIR SDK** ([Part 27](../forms/) uses its forms librar
 
    </details>
 
-2. Lab C's client is generic (`IGenericClient`). What does HAPI give you if you want a type-checked interface for one server's operations instead?
+2. C4 writes the HbA1c value as `new BigDecimal("7.2")`, from a string. What would `new BigDecimal(7.2)`, from a `double`, send instead? Try it in `jshell`, which comes with Java.
 
    <details><summary>What you should see</summary>
 
-   An annotation client: a Java interface with methods annotated `@Read`, `@Search` and `@Operation`, which HAPI implements for you. The generic client is easier to start with; annotation clients suit code that calls a fixed set of operations.
+   `7.20000000000000017763568394002504646778106689453125`. The `double` 7.2 is the nearest binary fraction to 7.2, not 7.2 itself, and `new BigDecimal(double)` keeps every digit of it, so the server would store that long number as the result. `new BigDecimal("7.2")` is exactly 7.2. Make decimals from strings, or from what the parser gave you, never from a `double` ([Part 4](../data-types/)).
 
    </details>
 

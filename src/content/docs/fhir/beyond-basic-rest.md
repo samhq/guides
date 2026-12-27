@@ -61,9 +61,9 @@ Content-Type: application/fhir+json
 }
 ```
 
-The specification leaves the *how* to the server: which fields count, how spelling differences are handled and what makes a match certain are the server's matching rules, and they need tuning on real data. Master patient indexes and client registries are the servers that offer `$match`; ordinary FHIR servers usually do not.
+The specification leaves the *how* to the server: which fields count, how spelling differences are handled and what makes a match certain are the server's matching rules, and they need tuning on real data. A **master patient index** (MPI), or **client registry** as public health programmes often call it, is a server whose job is to know every person once, across many systems, and to say which records belong to the same person; these are the servers that offer `$match`, and ordinary FHIR servers usually do not.
 
-The lab's HAPI server does not offer it. HAPI's matching module, MDM, offers its own operation with the same idea and the same answer shape, `$mdm-match`, and the [HIE guide's client registry](../../hie/the-client-registry/) runs it. To try it, start that one server from the workbench folder, then, from `examples/fhir`, run the call:
+The lab's HAPI server does not offer it. HAPI's matching module, MDM (master data management: keeping one golden record for each person from the records that match), offers its own operation with the same idea and the same answer shape, `$mdm-match`, and the [HIE guide's client registry](../../hie/the-client-registry/) runs it. To try it, start that one server from the workbench folder, then, from `examples/fhir`, run the call:
 
 ```bash
 docker compose --profile hie up -d --no-deps client-registry     # in workbench/; ready in about a minute
@@ -82,7 +82,7 @@ Habib is not offered: his gender differs, and the registry's rules need given na
 
 ## Bulk Data: exporting populations
 
-Paging through millions of resources with search is slow and fragile. The [Bulk Data Access](https://hl7.org/fhir/uv/bulkdata/) IG, also called Flat FHIR, defines an asynchronous `$export`. This section follows its long-stable kick-off, poll and download flow; the latest release, 4.0.0, adds features on top, such as organising output by patient:
+Paging through millions of resources with search is slow and fragile. The [Bulk Data Access](https://hl7.org/fhir/uv/bulkdata/) IG, also called Flat FHIR, defines an asynchronous `$export`. This section follows its kick-off, poll and download flow, which Bulk Data 4.0.0 (the version this guide checked) keeps; that version also has options beyond it, such as organising output by patient:
 
 ```mermaid
 sequenceDiagram
@@ -108,7 +108,7 @@ sequenceDiagram
    Prefer: respond-async
    ```
 
-   The server replies **202 Accepted** with a `Content-Location` header: the status URL.
+   The server replies **202 Accepted** with a `Content-Location` header: the status URL. `_type` limits the resource types and `_since` the time; `_typeFilter` adds a search for a type, such as `_typeFilter=Observation?code=http://loinc.org|4548-4` for HbA1c results only.
 2. **Poll** the status URL. While the job runs you get 202, often with an `X-Progress` header. Respect any `Retry-After` header.
 3. **When done** you get 200 and a JSON manifest listing output files, one or more per resource type.
 4. **Download** each file. Files are **NDJSON** (newline-delimited JSON): one resource per line, easy to stream into a database or data lake.
@@ -121,7 +121,7 @@ Instead of polling, a client can ask the server to **notify** it when data chang
 
 - **R4 Subscriptions** use a search string as the criterion, for example `Observation?code=http://loinc.org|4548-4`. They also give a channel, usually `rest-hook`, which makes an HTTP request to your URL: with the resource as payload, HAPI sends a `PUT` to the URL followed by the resource's type and id ([Part 20](../subscriptions-and-bulk-data/) shows one).
 - **R5 Subscriptions** were redesigned around **SubscriptionTopic**: the server publishes named topics such as “new lab result,” and clients subscribe to them with filters. Notifications are Bundles with clear status information.
-- The **Subscriptions R5 Backport IG** (version 1.1.0 at the time of writing) brings the topic-based model to R4 servers. New R4 work should prefer it where the server supports it. HAPI FHIR 9's R4 server supports it only in part: it does not evaluate SubscriptionTopic resources itself, which is why the HIE guide's exchange uses a criteria subscription ([HIE Part 13](../../hie/notifications/)).
+- The **Subscriptions R5 Backport IG** (version 1.1.0, checked December 2026) brings the topic-based model to R4 servers. New R4 work should prefer it where the server supports it. HAPI FHIR 9's R4 server supports it only in part: it does not evaluate SubscriptionTopic resources itself, which is why the HIE guide's exchange uses a criteria subscription ([HIE Part 13](../../hie/notifications/)).
 
 Support varies widely between servers, so confirm what yours offers. HAPI FHIR 9.0.0 supports R4 criteria subscriptions out of the box; [Part 20](../subscriptions-and-bulk-data/) runs one, and the [HIE guide](../../hie/notifications/) builds its notifications on one. Always design for missed notifications: periodically reconcile with a `_lastUpdated` search.
 
@@ -179,7 +179,7 @@ A runner applies the view to FHIR data, often NDJSON from a Bulk export. It prod
 
    </details>
 
-2. `try/match.sh` found Halima as a `certain` match. Change the request's gender to `male` and run it again. What changes?
+2. `try/match.sh` found Halima as a `certain` match. In a copy of the script (`cp try/match.sh try/my_match.sh`), change the request's gender to `male` and run the copy. What changes?
 
    <details><summary>What you should see</summary>
 

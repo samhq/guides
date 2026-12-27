@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Lab C from the FHIR guide (Part 18): HAPI FHIR from Java and Kotlin.
+<!-- Lab C from the FHIR guide ("Hands-on labs: Java and Kotlin"): HAPI FHIR from Java and Kotlin.
      mvn -q compile exec:java -Dexec.mainClass=labc.LabC -Dexec.args=http://localhost:8080/fhir
      mvn -q compile exec:java -Dexec.mainClass=labc.LabCKotlinKt -Dexec.args=http://localhost:8080/fhir -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"

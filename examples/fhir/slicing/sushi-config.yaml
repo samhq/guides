@@ -1,4 +1,4 @@
-# A tiny IG for the slicing exercise in the FHIR guide's Part 12.
+# A tiny IG for the slicing exercise in the FHIR guide's "Writing an IG from scratch".
 id: healthdataguides.example.slicing
 canonical: https://healthdataguides.com/ig/slicing
 name: SlicingExercise

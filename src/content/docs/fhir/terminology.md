@@ -29,7 +29,7 @@ Every code system has a **system URI** that you put in `Coding.system`. Use exac
 | HL7 code systems | Small lists defined by HL7, such as observation categories | `http://terminology.hl7.org/CodeSystem/...` |
 | FHIR code systems | Lists built into the spec, such as gender | `http://hl7.org/fhir/...` (e.g. `http://hl7.org/fhir/administrative-gender`) |
 
-Two cautions. **Licensing:** SNOMED CT's identifiers and terms are free worldwide through its Global Patient Set (CC BY-ND 4.0), but using the full terminology, with its hierarchy and relationships, needs an Affiliate Licence: free in member countries and in low-income countries, with annual fees in many others; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
+Two cautions. **Licensing:** the identifiers of SNOMED CT's International Edition, with their fully specified names and preferred terms in international English, are free worldwide through its Global Patient Set (CC BY-ND 4.0); its other descriptions, such as synonyms, are not in it. Using the full terminology, with its hierarchy and relationships, needs an Affiliate Licence: free in member countries and in low-income countries, with annual fees in many others; LOINC and UCUM are free to use under their own terms. Check before you ship; the [clinical terminologies guide](../../terminology/) covers each system, its licence and how to use it in depth. **Local codes:** if you must use your own codes, give them your own system URI, such as `http://myclinic.example.org/codes/lab`. Never put local codes under a standard system’s URI.
 
 ## CodeSystem, ValueSet and ConceptMap
 
@@ -83,13 +83,14 @@ In the spec, coded elements have a **binding** to a value set, with one of four 
 | **preferred** | Encouraged but not enforced | `Patient.communication.language` (common languages) |
 | **example** | Just an illustration of the kind of code expected | `Observation.code` (LOINC is shown as an example) |
 
-The data type follows the binding. A `code` element always has a required binding to a small fixed list. `Coding` and `CodeableConcept` elements can carry codes from anywhere the binding allows.
+The data type follows the binding. A `code` element almost always has a required binding to a small fixed list (a few, such as `Resource.language`, have a weaker one: its binding is `preferred`). `Coding` and `CodeableConcept` elements can carry codes from anywhere the binding allows.
 
 A common surprise: `Observation.code` in base FHIR has only an *example* binding. Base FHIR therefore does not force LOINC. Profiles, such as the vital signs profile, add the tighter rules.
 
 ## Using codes correctly in your code
 
 - **Compare `system` and `code` together, never `display`.** Display text can vary by language and version. `{system, code}` is the identity of a concept.
+- **Fill `display` with the code system's own term for the code**, not your own words, so a person or a validator reading the record can check that the code says what was meant. Words of your own, such as the clinician's, go in `CodeableConcept.text`.
 - **Accept several codings.** A CodeableConcept might carry your code second, after another system’s. Look through all of them.
 - **Keep `text`.** It records what the user saw. It is your fallback when no coding matches.
 - **Do not hard-code big lists.** Ask a terminology server, or load a published ValueSet, instead of pasting 400 codes into your source.
@@ -160,7 +161,7 @@ curl -s "$TX/ValueSet/\$expand?url=http://snomed.info/sct?fhir_vs&filter=type%20
 190389009  Type 2 diabetes mellitus with ulcer
 ```
 
-Choose the concept that says what the clinician means, at the detail they mean it: 44054006 for a plain diagnosis of type 2 diabetes. The others are real choices when the record should say more; a rule that looks for "any type 2 diabetes" then needs SNOMED CT's hierarchy to find every code that counts ([CQL](../../cql/) and the terminology guide show how). Searching by name and looking codes up use only SNOMED CT's identifiers and terms, which the Global Patient Set makes free worldwide; using its hierarchy is covered by the [terminology guide's licence note](../../terminology/snomed-ct-in-practice/#following-this-guides-labs).
+Choose the concept that says what the clinician means, at the detail they mean it: 44054006 for a plain diagnosis of type 2 diabetes. The others are real choices when the record should say more; a rule that looks for "any type 2 diabetes" then needs SNOMED CT's hierarchy to find every code that counts ([CQL](../../cql/) and the terminology guide show how). Looking a code up for its fully specified name or preferred term uses only what the Global Patient Set makes free worldwide (a search by name on a terminology server also matches synonyms, which are not in it); using its hierarchy is covered by the [terminology guide's licence note](../../terminology/snomed-ct-in-practice/#following-this-guides-labs).
 
 The body weight is LOINC again: search `body weight`, skip the `LP` parts, and take **29463-7** *Body weight*, with the unit `kg`. `try/codes.sh` runs all of these and checks the codes; CI runs it.
 

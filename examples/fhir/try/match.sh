@@ -1,5 +1,5 @@
 #!/bin/sh
-# Patient matching in the FHIR guide's Part 15: HAPI's $mdm-match on the HIE guide's client
+# Patient matching in the FHIR guide's "Beyond basic REST": HAPI's $mdm-match on the HIE guide's client
 # registry (the only server in the workbench with matching switched on).
 #   docker compose --profile hie up -d --no-deps client-registry     (from workbench/)
 #   sh try/match.sh [registry base URL, default http://localhost:8084/fhir]

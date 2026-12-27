@@ -8,9 +8,9 @@ sidebar:
 
 [Part 12](../writing-an-ig/) showed how to write an IG. It did not ask why the IG should contain what it does: the profiles came first, and the reasons were never written down. Real IGs work the other way round. They start from a setting, the people in it and what they need to exchange, and every profile, value set and rule is there because a requirement needs it.
 
-This part grows the Part 12 IG into version 0.2.0, designed for a specific job: **hypertension follow-up** in the same imaginary network of clinics. It writes the requirements first, describes the data the way the clinics do, builds on the International Patient Summary, uses SNOMED CT for diagnoses, states what the server must support, and then tests the whole design on a real FHIR server.
+This part grows the [Part 12](../writing-an-ig/) IG into version 0.2.0, designed for a specific job: **hypertension follow-up** in the same imaginary network of clinics. It writes the requirements first, describes the data the way the clinics do, builds on the International Patient Summary, uses SNOMED CT for diagnoses, states what the server must support, and then tests the whole design on a real FHIR server.
 
-The source is in `examples/fhir/ig-design/`: the Part 12 IG with the changes below. Every push compiles it, validates its instances and broken test resources, and runs its use cases on a local HAPI FHIR server.
+The source is in `examples/fhir/ig-design/`: the [Part 12](../writing-an-ig/) IG with the changes below. Every push compiles it, validates its instances and broken test resources, and runs its use cases on a local HAPI FHIR server.
 
 ## Start from the setting
 
@@ -81,7 +81,7 @@ Description: "The data a clinic records at a hypertension follow-up visit, as th
   * onset 1..1 date "Onset" "The date of diagnosis."
 ```
 
-Each line is an element: name, cardinality, type, a short label and a definition. Nesting (`diagnosis`, then `kind` and `onset`) groups elements. The model knows nothing about FHIR resources: it is one visit, as the clinic sees it.
+Each line is an element: name, cardinality, type, a short label and a definition. Nesting (`diagnosis`, then `kind` and `onset`) groups elements; a group like `diagnosis` has the type **BackboneElement**, FHIR's name for an element that only holds other elements. The model knows nothing about FHIR resources: it is one visit, as the clinic sees it.
 
 The **mapping** then says where each item lives in FHIR. It is part of the IG too, shown on the logical model's Mappings page:
 
@@ -101,7 +101,7 @@ Title: "FHIR R4"
 ...
 ```
 
-The mapping is the review point between the two worlds. One visit becomes three resources; every item the clinics marked required must be required in the profile it maps to, or the profile must say why not. The Part 12 profiles already covered most items. The mapping showed what was missing: a place for the diagnosis, and a required date of birth.
+The mapping is the review point between the two worlds. One visit becomes three resources; every item the clinics marked required must be required in the profile it maps to, or the profile must say why not. The [Part 12](../writing-an-ig/) profiles already covered most items. The mapping showed what was missing: a place for the diagnosis, and a required date of birth.
 
 One detail the full build caught: give a logical model a CamelCase `Id`. Its element paths start with the id, and a path such as `hypertension-follow-up.clinicNumber` breaks the rule that element names are simple alphanumerics (*eld-20*), which code generators rely on.
 
@@ -134,7 +134,7 @@ Description: "A patient registered at a clinic in the example network: an IPS pa
 ...
 ```
 
-with `$ips-patient` an alias for `http://hl7.org/fhir/uv/ips/StructureDefinition/Patient-uv-ips`. The rules are the same as in Part 12; the parent brings new ones. IPS requires a **date of birth** (`birthDate 1..1`), which the clinics' logical model also requires, so the two agree. But a clinic app that conformed to version 0.1.0 and sent a patient without a birth date is no longer conformant. That is a breaking change: in a released IG (1.0 or later) it would need a new major version. Before 1.0, versions promise nothing, which is one reason to stay below 1.0 until real implementers have tried the IG.
+with `$ips-patient` an alias for `http://hl7.org/fhir/uv/ips/StructureDefinition/Patient-uv-ips`. The rules are the same as in [Part 12](../writing-an-ig/); the parent brings new ones. IPS requires a **date of birth** (`birthDate 1..1`), which the clinics' logical model also requires, so the two agree. But a clinic app that conformed to version 0.1.0 and sent a patient without a birth date is no longer conformant. That is a breaking change: in a released IG (1.0 or later) it would need a new major version. Before 1.0, versions promise nothing, which is one reason to stay below 1.0 until real implementers have tried the IG.
 
 The diagnosis builds on the IPS condition:
 
@@ -155,7 +155,7 @@ Description: "A diagnosis of hypertension, recorded when it is first made: an IP
 
 ## Use real terminology
 
-Part 12 invented a code system for measurement positions. Diagnoses must use a standard terminology, or nobody else can use them. The value set for hypertension is written as a rule, not a list:
+[Part 12](../writing-an-ig/) invented a code system for measurement positions. Diagnoses must use a standard terminology, or nobody else can use them. The value set for hypertension is written as a rule, not a list:
 
 ```fsh
 ValueSet: HypertensionVS
@@ -163,7 +163,7 @@ Id: hypertension
 Title: "Hypertensive disorders"
 Description: "SNOMED CT's hypertensive disorder of systemic arterial circulation, and every more specific kind of it."
 * ^experimental = false
-* include codes from system $sct where concept is-a #38341003 "Hypertensive disorder, systemic arterial"
+* include codes from system $sct where concept is-a #38341003 "Hypertensive disorder"
 ```
 
 `is-a` includes the concept and every concept below it in SNOMED CT's hierarchy, including concepts SNOMED CT adds in future releases. The example diagnosis uses `59621000` *Essential hypertension*. The [terminologies guide](../../terminology/value-set-design/) covers when to use rules and when to list codes.
@@ -171,7 +171,7 @@ Description: "SNOMED CT's hypertensive disorder of systemic arterial circulation
 Two consequences:
 
 - **You need a terminology server.** No tool can check whether a diagnosis code is in this value set without SNOMED CT's hierarchy. For this IG, the validator uses HL7's public server, `tx.fhir.org`, which is meant for development and testing, not production. The [Part 12](../writing-an-ig/) IG ran the validator with `-tx n/a`; this one cannot.
-- **Licensing.** SNOMED CT concept identifiers and terms are free worldwide through SNOMED International's Global Patient Set, but using the full terminology, including the hierarchy that expands an `is-a` rule, needs an Affiliate Licence: free in SNOMED International's member countries, with fees in many others ([terminologies guide](../../terminology/snomed-ct-in-practice/#licensing)). Settle this before a real system goes live.
+- **Licensing.** SNOMED CT's concept identifiers, with their fully specified names and preferred terms in international English, are free worldwide through SNOMED International's Global Patient Set, but using the full terminology, including the hierarchy that expands an `is-a` rule, needs an Affiliate Licence: free in SNOMED International's member countries, with fees in many others ([terminologies guide](../../terminology/snomed-ct-in-practice/#licensing)). Settle this before a real system goes live.
 
 A diagnosis coded as type 2 diabetes now fails:
 
@@ -246,7 +246,7 @@ Usage: #definition
 
 ## Test the design on a real server
 
-The CapabilityStatement says what a server must do; only a server can show that the design works. `examples/fhir/check_api.py` runs the use cases against a local HAPI FHIR server ([Part 19](../your-own-server/)):
+The CapabilityStatement says what a server must do; only a server can show that the design works. `examples/fhir/check_api.py` runs the use cases against a local HAPI FHIR server ([Part 19](../your-own-server/)). From `examples/fhir`:
 
 ```bash
 docker run -d --name fhir -p 127.0.0.1:8080:8080 hapiproject/hapi:v9.0.0-1
@@ -258,8 +258,9 @@ python3 check_api.py
 The `fhir` profile already runs this server; skip this command. See [running the examples](../../run-the-examples/).
 :::
 
-It loads the IG's search parameter and examples, makes each use case's requests, and compares the server's own CapabilityStatement with the IG's requirements:
+It loads the IG's search parameter and examples, makes each use case's requests, and compares the server's own CapabilityStatement with the IG's requirements. It removes the patient UC1 registers before it starts, so it runs as often as you like. The patient id varies; on a server where other labs have run (the capstone registers its own Rina, with standing readings, and later parts store more patients with essential hypertension), the three counts are higher:
 
+<!-- check-output dir=examples/fhir run="python3 check_api.py" mask="position': HTTP \d+" mask="\['Patient', '\d+'\]" mask=": \d+ found" -->
 ```text
 ok   load the search parameter 'position': HTTP 201
 ok   load the examples in a transaction: HTTP 200
@@ -268,8 +269,8 @@ ok   UC1 registering again finds the same patient: HTTP 200, ['Patient', '1006']
 ok   UC1 find a patient by clinic number: 1 found
 ok   UC3 a patient's readings, newest first: ['2027-01-05', '2026-12-01']
 ok   UC3 readings since a date: ['bp-rina-standing']
-ok   UC3 standing readings, with the IG's own search parameter: ['bp-rina-standing']
-ok   UC4 patients with essential hypertension: ['patient-rina']
+ok   UC3 standing readings, with the IG's own search parameter: 1 found
+ok   UC4 patients with essential hypertension include Rina: 1 found
 ok   server supports what the IG requires for Patient
 note Observation search 'position' works, but the server's CapabilityStatement does not list it
 ok   server supports what the IG requires for Observation
@@ -293,7 +294,7 @@ Three things the test taught, none of which reading the specification would have
 
 ## Test the rules
 
-As in Part 12, broken resources in `examples/fhir/ig-design-tests/` must fail for the right reason. `check_ig.py ig-design` runs them, with IPS loaded and `tx.fhir.org` as the terminology server:
+As in [Part 12](../writing-an-ig/), broken resources in `examples/fhir/ig-design-tests/` must fail for the right reason. `check_ig.py ig-design` runs them, with IPS loaded and `tx.fhir.org` as the terminology server:
 
 | Test resource | What is wrong | Validator error |
 |---|---|---|

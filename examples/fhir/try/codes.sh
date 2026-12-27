@@ -1,5 +1,5 @@
 #!/bin/sh
-# "Finding the right code" in the FHIR guide's Part 6: the commands on the page, run against
+# "Finding the right code" in the FHIR guide's terminology part: the commands on the page, run against
 # tx.fhir.org (read-only lookups), with the codes the page chooses checked.
 #   sh try/codes.sh
 TX=https://tx.fhir.org/r4

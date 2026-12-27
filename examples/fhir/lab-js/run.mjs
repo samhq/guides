@@ -35,12 +35,24 @@ try {
     const iss = `${LAUNCHER}/v/r4/sim/${sim(patient)}/fhir`;
     const page = await browse(`${APP}/launch?iss=${encodeURIComponent(iss)}`);
     const rows = (page.text.match(/ mmHg<\/td>/g) || []).length;
-    // Part 21's run adds a reading for Grace each time, so there may be more than the seeded ones.
+    // The SMART App Launch part's run adds a reading for Grace each time, so there may be more than the seeded ones.
     check(`${name}: the app shows her or his own readings`, page.status === 200 && page.text.includes(name) && rows >= count,
       `${rows} readings`);
   }
   const evil = await browse(`${APP}/launch?iss=${encodeURIComponent("https://fhir.evil.example/r4")}`);
   check("an unknown iss is refused before any request", evil.status === 400);
+  // A look-alike path on the trusted server: with TRUSTED_ISS ending in /v/r4/fhi, /v/r4/fhir is
+  // not below it. A plain text-prefix test would let it through.
+  const lookalike = spawn(process.execPath, ["app.mjs"], {
+    stdio: ["ignore", "ignore", "ignore"], env: { ...process.env, APP_PORT: "8002", TRUSTED_ISS: `${LAUNCHER}/v/r4/fhi` } });
+  try {
+    for (let i = 0; i < 50; i++) { try { await fetch("http://localhost:8002"); break; } catch { await sleep(100); } }
+    const iss = `${LAUNCHER}/v/r4/fhir`;
+    const r = await fetch(`http://localhost:8002/launch?iss=${encodeURIComponent(iss)}`, { redirect: "manual" });
+    check("a look-alike path on a trusted server is refused (/v/r4/fhir against /v/r4/fhi)", r.status === 400, `HTTP ${r.status}`);
+  } finally {
+    lookalike.kill();
+  }
   const forged = await browse(`${APP}/callback?code=abc&state=made-up`);
   check("a callback the app did not start is refused", forged.status === 400, /<p>(.*?)<\/p>/.exec(forged.text)?.[1]);
 } finally {

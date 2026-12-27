@@ -33,11 +33,11 @@ The `fhir` profile already runs this server, with IPS generation switched on. Se
 From `examples/fhir`:
 
 ```bash
-pip install requests
+pip install requests simplejson
 python3 ips/run.py
 ```
 
-Resource ids (`Patient/2758`) and the date in each summary's title come from your server and the day you run it, so yours will differ from the output shown here.
+Resource ids (`Patient/2758`) and the date in each summary's title come from your server and the day you run it, so yours will differ from the output shown here. The script reads and writes JSON with exact decimals (Python's `Decimal` and `simplejson`), so Farida's creatinine, recorded as `1.40`, is still `1.40` in the document it stores, as a document that "stays the same once issued" must be.
 
 ## Documents
 
@@ -75,16 +75,19 @@ IPS profiles the resources it uses (Patient, AllergyIntolerance, Condition, Medi
 
 ## Generating one
 
-IPS defines an operation for this, **`$summary`** on Patient. It returns an IPS document Bundle, much as `$everything` works on the Patient resource. The operation changes nothing on the server, so it answers both GET and POST. `run.py` prints the patient's id; or find it by her identifier first:
+IPS defines an operation for this, **`$summary`** on Patient. It returns an IPS document Bundle, much as `$everything` works on the Patient resource. The operation changes nothing on the server, so it answers both GET and POST. `run.py` prints the patient's id; or find it by her clinic number, the identifier `run.py` gives her, first. `run.py` made the same search a moment ago, before it created her, and HAPI answers a search it has seen in the last minute from a copy; `Cache-Control: no-cache` asks for a fresh answer:
 
 ```bash
-curl -s "http://localhost:8080/fhir/Patient?family=Yasmin&_elements=id" -H "Accept: application/fhir+json"
+curl -s "http://localhost:8080/fhir/Patient?identifier=https://healthdataguides.com/ig/clinic/sid/clinic-number|CN-000402&_elements=id" \
+  -H "Accept: application/fhir+json" -H "Cache-Control: no-cache"
 curl -s "http://localhost:8080/fhir/Patient/2758/\$summary" -H "Accept: application/fhir+json"
 ```
 
 The script records Farida's history first, then asks:
 
+<!-- check-output dir=examples/fhir run="python3 ips/run.py" mask="(Patient|Bundle)/\d+" mask="as of \d\d/\d\d/\d{4}" -->
 ```text
+...
 == Generate: ask the server for her patient summary
 ok   a document Bundle that starts with a Composition
 ok   the Composition is a patient summary (LOINC 60591-5)
@@ -92,6 +95,7 @@ ok   the three required sections are there
      sections: Allergies and Intolerances, Medication List, Problem List, History of Immunizations, Diagnostic Results, Vital Signs
 ok   every section has a narrative for people to read
 ok   the document has its own identifier and timestamp
+...
 ```
 
 Generation is a choice of what goes in: which conditions are still relevant, which medicines are current, which results are recent enough to matter. HAPI's generator uses simple rules for each section; IPS leaves the rules to implementers, and a production system should decide them with clinicians.
@@ -100,10 +104,13 @@ Generation is a choice of what goes in: which conditions are still relevant, whi
 
 Check what a server generates, as you would check anything you send. The script validates the Bundle against the IPS profile with `$validate` ([Part 11](../validation-and-fhirpath/)):
 
+<!-- check-output dir=examples/fhir run="python3 ips/run.py" mask="(Patient|Bundle)/\d+" mask="as of \d\d/\d\d/\d{4}" -->
 ```text
+...
 == Validate against the IPS profile
 ok   as generated, references inside the document do not resolve: 7 errors, such as: Can't find 'Patient/2758' in the bundle (Composition.subject). Note that there is a resource in the bundle wit
 ok   with urn:uuid full URLs and references, it validates
+...
 ```
 
 HAPI FHIR 9.0.0 gives the Composition a `urn:uuid:` fullUrl but the other entries their server URLs, and the Composition refers to them relatively, as `Patient/2758`. By the document reference rules, a relative reference inside an entry with a `urn:uuid:` fullUrl does not resolve to anything in the Bundle, so every section entry fails. The fix in `ips/ips.py` is the usual one for documents that travel: give every entry a `urn:uuid:` fullUrl and point every reference at those. Then the document stands on its own, with nothing tied to the server that made it:
@@ -133,20 +140,25 @@ Look at it critically, as a clinician would. The allergy table has no column for
 
 Software reads the entries. `ips.summarize()` walks the sections and resolves each entry, as a receiving system would:
 
+<!-- check-output dir=examples/fhir run="python3 ips/run.py" mask="(Patient|Bundle)/\d+" mask="as of \d\d/\d\d/\d{4}" -->
 ```text
+...
 == Read it as the receiving hospital would
      Patient Summary as of 12/24/2026: Farida Yasmin, born 1962-11-30
        Allergies and Intolerances: Penicillin
        Medication List: amlodipine
        Problem List: Essential hypertension
        History of Immunizations: tetanus toxoid, combinations with diphtheria toxoid
-       Diagnostic Results: Creatinine [Mass/volume] in Serum or Plasma: 1.4 mg/dL
+       Diagnostic Results: Creatinine [Mass/volume] in Serum or Plasma: 1.40 mg/dL
        Vital Signs: Blood pressure: 152/96
+...
 ```
 
 A patient the clinic knows nothing about still gets a summary, with the required sections saying exactly that. But look at how HAPI says it:
 
+<!-- check-output dir=examples/fhir run="python3 ips/run.py" mask="(Patient|Bundle)/\d+" mask="as of \d\d/\d\d/\d{4}" -->
 ```text
+...
 == A patient the clinic knows nothing about
      Patient Summary as of 12/24/2026: Imran Ali, born 1985-04-02
        Allergies and Intolerances: [No information about allergies]
@@ -154,11 +166,14 @@ A patient the clinic knows nothing about still gets a summary, with the required
        Problem List: [No information about problems]
 ok   the required sections say there is no information, not that there are no allergies: Allergies and Intolerances: [No information about allergies]
 ok   but HAPI says so with IPS 1.x codes, which IPS 2.0 removed: no-allergy-info, no-medication-info, no-problem-info
+...
 ```
 
 That summary still passes `$validate`, because IPS 2.0.1 only *prefers* its value sets for these elements and does not forbid other codes. Passing validation is not the same as following the guide. `to_ips2()` in `ips.py` rewrites the 1.x statements: a "no information" entry is removed and its section gets an `emptyReason`, and a "none known" entry gets its SNOMED CT code:
 
+<!-- check-output dir=examples/fhir run="python3 ips/run.py" mask="(Patient|Bundle)/\d+" mask="as of \d\d/\d\d/\d{4}" -->
 ```text
+...
 == Say it the IPS 2.0 way
      Allergies and Intolerances: no-allergy-info -> emptyReason unavailable
      Medication List: no-medication-info -> emptyReason unavailable
@@ -169,6 +184,7 @@ That summary still passes `$validate`, because IPS 2.0.1 only *prefers* its valu
        Problem List: (empty: No information available)
 ok   each required section has no entries and an emptyReason
 ok   the IPS 2.0 form validates
+...
 ```
 
 ## Storing what you receive
@@ -178,10 +194,14 @@ The hospital receives the document. What should it do with it?
 - **Keep the document as it came.** It is a record of what the clinic said, at that moment. A FHIR server stores a document Bundle as one resource (`POST /Bundle`), and gives it back whole. Index it with a **DocumentReference**, which describes the document (patient, type, date, author) and is what other systems search for (IHE's MHD profile for document sharing builds on this).
 - **Do not pour it into your record automatically** (the [HIE guide's shared record](../../hie/the-shared-health-record/#what-a-shared-record-has-to-decide) faces the same choice at national scale). The clinic's *Essential hypertension* and the hospital's own problem list may say the same thing in different words, or contradict each other. Bringing items into your own record is **reconciliation**: a clinician reviews them and accepts, merges or rejects each one. Software can propose matches; a person decides.
 
+<!-- check-output dir=examples/fhir run="python3 ips/run.py" mask="(Patient|Bundle)/\d+" mask="as of \d\d/\d\d/\d{4}" -->
 ```text
+...
 == Store the document as it was received
 ok   the server stores the document Bundle unchanged: http://localhost:8080/fhir/Bundle/2767
 ok   and gives it back with every entry: 9 entries
+ok   the creatinine recorded as 1.40 is still 1.40 in the stored document: 1.40
+...
 ```
 
 ## Where IPS is used
@@ -207,8 +227,34 @@ IPS 2.0.1 depends on another HL7 guide, **International Patient Access** (IPA, v
    </details>
 
 2. Record a Condition with `clinicalStatus` *resolved*. Does it appear in the problem list? Should it, and in which section?
+
+   <details><summary>What you should see</summary>
+
+   No. HAPI puts it in a section of its own, which it titles *History of Past Illness*, and the Problem List says there is no information about problems. That is right: in IPS 2.0.1 the Problem List holds the problems "currently being monitored", and the optional History of Past Problems section holds conditions "no longer tracked in the Problem List". `python3 ips/exercises.py` checks this answer, and those of exercises 1 and 3, on a new test patient each time:
+
+   ```text
+     Problem List: [No information about problems]
+     History of Past Illness: Essential hypertension
+   exercise 2: ok
+   ```
+
+   </details>
+
 3. Write a DocumentReference for the stored summary: its `type` (LOINC `60591-5`), `subject`, `date` and `content.attachment.url` pointing at the Bundle. Search for it with `DocumentReference?patient=...&type=http://loinc.org|60591-5`.
+
+   <details><summary>What you should see</summary>
+
+   The search finds exactly one DocumentReference, whose attachment URL points at the stored Bundle (`exercises.py` prints `1 found, pointing at Bundle/…`). A receiving system searches DocumentReferences by patient, type and date, and fetches only the documents it needs, instead of opening every Bundle.
+
+   </details>
+
 4. Improve `to_html()` so the blood pressure reads *152/96 mmHg*. Should a receiving system rewrite the sender's narrative?
+
+   <details><summary>What you should see</summary>
+
+   One way: after each section's narrative, add your own line built from the entries, as `ips.summarize()` does (`Blood pressure: 152/96`), with each component's `unit`. But do not change the sender's narrative itself. In a FHIR document the narrative is the *attested* content, what the sender stands behind; data taken out of a document is no longer attested, and wherever it is shown there should be a way to see the original. Show your rendering beside the narrative, labelled as yours.
+
+   </details>
 
 ## Sources
 
@@ -216,5 +262,5 @@ IPS 2.0.1 depends on another HL7 guide, **International Patient Access** (IPA, v
 - HL7 FHIR R4, *Documents*, *Composition* and *Bundle*: document structure and reference resolution rules ([hl7.org/fhir/R4/documents.html](https://hl7.org/fhir/R4/documents.html)).
 - ISO 27269 and EN 17269, *The International Patient Summary*.
 - HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`), IPS generation with `hapi.fhir.ips_enabled`, run in December 2026.
-- SNOMED CT codes and terms from the Global Patient Set; LOINC 2.83; ATC 2026, through tx.fhir.org.
+- SNOMED CT codes and their preferred terms, looked up on tx.fhir.org in the International Edition (version 20260701), all active, 26 December 2026; whether each is in the Global Patient Set was not checked. LOINC 2.83 and ATC 2026, also through tx.fhir.org.
 - HL7, *International Patient Access* 1.1.0, its server CapabilityStatement ([hl7.org/fhir/uv/ipa](https://hl7.org/fhir/uv/ipa/)); and WHO, *SMART Trust* and the GDHCN trust domains ([smart.who.int/trust](https://smart.who.int/trust/)), checked 24 December 2026.

@@ -80,13 +80,16 @@ msg["PID"].repeats(3)          # [['DH-77812', '', '', 'NORTHBROOK DH', 'MR'], [
 msg.segments("OBX")            # the three results
 ```
 
+<!-- check-output dir=examples/fhir run="python3 v2/run.py" mask="(DiagnosticReport|Observation)/\d+" -->
 ```text
+...
 == Parse: what a v2 message holds
 ok   message type and control id from MSH-9 and MSH-10: ADT^A04 DH20261221-0042
 ok   PID-3 has two repetitions: the hospital's number and the clinic's
 ok   PID-5 components: family name, given name, prefix
 ok   escape sequences are decoded (\T\ is the & character): Potassium repeated: sample not haemolysed & result confirmed.
 ok   v2 dates become FHIR dates
+...
 ```
 
 v2 dates are compact: `20261222081000+0600` is 22 December 2026, 08:10:00 at UTC+6, which FHIR writes as `2026-12-22T08:10:00+06:00`.
@@ -137,7 +140,9 @@ The ConceptMaps also say which codes have **no** FHIR target. Table 0085 maps A,
 }
 ```
 
+<!-- check-output dir=examples/fhir run="python3 v2/run.py" mask="(DiagnosticReport|Observation)/\d+" -->
 ```text
+...
 == Convert: v2 to FHIR transaction Bundles
 ok   ADT^A04 becomes a Patient, a Practitioner and an Encounter: Patient, Practitioner, Encounter
 ok   the patient is created only if the clinic number is new (ifNoneExist)
@@ -148,6 +153,7 @@ ok   potassium: value, UCUM unit, range and the H flag (table 0078)
 ok   creatinine keeps the precision the lab sent: 1.10, not 1.1: Decimal('1.10')
 ok   results and the report are conditional updates on the lab's identifiers: Observation?identifier=https://northbrook-dh.example/sid/lab-order|L-88213-1
 ok   the NTE after potassium becomes its note
+...
 ```
 
 The lab reports creatinine as `1.10`: measured to two decimal places. A binary float would store `1.1` and lose that, so the mapper reads OBX-5 as a Python `Decimal`, and the listener sends the Bundle with `simplejson.dumps(bundle, use_decimal=True)`, because the standard `json` module cannot write a `Decimal` ([Part 4](../data-types/) explains why decimals are not floats).
@@ -159,7 +165,7 @@ The official mappings answer *where* each field goes. Every interface still has 
 - **Duplicates and corrections.** Each Observation gets an identifier made of the lab's order number and the OBX set id. The results belong to the lab, so the mapper writes them as **conditional updates** on that identifier (`PUT Observation?identifier=…`): the first message creates them, a resend stores the same content again (HAPI notices nothing changed and keeps version 1), and a correction (OBX-11 `C`) replaces the value in the same resource. A conditional create would be wrong here: it would answer AA to a correction and keep the old, wrong value. The patient is different: the clinic owns that record, so a hospital message only creates it if it is missing.
 - **Order.** A conditional update applies messages in the order they arrive. If a correction could overtake the original (two connections, or a retry queue), compare OBR-22, the time the result was reported, before replacing anything.
 - **Local codes.** These messages use LOINC. Many labs send their own codes, which need a map to LOINC first ([terminology Part 9](../../terminology/mapping/)).
-- **Local habits.** Senders put things in odd fields, send a Z-segment of their own, or leave required fields empty. Real mappings are built from real messages: ask each sender for a sample of every message type, and test with them.
+- **Local habits.** Senders put things in odd fields, send a Z-segment of their own (a segment whose name starts with Z, which v2 leaves to each sender to define), or leave required fields empty. Real mappings are built from real messages: ask each sender for a sample of every message type, and test with them.
 
 ## Sending and acknowledging: MLLP
 
@@ -175,7 +181,9 @@ These are the codes of *original mode*, which most interfaces use. *Enhanced mod
 
 `v2/mllp.py` is a listener that parses each message, converts it and sends the transaction to the FHIR server, then answers `AA` if the server stored it, `AE` with the reason in an ERR segment if it could not use this message, or `AR` with error 200 for a message type it does not take. It also has `send()`, what the hospital system does. `run.py` starts the listener and sends both messages:
 
+<!-- check-output dir=examples/fhir run="python3 v2/run.py" mask="(DiagnosticReport|Observation)/\d+" -->
 ```text
+...
 == Send: the hospital sends both messages over MLLP
 ok   adt_a04.hl7: ACK with MSA-1 AA: AA for DH20261221-0042
 ok   oru_r01.hl7: ACK with MSA-1 AA: AA for DHL20261222-0117
@@ -186,36 +194,46 @@ ok   the report and its three results: DiagnosticReport/2711, Renal function 200
 ok   the high potassium can be found by code
 ok   the server returns creatinine as 1.10
 ok   the encounter
+...
 ```
 
 The ACK matters more than it looks. A sender that gets no ACK sends again, so a receiver must expect duplicates:
 
+<!-- check-output dir=examples/fhir run="python3 v2/run.py" mask="(DiagnosticReport|Observation)/\d+" -->
 ```text
+...
 == Send the lab message again (a resend after a lost ACK)
 ok   accepted again
 ok   still one report and three results, potassium unchanged at version 1
+...
 ```
 
 Labs also correct results. The hospital resends the panel with the potassium at 5.2, OBX-11 `C` and OBR-25 `C`:
 
+<!-- check-output dir=examples/fhir run="python3 v2/run.py" mask="(DiagnosticReport|Observation)/\d+" -->
 ```text
+...
 == The lab corrects the potassium (OBX-11 C)
 ok   accepted
 ok   the same Observation now says 5.2, corrected, version 2: Observation/2709: 5.2 corrected, version 2
 ok   the report says corrected too, and there are still three results
+...
 ```
 
 The old value is not lost: `GET Observation/2709/_history/1` still returns 5.6, for anyone who needs to know what a clinician saw before the correction. The ids vary between runs.
 
 And a receiver must say clearly when it cannot use a message. Because each message is one transaction, a failure stores nothing:
 
+<!-- check-output dir=examples/fhir run="python3 v2/run.py" mask="(DiagnosticReport|Observation)/\d+" -->
 ```text
+...
 == Messages the clinic cannot process
 ok   a value that is not a number: AE, with the reason in ERR: OBX-5 '5,6' is not a number
 ok   an identifier from an unknown hospital: AE: unknown assigning authority 'SOUTHFIELD' for MR
 ok   a result status the mappings leave unmapped (R, not verified): AE: OBX-11 result status 'R' is not mapped
 ok   a message type the clinic does not take (ADT^A08): AR, error 200: message type ADT^A08 is not handled
 ok   nothing from the failed messages was stored
+...
 ```
 
 The hospital's interface team sees the AE or AR and the reason, and can fix the data or the configuration. The reason is free text inside a v2 field, so the listener escapes it: `ADT^A08` travels as `ADT\S\A08`. A listener that answers AA to everything and drops what it cannot use is worse than none: everyone believes the data arrived.
@@ -242,11 +260,11 @@ Whatever you use, the work in this part stays the same: know the messages, agree
 
 Work on a copy of a message (`cp v2/messages/oru_r01.hl7 /tmp/`), not on the files in `v2/messages`, which `run.py` uses.
 
-1. The lab sent the potassium for the wrong patient. Change OBX-11 of the potassium to `D` (deleted) and MSH-10 to a new control id, send it with the listener running (the `mllp.send` command above, with your file), then read the Observation back.
+1. The lab sent the potassium for the wrong patient. Change OBX-11 of the potassium to `W` (in HL7 table 0085, "post original as wrong, e.g., transmitted for wrong patient") and MSH-10 to a new control id, send it with the listener running (the `mllp.send` command above, with your file), then read the Observation back.
 
    <details><summary>What you should see</summary>
 
-   `MSA|AA|…`, and the same Observation with `"status": "entered-in-error"` and a new version. Table 0085 maps both D and W to `entered-in-error`. The resource is not deleted: it stays, marked, so that anyone who already used the value can find out it was wrong ([Part 7](../the-rest-api/) explains why FHIR prefers this to a delete for clinical data). Run `python3 v2/run.py` afterwards to put things back.
+   `MSA|AA|…`, and the same Observation with `"status": "entered-in-error"` and a new version. The published mapping of table 0085 sends W, like D (a deleted result), to `entered-in-error`. The resource is not deleted: it stays, marked, so that anyone who already used the value can find out it was wrong ([Part 7](../the-rest-api/) explains why FHIR prefers this to a delete for clinical data). Run `python3 v2/run.py` afterwards to put things back.
 
    </details>
 

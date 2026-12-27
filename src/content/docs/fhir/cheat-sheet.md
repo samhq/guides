@@ -18,7 +18,7 @@ COND. UPDATE   PUT    [base]/Patient?identifier=sys|val
 PATCH          PATCH  [base]/Patient/123                    (JSON Patch)
 DELETE         DELETE [base]/Patient/123
 HISTORY        GET    [base]/Patient/123/_history
-SEARCH         GET    [base]/Observation?patient=123&code=http://loinc.org|4548-4&_sort=-date&_count=50
+SEARCH         GET    [base]/Observation?patient=123&code=http://loinc.org|4548-4&status=final,amended,corrected&_sort=-date&_count=50
 INCLUDE        GET    [base]/Observation?patient=123&_include=Observation:subject
 REVERSE CHAIN  GET    [base]/Patient?_has:Observation:patient:code=http://loinc.org|4548-4
 CHAIN          GET    [base]/Observation?subject:Patient.identifier=sys|val
@@ -58,7 +58,7 @@ V2          MSH|^~\&|...  segments \r, fields |, repetitions ~, components ^, su
 MLLP        0x0B message 0x1C 0x0D; reply ACK with MSA-1 AA (stored) | AE (error) | AR (rejected)
 IPS         GET|POST [base]/Patient/[id]/$summary  → document Bundle, Composition type LOINC 60591-5
             required sections: allergies, medications, problems (when empty: emptyReason, or a SNOMED CT "no known" entry)
-CONSENT     provision: type permit|deny, actor, action, purpose, period, class, securityLabel; nested = exceptions
+CONSENT     provision (R4): root has no type; nested rules: type permit|deny, actor, action, purpose, period, class, securityLabel
 PROVENANCE  target, recorded, activity, agent (who, onBehalfOf), entity; find it: ?_revinclude=Provenance:target
 ```
 
@@ -78,10 +78,12 @@ EXPUNGE     POST [base]/Patient/[id]/$expunge  (HAPI; removes deleted resources 
 ```text
 FIRST SYNC  GET [base]/Patient?_tag=<catchment>&_count=50  (Cache-Control: no-cache; follow next on the same server)
             marker = the first page's Bundle.meta.lastUpdated  (the server's clock, never the device's)
-UPLOAD      POST [base] transaction; every new resource: urn:uuid fullUrl + device identifier + ifNoneExist
+DOWNLOAD    never overwrite a record the outbox has an unsent change for: keep the device copy and its base
+UPLOAD      POST [base] transaction, one per visit; every new resource: urn:uuid fullUrl + device identifier + ifNoneExist
 UPDATE      PUT  [base]/Patient/[id]  If-Match: W/"<base version>"  → 409/412: read, three-way merge, retry
 CHANGES     GET  [base]/Patient?_tag=<catchment>&_lastUpdated=gt<marker>  (changed only; no deletes)
-            GET  [base]/Patient/_history?_since=<marker>  (deletes too: request.method = DELETE)
+DELETES     GET  [base]/Patient?_id=<held ids>&_elements=id; read each id missing from it: 410 Gone = deleted
+            (Patient/_history?_since= sees deletes too, but returns every patient on the server: a trusted backend's tool)
 ```
 
 ## Securing a server ([Part 23](../securing-a-server/))
@@ -89,14 +91,18 @@ CHANGES     GET  [base]/Patient?_tag=<catchment>&_lastUpdated=gt<marker>  (chang
 ```text
 EVERY REQUEST   token present → active (introspection or signature) → not expired, right audience
                 → scopes cover the interaction (r s c u d) → resources in the token's patient compartment
-REFUSE          _include, _revinclude, _has, chains, batches, operations unless checked; someone else's id → 404
+SEARCH          an allow-list of parameters per type; _include, _revinclude, _has, chains reach other patients
+REFUSE          batches, operations, history unless checked; someone else's id → 404, not 403
+WRITES          every reference to a patient in the body is the token's patient, in every form the server accepts
+TOOLS           HAPI AuthorizationInterceptor (rules) and consent interceptor (filtering); a gateway in front
+401             WWW-Authenticate: Bearer (+ error="invalid_token" only when a token was sent)
 AUDIT           who, what, answer; reviewed by a person
 ```
 
 ## Writing an IG ([Part 12](../writing-an-ig/))
 
 ```text
-NEW PROJECT    sushi init MyIG                      (sushi-config.yaml, ig.ini, input/fsh, input/pagecontent)
+NEW PROJECT    sushi init MyIG                      (sushi-config.yaml, ig.ini, input/fsh, input/pagecontent; delete _build.sh and _build.bat)
 COMPILE        sushi .                              (writes fsh-generated/resources/)
 VALIDATE       validator ex.json -version 4.0.1 -ig fsh-generated/resources   (workbench; else java -jar validator_cli.jar)
 FULL BUILD     publisher -ig .    (workbench; else java -jar input-cache/publisher.jar; needs Jekyll; writes output/)

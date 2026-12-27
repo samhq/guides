@@ -32,7 +32,7 @@ The guide follows one imaginary health system, so the same names come back:
 
 | Who or what | First met | Role |
 | --- | --- | --- |
-| **Amina Rahman**, born 12 April 1988 | [Part 1](./why-fhir-exists/) | The patient of Parts 1 to 19: type 2 diabetes, HbA1c tests |
+| **Amina Rahman**, born 12 April 1988 | [Part 1](./why-fhir-exists/) | The patient of the core parts and the labs, up to [Part 20](./subscriptions-and-bulk-data/), and of the example in [Part 26](./versions-in-practice/): type 2 diabetes, HbA1c tests |
 | **Riverside clinic** and its network | [Part 12](./writing-an-ig/) | A network of clinics that writes its own IG (Parts 12 and 13) and app (the capstone) |
 | **Rina Akter** | [Part 12](./writing-an-ig/) | A clinic patient whose blood pressure the IG's examples and the capstone record |
 | **Northbrook District Hospital** | [Part 28](./hl7-v2/) | The hospital the clinic refers patients to; its lab sends HL7 v2 results |
@@ -42,15 +42,22 @@ The guide follows one imaginary health system, so the same names come back:
 
 They are all invented, and so are their identifiers. The early parts write identifier systems as `http://example.org/...`, which is obviously not real; from [Part 12](./writing-an-ig/) on, the clinic's systems live under `https://healthdataguides.com/ig/clinic/`.
 
-## Running the examples
+## Setting up
 
 :::tip[Nothing to install]
 Every example in this guide runs in the [workbench](../run-the-examples/), which has all the tools already: on your computer with Docker (`docker compose --profile fhir up -d` in the repository's `workbench` folder), or in your browser with GitHub Codespaces. It also starts the FHIR server the labs use, at `localhost:8080/fhir`, and the SMART launcher for [Part 22](./smart-app-launch/).
 :::
 
+The FHIR server is not ready when `up -d` returns: it takes a minute or two to start, sometimes more. Until it is, the labs fail with *Connection refused*. Check it before the first lab; this prints `200` once the server answers:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/fhir/metadata
+```
+
 ## Conventions
 
 - **Version.** Everything here is FHIR **R4** (version 4.0.1) unless it says otherwise. R4 is what most systems run today. Notes marked *R5/R6* point out where newer versions differ.
+- **Checked against.** HAPI FHIR 9.0.0 (`hapiproject/hapi:v9.0.0-1`), the FHIR validator 7.0.10, SUSHI 3.21.1, the IG Publisher 3.0.11, IPS 2.0.1, SMART App Launch 2.2.0 with the SMART launcher 2.0.1, fhirclient 3.0.2, Python 3.11 or later and Node.js 22, all run in December 2026. The [sources page](./sources/#versions-used) lists every version and when the labs were last run.
 - **Examples.** Requests are shown as plain HTTP or `curl`, with JSON bodies. Python and Java/Kotlin versions appear in the labs, from [Part 16](./labs-curl/).
 - **Base URL.** `[base]` means the root address of a FHIR server, for example `https://hapi.fhir.org/baseR4`.
 - **Names.** Resource names are written in `PascalCase` (`Patient`, `Observation`). Element names are written in `camelCase` (`birthDate`).

@@ -9,3 +9,5 @@ tools/
 labs/java/target/
 packages/
 my-*/
+my_*.py
+my_*.sh

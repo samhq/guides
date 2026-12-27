@@ -1,4 +1,4 @@
-"""Hypertension review: a small SMART on FHIR app for the FHIR guide (Part 22).
+"""Hypertension review: a small SMART on FHIR app for the FHIR guide ("Launching an app with SMART").
 
     python3 app.py            # then launch it from the SMART launcher
 
@@ -133,8 +133,9 @@ class SmartApp(BaseHTTPRequestHandler):
     def home(self, session):
         token, fhir = session["token"], self.fhir(session)
         patient = fhir.get(f"Patient/{token['patient']}").json()
+        # Only readings that stand: one entered in error never reaches the chart.
         bundle = fhir.get("Observation", patient=token["patient"], code=f"{LOINC}|{BP_PANEL}",
-                          _sort="-date", _count="20").json()
+                          status="final,amended,corrected", _sort="-date", _count="20").json()
         rows = []
         for entry in bundle.get("entry", []):
             obs = entry["resource"]

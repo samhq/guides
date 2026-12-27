@@ -1,4 +1,4 @@
-"""A small implementation of the parts of Structured Data Capture (SDC) the FHIR guide's Part 27 teaches.
+"""A small implementation of the parts of Structured Data Capture (SDC) the FHIR guide's forms part teaches.
 
     populate(questionnaire, patient, find_latest)  ->  a QuestionnaireResponse with answers filled in
     recalculate(questionnaire, response)            ->  updates calculated answers (calculatedExpression)
@@ -55,7 +55,15 @@ def answer(response, link_id):
 
 
 def set_answer(response, q_item, value):
+    """Sets (or, with None, clears) the answer to an item. A response saved by another renderer
+    may leave out items it has no answer for; an answer to one of those is added at the top
+    level, which is enough for find() and answer(), which look through the whole tree."""
     item = find(response, q_item["linkId"])
+    if item is None:
+        if value is None:
+            return
+        item = {"linkId": q_item["linkId"], "text": q_item.get("text")}
+        response.setdefault("item", []).append(item)
     if value is None:
         item.pop("answer", None)
     else:

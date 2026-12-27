@@ -1,4 +1,4 @@
-"""Tests the API design of the example IG in ig-design/ (FHIR guide, Part 13) on a real server.
+"""Tests the API design of the example IG in ig-design/ (FHIR guide, "Designing an IG for a real setting") on a real server.
 
 Start a local HAPI FHIR server first, for example:
 
@@ -94,6 +94,7 @@ def main():
     status, _ = request("PUT", f"SearchParameter/{sp['id']}", sp)
     check("load the search parameter 'position'", status in (200, 201), f"HTTP {status}")
     for _ in range(36):  # HAPI picks up new search parameters in the background
+        # safety-ok: only asks whether the server knows the parameter; the result is not used
         if request("GET", "Observation?position=x&_summary=count")[0] == 200:
             break
         time.sleep(5)
@@ -115,6 +116,8 @@ def main():
     new["identifier"][0]["value"] = "CN-000456"
     new["name"][0]["given"] = ["Karim"]
     ifne = {"If-None-Exist": f"identifier={CLINIC_NUMBER}|CN-000456"}
+    # An earlier run registered him already: remove him, so the first registration creates him again.
+    request("DELETE", f"Patient?identifier={urllib.parse.quote(CLINIC_NUMBER + '|CN-000456')}")
     s1, _, h1 = request("POST", "Patient", new, ifne, want_headers=True)
     s2, _, h2 = request("POST", "Patient", new, ifne, want_headers=True)
     id1 = (h1.get("Location") or "").split("/_history")[0]
@@ -123,24 +126,27 @@ def main():
     check("UC1 registering again finds the same patient", s2 == 200 and id1 and id1 == id2,
           f"HTTP {s2}, {id2.rsplit('/', 2)[-2:] if id2 else 'no Location'}")
     status, found = search(f"Patient?identifier={urllib.parse.quote(CLINIC_NUMBER + '|CN-000123')}")
-    check("UC1 find a patient by clinic number", [p["id"] for p in found] == ["patient-rina"],
-          f"{len(found)} found")
+    check("UC1 find a patient by clinic number", "patient-rina" in [p["id"] for p in found],
+          f"{len(found)} found")      # the capstone registers its own Rina with the same clinic number
 
     # UC3: review a patient's readings over time, newest first.
-    _, obs = search("Observation?patient=Patient/patient-rina&code=http://loinc.org|85354-9&_sort=-date")
+    _, obs = search("Observation?patient=Patient/patient-rina&status=final,amended,corrected"
+                    "&code=http://loinc.org|85354-9&_sort=-date")
     dates = [o["effectiveDateTime"][:10] for o in obs]
     check("UC3 a patient's readings, newest first", dates == ["2027-01-05", "2026-12-01"], str(dates))
-    _, recent = search("Observation?patient=Patient/patient-rina&date=ge2027-01-01")
+    _, recent = search("Observation?patient=Patient/patient-rina&status=final,amended,corrected&date=ge2027-01-01")
     check("UC3 readings since a date", [o["id"] for o in recent] == ["bp-rina-standing"],
           str([o["id"] for o in recent]))
-    _, standing = search(f"Observation?position={urllib.parse.quote(POSITIONS + '|standing')}")
+    _, standing = search(f"Observation?status=final,amended,corrected&position={urllib.parse.quote(POSITIONS + '|standing')}")
+    # The capstone stores standing readings for its own Rina: the IG's example must be among them.
     check("UC3 standing readings, with the IG's own search parameter",
-          [o["id"] for o in standing] == ["bp-rina-standing"], str([o["id"] for o in standing]))
+          "bp-rina-standing" in [o["id"] for o in standing], f"{len(standing)} found")
 
     # UC4: list patients with hypertension, by searching patients who have such a condition.
     _, patients = search("Patient?_has:Condition:patient:code=http://snomed.info/sct|59621000")
-    check("UC4 patients with essential hypertension", [p["id"] for p in patients] == ["patient-rina"],
-          str([p["id"] for p in patients]))
+    # Other labs may have stored patients with this diagnosis on the same server: Rina must be among them.
+    ids = [p["id"] for p in patients]
+    check("UC4 patients with essential hypertension include Rina", "patient-rina" in ids, f"{len(ids)} found")
 
     # Does the server support everything the IG requires of it? First by what its
     # CapabilityStatement says; a search parameter it does not list is then tried for real.

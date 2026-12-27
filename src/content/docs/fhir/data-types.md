@@ -61,7 +61,7 @@ Names vary hugely across cultures. Many people have no family name, and many wri
 **Coding**: one code from one code system.
 
 ```json
-{ "system": "http://snomed.info/sct", "code": "44054006", "display": "Diabetes mellitus type 2" }
+{ "system": "http://snomed.info/sct", "code": "44054006", "display": "Type 2 diabetes mellitus" }
 ```
 
 **CodeableConcept**: a concept, expressed as one or more codings plus optional text. This is how FHIR represents almost every coded field.
@@ -69,7 +69,7 @@ Names vary hugely across cultures. Many people have no family name, and many wri
 ```json
 {
   "coding": [
-    { "system": "http://snomed.info/sct", "code": "44054006", "display": "Diabetes mellitus type 2" },
+    { "system": "http://snomed.info/sct", "code": "44054006", "display": "Type 2 diabetes mellitus" },
     { "system": "http://hl7.org/fhir/sid/icd-10", "code": "E11", "display": "Type 2 diabetes mellitus" }
   ],
   "text": "Type 2 diabetes"
@@ -146,7 +146,7 @@ FHIR has no `null`. If you do not know something, leave the element out. When yo
 
 ## Things to try
 
-1. A lab sends a creatinine of `1.10` mg/dL. Your code stores it, then sends it on. What should the receiver see, and what goes wrong if your code reads it into a float?
+1. A lab sends a creatinine (a blood test of how well the kidneys work) of `1.10` mg/dL. Your code stores it, then sends it on. What should the receiver see, and what goes wrong if your code reads it into a float?
 
    <details><summary>What you should see</summary>
 

@@ -1,4 +1,4 @@
-"""A small HL7 version 2 parser, written to show how the format works (FHIR guide, Part 28).
+"""A small HL7 version 2 parser, written to show how the format works (FHIR guide, "HL7 v2 to FHIR").
 
     msg = parse(text)
     msg.segments("OBX")            # every OBX segment

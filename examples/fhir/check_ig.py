@@ -1,7 +1,7 @@
 """Checks an example IG from the FHIR guide.
 
-    python3 check_ig.py ig          # Part 12, Writing an IG from scratch
-    python3 check_ig.py ig-design   # Part 13, Designing an IG for a real setting
+    python3 check_ig.py ig          # Writing an IG from scratch
+    python3 check_ig.py ig-design   # Designing an IG for a real setting
 
 1. Runs SUSHI on the IG folder and requires 0 errors and 0 warnings.
 2. Downloads a pinned FHIR validator (checked by SHA-256) unless it is cached.

@@ -30,11 +30,12 @@ SUSHI creates an empty project for you. Work in a folder of your own: from `exam
 sushi init ExampleClinic --default --auto-initialize \
   --config id:healthdataguides.example.clinic --config canonical:https://healthdataguides.com/ig/clinic
 mv ExampleClinic my-ig && cd my-ig
+rm _build.sh _build.bat
 ```
 
-Without `--default` and `--auto-initialize`, `sushi init` asks for each value in turn and then for confirmation, which needs an interactive terminal. With them it takes defaults for what you did not give and writes a working skeleton: `sushi-config.yaml`, `ig.ini`, an example profile in `input/fsh/patient.fsh`, a home page in `input/pagecontent/index.md`, an empty `input/ignoreWarnings.txt` and a `.gitignore`. Run `sushi .` in it and it compiles.
+Without `--default` and `--auto-initialize`, `sushi init` asks for each value in turn and then for confirmation, which needs an interactive terminal. With them it takes defaults for what you did not give and writes a working skeleton: `sushi-config.yaml`, `ig.ini`, an example profile in `input/fsh/patient.fsh`, a home page in `input/pagecontent/index.md`, an empty `input/ignoreWarnings.txt`, a `.gitignore`, and two build scripts, `_build.sh` and `_build.bat`. The `rm` deletes the scripts: the IG Publisher reports scripts in an IG's folder as an error, because they arrive with every pull and people run them out of habit, so anyone who can change the repository could run code on the computer of everyone who builds the IG. Run `sushi .` in the folder and it compiles.
 
-Now replace the skeleton with the clinic's IG. **Every file of the IG is on this page**: each code block that belongs to it starts with a comment naming its file, such as `// file: input/fsh/aliases.fsh`. Where one file is shown in several blocks, put them one after the other. CI rebuilds the IG from this page's blocks (`ig_from_page.py`) and checks that they match `examples/fhir/ig/`, the finished copy in the repository. The finished IG has this shape:
+Now replace the skeleton with the clinic's IG. **Every file of the IG is on this page**: each code block that belongs to it starts with a comment naming its file, such as `// file: input/fsh/aliases.fsh` (all but `ig.ini`, whose block is introduced in the text instead). Where one file is shown in several blocks, put them one after the other. CI rebuilds the IG from this page's blocks (`ig_from_page.py`) and checks that they match `examples/fhir/ig/`, the finished copy in the repository. The finished IG has this shape:
 
 ```text
 ig/
@@ -122,7 +123,7 @@ Delete the skeleton's `input/fsh/patient.fsh`; the next section writes a new one
 
 ## A profile with a slice
 
-`input/fsh/patient.fsh` starts with the profile from Part 10, now with a required clinic number:
+`input/fsh/patient.fsh` starts with the profile from [Part 10](../profiles-and-igs/), now with a required clinic number:
 
 ```fsh
 // file: input/fsh/patient.fsh
@@ -175,7 +176,7 @@ Usage: #definition
 
 ## Extensions
 
-The preferred script extension is the one from Part 10; it ends `patient.fsh`:
+The preferred script extension is the one from [Part 10](../profiles-and-igs/); it ends `patient.fsh`:
 
 ```fsh
 // file: input/fsh/patient.fsh
@@ -269,6 +270,8 @@ Severity: #error
 
 The three `coding 1..*` lines are explained in [What the first full build found](#what-the-first-full-build-found).
 
+This profile takes its units from the core profile, which already fixes them to `mm[Hg]`. To fix a unit yourself, set the Quantity's code system and code with `=`, for example `* valueQuantity.system = $ucum` and `* valueQuantity.code = #kg` (`$ucum` is one of the aliases). You will need that in the exercises below.
+
 ## Examples
 
 Every profile needs at least one example. Examples show readers what conforming data looks like, and the IG Publisher validates each one, so they test the profiles too. In FSH an example is an `Instance`. `input/fsh/examples.fsh` holds a clinic patient, the nurse, and Rina's reading:
@@ -361,18 +364,24 @@ SUSHI turns each FSH item into a FHIR resource in `fsh-generated/resources/`: fo
 
 ## Test with the validator
 
-SUSHI checks that the FSH makes sense; it does not check the examples against every rule. The FHIR validator does ([Part 11](../validation-and-fhirpath/#the-official-hl7-validator)). Load the compiled IG with `-ig` and validate the examples. From `examples/fhir` (or use `my-ig` for `ig`):
+SUSHI checks that the FSH makes sense; it does not check the examples against every rule. The FHIR validator does ([Part 11](../validation-and-fhirpath/#the-official-hl7-validator)). Load the compiled IG with `-ig` and validate the examples. From `examples/fhir`, on the repository's copy (for your own, put `my-ig` in place of `ig`; the `sushi` line compiles it first, since `fsh-generated` is not kept in git):
 
 ```bash
+sushi ig > /dev/null
 validator ig/fsh-generated/resources/Observation-bp-rina.json \
   -version 4.0.1 -ig ig/fsh-generated/resources -tx n/a
 ```
 
+The last lines of its output start with the summary:
+
+<!-- check-output dir=examples/fhir run="sushi ig > /dev/null && validator ig/fsh-generated/resources/Observation-bp-rina.json -version 4.0.1 -ig ig/fsh-generated/resources -tx n/a" -->
 ```text
-Success: 0 errors, 5 warnings, 5 notes
+...
+Success: 0 errors, 3 warnings, 2 notes
+...
 ```
 
-The warnings and notes say what the validator could not check: `-tx n/a` runs it without a terminology server, so it cannot confirm the UCUM unit or the LOINC codes, and the examples have no narrative yet (the IG Publisher generates it). With a terminology server, those checks run too.
+The warnings and notes say what the validator could not check, or checked in passing: `-tx n/a` runs it without a terminology server, so it cannot confirm the UCUM unit of either pressure (two warnings); the example has no narrative yet, which the IG Publisher generates (one warning); and the notes say the position code comes from a draft code system, and that the example was checked against FHIR's core blood pressure profile too, because of its LOINC code. With a terminology server, the unit checks run as well.
 
 A test that only passes proves little. The repository also keeps a broken resource for each rule, in `examples/fhir/ig-tests/`, and checks that each fails for the right reason:
 
@@ -382,7 +391,7 @@ A test that only passes proves little. The repository also keeps a broken resour
 | `bp-unknown-position.json` | Position `kneeling` | *Unknown code 'kneeling' in the CodeSystem ...* and *None of the codings provided are in the value set 'Measurement positions'* |
 | `patient-no-number.json` | Only a national ID, no clinic number | *Slice 'Patient.identifier:clinicNumber': a matching slice is required, but not found* |
 
-`examples/fhir/check_ig.py` runs all of this: SUSHI (with 0 errors and 0 warnings required), the validator on every example (0 errors required), and the validator on each broken resource (exactly the expected errors required). It is the check every push runs, and the kind of check worth having for any IG you maintain: when you change a profile, it tells you whether the examples still pass and whether the rules still catch what they should.
+From `examples/fhir`, `python3 check_ig.py ig` runs all of this on the repository's copy of the IG: SUSHI (with 0 errors and 0 warnings required), the validator on every example (0 errors required), and the validator on each broken resource in `ig-tests/` (exactly the expected errors required). It checks only the IGs in the repository, with their own lists of expected errors; it does not run on your `my-ig`. It is the check every push runs, and the kind of check worth having for any IG you maintain: when you change a profile, it tells you whether the examples still pass and whether the rules still catch what they should.
 
 ## Slicing, hands-on
 
@@ -480,15 +489,16 @@ Two things surprise most people:
 
 ## Build the IG
 
-The **IG Publisher** turns the IG into a website and a package. `ig.ini` tells it where the ImplementationGuide resource is and which template to use:
+The **IG Publisher** turns the IG into a website and a package. `ig.ini` tells it where the ImplementationGuide resource is and which template to use. This is the whole file; unlike the other files on this page, it has no comment line naming it, because the IG Publisher 3.0.11 cannot read an `ig.ini` that starts with a comment (it stops with "unable to find an ig.ini"):
 
+<!-- file: ig.ini -->
 ```ini
 [IG]
 ig = fsh-generated/resources/ImplementationGuide-healthdataguides.example.clinic.json
 template = fhir2.base.template#1.1.1
 ```
 
-`sushi init` writes `fhir2.base.template#current`, the newest version of the base template that anyone may use; HL7 and some other organisations have templates of their own. This IG pins a version, so builds do not change when the template does. From the IG's folder, in the workbench:
+`sushi init` writes `fhir2.base.template#current`, the newest version of the base template that anyone may use; HL7 and some other organisations have templates of their own. This IG pins a version, so builds do not change when the template does: change the `template` line in your `ig.ini` to the one above. From the IG's folder, in the workbench:
 
 ```bash
 publisher -ig .
@@ -509,7 +519,7 @@ The publisher runs SUSHI first, then loads the IG and its dependencies, validate
 
 When it finishes, `output/` holds:
 
-- `index.html` and the pages for every artifact: the website. For this small IG, the publisher generated 1,373 HTML pages (each artifact gets several views, in each format) and checked 46,322 links in them.
+- `index.html` and the pages for every artifact: the website. Even this small IG gets over a thousand HTML pages, because each artifact gets several views, in each format, and the publisher checks every link in them.
 - `package.tgz`: the package, which other IGs and tools load by its id and version.
 - `qa.html`: the **QA report**, every error, warning and hint the publisher found (also as `qa.txt` and, with the counts, `qa.json`). Fix the errors; read the warnings; record the ones you have checked and accepted in `input/ignoreWarnings.txt`, with a comment saying why. The [SMART Guidelines guide's Part 11](../../smart/the-tooling/#reading-the-qa-report) describes what to look for.
 
@@ -520,7 +530,7 @@ SUSHI and the validator passed, yet the first full build of this IG, in GitHub A
 - *There are multiple resources with the same title [Measurement positions].* The code system and the value set had the same title, which would give two identical entries in the table of contents. The code system is now *Measurement position codes*.
 - *The slice definition for Observation.code.coding has a minimum of 0 but the slices add up to a minimum of 1*, and the same for the systolic and diastolic codes. This one comes from the parent: FHIR R4's core blood pressure profile requires a LOINC coding through a slice, but leaves the coding list itself optional. The fix is three lines in `ClinicBloodPressure` that make each coding list required, as the slices already imply. A profile inherits its parent's problems along with its rules.
 
-Among the warnings were the two shown above: the invariant comparing a list, and no definition for the clinic number's identifier system. After the fixes, the QA report has no errors. Four of the warnings asked the home page to include standard fragments the template provides: the dependency table, the cross-version analysis, the global profiles and the intellectual property statements. Adding them to `index.md`, one line each such as `{% include dependency-table.xhtml %}`, cleared them. The only messages left about the IG's resources are hints, such as suggestions to assign OIDs, which IGs often leave. Two lessons: run the full build before you share an IG, because it checks more than SUSHI and the validator; and keep the QA report at zero errors from the start, when each one is easy to trace.
+Among the warnings were the two shown above: the invariant comparing a list, and no definition for the clinic number's identifier system. After the fixes, the QA report has no errors. Four of the warnings asked the home page to include standard fragments the template provides: the dependency table, the cross-version analysis, the global profiles and the intellectual property statements. Adding them to `index.md`, one line each such as `{% include dependency-table.xhtml %}`, cleared them. The only messages left about the IG's resources are two warnings that it should have OIDs assigned, which IGs often leave. (An **OID**, object identifier, is a dotted string of numbers from a registered tree, which older HL7 standards use to name code systems and identifier systems.) Two lessons: run the full build before you share an IG, because it checks more than SUSHI and the validator; and keep the QA report at zero errors from the start, when each one is easy to trace.
 
 Some templates run build scripts of their own, and the publisher refuses to run them until you say you trust the template, with `-trust-template <template id>`. The WHO SMART Guidelines template is one of them. The base template used here needed no such option.
 

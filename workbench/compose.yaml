@@ -28,9 +28,9 @@ services:
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     ports:
       - "127.0.0.1:8080:8080"   # FHIR, DHIS2, SMART and terminology servers
-      - "127.0.0.1:8090:8090"   # the FHIR server again (FHIR Part 21)
-      - "127.0.0.1:9000:9000"   # the SMART launcher (FHIR Part 21)
-      - "127.0.0.1:8000:8000"   # the app you launch in FHIR Part 21
+      - "127.0.0.1:8090:8090"   # the FHIR server again (FHIR guide, SMART App Launch)
+      - "127.0.0.1:9000:9000"   # the SMART launcher (FHIR guide, SMART App Launch)
+      - "127.0.0.1:8000:8000"   # the app you launch in the FHIR guide (SMART App Launch)
       - "127.0.0.1:8382:8382"   # WHO's ICD-API (terminology Part 6)
       - "127.0.0.1:3300:3300"   # the CDS service (CDS Hooks guide)
       - "127.0.0.1:8042:8042"   # Orthanc: REST API, DICOMweb and the OHIF viewer (DICOM guide)
@@ -50,12 +50,12 @@ services:
     volumes:
       - ./fhir-packages:/packages:ro
     environment:
-      # Generate International Patient Summaries with Patient/$summary (Part 26).
+      # Generate International Patient Summaries with Patient/$summary (the patient summaries part).
       hapi.fhir.ips_enabled: "true"
       # Bulk Data $export and rest-hook Subscriptions, for the Subscriptions and Bulk Data part.
       hapi.fhir.bulk_export_enabled: "true"
       hapi.fhir.subscription.resthook_enabled: "true"
-      # IPS and the extensions it uses, for the IG in Part 13 and the capstone in Part 20,
+      # IPS and the extensions it uses, for the IG of "Designing an IG" and the capstone,
       # installed from the files in fhir-packages/ (no package registry needed).
       hapi.fhir.implementationguides.ips.name: hl7.fhir.uv.ips
       hapi.fhir.implementationguides.ips.version: "2.0.1"

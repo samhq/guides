@@ -15,7 +15,7 @@ import org.hl7.fhir.common.hapi.validation.support.ValidationSupportChain;
 import org.hl7.fhir.common.hapi.validation.validator.FhirInstanceValidator;
 import org.hl7.fhir.r4.model.*;
 
-/** Lab C from the FHIR guide (Part 18), in Java: steps C2 to C5, with checks. */
+/** Lab C from the FHIR guide ("Hands-on labs: Java and Kotlin"), in Java: steps C2 to C5, with checks. */
 public class LabC {
 
   static void check(String name, boolean ok) {
@@ -72,6 +72,7 @@ public class LabC {
         .forResource(Observation.class)
         .where(Observation.SUBJECT.hasId("Patient/" + pid))
         .and(Observation.CODE.exactly().systemAndCode("http://loinc.org", "4548-4"))
+        .and(Observation.STATUS.exactly().codes("final", "amended", "corrected"))
         .sort().descending(Observation.DATE)
         .count(50)
         .returnBundle(Bundle.class)

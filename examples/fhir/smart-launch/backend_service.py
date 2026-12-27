@@ -1,4 +1,4 @@
-"""SMART Backend Services, written out by hand, for the FHIR guide (Part 22).
+"""SMART Backend Services, written out by hand, for the FHIR guide ("Launching an app with SMART").
 
 A service with no user, such as a nightly report, gets a token with the OAuth
 client credentials grant. It proves who it is by signing a short-lived JWT with
@@ -72,5 +72,5 @@ if __name__ == "__main__":
     token = get_token(config, private_key=key, kid=client_id, client_id=client_id,
                       scope="system/Observation.rs")
     fhir = smart.Fhir(base, token["access_token"])
-    count = fhir.get("Observation", code="http://loinc.org|85354-9", _summary="count").json()["total"]
+    count = fhir.get("Observation", code="http://loinc.org|85354-9", status="final,amended,corrected", _summary="count").json()["total"]
     print(f"Blood pressure readings on the server: {count}")

@@ -167,7 +167,7 @@ The key Observation elements:
 | `subject` | **Who** it is about, usually a Patient |
 | `effective[x]` | **When** it was true: a dateTime, a Period, an instant or a Timing |
 | `value[x]` | **The result**: a Quantity, CodeableConcept, string, boolean, integer, Range, Ratio and more |
-| `component` | Sub-results that only make sense together, such as systolic and diastolic |
+| `component` | Sub-results that only make sense together, such as systolic and diastolic blood pressure (the pressure while the heart beats, and while it rests between beats) |
 | `interpretation` | High, low, normal, abnormal and so on |
 | `referenceRange` | The normal range used to interpret the value |
 | `hasMember` / `derivedFrom` | Links to related observations, for panels and calculated values |
@@ -223,7 +223,7 @@ The difference between a request and a statement is the one that bites: a list o
 
 ## Things to try
 
-1. Model this in FHIR: Dr Osei prescribes amlodipine 5 mg once a day for Amina on 3 November; the pharmacy hands her 30 tablets the same day; at her next visit she says she stopped after two weeks because her ankles swelled. Which resources, and which status on each? `try/medications.py` in `examples/fhir` is one answer; run it against the local server (from `examples/fhir`: `python3 try/medications.py`).
+1. Model this in FHIR: Amina's doctor prescribes amlodipine 5 mg once a day for Amina on 3 November; the pharmacy hands her 30 tablets the same day; at her next visit she says she stopped after two weeks because her ankles swelled. Which resources, and which status on each? `try/medications.py` in `examples/fhir` is one answer; run it against the local server (from `examples/fhir`: `python3 try/medications.py`).
 
    <details><summary>What you should see</summary>
 
@@ -231,7 +231,7 @@ The difference between a request and a statement is the one that bites: a list o
 
    </details>
 
-2. The script also stores a second prescription whose medicine is a reference to a Medication resource. How many prescriptions does `MedicationRequest?subject=Patient/<id>&code=http://www.whocc.no/atc|C08CA01` find, and how many does `medication.code=` find?
+2. The script also stores a second prescription whose medicine is a reference to a Medication resource. How many prescriptions does `MedicationRequest?subject=Patient/<id>&code=http://www.whocc.no/atc|C08CA01` find, and how many does `medication.code=` find? (`code=http://www.whocc.no/atc|C08CA01` searches for that code in that code system, the WHO's ATC classification of medicines: [Part 8](../search/#token-search-in-detail) explains the `system|code` form, and [Part 6](../terminology/) the code systems.)
 
    <details><summary>What you should see</summary>
 

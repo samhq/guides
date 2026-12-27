@@ -94,17 +94,20 @@ A form that asks for the patient's name and last weight wastes the nurse's time 
 - An **initialExpression** on an item is a FHIRPath expression ([Part 11](../validation-and-fhirpath/)) whose result becomes the answer: `%patient.name.first().select(given.first() + ' ' + family)`.
 - An **observationLinkPeriod** on a coded item says: use the patient's most recent Observation with this code, if it was taken within this period. Weight looks back 90 days; height, which changes slowly, a year.
 
+<!-- check-output dir=examples/fhir run="python3 forms/run.py" mask="(Observation|QuestionnaireResponse)/\d+" -->
 ```text
+...
 == Populate: open the form with what the record already says
 ok   name from the patient record (initialExpression)
 ok   date of birth from the patient record
-ok   weight: the newest one within 90 days (observationLinkPeriod): 68.5 kg
+ok   weight: the newest one within 90 days (observationLinkPeriod), never one entered in error: 68.5 kg
 ok   height: within a year, so it is used: 158 cm, from Observation/2779
 ok   BMI calculated from them (calculatedExpression): 27.4
 ok   position starts as sitting (initialSelected)
+...
 ```
 
-The patient has two weights on record, from 150 and 40 days ago. The engine takes the newer one; had both been older than 90 days, the weight would stay empty for the nurse to measure. That is the point of the period: an old value is worse than none, because nobody notices it is old.
+The patient has two weights on record, from 150 and 40 days ago, and a third, from 10 days ago, that was marked `entered-in-error`. The engine takes the newer of the two that stand; had both been older than 90 days, the weight would stay empty for the nurse to measure. That is the point of the period: an old value is worse than none, because nobody notices it is old. And a mistaken value is worse still: had the 86.5 kg entered in error been used, the form would have filled it in and worked out the BMI from it.
 
 In `forms.py`, population is a walk over the items:
 
@@ -122,7 +125,7 @@ for item in walk(questionnaire["item"]):
 
 Numbers stay exact. The weight comes back from the server as `68.5` and FHIRPath works in decimals, so `forms.py` keeps every number as a Python `Decimal`, and `run.py` reads JSON with `parse_float=Decimal` and sends it with `simplejson.dumps(..., use_decimal=True)`, because the standard `json` module cannot write a `Decimal`. A weight entered as `68.50` stays `68.50` ([Part 4](../data-types/) says why that matters).
 
-`find_latest` is a search: `Observation?subject=Patient/2776&code=http://loinc.org|29463-7&date=ge2026-09-24&_sort=-date&_count=1`. The engine also remembers which answers came from which Observation, which matters for extraction below.
+`find_latest` is a search: `Observation?subject=Patient/2776&status=final,amended,corrected&code=http://loinc.org|29463-7&date=ge2026-09-24&_sort=-date&_count=1`. `status=final,amended,corrected` keeps only results that stand, so a reading entered in error never fills a form ([Part 3](../anatomy-of-a-resource/#modifier-elements-the-ones-you-must-not-ignore)). The engine also remembers which answers came from which Observation, which matters for extraction below.
 
 SDC defines this as the **`$populate`** operation, which a server or a form-filling app can offer. It also defines population through FHIR queries (`x-fhir-query`) and through StructureMaps, for forms that need more than one resource's worth of data.
 
@@ -143,11 +146,14 @@ BMI is weight divided by height in metres squared. The form calculates it, so no
 
 Those two **variables** sit on the *Weight and height* group, so the items inside it can use them. The BMI item, marked `readOnly`, has a **calculatedExpression**: `(%weight / (%height / 100).power(2)).round(1)`. `%resource` is the QuestionnaireResponse being filled in. The engine works every calculation out again whenever an answer changes:
 
+<!-- check-output dir=examples/fhir run="python3 forms/run.py" mask="(Observation|QuestionnaireResponse)/\d+" -->
 ```text
+...
 == The nurse fills in the form
 ok   BMI follows the new weight: 27.2
 ok   the details question appears once headache is yes (enableWhen)
 ok   the completed form has no problems
+...
 ```
 
 The nurse weighed the patient again, 68.0 kg, and the BMI followed. (An `initialExpression` is worked out once, when the form opens; a `calculatedExpression` keeps following its inputs.)
@@ -156,19 +162,25 @@ The nurse weighed the patient again, 68.0 kg, and the BMI followed. (An `initial
 
 A response must match its form. `forms.check()` tests what the form says: required questions answered, hidden questions not answered, answers of the right type, within limits, among the options, and calculated answers that agree with the calculation. It catches the usual mistakes:
 
+<!-- check-output dir=examples/fhir run="python3 forms/run.py" mask="(Observation|QuestionnaireResponse)/\d+" -->
 ```text
+...
 == Checks catch mistakes
 ok   an answer to a hidden question: headache.details: answered, but the question is not shown
 ok   a calculated answer that was changed by hand: body.bmi: 31.0 does not match the calculation (27.2)
 ok   a value above the maximum: bp.systolic: 480 is above the maximum
+...
 ```
 
 The server can check too. A QuestionnaireResponse names its form by canonical URL and version, `"questionnaire": "https://healthdataguides.com/ig/clinic/Questionnaire/hypertension-follow-up|1.0.0"`. When the server holds that Questionnaire, its validator checks the response against it:
 
+<!-- check-output dir=examples/fhir run="python3 forms/run.py" mask="(Observation|QuestionnaireResponse)/\d+" -->
 ```text
+...
 == The server checks the response against the form
 ok   the completed response validates on the server
 ok   an answer that is not an option is refused by the server: The code https://healthdataguides.com/ig/clinic/CodeSystem/medication-adherence::sometimes is not in the set of permitted values
+...
 ```
 
 That is `POST /QuestionnaireResponse/$validate` on HAPI FHIR, the same operation as in [Part 11](../validation-and-fhirpath/). Check in the app, where the nurse can fix the problem, and on the server, which should not trust any app.
@@ -190,7 +202,9 @@ SDC names the operation **`QuestionnaireResponse/$extract`**: a server or form a
 
 This form uses the first method. Weight, height and BMI are marked `observationExtract`, so each answer becomes an Observation with the item's code, the patient, the time the form was completed, the value and unit, and a `derivedFrom` reference back to the response:
 
+<!-- check-output dir=examples/fhir run="python3 forms/run.py" mask="(Observation|QuestionnaireResponse)/\d+" -->
 ```text
+...
 == Extract: Observations from the answers, sent with the response in one transaction
 ok   weight and BMI are extracted; the unchanged height is not: 29463-7, 39156-5
 ok   the transaction succeeds: HTTP 200
@@ -198,6 +212,7 @@ ok   the transaction succeeds: HTTP 200
      Observation/2781
      Observation/2782
      Observation/2783
+...
 ```
 
 Notice what is not extracted: the **height**. It came from an Observation eight months old and nobody changed it. Extracting it would record a new height measurement today that was never taken, and the next form would fill in that copy as if it were fresh. `forms.extract()` skips answers that are unchanged copies of an existing Observation. This is SDC's own rule, not only good sense: its extraction page says not to create a new Observation for an answer that was populated from one and not changed. Not every engine follows it; it is worth testing yours.
@@ -206,12 +221,15 @@ The blood pressure is extracted differently. The clinic's IG profiles it as one 
 
 Everything goes in one **transaction** ([Part 9](../bundles-and-transactions/)): the response and its Observations succeed or fail together, and the Observations refer to the response by its temporary `urn:uuid:` until the server gives it an id. Reading back:
 
+<!-- check-output dir=examples/fhir run="python3 forms/run.py" mask="(Observation|QuestionnaireResponse)/\d+" -->
 ```text
+...
 == Read back
 ok   three Observations point back to the response (derivedFrom): 29463-7, 39156-5, 85354-9
 ok   the stored response keeps the details text
 ok   the new weight is now the latest
 ok   there is still one height measurement
+...
 ```
 
 The details text and the medicine answer stay only in the response: not every answer needs to become a resource. Keep the response anyway; it is the record of what the nurse was asked and said.
@@ -283,7 +301,7 @@ WHO's SMART Guidelines publish their data dictionaries as Questionnaires, with e
 
 These change `forms/questionnaire.json`. Undo each change afterwards with `git checkout forms/questionnaire.json`, so the next run and later parts see the original form.
 
-1. Add a *Smoking status* question (`type` `choice`, LOINC 72166-2) with `answerValueSet` pointing at a value set instead of `answerOption`. Answer it in a response and run `forms.check()`. What does the form engine need to show the options and check the answer?
+1. Add a *Smoking status* question (`type` `choice`, LOINC 72166-2) with `answerValueSet` pointing at a value set instead of `answerOption`. Answer it in a response (a QuestionnaireResponse with an item for it, its answer set with `forms.set_answer()`) and run `forms.check()` on the changed form and the response. What does the form engine need to show the options and check the answer?
 
    <details><summary>What you should see</summary>
 

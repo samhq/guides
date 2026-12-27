@@ -118,6 +118,8 @@ The `patient` parameter is a shortcut that only matches Patient targets. The `:P
 
 If a value contains a literal comma, `$` or `|`, escape it with a backslash.
 
+A search returns what matches, whatever its status. A result marked `entered-in-error` was a mistake and must be treated as if it never existed ([Part 3](../anatomy-of-a-resource/#modifier-elements-the-ones-you-must-not-ignore)), yet `Observation?subject=...&code=...` still finds it. A search whose results someone will read or act on says which statuses it keeps, with an OR list: `Observation?subject=Patient/1234&code=http://loinc.org|4548-4&status=final,amended,corrected`. The labs from [Part 16](../labs-curl/) on do this; the short examples on this page leave it out to keep each idea alone.
+
 ## Missing values
 
 `:missing` finds resources with or without an element:
@@ -226,7 +228,7 @@ Also check `self` in the response: it shows the parameters the server actually u
 
 HAPI FHIR, which the labs use, is strict by default: it refuses an unknown parameter with `400` and `HAPI-0524: Unknown search parameter`, even if you ask for `handling=lenient`. So you will not see the danger on the lab server; you will on others.
 
-## Try it
+## Run it
 
 Start the local server first ([running the examples](../../run-the-examples/): the workbench's `fhir` profile, or the `docker run` line in [Part 19](../your-own-server/)). Then, in a terminal (in the workbench, `docker compose exec tools bash`), from `examples/fhir`:
 
@@ -235,32 +237,41 @@ B=http://localhost:8080/fhir
 H='Content-Type: application/fhir+json'
 ```
 
-`try/rest.sh` holds every command in the "Try it" sections of Parts 7 to 9, and CI runs it.
+`try/rest.sh` holds every command in the "Run it" sections of [Part 7](../the-rest-api/), this part and [Part 9](../bundles-and-transactions/), and CI runs it; the output below is what it prints for these two commands.
 
-Search by identifier, counting only, with the identifier `$N` from [Part 7](../the-rest-api/#try-it); then misspell a parameter:
+Search by identifier, counting only, with the identifier `$N` from [Part 7](../the-rest-api/#run-it); then misspell a parameter:
 
 ```bash
 curl -s "$B/Patient?identifier=http://example.org/national-id|$N&_summary=count"
 curl -s "$B/Patient?familly=Rahman"
 ```
 
+<!-- check-output dir=examples/fhir run="sh try/rest.sh" mask="Patient/\d+" -->
 ```text
+...
 patients with that identifier: 1
 a misspelled parameter (familly): 400
 HAPI-0524: Unknown search parameter "familly" for resource type "Patient". Valid
+...
 ```
 
 ## Things to try
 
-1. Search for patients named Rahman born on 12 April 1988 (`Patient?family=Rahman&birthdate=1988-04-12&_summary=count`), after running the "Try it" steps twice. Why is there more than one?
+1. Run the first step of [Part 7](../the-rest-api/#run-it)'s "Run it" (the create) twice more. Then search for patients named Rahman born on 12 April 1988:
+
+   ```bash
+   curl -s -H 'Cache-Control: no-cache' "$B/Patient?family=Rahman&birthdate=1988-04-12&_summary=count"
+   ```
+
+   Why is there more than one? (`Cache-Control: no-cache` asks for fresh results: HAPI answers a search it has seen in the last minute from a copy, so without it you may get the count from your previous try. [Part 19](../your-own-server/#the-search-cache) shows the cache.)
 
    <details><summary>What you should see</summary>
 
-   A count of two or more. The Try it creates a new Amina each time, with no identifier, so the server has no way to know she is the same person. Name and birth date do not identify anyone. This is why the guide gives patients identifiers and creates them conditionally, and why [Part 28](../hl7-v2/) matches on an identifier.
+   A count of two or more. The create step makes a new Amina each time, with no identifier, so the server has no way to know she is the same person. Name and birth date do not identify anyone. This is why the guide gives patients identifiers and creates them conditionally, and why [Part 28](../hl7-v2/) matches on an identifier.
 
    </details>
 
-2. Ask for a patient's Observations and the patient in one request: `Observation?subject:Patient.identifier=http://example.org/national-id|1988123456789&_include=Observation:subject` (run [Part 9](../bundles-and-transactions/#try-it)'s Try it first).
+2. Ask for a patient's Observations and the patient in one request: `Observation?subject:Patient.identifier=http://example.org/national-id|1988123456789&_include=Observation:subject` (run [Part 9](../bundles-and-transactions/#run-it)'s "Run it" steps first).
 
    <details><summary>What you should see</summary>
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Running HAPI for real, in the FHIR guide's Part 19: a search parameter of your own, reindexing,
+# Running HAPI for real, in the FHIR guide's "Running your own server": a search parameter of your own, reindexing,
 # the search cache, and erasing a resource for good. The commands the page shows, with checks.
 #   sh server/admin.sh [FHIR base URL]      (from examples/fhir)
 B=${1:-http://localhost:8080/fhir}
@@ -15,7 +15,7 @@ curl -s -o /dev/null -X POST "$B/Patient" -H "$H" -d '{"resourceType":"Patient",
 expect "before: the server does not know the parameter" "$(curl -s -o /dev/null -w '%{http_code}' "$B/Patient?preferred-script=Beng")" 400
 expect "store the SearchParameter" "$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$B/SearchParameter/preferred-script" -H "$H" \
   --data @server/searchparameter-preferred-script.json)" 201
-# HAPI reloads its search parameters about once a minute, then reindexes what it already holds.
+# HAPI knows the new parameter at once; the patient stored before it is found after the reindex HAPI schedules.
 waited=0
 until [ "$(count 'Patient?preferred-script=Beng')" -ge 1 ] 2>/dev/null || [ $waited -ge 300 ]; do sleep 5; waited=$((waited+5)); done
 expect "within a few minutes the patients already stored are found, with no reindex by hand" \

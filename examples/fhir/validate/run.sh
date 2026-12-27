@@ -1,5 +1,5 @@
 #!/bin/sh
-# The validator commands from the FHIR guide's Part 11, with their expected results.
+# The validator commands from the FHIR guide's "Validation and FHIRPath", with their expected results.
 #   sh validate/run.sh         (from examples/fhir; needs the HL7 validator as `validator`,
 #                               as in the workbench, and internet access for packages)
 cd "$(dirname "$0")"

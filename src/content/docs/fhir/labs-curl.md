@@ -98,10 +98,10 @@ The double quotes let the shell insert `$PID`. That is why the inner quotes are 
 **A6. Search observations with the patient included.**
 
 ```bash
-curl -s -H "$ACCEPT" "$BASE/Observation?subject=Patient/$PID&code=http://loinc.org|4548-4&_include=Observation:subject"
+curl -s -H "$ACCEPT" "$BASE/Observation?subject=Patient/$PID&code=http://loinc.org|4548-4&status=final,amended,corrected&_include=Observation:subject"
 ```
 
-Look at `entry[].search.mode`: one `match` (the Observation) and one `include` (the Patient).
+Look at `entry[].search.mode`: one `match` (the Observation) and one `include` (the Patient). `status=final,amended,corrected` keeps only results that stand: a result marked `entered-in-error` was a mistake, and an app that shows results must never show it ([Part 3](../anatomy-of-a-resource/#modifier-elements-the-ones-you-must-not-ignore) explains why).
 
 **A7. Update safely with If-Match.** First check the current version:
 
@@ -135,7 +135,7 @@ curl -s -H "$ACCEPT" "$BASE/Patient/$PID/_history"
 curl -s -X POST "$BASE" -H "$JSON" -H "$ACCEPT" --data @transaction-bundle.json
 ```
 
-Post it a second time. The `ifNoneExist` on the Patient entry stops a duplicate patient. The Observation, which has no condition, is created again; Part 9's "Things to try" shows how to make it safe to resend.
+Post it a second time. The `ifNoneExist` on the Patient entry stops a duplicate patient. The Observation, which has no condition, is created again; [Part 9](../bundles-and-transactions/)'s "Things to try" shows how to make it safe to resend.
 
 **A10. Get everything for the patient.**
 
@@ -162,7 +162,7 @@ The first line is a **conditional delete**: delete whatever matches. HAPI delete
 
 ## Things to try
 
-1. Repeat A2 (create the patient) without `Prefer: return=representation`. What is in the response body?
+1. Repeat A2 (create the patient) without `Prefer: return=representation`. What is in the response body? It makes a second patient with the same identifier: delete it afterwards (`curl -s -X DELETE "$BASE/Patient/<its id>"`).
 
    <details><summary>What you should see</summary>
 

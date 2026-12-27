@@ -14,4 +14,4 @@ Id: hypertension
 Title: "Hypertensive disorders"
 Description: "SNOMED CT's hypertensive disorder of systemic arterial circulation, and every more specific kind of it."
 * ^experimental = false
-* include codes from system $sct where concept is-a #38341003 "Hypertensive disorder, systemic arterial"
+* include codes from system $sct where concept is-a #38341003 "Hypertensive disorder"

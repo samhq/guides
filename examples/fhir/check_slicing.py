@@ -1,4 +1,4 @@
-"""Checks the slicing exercise in the FHIR guide's Part 12.
+"""Checks the slicing exercise in the FHIR guide's "Writing an IG from scratch".
 
     python3 check_slicing.py [IG folder, default slicing]
 

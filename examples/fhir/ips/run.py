@@ -1,4 +1,4 @@
-"""The FHIR guide's Part 29: a patient summary for a referral.
+"""The FHIR guide's "Patient summaries: IPS": a patient summary for a referral.
 
     python3 ips/run.py [FHIR base URL, default http://localhost:8080/fhir]
 
@@ -6,14 +6,18 @@ The server must have IPS generation switched on (HAPI FHIR: hapi.fhir.ips_enable
 IPS 2.0.1 package installed; the workbench's fhir profile has both. The script records a
 patient's history, asks the server for her International Patient Summary, checks it against
 the IPS profile, fixes what fails, reads it as a receiving system would, and stores it.
-Exits non-zero if a check fails. It removes what an earlier run left first.
+Exits non-zero if a check fails. It removes what an earlier run left first. Decimals stay
+exact all the way: JSON is read with Decimal and written with simplejson, so the creatinine
+recorded as 1.40 is 1.40 in the stored document, not 1.4.
 """
 import json
 import pathlib
 import sys
 import time
+from decimal import Decimal
 
 import requests
+import simplejson
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -25,7 +29,7 @@ JSON = {"Accept": "application/fhir+json", "Content-Type": "application/fhir+jso
 FRESH = {"Accept": "application/fhir+json", "Cache-Control": "no-cache"}
 SCT, LOINC, ATC = "http://snomed.info/sct", "http://loinc.org", "http://www.whocc.no/atc"
 OUT = HERE / "out"
-TAG = {"system": "https://healthdataguides.com/examples/tag", "code": "fhir-part-26"}   # to find what this script stored
+TAG = {"system": "https://healthdataguides.com/examples/tag", "code": "fhir-patient-summaries"}   # to find what this script stored
 failures = 0
 
 
@@ -39,16 +43,26 @@ def check(name, ok, detail=""):
     print(f"{'ok  ' if ok else 'FAIL'} {name}" + (f": {detail}" if detail else ""))
 
 
+def loads(response):
+    """A response's JSON, with decimals kept exact (1.40 stays 1.40, not the float 1.4)."""
+    return json.loads(response.content, parse_float=Decimal)
+
+
+def dumps(resource, **kwargs):
+    """JSON to send or save; simplejson writes a Decimal exactly, the json module cannot."""
+    return simplejson.dumps(resource, use_decimal=True, **kwargs)
+
+
 def search(path):
     r = requests.get(f"{BASE}/{path}", headers=FRESH, timeout=60)
     r.raise_for_status()
-    return [e["resource"] for e in r.json().get("entry", [])]
+    return [e["resource"] for e in loads(r).get("entry", [])]
 
 
 def post(resource):
-    r = requests.post(f"{BASE}/{resource['resourceType']}", json=resource, headers=JSON, timeout=60)
+    r = requests.post(f"{BASE}/{resource['resourceType']}", data=dumps(resource), headers=JSON, timeout=60)
     r.raise_for_status()
-    return r.json()
+    return loads(r)
 
 
 def wait_for_server():
@@ -68,6 +82,7 @@ def remove_earlier_run():
         who = f"{CLINIC_NUMBER}|{number}"
         for kind, param in (("Observation", "subject"), ("Condition", "subject"), ("MedicationStatement", "subject"),
                             ("AllergyIntolerance", "patient"), ("Immunization", "patient")):
+            # safety-ok: clean-up must find every record, whatever its status
             for r in search(f"{kind}?{param}:Patient.identifier={who}&_count=200&_elements=id"):
                 requests.delete(f"{BASE}/{kind}/{r['id']}", timeout=60).raise_for_status()
                 removed += 1
@@ -108,7 +123,7 @@ def record_history(ref):
         {"resourceType": "Observation", "status": "final", "category": [lab], "subject": {"reference": ref},
          "effectiveDateTime": "2026-12-18T08:00:00+06:00",
          "code": {"coding": [{"system": LOINC, "code": "2160-0", "display": "Creatinine [Mass/volume] in Serum or Plasma"}]},
-         "valueQuantity": {"value": 1.4, "unit": "mg/dL", "system": "http://unitsofmeasure.org", "code": "mg/dL"}},
+         "valueQuantity": {"value": Decimal("1.40"), "unit": "mg/dL", "system": "http://unitsofmeasure.org", "code": "mg/dL"}},
     ]:
         post(resource)
 
@@ -116,12 +131,12 @@ def record_history(ref):
 def summary(patient_id):
     r = requests.get(f"{BASE}/Patient/{patient_id}/$summary", headers=FRESH, timeout=120)
     r.raise_for_status()
-    return r.json()
+    return loads(r)
 
 
 def validate(bundle):
-    r = requests.post(f"{BASE}/Bundle/$validate?profile={ips.IPS_BUNDLE}", json=bundle, headers=JSON, timeout=300)
-    issues = r.json().get("issue", [])
+    r = requests.post(f"{BASE}/Bundle/$validate?profile={ips.IPS_BUNDLE}", data=dumps(bundle), headers=JSON, timeout=300)
+    issues = loads(r).get("issue", [])
     return [i.get("diagnostics", "") for i in issues if i["severity"] in ("error", "fatal")]
 
 
@@ -161,7 +176,7 @@ def main():
     print("     " + "\n     ".join(lines))
     check("the allergy is there, for the doctor who might prescribe penicillin",
           any("Allergies" in line and "Penicillin" in line for line in lines))
-    (OUT / "summary.json").write_text(json.dumps(fixed, indent=2))
+    (OUT / "summary.json").write_text(dumps(fixed, indent=2))
     (OUT / "summary.html").write_text(ips.to_html(fixed))
     print(f"     saved {OUT.name}/summary.json and {OUT.name}/summary.html")
 
@@ -193,10 +208,13 @@ def main():
     step("Store the document as it was received")
     doc_id = {"system": "https://healthdataguides.com/ig/clinic/sid/summary", "value": fixed["identifier"]["value"]}
     stored = dict(fixed, identifier=doc_id, meta={"tag": [TAG]})
-    r = requests.post(f"{BASE}/Bundle", json=stored, headers=JSON, timeout=120)
+    r = requests.post(f"{BASE}/Bundle", data=dumps(stored), headers=JSON, timeout=120)
     check("the server stores the document Bundle unchanged", r.status_code == 201, r.headers.get("Location", "").split("/_history")[0])
-    back = requests.get(r.headers["Location"].split("/_history")[0], headers=FRESH, timeout=60).json()
+    back = loads(requests.get(r.headers["Location"].split("/_history")[0], headers=FRESH, timeout=60))
     check("and gives it back with every entry", len(back["entry"]) == len(fixed["entry"]), f"{len(back['entry'])} entries")
+    values = [str(e["resource"]["valueQuantity"]["value"]) for e in back["entry"]
+              if e["resource"].get("code", {}).get("coding", [{}])[0].get("code") == "2160-0"]
+    check("the creatinine recorded as 1.40 is still 1.40 in the stored document", values == ["1.40"], ", ".join(values))
 
     print(f"\n{'All checks passed' if not failures else f'{failures} check(s) failed'}")
     sys.exit(1 if failures else 0)

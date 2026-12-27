@@ -1,5 +1,5 @@
 #!/bin/sh
-# Part 23's exercise: the same MedicationStatement in R4 and in R5, validated as each version.
+# An exercise of the FHIR guide's "Versions in practice": the same MedicationStatement in R4 and in R5, validated as each version.
 #   sh versions/check.sh       (from examples/fhir; needs `validator` and internet access)
 cd "$(dirname "$0")"
 fail=0

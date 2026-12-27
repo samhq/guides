@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Lab A from the FHIR guide (Part 16): every step, run against a FHIR server, with checks.
+# Lab A from the FHIR guide ("Hands-on labs: curl"): every step, run against a FHIR server, with checks.
 #
 #   bash labs/lab_a.sh [base URL, default http://localhost:8080/fhir]
 #
-# Needs curl and jq. Run it on your own server (Part 19), not a public one.
+# Needs curl and jq. Run it on your own server ("Running your own server"), not a public one.
 set -euo pipefail
 BASE=${1:-http://localhost:8080/fhir}
 JSON='Content-Type: application/fhir+json'
@@ -68,7 +68,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/Observation" -H "$J
 check "A5 create observation" 201 "$code"
 
 # A6. Search observations with the patient included
-modes=$(curl -s -H "$ACCEPT" "$BASE/Observation?subject=Patient/$PID&code=http://loinc.org|4548-4&_include=Observation:subject" \
+modes=$(curl -s -H "$ACCEPT" "$BASE/Observation?subject=Patient/$PID&code=http://loinc.org|4548-4&status=final,amended,corrected&_include=Observation:subject" \
   | jq -r '[.entry[].search.mode] | sort | join(",")')
 check "A6 one match and one include" "include,match" "$modes"
 
@@ -102,10 +102,12 @@ check "A10 \$everything: the patient and the observation" "Observation,Patient" 
   "$(curl -s -H "$ACCEPT" "$BASE/Patient/$PID/\$everything" | jq -r '[.entry[].resource.resourceType] | unique | join(",")')"
 
 # A11. Clean up
+# safety-ok: clean-up deletes every reading of the test patient, whatever its status
 curl -s -o /dev/null -X DELETE "$BASE/Observation?subject=Patient/$PID"
 curl -s -o /dev/null -X DELETE "$BASE/Patient/$PID"
 check "A11 deleted patient is gone" 410 "$(curl -s -o /dev/null -w '%{http_code}' -H "$ACCEPT" "$BASE/Patient/$PID")"
 TX='http://example.org/national-id|1988123456789'
+# safety-ok: clean-up must find every reading, whatever its status
 for id in $(curl -s -H "$ACCEPT" -H "Cache-Control: no-cache" "$BASE/Observation?subject:Patient.identifier=$TX&_elements=id" | jq -r '.entry[]?.resource.id'); do
   curl -s -o /dev/null -X DELETE "$BASE/Observation/$id"
 done

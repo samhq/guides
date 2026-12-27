@@ -43,6 +43,7 @@ check(obs["status"].startswith("201"), f"second post: the observation, with no c
 pid = pat["location"].split("/")[1]
 
 q = urllib.parse.urlencode({"subject.identifier": MRN, "code": "http://loinc.org|4548-4"})
+# safety-ok: counts what this check itself stored, to show the search syntax; nothing is shown as a result
 status, found = call("GET", f"{BASE}/Observation?{q}")
 check(found["type"] == "searchset" and found["total"] >= 2, f"search by identifier and code found {found['total']} results")
 check(found["entry"][0]["search"]["mode"] == "match", "each entry is a match")

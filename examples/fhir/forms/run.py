@@ -1,4 +1,4 @@
-"""The FHIR guide's Part 27: a follow-up visit at the clinic, through a form.
+"""The FHIR guide's forms part: a follow-up visit at the clinic, through a form.
 
     python3 forms/run.py [base URL, default http://localhost:8080/fhir]
 
@@ -75,6 +75,7 @@ def remove_earlier_run():
     """Observations first (they point at the response), then responses, then the patient."""
     who = f"{CLINIC_NUMBER}|CN-000245"
     removed = 0
+    # safety-ok: clean-up must find every reading, whatever its status
     for query in (f"Observation?subject:Patient.identifier={who}",
                   f"QuestionnaireResponse?subject:Patient.identifier={who}",
                   f"Patient?identifier={who}"):
@@ -95,9 +96,9 @@ def ensure(resource, identifier):
     return get("/".join(r.headers["Location"].split("/_history")[0].split("/")[-2:]))
 
 
-def measurement(patient_id, code, display, value, unit, days_ago):
+def measurement(patient_id, code, display, value, unit, days_ago, status="final"):
     when = (NOW - datetime.timedelta(days=days_ago)).isoformat()
-    obs = {"resourceType": "Observation", "status": "final",
+    obs = {"resourceType": "Observation", "status": status,
            "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category",
                                      "code": "vital-signs"}]}],
            "code": {"coding": [{"system": LOINC, "code": code, "display": display}]},
@@ -109,10 +110,11 @@ def measurement(patient_id, code, display, value, unit, days_ago):
 
 
 def find_latest_for(patient_id):
-    """What populate() needs: the newest Observation with a code, taken since a date."""
+    """What populate() needs: the newest Observation with a code, taken since a date. Only results
+    that stand (final, amended, corrected): a reading entered in error must never fill a form."""
     def find_latest(code, since):
-        found = search(f"Observation?subject=Patient/{patient_id}&code={LOINC}|{code}"
-                       f"&date=ge{since.date().isoformat()}&_sort=-date&_count=1")
+        found = search(f"Observation?subject=Patient/{patient_id}&status=final,amended,corrected"
+                       f"&code={LOINC}|{code}&date=ge{since.date().isoformat()}&_sort=-date&_count=1")
         return found[0] if found else None
     return find_latest
 
@@ -144,14 +146,16 @@ def main():
     pid = patient["id"]
     measurement(pid, "29463-7", "Body weight", Decimal("70.0"), "kg", 150)
     measurement(pid, "29463-7", "Body weight", Decimal("68.5"), "kg", 40)
+    measurement(pid, "29463-7", "Body weight", Decimal("86.5"), "kg", 10, status="entered-in-error")
     height_id = measurement(pid, "8302-2", "Body height", 158, "cm", 240)
-    print(f"     Patient/{pid} Laila Rahman; weights 150 and 40 days ago, height 240 days ago")
+    print(f"     Patient/{pid} Laila Rahman; weights 150 and 40 days ago, height 240 days ago;")
+    print("     and a weight 10 days ago that was entered in error")
 
     step("Populate: open the form with what the record already says")
     response, prefilled = forms.populate(questionnaire, patient, find_latest_for(pid), now=NOW)
     check("name from the patient record (initialExpression)", forms.answer(response, "patient.name") == "Laila Rahman")
     check("date of birth from the patient record", forms.answer(response, "patient.birthDate") == "1971-08-03")
-    check("weight: the newest one within 90 days (observationLinkPeriod)",
+    check("weight: the newest one within 90 days (observationLinkPeriod), never one entered in error",
           forms.answer(response, "body.weight") == Decimal("68.5"), f"{forms.answer(response, 'body.weight')} kg")
     check("height: within a year, so it is used", forms.answer(response, "body.height") == 158,
           f"{forms.answer(response, 'body.height')} cm, from {prefilled.get('body.height', {}).get('observation')}")
@@ -223,14 +227,14 @@ def main():
     print("     " + "\n     ".join(l.split("/_history")[0] for l in locations))
 
     step("Read back")
-    derived = search(f"Observation?derived-from=QuestionnaireResponse/{qr_id}")
+    derived = search(f"Observation?derived-from=QuestionnaireResponse/{qr_id}&status=final,amended,corrected")
     check("three Observations point back to the response (derivedFrom)", len(derived) == 3,
           ", ".join(sorted(o["code"]["coding"][0]["code"] for o in derived)))
     stored = get(f"QuestionnaireResponse/{qr_id}")
     check("the stored response keeps the details text", forms.answer(stored, "headache.details").startswith("Mornings"))
     latest = find_latest_for(pid)("29463-7", NOW - datetime.timedelta(days=1))
     check("the new weight is now the latest", latest and str(latest["valueQuantity"]["value"]) == "68.0")
-    heights = search(f"Observation?subject=Patient/{pid}&code={LOINC}|8302-2")
+    heights = search(f"Observation?subject=Patient/{pid}&status=final,amended,corrected&code={LOINC}|8302-2")
     check("there is still one height measurement", len(heights) == 1 and heights[0]["id"] == height_id)
 
     print(f"\n{'All checks passed' if not failures else f'{failures} check(s) failed'}")

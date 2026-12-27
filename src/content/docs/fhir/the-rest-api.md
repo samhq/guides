@@ -133,7 +133,7 @@ Content-Type: application/json-patch+json
 [ { "op": "replace", "path": "/active", "value": false } ]
 ```
 
-There is also **FHIRPath Patch**, sent as a Parameters resource, and XML Patch. Support varies by server, so check before relying on it.
+There is also **FHIRPath Patch**, sent as a Parameters resource, which names the elements to change in FHIRPath, FHIR's own path language ([Part 11](../validation-and-fhirpath/#fhirpath-in-15-minutes)), and XML Patch. Support varies by server, so check before relying on it.
 
 ## Delete
 
@@ -213,7 +213,7 @@ Always log OperationOutcomes in full. The `diagnostics` and `expression` fields 
 - **Operations** start with `$`: `[base]/Patient/1234/$everything`, `[base]/$export`. [Part 15](../beyond-basic-rest/) covers them.
 - **Compartment searches**: `[base]/Patient/1234/Observation` is equivalent to searching Observations for that patient, where the server supports it.
 
-## Try it
+## Run it
 
 Start the local server first ([running the examples](../../run-the-examples/): the workbench's `fhir` profile, or the `docker run` line in [Part 19](../your-own-server/)). Then, in a terminal (in the workbench, `docker compose exec tools bash`), from `examples/fhir`:
 
@@ -222,7 +222,7 @@ B=http://localhost:8080/fhir
 H='Content-Type: application/fhir+json'
 ```
 
-`try/rest.sh` holds every command in these "Try it" sections, and CI runs it.
+`try/rest.sh` holds every command in the "Run it" sections of this part, [Part 8](../search/) and [Part 9](../bundles-and-transactions/), with a line of output for each step, and CI runs it.
 
 Create a patient and read it back. The server answers `201 Created` and puts the new resource's address in the `Location` header; `-D -` prints the headers, and `sed` takes the id out:
 
@@ -241,14 +241,19 @@ curl -s -o /dev/null -w "%{http_code}\n" -X PUT "$B/Patient/$ID" -H "$H" -H 'If-
   -d "{\"resourceType\":\"Patient\",\"id\":\"$ID\",\"name\":[{\"family\":\"Rahman\",\"given\":[\"Amina\",\"Begum\"]}],\"birthDate\":\"1988-04-12\"}"
 ```
 
+The commands print the resource and the status codes; `sh try/rest.sh` runs the same steps and prints them like this:
+
+<!-- check-output dir=examples/fhir run="sh try/rest.sh" mask="Patient/\d+" -->
 ```text
+...
 created Patient/2815
 read it back: version 1 ['Amina']
 update with If-Match W/"1": 200
 update with If-Match W/"1" again: 409
+...
 ```
 
-The second update is refused: the patient is at version 2 now. The specification's answer is 412; HAPI answers 409, as the version table above warns. Your id will differ.
+The second update is refused: the patient is at version 2 now. The specification's answer is 412; HAPI answers 409, as the diagram above warns. Your id will differ.
 
 Then a conditional create, twice, with an identifier no other patient has:
 
@@ -258,9 +263,12 @@ curl -s -i -X POST "$B/Patient" -H "$H" -H "If-None-Exist: identifier=http://exa
   -d "{\"resourceType\":\"Patient\",\"identifier\":[{\"system\":\"http://example.org/national-id\",\"value\":\"$N\"}]}"
 ```
 
+<!-- check-output dir=examples/fhir run="sh try/rest.sh" mask="Patient/\d+" -->
 ```text
+...
 first: HTTP/1.1 201
 second: HTTP/1.1 200  Content-Length: 0
+...
 ```
 
 The second answer is `200` with an empty body: the patient already existed, and nothing was created.
@@ -271,7 +279,7 @@ The second answer is `200` with an empty body: the patient already existed, and 
 
    <details><summary>What you should see</summary>
 
-   The delete answers `200`, the read `410 Gone`, and `_history` has a total of 2: the version you created and the delete. The data is not gone from the server, which matters for erasure requests ([Part 19](../your-own-server/) shows how to remove it for good). A resource that other resources point at cannot be deleted at all on HAPI: it answers 409, naming the first reference it found.
+   The delete answers `200`, the read `410 Gone`, and `_history` has a total of 3: the version you created, your update and the delete. The data is not gone from the server, which matters for erasure requests ([Part 19](../your-own-server/) shows how to remove it for good). A resource that other resources point at cannot be deleted at all on HAPI: it answers 409, naming the first reference it found.
 
    </details>
 

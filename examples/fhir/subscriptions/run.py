@@ -73,6 +73,7 @@ subscription = {
     "resourceType": "Subscription",
     "status": "requested",
     "reason": "Notify the clinic app of Amina's new blood pressure readings",
+    # safety-ok: a notification criterion, not a list of results: the app must hear when a reading is withdrawn too
     "criteria": f"Observation?subject=Patient/{pid}&code={LOINC}|85354-9",
     "channel": {"type": "rest-hook", "endpoint": "http://localhost:8075/notify",
                 "payload": "application/fhir+json", "header": [f"Authorization: {SECRET}"]},

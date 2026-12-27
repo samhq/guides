@@ -1,6 +1,6 @@
-"""A small FHIR client for the clinic app in the FHIR guide's capstone (Part 21).
+"""A small FHIR client for the clinic app in the FHIR guide's capstone.
 
-It implements the use cases of the Part 13 IG (examples/fhir/ig-design) against any FHIR
+It implements the use cases of the IG from "Designing an IG for a real setting" (examples/fhir/ig-design) against any FHIR
 R4 server that meets the IG's requirements CapabilityStatement:
 
     UC1  register a patient, or find the one already registered     register_patient()
@@ -9,11 +9,15 @@ R4 server that meets the IG's requirements CapabilityStatement:
 
 and the things a real client needs around them: checking the server, validating before
 sending, checking codes against a value set, safe updates, and errors that say what went
-wrong. It uses only the requests library.
+wrong. Decimals stay exact: JSON is read with Decimal and written with simplejson, so a
+value recorded as 1.10 is never sent back as 1.1. It uses requests and simplejson.
 """
+import json
 import uuid
+from decimal import Decimal
 
 import requests
+import simplejson
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -28,6 +32,17 @@ POSITION_EXT = f"{CANONICAL}/StructureDefinition/measurement-position"
 POSITIONS = f"{CANONICAL}/CodeSystem/measurement-position"
 SCRIPT_EXT = f"{CANONICAL}/StructureDefinition/preferred-script"
 FHIR_JSON = "application/fhir+json"
+STANDING = "final,amended,corrected"     # the reading statuses the app shows: never entered-in-error
+
+
+def loads(response):
+    """A response's JSON, with decimals kept exact (1.10 stays 1.10, not the float 1.1)."""
+    return json.loads(response.content, parse_float=Decimal)
+
+
+def dumps(resource):
+    """JSON to send; simplejson writes a Decimal exactly, the json module cannot."""
+    return simplejson.dumps(resource, use_decimal=True)
 
 
 class FhirError(Exception):
@@ -70,20 +85,22 @@ class ClinicClient:
         url = url if url.startswith("http") else f"{self.base}/{url.lstrip('/')}"
         h = {"Content-Type": FHIR_JSON} if body is not None else {}
         h.update(headers or {})
-        r = self.http.request(method, url, json=body, headers=h, timeout=self.timeout)
+        data = None if body is None else dumps(body)
+        r = self.http.request(method, url, data=data, headers=h, timeout=self.timeout)
         if r.status_code not in ok:
             try:
-                issues = outcome_messages(r.json())
+                issues = outcome_messages(loads(r))
             except ValueError:
                 issues = [r.text[:300]]
             raise FhirError(r.status_code, issues)
         return r
 
     def _search(self, query):
-        """Yields every resource a search returns, following the server's 'next' links."""
+        """Yields every resource a search returns, following the server's 'next' links. It asks
+        for fresh results: HAPI may answer a repeated search from a copy up to a minute old."""
         url = query
         while url:
-            bundle = self._send("GET", url).json()
+            bundle = loads(self._send("GET", url, headers={"Cache-Control": "no-cache"}))
             for entry in bundle.get("entry", []):
                 if entry.get("search", {}).get("mode", "match") == "match":
                     yield entry["resource"]
@@ -96,7 +113,7 @@ class ClinicClient:
 
         Returns a list of problems; an empty list means the server says it supports
         everything the clinic app needs."""
-        cap = self._send("GET", "metadata").json()
+        cap = loads(self._send("GET", "metadata"))
         problems = []
         if cap.get("fhirVersion") != "4.0.1":
             problems.append(f"FHIR version is {cap.get('fhirVersion')}, not 4.0.1")
@@ -147,7 +164,7 @@ class ClinicClient:
         profile = PROFILE[resource["resourceType"]]
         r = self._send("POST", f"{resource['resourceType']}/$validate?profile={profile}", resource,
                        ok=(200, 400, 412, 422))
-        return outcome_messages(r.json())
+        return outcome_messages(loads(r))
 
     def code_in_value_set(self, coding, value_set):
         """Asks the terminology server whether a coding is in a value set.
@@ -161,10 +178,10 @@ class ClinicClient:
                 {"name": "coding", "valueCoding": coding},
             ],
         }
-        r = self.http.post(f"{self.terminology}/ValueSet/$validate-code", json=params,
+        r = self.http.post(f"{self.terminology}/ValueSet/$validate-code", data=dumps(params),
                            headers={"Content-Type": FHIR_JSON}, timeout=self.timeout)
         r.raise_for_status()
-        out = {p["name"]: p for p in r.json().get("parameter", [])}
+        out = {p["name"]: p for p in loads(r).get("parameter", [])}
         return out["result"]["valueBoolean"], out.get("message", {}).get("valueString", "")
 
     # --- UC2: record a visit ------------------------------------------------------------
@@ -209,7 +226,7 @@ class ClinicClient:
                 "request": {"method": "POST", "url": resource["resourceType"]},
             })
         bundle = {"resourceType": "Bundle", "type": "transaction", "entry": entries}
-        result = self._send("POST", "", bundle).json()
+        result = loads(self._send("POST", "", bundle))
         return [e["response"]["location"].split("/_history")[0] for e in result["entry"]]
 
     # --- correcting a reading safely ----------------------------------------------------
@@ -217,7 +234,7 @@ class ClinicClient:
     def read(self, ref):
         """Returns (resource, its version tag for If-Match)."""
         r = self._send("GET", ref)
-        return r.json(), r.headers.get("ETag")
+        return loads(r), r.headers.get("ETag")
 
     def update(self, resource, etag):
         """Updates a resource only if nobody changed it since it was read (If-Match).
@@ -232,9 +249,10 @@ class ClinicClient:
     # --- UC3: review readings -----------------------------------------------------------
 
     def readings(self, patient_id, page_size=50):
-        """A patient's blood pressure readings, newest first, as (date, systolic, diastolic, position)."""
-        query = (f"Observation?patient=Patient/{patient_id}&code=http://loinc.org|85354-9"
-                 f"&_sort=-date&_count={page_size}")
+        """A patient's blood pressure readings, newest first, as (date, systolic, diastolic, position).
+        Only readings that stand (final, amended, corrected): one entered in error is left out."""
+        query = (f"Observation?patient=Patient/{patient_id}&status={STANDING}"
+                 f"&code=http://loinc.org|85354-9&_sort=-date&_count={page_size}")
         rows = []
         for o in self._search(query):
             values = {c["code"]["coding"][0]["code"]: c["valueQuantity"]["value"] for c in o["component"]}

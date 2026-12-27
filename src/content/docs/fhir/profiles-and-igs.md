@@ -54,7 +54,7 @@ A **profile** is a StructureDefinition that constrains a base resource or data t
 - **Restrict types.** `value[x]` may only be a `Quantity`.
 - **Restrict reference targets.** `subject` may only reference this IG’s Patient profile.
 - **Add extensions.** Patient may carry a `preferred-script` extension.
-- **Add invariants.** Rules written in FHIRPath, such as “if `status` is `final`, `value[x]` must be present.”
+- **Add invariants.** Rules written in FHIRPath, FHIR's language for pointing into a resource and testing what is there ([Part 11](../validation-and-fhirpath/#fhirpath-in-15-minutes) teaches it), such as “if `status` is `final`, `value[x]` must be present.”
 - **Slice repeating elements** (explained next).
 
 A resource *claims* a profile by listing it in `meta.profile`. A validator can then check that it really conforms. A resource can conform to a profile without claiming it, and many systems check against a profile whatever the claim says.
@@ -140,7 +140,7 @@ Context: Patient
 * value[x] only code
 ```
 
-SUSHI turns this into StructureDefinition JSON. The IG Publisher then builds the website and package. Graphical alternatives exist, such as Firely’s Forge and Simplifier.net, but FSH in a Git repository has become the common way to work on IGs. [Part 12](../writing-an-ig/) builds a whole IG this way, starting from these two definitions.
+Each `*` line constrains one element: `1..*` is its cardinality, and `MS` marks it Must Support. SUSHI turns this into StructureDefinition JSON. The IG Publisher then builds the website and package. Graphical alternatives exist, such as Firely’s Forge and Simplifier.net, but FSH in a Git repository has become the common way to work on IGs. [Part 12](../writing-an-ig/) builds a whole IG this way, starting from these two definitions.
 
 ## Things to try
 

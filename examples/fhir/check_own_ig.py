@@ -1,4 +1,4 @@
-"""Checks "Build your own IG" from the FHIR guide's Part 12: a body weight profile.
+"""Checks "Build your own IG" from the FHIR guide's "Writing an IG from scratch": a body weight profile.
 
     python3 check_own_ig.py my-ig        (your IG folder; own-ig holds one answer)
 

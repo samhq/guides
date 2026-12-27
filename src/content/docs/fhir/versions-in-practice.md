@@ -82,7 +82,7 @@ You will sometimes need to exchange data between systems on different versions:
 - **Keep version-specific code in one place.** Hide version details behind your own interfaces, so a future upgrade touches one layer, not your whole codebase.
 - **Mind the IGs.** An IG is published for one FHIR version. Moving versions means moving to that IG’s version for the new release, if it exists yet.
 
-## Try it: one resource, two versions
+## Run it: one resource, two versions
 
 `examples/fhir/versions/medicationstatement-r4.json` is the stopped amlodipine from [Part 3](../anatomy-of-a-resource/#things-to-try), in R4:
 

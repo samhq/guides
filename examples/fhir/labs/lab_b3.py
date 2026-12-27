@@ -1,4 +1,4 @@
-"""Lab B3 from the FHIR guide (Part 17): a client library, fhirpy.
+"""Lab B3 from the FHIR guide ("Hands-on labs: Python"): a client library, fhirpy.
 
     python3 labs/lab_b3.py [base URL, default http://localhost:8080/fhir]
 

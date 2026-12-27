@@ -1,4 +1,4 @@
-"""The medication exercise from the FHIR guide's Part 3: one medicine, four resources.
+"""The medication exercise from the FHIR guide's "Anatomy of a resource": one medicine, four resources.
 
     python3 try/medications.py [FHIR base URL, default http://localhost:8080/fhir]
 

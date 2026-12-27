@@ -323,12 +323,15 @@ people and places here before using them.
 | Amina Rahman (full name Amina Begum Rahman) | Patient, born 12 April 1988, type 2 diabetes, HbA1c tests | FHIR, CQL |
 | Grace Okafor, Dr Kwame Osei, Tomás Rivera | A patient with hypertension, her doctor, and a patient using an app at home | FHIR (SMART App Launch) |
 | Parvin Sultana, Elora Gomes; Hasina Khatun, Mitu Barua, Rafiq Uddin, Sabina Ferdous, Hanif Molla | A community health worker and a nurse at Riverside Clinic; patients in the worker's northern catchment | FHIR (offline-first apps) |
+| Rina Akter (CN-000123), Selim Hossain | A Riverside patient with hypertension, born 12 April 1990, in the IG examples and the clinic app; the nurse who records her readings | FHIR (Parts 12, 13 and the capstone) |
+| Laila Rahman (CN-000245), Shirin Sultana (CN-000318), Farida Yasmin (CN-000402), Imran Ali (CN-000403), Nasima Begum (CN-000511) | Riverside patients: a hypertension follow-up through a form (born 3 August 1971); lab results from the district hospital (born 17 May 1968); a patient summary for a referral (born 30 November 1962: hypertension, a penicillin allergy); a patient the clinic knows nothing about (born 2 April 1985); consent to share (born 21 July 1975: hypertension and depression) | FHIR (forms, HL7 v2, patient summaries, consent) |
+| Halima Khatun, Habib Khatun | Test patients born the same day (15 January 1932), registered for a `$match` on the client registry; not related to Hasina Khatun | FHIR (Part 15) |
 | Riverside Clinic | A primary care clinic in Northbrook district (in the DHIS2 guide's Part 15, a district of the invented "Example Country") | FHIR (forms, patient summaries), CDS Hooks, terminologies, DICOM, DHIS2, HIE |
 | Hilltop Clinic | A second clinic in Northbrook district, which reports hypertension data with a mistake on purpose | DHIS2 (Part 15) |
 | Northbrook district | The HIE guide's district, with Northbrook District Hospital, the district lab and Southfield General Hospital; the org unit "Northbrook District" in the DHIS2 guide's Part 15 | HIE, DHIS2 |
 | Nasrin Akter | Patient registered twice (once as "Nasreen Akhter", on purpose, for record linkage) | HIE |
 | Dr Farhan Kabir, Lubna Sen, Dr Imtiaz Rahman | A Southfield doctor and nurse, and a Riverside doctor, who hold signed user tokens (Part 16) | HIE |
-| Moni Das, Tahmina Rahman, Arif Hasan, Shila Ghosh | Health workers in the facility registry (Riverside, the district hospital, the laboratory, Southfield) | HIE |
+| Moni Das, Tahmina Rahman, Arif Hasan, Shila Ghosh | Health workers in the facility registry (Riverside, the district hospital, the laboratory, Southfield); Moni Das is also the Riverside nurse (staff number S-017) in the FHIR guide's forms and consent parts | HIE, FHIR |
 | Rumana Chowdhury | A woman the district has never registered, used for a registration desk's `$match` | HIE |
 | "Mergetest" One, Two and Intruder (CN-990001, DH-990001, SG-990001) | Test-only patients that `examples/hie/enforcement.py` registers, merges and refuses; they appear on no page | HIE |
 | Asha Pillai, Ben Okafor, Chen Wei, Dara Islam, Eli Haddad, Fay Mensah (`cds-asha` to `cds-fay`) | The CDS Hooks test patients: blood pressure and kidney function; Fay's medicine is a reference to a Medication | CDS Hooks |

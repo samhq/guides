@@ -56,7 +56,7 @@ flowchart TD
 
 ## Offline-first and mobile apps
 
-Apps for community health workers often collect data with no network for hours or days. Patterns that work, in brief; [Part 31](../offline-first-apps/) builds them and breaks them on purpose:
+Apps for community health workers often collect data with no network for hours or days. Patterns that work, in brief; [Part 31](../offline-first-apps/) explains them in more depth:
 
 ```mermaid
 sequenceDiagram
@@ -79,7 +79,7 @@ sequenceDiagram
 - **Generate ids on the device.** UUIDs for new resources, used as `urn:uuid` references in a transaction or as client-assigned ids with update-as-create where the server allows.
 - **Upload in transactions**, so a visit’s patient, encounter and observations arrive together or not at all.
 - **Make uploads idempotent** with conditional creates. A retried upload after a dropped connection must not create duplicates.
-- **Sync down with `_lastUpdated`** or history since the last successful sync, filtered to the worker’s area or patient list.
+- **Sync down with `_lastUpdated`** since the last successful sync, filtered to the worker’s area or patient list, and find deletes by asking about the records the device holds; type-level history returns every patient on the server and is for a trusted backend ([Part 31](../offline-first-apps/#what-changed-while-the-device-was-away)).
 - **Detect conflicts with versions.** When `If-Match` fails, show the user both versions or apply a clear merge rule. Never silently overwrite.
 
 Two other guides look at offline work from other sides: the SMART Guidelines guide on running decision logic on the device ([its Part 12](../../smart/implementing-l3-in-software/#offline-or-on-a-server), with the Android FHIR SDK), and the HIE guide on facilities that lose their connection to a national exchange ([In production](../../hie/in-production/#facilities-that-go-offline)).

@@ -1,4 +1,4 @@
-# A FHIR server and the SMART launcher in front of it, for Part 21 of the FHIR guide.
+# A FHIR server and the SMART launcher in front of it, for the FHIR guide's "Launching an app with SMART".
 #   docker compose up -d
 # FHIR server, open, for loading test data:  http://localhost:8090/fhir
 # The same server behind the launcher:       http://localhost:9000/v/r4/fhir
