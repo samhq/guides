@@ -34,20 +34,21 @@ const paths: Path[] = [
     steps: [{ guide: 'fhir' }, { guide: 'terminology' }, { guide: 'cql' }, { guide: 'cds-hooks' }],
   },
   {
+    title: 'Health information exchange',
+    who: 'Connecting clinics, hospitals and laboratories: patient identity, registries, a shared record, and the reporting it feeds.',
+    steps: [
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
+      { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/loinc', 'terminology/value-set-design', 'terminology/terminology-server-operations'] },
+      { guide: 'hie' }, { guide: 'dhis2' },
+    ],
+  },
+  {
     title: 'Public health programmes',
     who: 'National reporting and indicators, connecting a country’s facilities, and putting WHO recommendations into its systems. The SMART Guidelines guide explains the CQL and codes it uses where they appear, and links to the CQL and terminologies guides for more.',
     steps: [
       { guide: 'dhis2' },
       { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
       { guide: 'hie' }, { guide: 'smart' }, { guide: 'analytics' },
-    ],
-  },
-  {
-    title: 'Data analysis and research',
-    who: 'Turning records into tables and indicators you can trust, and sharing them safely.',
-    steps: [
-      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest'] },
-      { guide: 'terminology' }, { guide: 'analytics' },
     ],
   },
   {
@@ -61,15 +62,6 @@ const paths: Path[] = [
     ],
   },
   {
-    title: 'Health information exchange',
-    who: 'Connecting clinics, hospitals and laboratories: patient identity, registries, a shared record, and the reporting it feeds.',
-    steps: [
-      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest', 'fhir/hl7-v2..fhir/consent-and-provenance'] },
-      { guide: 'terminology', parts: ['terminology/why-terminology-matters..terminology/loinc', 'terminology/value-set-design', 'terminology/terminology-server-operations'] },
-      { guide: 'hie' }, { guide: 'dhis2' },
-    ],
-  },
-  {
     title: 'Imaging',
     who: 'Medical images and the systems around them: archives, viewers, measurement reports, and linking imaging to the patient record.',
     steps: [
@@ -78,6 +70,14 @@ const paths: Path[] = [
       { guide: 'dicom' },
     ],
   },
+  {
+    title: 'Data analysis and research',
+    who: 'Turning records into tables and indicators you can trust, and sharing them safely.',
+    steps: [
+      { guide: 'fhir', parts: [FHIR_BASICS, 'fhir/validation-and-fhirpath', 'fhir/security', 'fhir/beyond-basic-rest'] },
+      { guide: 'terminology' }, { guide: 'analytics' },
+    ],
+  }
 ];
 
 // Turn page ids into "Parts 1–9, 14, 25–27", from each page's sidebar label ("14. Security").
@@ -147,6 +147,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   .path__step { margin: 0 !important; display: flex; align-items: center; gap: 0.4rem; }
   /* The numbers give the order, so the long path needs no separators between pills. */
   .path--wide .path__steps { gap: 0.5rem; }
+  /* Nine guides in three rows of three, in order, on wide screens; one column on narrow ones. */
+  .path--wide .path__steps { display: grid; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 50rem) { .path--wide .path__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .path--wide .path__go { margin-left: auto; }
   .path--wide .path__step a { gap: 0.4rem; padding-right: 0.65rem; }
   .path__step a {
     display: inline-flex; align-items: center; gap: 0.5rem;
