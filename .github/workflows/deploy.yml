@@ -438,12 +438,14 @@ jobs:
       # Parts 26 and 27: R4 and R5 side by side, and the StructureMap.
       - run: .github/scripts/hl7-retry .github/scripts/wb 'cd examples/fhir && sh versions/check.sh && sh forms/map/run.sh'
       # Labs and capstone once more: everything must also work on a server that has been used.
+      # Each command's output is shown only if it fails, with the command's name.
       - run: |
-          .github/scripts/wb 'cd examples/fhir && bash labs/lab_a.sh >/dev/null && python3 labs/lab_b1.py \
-            && python3 labs/lab_b2.py && python3 labs/lab_b3.py && python3 capstone/run.py >/dev/null \
-            && python3 forms/run.py >/dev/null && python3 v2/run.py >/dev/null && python3 ips/run.py >/dev/null \
-            && sh try/rest.sh >/dev/null && sh try/exercises.sh >/dev/null \
-            && python3 try/medications.py >/dev/null && echo "second run ok"'
+          .github/scripts/wb 'cd examples/fhir && quiet() { out=$("$@" 2>&1) || { echo "$out" | tail -40; echo "FAILED on the second run: $*"; return 1; }; } \
+            && quiet bash labs/lab_a.sh && python3 labs/lab_b1.py \
+            && python3 labs/lab_b2.py && python3 labs/lab_b3.py && quiet python3 capstone/run.py \
+            && quiet python3 forms/run.py && quiet python3 v2/run.py && quiet python3 ips/run.py \
+            && quiet sh try/rest.sh && quiet sh try/exercises.sh \
+            && quiet python3 try/medications.py && echo "second run ok"'
       # Printed outputs on the pages, compared with a real run (report only until the guide is in scripts/strict-guides.txt).
       # The shared pages (FHIR primer, setup page) are checked here too, since this job has a FHIR server.
       - run: .github/scripts/hl7-retry .github/scripts/wb 'python3 scripts/check-outputs.py --guide fhir --guide site'

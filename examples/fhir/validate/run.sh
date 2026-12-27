@@ -6,8 +6,13 @@ cd "$(dirname "$0")"
 fail=0
 expect() {  # expect DESCRIPTION PATTERN -- command...
   name=$1; pattern=$2; shift 3
-  out=$("$@" 2>&1 | sed -n '/^\*FAILURE\*\|^Success/,/^Done/p')
-  if echo "$out" | grep -q "$pattern"; then echo "ok   $name"; else echo "FAIL $name"; echo "$out"; fail=1; fi
+  full=$("$@" 2>&1)
+  out=$(echo "$full" | sed -n '/^\*FAILURE\*\|^Success/,/^Done/p')
+  if echo "$out" | grep -q "$pattern"; then echo "ok   $name"; return; fi
+  echo "FAIL $name"; fail=1
+  # No verdict at all usually means a server could not be reached: show the validator's own last
+  # lines, so the error is visible (and CI's hl7-retry can recognise a network error and try again).
+  if [ -n "$out" ]; then echo "$out"; else echo "(no verdict; the validator's last lines:)"; echo "$full" | tail -15; fi
 }
 expect "base R4: the example URL is an error" "Example URLs are not allowed in this context (http://example.org/national-id)" -- \
   validator amina.json -version 4.0.1
