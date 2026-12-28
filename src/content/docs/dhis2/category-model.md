@@ -1,6 +1,6 @@
 ---
 title: "The category model: concepts"
-description: "Categories are how DHIS2 splits a number into parts: by age, by sex, by fixed site or outreach. This part builds the category model one layer at a time, from categories to attribute option combos."
+description: "Categories split a DHIS2 number into parts, such as by age, sex or site. Build the category model one layer at a time, up to attribute option combos."
 sidebar:
   order: 5
   label: "5. The category model: concepts"

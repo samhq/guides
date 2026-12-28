@@ -1,6 +1,6 @@
 ---
 title: "Testing your CQL"
-description: "Write tests for a CQL library from its definition in words, run them with Node's test runner, and check the tests with mutation testing. On Part 15's measure they find three real bugs."
+description: "Write tests for a CQL library from its definition in words, run them with Node's test runner, and check them with mutation testing."
 sidebar:
   order: 16
   label: "16. Testing your CQL"

@@ -1,6 +1,6 @@
 ---
 title: "SQL-on-FHIR"
-description: "Flattening FHIR data with SQL-on-FHIR ViewDefinitions: columns, FHIRPath, constants, where, forEach and forEachOrNull, unionAll, resource and reference keys, what views cannot do, and three ways to run them, checked against the official test suite."
+description: "Flattening FHIR data with SQL-on-FHIR ViewDefinitions: columns, FHIRPath, forEach, unionAll, keys, what views cannot do, and three ways to run them."
 sidebar:
   order: 3
   label: "3. SQL-on-FHIR"

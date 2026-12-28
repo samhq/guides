@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "Where to go after this guide: the DICOM standard and ways to browse it, the open-source servers, viewers and libraries, public imaging datasets, DICOM and FHIR, IHE profiles, de-identification tools, and the community."
+description: "Where to go next: the DICOM standard, open-source servers, viewers and libraries, public datasets, IHE profiles, de-identification tools and the community."
 sidebar:
   order: 20
   label: "Where to learn more"

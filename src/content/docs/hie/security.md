@@ -1,6 +1,6 @@
 ---
 title: "Security"
-description: "Defend the exchange: what it must protect against, TLS with the exchange's own certificate, clients that sign in with certificates (mutual TLS), authorisation at the front door and in the mediator, audit, and what the workbench leaves open on purpose."
+description: "Defend the exchange: threats, TLS with the exchange's own certificate, mutual TLS clients, authorisation, audit, and what the workbench leaves open on purpose."
 sidebar:
   order: 15
   label: "15. Security"

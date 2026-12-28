@@ -1,6 +1,6 @@
 ---
 title: "Cohorts, characterisation and data quality"
-description: "OHDSI-style cohort definitions in SQL: new users of two drugs, an outcome found through the concept hierarchy, incidence rates and a characterisation table, then data quality checks in the style of the Data Quality Dashboard on two OMOP databases."
+description: "OHDSI-style cohorts in SQL: new users of two drugs, an outcome through the concept hierarchy, incidence rates, characterisation and data quality checks."
 sidebar:
   order: 15
   label: "15. Cohorts and data quality"

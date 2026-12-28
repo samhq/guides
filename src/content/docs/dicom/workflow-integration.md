@@ -1,6 +1,6 @@
 ---
 title: "Workflow integration"
-description: "Connect a scanner to the order that caused it: an order becomes a modality worklist entry, the scanner queries it, reports the procedure with MPPS, and sends images that match. Built end to end with Orthanc's worklists and pynetdicom. Plus IHE's imaging profiles."
+description: "Connect a scanner to its order: modality worklist, MPPS and matching images, built end to end with Orthanc and pynetdicom. Plus IHE's imaging profiles."
 sidebar:
   order: 14
   label: "14. Workflow integration"

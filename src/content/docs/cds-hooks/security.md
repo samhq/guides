@@ -1,6 +1,6 @@
 ---
 title: "Security: trusting the client, and its token"
-description: "TLS, the signed JWT a client sends with every call, how a service checks it step by step, how keys are published and rotated, and how to handle the FHIR access token a client passes on."
+description: "TLS, the signed JWT a client sends with every call, how a service checks it, publishing and rotating keys, and handling the FHIR access token passed on."
 sidebar:
   order: 10
   label: "10. Security"

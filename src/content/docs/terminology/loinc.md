@@ -1,6 +1,6 @@
 ---
 title: "LOINC"
-description: "LOINC, the code system for observations: the six parts of a LOINC name, laboratory and clinical codes, panels and forms, answer lists, parts and groups, how to search it, and its licence."
+description: "LOINC, the code system for observations: the six parts of a name, lab and clinical codes, panels, answer lists, parts and groups, searching, and its licence."
 sidebar:
   order: 5
   label: "5. LOINC"

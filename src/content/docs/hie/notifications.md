@@ -1,6 +1,6 @@
 ---
 title: "Notifications"
-description: "Tell facilities when something happens: a FHIR rest-hook subscription in the shared record, created through the exchange, with the mediator deciding where notifications go, delivered through OpenHIM to a facility's inbox, and logged."
+description: "Tell facilities when something happens: a FHIR rest-hook subscription, the mediator deciding where notifications go, delivery through OpenHIM, and logging."
 sidebar:
   order: 13
   label: "13. Notifications"

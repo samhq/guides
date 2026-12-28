@@ -1,6 +1,6 @@
 ---
 title: "Retrieves and contexts: getting data in"
-description: "All clinical data enters CQL through one construct, the retrieve, written in square brackets. The context decides whose data a retrieve can see: one patient’s, or everyone’s."
+description: "All clinical data enters CQL through the retrieve, in square brackets. The context decides whose data it sees: one patient's, or everyone's."
 sidebar:
   order: 6
   label: "6. Retrieves and contexts"

@@ -1,6 +1,6 @@
 ---
 title: "Value set design"
-description: "Designing value sets that stay correct: purpose, binding strength, lists or rules, the compose element, expansions, versioning and pinning, documentation, and the common mistakes."
+description: "Designing value sets that stay correct: purpose, binding strength, lists or rules, compose, expansions, versioning and pinning, and common mistakes."
 sidebar:
   order: 8
   label: "8. Value set design"

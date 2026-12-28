@@ -1,6 +1,6 @@
 ---
 title: "Privacy principles"
-description: "The principles behind using health data without harming the people in it: identifiers and quasi-identifiers, purpose and consent, minimisation, and governance with the Five Safes; then GDPR, HIPAA, and how countries without comprehensive laws handle health data. Not legal advice."
+description: "Using health data without harming the people in it: identifiers, purpose and consent, minimisation, the Five Safes, GDPR and HIPAA. Not legal advice."
 sidebar:
   order: 8
   label: "8. Privacy principles"

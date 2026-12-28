@@ -1,6 +1,6 @@
 ---
 title: "Just enough FHIR for CQL"
-description: "FHIR stores health data as small, typed JSON documents called resources, linked by references and labelled with standard codes. That is most of what CQL needs to know."
+description: "FHIR stores health data as small, typed JSON resources, linked by references and labelled with standard codes. That is most of what CQL needs to know."
 sidebar:
   order: 2
   label: "2. Just enough FHIR"

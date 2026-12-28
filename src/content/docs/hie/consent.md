@@ -1,6 +1,6 @@
 ---
 title: "Consent"
-description: "Enforce consent at the exchange: a default policy, a Consent that changes it, PSY labels, withheld summary sections, signed user tokens, breaking the glass with an AuditEvent."
+description: "Enforce consent at the exchange: a default policy, a Consent that changes it, PSY labels, withheld summary sections, signed tokens, and breaking the glass."
 sidebar:
   order: 16
   label: "16. Consent"

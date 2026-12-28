@@ -1,6 +1,6 @@
 ---
 title: "Running a terminology server"
-description: "When you need your own terminology server, the main options, running HAPI FHIR with your own code systems and maps, loading SNOMED CT, LOINC and ICD, and working offline."
+description: "When you need your own terminology server, the options, HAPI FHIR with your own code systems, loading SNOMED CT, LOINC and ICD, and working offline."
 sidebar:
   order: 11
   label: "11. Running a server"

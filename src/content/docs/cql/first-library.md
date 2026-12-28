@@ -1,6 +1,6 @@
 ---
 title: "Your first CQL library and the tools to run it"
-description: "A CQL library is a text file of named expressions. You can run your first one in a browser in under a minute, then move to VS Code or a FHIR server for real work."
+description: "A CQL library is a text file of named expressions. Run your first one in a browser in under a minute, then move to VS Code or a FHIR server."
 sidebar:
   order: 3
   label: "3. Your first library"

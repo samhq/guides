@@ -1,6 +1,6 @@
 ---
 title: "Testing a CDS service"
-description: "Three layers of tests for a CDS service: the rules, with patients on each edge; the protocol pieces, such as token checks and prefetch; and the whole exchange, end to end against a FHIR server."
+description: "Three layers of tests for a CDS service: the rules with edge-case patients, the protocol pieces, and the whole exchange end to end against a FHIR server."
 sidebar:
   order: 14
   label: "14. Testing a service"

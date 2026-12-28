@@ -1,6 +1,6 @@
 ---
 title: "Worked example: a quality measure end to end"
-description: "Build a complete proportion measure for HbA1c control in diabetes: the definition in words, two CQL libraries, an exclusion, a stratifier, test patients and a run on a FHIR server."
+description: "Build a proportion measure for HbA1c control in diabetes: the definition in words, two CQL libraries, an exclusion, a stratifier, test patients and a run."
 sidebar:
   order: 15
   label: "15. Worked example: a measure"

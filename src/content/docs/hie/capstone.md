@@ -1,6 +1,6 @@
 ---
 title: "Capstone: the Northbrook exchange, end to end"
-description: "Run the whole exchange from nothing: OpenHIM, the mediator, the client registry, the facility registry, the shared record, documents, notifications, orders, security and consent. Follow Nasrin from clinic to hospital and back, check everything with one command, then extend it."
+description: "Run the whole exchange from nothing and follow Nasrin from clinic to hospital and back. Check everything with one command, then extend it."
 sidebar:
   order: 17
   label: "17. Capstone"

@@ -68,7 +68,7 @@ where to learn more, sources). The "Reference" group does not count towards read
 ```markdown
 ---
 title: "Plain title, sentence case"
-description: "One or two sentences on what the reader will be able to do. Under 200 characters, no truncation."
+description: "One or two sentences on what the reader will be able to do. At most 160 characters, no truncation."
 sidebar:
   order: 7
   label: "7. Short title"
@@ -102,6 +102,11 @@ Opening paragraph: what this part does and why it matters, in two to four senten
   `scripts/check-part-links.py --fix` corrects the Markdown (CI fails until you do). Never write a
   part number as plain text in a sentence if a link can carry it.
 - **Never rename a published page.** If you must, add it to `src/legacy-pages.json`.
+- **Search engines** read the `description` (search results cut it after about 160 characters)
+  and the title. When a title is used by more than one page, such as "Glossary", `src/routeData.ts`
+  adds the guide's name to the page's `<title>` ("Glossary · FHIR"); the heading is unchanged.
+  It also adds schema.org data to every page. The sitemap leaves out `/progress/` and dates each
+  page by its last commit (`astro.config.mjs`).
 - **Every part ends with "Sources"**, even if short.
 
 ## Labs

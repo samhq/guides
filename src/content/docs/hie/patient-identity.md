@@ -1,6 +1,6 @@
 ---
 title: "Patient identity"
-description: "Why knowing who a patient is is the hardest job in an exchange: no shared identifier, names written many ways, wrong birth dates. The two kinds of mistake, the district's synthetic records, and how to measure a match."
+description: "Why knowing who a patient is is an exchange's hardest job: no shared identifier, varied names, wrong birth dates, and how to measure a match."
 sidebar:
   order: 6
   label: "6. Patient identity"

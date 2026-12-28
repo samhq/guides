@@ -1,6 +1,6 @@
 ---
 title: "Lists and aggregate functions"
-description: "Retrieves and queries return lists, so list operations are everywhere in CQL. Most of them are what you would expect. The details worth learning are how they treat null and empty lists."
+description: "Retrieves and queries return lists, so list operations are everywhere in CQL. The details worth learning are how they treat null and empty lists."
 sidebar:
   order: 9
   label: "9. Lists and aggregate functions"

@@ -1,6 +1,6 @@
 ---
 title: "Consent and Provenance"
-description: "Record a patient's consent to share data with Consent: provisions, actors, purposes, periods and security labels. Who enforces it and with what, break-the-glass access with an AuditEvent, and withdrawal. Then record where data came from and who changed it, with Provenance."
+description: "Record consent to share data with Consent, enforce it, break the glass with an AuditEvent, handle withdrawal, and record where data came from with Provenance."
 sidebar:
   order: 30
   label: "30. Consent and Provenance"

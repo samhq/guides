@@ -1,6 +1,6 @@
 ---
 title: "Data elements"
-description: "Tags, value representations, value multiplicity, sequences, private elements, character sets, the file meta information, and transfer syntaxes: how a DICOM dataset is built, and how its bytes are written."
+description: "How a DICOM dataset is built and written: tags, value representations, multiplicity, sequences, private elements, character sets and transfer syntaxes."
 sidebar:
   order: 5
   label: "5. Data elements"

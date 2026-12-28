@@ -1,6 +1,6 @@
 ---
 title: "The big picture"
-description: "FHIR rests on four ideas: resources hold the data, a REST API moves it, terminology gives it meaning, and profiles tailor it to a specific use. Once these four click, the rest of the spec is detail."
+description: "FHIR rests on four ideas: resources hold the data, a REST API moves it, terminology gives it meaning, and profiles tailor it to a specific use."
 sidebar:
   order: 2
   label: "2. The big picture"

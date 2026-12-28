@@ -1,6 +1,6 @@
 ---
 title: "Suggestions, actions and links"
-description: "Suggestions a clinician accepts in one click, what create, update and delete mean for draft orders and saved records, links to a web page or SMART app, and system actions."
+description: "One-click suggestions, what create, update and delete mean for draft orders and saved records, links to web pages or SMART apps, and system actions."
 sidebar:
   order: 8
   label: "8. Suggestions, actions and links"

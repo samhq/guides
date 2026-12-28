@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "Glossary for the DICOM guide: the standard's terms for data, networking, DICOMweb, reports and workflow, the imaging department's systems, and the few FHIR and privacy terms the guide uses."
+description: "Glossary for the DICOM guide: data, networking, DICOMweb, reports and workflow terms, imaging department systems, and the FHIR and privacy terms used."
 sidebar:
   order: 19
   label: "Glossary"

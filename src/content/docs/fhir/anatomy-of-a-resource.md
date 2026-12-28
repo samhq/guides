@@ -1,6 +1,6 @@
 ---
 title: "Anatomy of a resource"
-description: "Every resource shares the same skeleton: a type, an id, some metadata, a human-readable summary, optional extensions, then the elements specific to that resource."
+description: "Every resource shares one skeleton: a type, an id, metadata, a human-readable summary, optional extensions, then its own elements."
 sidebar:
   order: 3
   label: "3. Anatomy of a resource"

@@ -1,6 +1,6 @@
 ---
 title: "Why terminology matters"
-description: "The same clinical fact can be written many ways. Why systems need one agreed code for it, and what goes wrong in data exchange, decision support and indicators when the code is missing or wrong."
+description: "One clinical fact can be written many ways. Why systems need one agreed code, and what goes wrong in exchange, decision support and indicators without it."
 sidebar:
   order: 1
   label: "1. Why terminology matters"

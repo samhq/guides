@@ -1,6 +1,6 @@
 ---
 title: "Talking to DHIS2"
-description: "Every app, script and integration talks to DHIS2 through one Web API. This part covers authentication, reading metadata with fields and filters, and the identifiers you will use everywhere."
+description: "Everything talks to DHIS2 through one Web API: authentication, reading metadata with fields and filters, and the identifiers you will use everywhere."
 sidebar:
   order: 2
   label: "2. Talking to DHIS2"

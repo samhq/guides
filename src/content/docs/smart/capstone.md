@@ -1,6 +1,6 @@
 ---
 title: "Capstone: one recommendation, from guideline to running code"
-description: "Follow WHO's MCV1 recommendation from guideline to DAK table to PlanDefinition and CQL, run it on WHO's test patients, check WHO's expected results, and repeat on a HAPI FHIR server."
+description: "Follow WHO's MCV1 recommendation from guideline to DAK table to PlanDefinition and CQL, run it on WHO's test patients, then repeat on a HAPI FHIR server."
 sidebar:
   order: 13
   label: "13. Capstone"

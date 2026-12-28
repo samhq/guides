@@ -1,6 +1,6 @@
 ---
 title: "ICD-10 and ICD-11"
-description: "WHO's ICD: what a classification is for, ICD-10's structure, ICD-11's foundation, linearisations, stem and extension codes, the ICD-11 API, ICD-11 codes in FHIR, and ICD next to SNOMED CT."
+description: "WHO's ICD: what a classification is for, ICD-10's structure, ICD-11's foundation, linearisations, stem and extension codes, the API and ICD-11 in FHIR."
 sidebar:
   order: 6
   label: "6. ICD-10 and ICD-11"

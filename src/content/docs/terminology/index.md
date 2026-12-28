@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide takes you from “codes are just numbers” to “I can choose the right code system, find and check codes, design value sets, map local codes and work with a terminology server.”"
+description: "From “codes are just numbers” to choosing code systems, checking codes, designing value sets, mapping local codes and using a terminology server."
 sidebar:
   order: 0
   label: "How to use this guide"

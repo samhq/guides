@@ -1,6 +1,6 @@
 ---
 title: "SNOMED CT in practice"
-description: "Working with SNOMED CT: ECL queries, reference sets, inactive concepts, editions and versions, searching, and its licence, including what it means for low- and middle-income countries."
+description: "Working with SNOMED CT: ECL, reference sets, inactive concepts, editions and versions, searching, and its licence for low- and middle-income countries."
 sidebar:
   order: 4
   label: "4. SNOMED CT in practice"

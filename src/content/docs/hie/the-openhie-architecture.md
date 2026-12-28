@@ -1,6 +1,6 @@
 ---
 title: "The OpenHIE architecture"
-description: "The reference architecture most national exchanges start from: point-of-service systems, the interoperability layer, registries and the shared health record. Which IHE profiles each piece speaks, and which software implements it."
+description: "The reference architecture most national exchanges start from: point-of-service systems, interoperability layer, registries and shared health record."
 sidebar:
   order: 2
   label: "2. The OpenHIE architecture"

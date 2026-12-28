@@ -1,6 +1,6 @@
 ---
 title: "Dates, times and intervals"
-description: "Time is at the centre of clinical logic. CQL has precise date arithmetic, timing phrases such as “within 30 days of”, a full interval type and a clear rule for partial dates."
+description: "Time is central to clinical logic. CQL has precise date arithmetic, phrases such as “within 30 days of”, an interval type and a clear rule for partial dates."
 sidebar:
   order: 8
   label: "8. Dates, times and intervals"

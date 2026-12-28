@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "Where to go after this guide: the OpenHIE architecture, OpenHIM, IHE's identity, facility and document profiles, client registries, record linkage books and tools, FHIR workflow, subscriptions and consent, and the community."
+description: "Where to go next: OpenHIE, OpenHIM, IHE profiles, client registries, record linkage books and tools, FHIR workflow, consent and the community."
 sidebar:
   order: 21
   label: "Where to learn more"

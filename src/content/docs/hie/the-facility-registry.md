@@ -1,6 +1,6 @@
 ---
 title: "The facility registry"
-description: "Facilities, services, health workers and endpoints in IHE mCSD form: jurisdictions, facility Location and Organization pairs, HealthcareService, PractitionerRole and Endpoint. Load them as the steward; query them as a clinic, by area, service, distance and organisation."
+description: "Facilities, services, health workers and endpoints in IHE mCSD form: load them as the steward, query them as a clinic by area, service and distance."
 sidebar:
   order: 10
   label: "10. The facility registry"

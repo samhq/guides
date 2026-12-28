@@ -1,6 +1,6 @@
 ---
 title: "Sources"
-description: "The standard, specifications, codes, tools, reports and test runs this guide was written and checked against, in December 2026, with their versions and licences."
+description: "The standard, specifications, codes, tools and test runs this guide was checked against in December 2026, with their versions and licences."
 sidebar:
   order: 21
   label: "Sources"

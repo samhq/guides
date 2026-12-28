@@ -1,6 +1,6 @@
 ---
 title: "Cheat sheet"
-description: "Cheat sheet for the terminologies guide: which code system for which data, system URIs, code formats, ECL, server operations, bindings, map equivalences, UCUM and licences."
+description: "Cheat sheet for the terminologies guide: which code system for which data, system URIs, code formats, ECL, server operations, maps, UCUM and licences."
 sidebar:
   order: 21
   label: "Cheat sheet"

@@ -1,6 +1,6 @@
 ---
 title: "Terminology server operations"
-description: "The five operations of a FHIR terminology server, $lookup, $validate-code, $expand, $translate and $subsumes, with real requests and answers: how to call them and read the results."
+description: "The five FHIR terminology operations, $lookup, $validate-code, $expand, $translate and $subsumes, with real requests and answers."
 sidebar:
   order: 10
   label: "10. Server operations"

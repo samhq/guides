@@ -1,6 +1,6 @@
 ---
 title: "Cheat sheet"
-description: "Cheat sheet for the HIE guide: the exchange's addresses, clients and channels, OpenHIM's API and mediator format, identifier systems, MDM links, rules and operations, record-linkage formulas, the IHE transactions as HTTP, subscriptions, tasks, consent labels, and the example's commands."
+description: "Cheat sheet for the HIE guide: addresses, OpenHIM's API, identifier systems, MDM, record linkage formulas, IHE transactions, subscriptions and consent."
 sidebar:
   order: 19
   label: "Cheat sheet"

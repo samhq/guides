@@ -1,6 +1,6 @@
 ---
 title: "Security"
-description: "Protect images in transit and at rest: TLS for classic DICOM with client certificates, authentication and authorisation for DICOMweb, audit trails, and the weaknesses of AE titles. With a TLS lab in pynetdicom and Orthanc's settings."
+description: "Protecting images in transit and at rest: TLS with client certificates, DICOMweb authentication, audit trails and AE title weaknesses. With a TLS lab."
 sidebar:
   order: 15
   label: "15. Security"

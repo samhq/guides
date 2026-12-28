@@ -1,6 +1,6 @@
 ---
 title: "From example to production"
-description: "What changes when a CDS service serves real clinicians: hosting, speed, versions, onboarding with EHRs, monitoring and data protection. Then the 3.0 ballot, and where the standard is used."
+description: "What changes when a CDS service serves real clinicians: hosting, speed, versions, EHR onboarding, monitoring, data protection, and the 3.0 ballot."
 sidebar:
   order: 17
   label: "17. In production"

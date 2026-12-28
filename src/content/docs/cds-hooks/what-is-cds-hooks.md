@@ -1,6 +1,6 @@
 ---
 title: "What CDS Hooks is"
-description: "The problem CDS Hooks solves, the three parties in every exchange, one hook call from start to end, and where CDS Hooks fits beside SMART apps, CQL and FHIR's clinical reasoning."
+description: "The problem CDS Hooks solves, the three parties in every exchange, one hook call from start to end, and where it fits beside SMART apps, CQL and FHIR."
 sidebar:
   order: 1
   label: "1. What CDS Hooks is"

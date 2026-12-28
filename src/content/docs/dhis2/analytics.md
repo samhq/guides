@@ -1,6 +1,6 @@
 ---
 title: "Analytics"
-description: "How DHIS2 turns stored data into totals, indicators, pivot tables and dashboards: the analytics tables, the analytics API with its dx, pe and ou dimensions, and why data you send today may not show up until tomorrow."
+description: "How DHIS2 turns stored data into indicators, pivot tables and dashboards: analytics tables, the analytics API and why new data may not show until tomorrow."
 sidebar:
   order: 10
   label: "10. Analytics"

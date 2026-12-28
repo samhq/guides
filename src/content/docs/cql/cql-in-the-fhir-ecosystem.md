@@ -1,6 +1,6 @@
 ---
 title: "CQL in the FHIR ecosystem"
-description: "In FHIR, CQL travels in a Library resource, and Measure, PlanDefinition and Questionnaire resources point to its definitions by name. Standard operations evaluate them on a server."
+description: "In FHIR, CQL travels in a Library, and Measure, PlanDefinition and Questionnaire point to its definitions by name. Standard operations evaluate them."
 sidebar:
   order: 14
   label: "14. CQL in the FHIR world"

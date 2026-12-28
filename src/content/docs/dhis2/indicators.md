@@ -1,6 +1,6 @@
 ---
 title: "Indicators, program indicators and validation rules"
-description: "DHIS2 stores counts and calculates everything else. This part shows how indicators, program indicators and validation rules are defined, how DHIS2 computes them, and why integrations should send inputs, not results."
+description: "DHIS2 stores counts and calculates the rest: how indicators, program indicators and validation rules work, and why integrations send inputs, not results."
 sidebar:
   order: 7
   label: "7. Indicators and validation rules"

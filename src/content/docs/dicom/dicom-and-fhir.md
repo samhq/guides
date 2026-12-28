@@ -1,6 +1,6 @@
 ---
 title: "DICOM and FHIR"
-description: "Describe imaging to the rest of the health record: ImagingStudy, Endpoint, ServiceRequest, DiagnosticReport and Observation, built from DICOMweb and linked by UIDs and accession numbers. Plus ImagingSelection, and where the images themselves stay."
+description: "Describe imaging to the health record: ImagingStudy, Endpoint, ServiceRequest, DiagnosticReport and Observation, linked by UIDs and accession numbers."
 sidebar:
   order: 12
   label: "12. DICOM and FHIR"

@@ -1,6 +1,6 @@
 ---
 title: "Cards"
-description: "Every field of a card and what the EHR does with it: summary, indicator, detail, source and topic, and the uuid that ties feedback to a card. With the blood pressure card in full."
+description: "Every field of a card and what the EHR does with it: summary, indicator, detail, source, topic and the uuid that ties feedback to a card."
 sidebar:
   order: 7
   label: "7. Cards"

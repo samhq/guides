@@ -1,6 +1,6 @@
 ---
 title: "The interoperability layer"
-description: "OpenHIM as the exchange's front door: clients and roles, channels and routes, how a request is matched, authenticated and routed, the transaction log, and what to keep in it."
+description: "OpenHIM as the exchange's front door: clients, roles, channels and routes, how requests are authenticated and routed, and the transaction log."
 sidebar:
   order: 4
   label: "4. The interoperability layer"

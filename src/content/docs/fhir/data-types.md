@@ -1,6 +1,6 @@
 ---
 title: "Data types"
-description: "Resources are built from a fixed set of data types. Primitive types hold single values such as a date or a number. Complex types bundle several values, such as a name or a quantity with its unit."
+description: "Resources are built from a fixed set of data types: primitives hold single values such as a date, complex types bundle several, such as a quantity and unit."
 sidebar:
   order: 4
   label: "4. Data types"

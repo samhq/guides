@@ -1,6 +1,6 @@
 ---
 title: "Documents"
-description: "Share whole documents with IHE MHD: a discharge letter sent as a Provide Document Bundle (List, DocumentReference, Binary), found by another facility with Find Document References, and retrieved and checked with Retrieve Document."
+description: "Share whole documents with IHE MHD: a discharge letter sent as a Provide Document Bundle, found with Find Document References, and retrieved."
 sidebar:
   order: 12
   label: "12. Documents"

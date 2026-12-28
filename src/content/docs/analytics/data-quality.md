@@ -1,6 +1,6 @@
 ---
 title: "Data quality"
-description: "Checking the data behind an indicator: WHO's data quality dimensions (completeness, timeliness, internal and external consistency), outliers with the modified z-score, and building checks into a pipeline that stops on faults that matter. Run on clean synthetic data and on a copy with known faults."
+description: "Checking the data behind an indicator: WHO's data quality dimensions, outliers with the modified z-score, and pipeline checks that stop on faults that matter."
 sidebar:
   order: 7
   label: "7. Data quality"

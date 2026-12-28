@@ -7,6 +7,8 @@
 - A code fence that never closes.
 - A check-output marker (see check-outputs.py) that check-outputs.py would skip or reject: a
   misspelt or malformed comment, options it cannot use, or no code block after it.
+- A front-matter description longer than 160 characters (search results cut it off) or ending in
+  "..." (AUTHORING.md: no truncation).
 
     python3 scripts/lint-pages.py
 
@@ -24,6 +26,16 @@ from checks_common import (MARK, MARK_LIKE, REPO, closes, guide_of_page, is_fenc
 def lint(path: str) -> list[str]:
     lines = open(path, encoding="utf-8").read().split("\n")
     problems, i = [], 0
+    if lines and lines[0] == "---":
+        for k, line in enumerate(lines[1:], 2):
+            if line == "---":
+                break
+            if line.startswith("description:"):
+                d = line[len("description:"):].strip().strip('"').strip("'")
+                if len(d) > 160:
+                    problems.append(f"{k}: description is {len(d)} characters; keep it to 160 or fewer")
+                if d.endswith("...") or d.endswith("…"):
+                    problems.append(f"{k}: description ends in an ellipsis; write it in full")
     while i < len(lines):
         line = lines[i]
         if MARK_LIKE.search(line):

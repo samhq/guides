@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "Where to go after this guide: official browsers and documentation for SNOMED CT, LOINC and ICD, free courses, the HL7 terminology specifications, terminology servers to try, and the community."
+description: "Where to go next: browsers and documentation for SNOMED CT, LOINC and ICD, free courses, HL7 terminology specifications, servers to try, and the community."
 sidebar:
   order: 22
   label: "Where to learn more"

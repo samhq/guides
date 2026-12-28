@@ -1,6 +1,6 @@
 ---
 title: "Reading an L3 implementation guide"
-description: "What is in a SMART Guidelines L3 IG: models, profiles, terminology, Questionnaires, maps, PlanDefinitions, Libraries, Measures and tests, and how each traces back to the DAK."
+description: "What is in a SMART Guidelines L3 IG, from models and profiles to PlanDefinitions, Measures and tests, and how each traces back to the DAK."
 sidebar:
   order: 6
   label: "6. Reading an L3 IG"

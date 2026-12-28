@@ -1,6 +1,6 @@
 ---
 title: "Hooks and context"
-description: "What a hook is, the hooks you can use and how mature each is, what each sends as context, and the request every call carries. Then two real calls: patient-view and order-sign."
+description: "What a hook is, which hooks you can use and how mature each is, what each sends as context, and two real calls: patient-view and order-sign."
 sidebar:
   order: 5
   label: "5. Hooks and context"

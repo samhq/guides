@@ -1,6 +1,6 @@
 ---
 title: "Orders and referrals"
-description: "Work that crosses facilities, tracked with FHIR's workflow resources: a laboratory order as a ServiceRequest and a Task, picked up, accepted and completed by the laboratory; a referral to the hospital, completed with its discharge letter."
+description: "Work across facilities with FHIR workflow: a laboratory order as a ServiceRequest and Task, and a referral to hospital completed with its discharge letter."
 sidebar:
   order: 14
   label: "14. Orders and referrals"

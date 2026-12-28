@@ -1,6 +1,6 @@
 ---
 title: "Implementing L3 in software (L4)"
-description: "How L3 content becomes running software: the two strategies, the engines that run PlanDefinitions and Measures, offline or on a server, L4 compliance, and the common pitfalls."
+description: "How L3 content becomes running software: two strategies, engines for PlanDefinitions and Measures, offline or on a server, L4 compliance and pitfalls."
 sidebar:
   order: 12
   label: "12. Implementing L3 in software"

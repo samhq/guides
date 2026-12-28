@@ -1,6 +1,6 @@
 ---
 title: "Anatomy of a library"
-description: "A library has a fixed shape: a header that names it, declarations of the models, libraries, codes and parameters it uses, then the expressions and functions that do the work."
+description: "A library's fixed shape: a header that names it, declarations of models, libraries, codes and parameters, then the expressions and functions that do the work."
 sidebar:
   order: 4
   label: "4. Anatomy of a library"

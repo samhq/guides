@@ -1,6 +1,6 @@
 ---
 title: "Structured reports and segmentations"
-description: "Measurements and outlines as DICOM objects: segmentations (SEG), measurement reports (SR, template 1500), coded concepts and tracking identifiers, built with highdicom, stored in Orthanc and read back. And where AI results fit."
+description: "Measurements and outlines as DICOM objects: SEG and SR measurement reports, built with highdicom, stored in Orthanc and read back. And where AI results fit."
 sidebar:
   order: 11
   label: "11. Structured reports and segmentations"

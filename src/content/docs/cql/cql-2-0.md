@@ -1,6 +1,6 @@
 ---
 title: "What’s new in CQL 2.0"
-description: "CQL 2.0, published in July 2026 as trial use, adds features without breaking existing 1.5 libraries. CQL 1.5.3 remains the normative standard, and is what tools support today."
+description: "CQL 2.0, published in July 2026 as trial use, adds features without breaking 1.5 libraries. CQL 1.5.3 remains the normative standard that tools support."
 sidebar:
   order: 20
   label: "20. What’s new in CQL 2.0"

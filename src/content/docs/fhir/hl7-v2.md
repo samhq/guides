@@ -1,6 +1,6 @@
 ---
 title: "HL7 v2 to FHIR"
-description: "Read HL7 version 2, the messages most hospital systems still send: segments, fields, components, escapes, ADT and ORU, MLLP and acknowledgements. Then turn them into FHIR, following HL7's v2-to-FHIR mappings, with a parser, a mapper and an MLLP listener in Python."
+description: "Read HL7 version 2 messages (segments, ADT, ORU, MLLP) and turn them into FHIR following HL7's v2-to-FHIR mappings, with a parser and listener in Python."
 sidebar:
   order: 28
   label: "28. HL7 v2 to FHIR"

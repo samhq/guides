@@ -1,6 +1,6 @@
 ---
 title: "Lab D: JavaScript, with fhirclient"
-description: "Write the SMART app from Part 22 again with fhirclient, the library most JavaScript SMART apps use: authorize, ready and request, in about 90 lines of Node.js, tested against the lab's launcher."
+description: "Write the Part 22 SMART app again with fhirclient, the library most JavaScript SMART apps use, in about 90 lines of Node.js against the lab's launcher."
 sidebar:
   order: 24
   label: "24. Lab D: JavaScript"

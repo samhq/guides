@@ -1,6 +1,6 @@
 ---
 title: "Capstone: Riverside Clinic imaging, end to end"
-description: "Run the whole imaging system from scratch: synthetic studies, a PACS, a viewer, a measurement report, FHIR, a research copy, a worklist and TLS. Follow Farah's follow-up scan from order to research dataset, check everything with one command, then extend it."
+description: "Run the whole imaging system from scratch: PACS, viewer, measurement report, FHIR, research copy, worklist and TLS. Check everything with one command."
 sidebar:
   order: 16
   label: "16. Capstone"

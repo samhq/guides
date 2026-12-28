@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "Where to go after this guide: SQL-on-FHIR and analytical engines, OMOP and OHDSI training, WHO's data quality toolkit, privacy and de-identification guidance, statistical disclosure control, differential privacy books and libraries, and the communities."
+description: "Where to go next: SQL-on-FHIR, OMOP and OHDSI training, WHO's data quality toolkit, de-identification and disclosure control guidance, and the communities."
 sidebar:
   order: 22
   label: "Where to learn more"

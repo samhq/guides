@@ -1,6 +1,6 @@
 ---
 title: "Viewers"
-description: "Open the example studies in OHIF, a web viewer running on Orthanc, see the requests a viewer makes over DICOMweb and what they cost, and what separates a web viewer from a diagnostic one."
+description: "Open the example studies in OHIF on Orthanc, see the DICOMweb requests a viewer makes and what they cost, and what separates a web viewer from a diagnostic one."
 sidebar:
   order: 10
   label: "10. Viewers"

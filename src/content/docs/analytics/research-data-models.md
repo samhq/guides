@@ -1,6 +1,6 @@
 ---
 title: "Research data models"
-description: "The OMOP Common Data Model and the OHDSI tools, in outline: what they are for, the main tables and the standardised vocabularies, how OMOP differs from FHIR, and how FHIR data is mapped into it."
+description: "The OMOP Common Data Model and OHDSI tools in outline: what they are for, the main tables and vocabularies, how OMOP differs from FHIR, and mapping FHIR to it."
 sidebar:
   order: 5
   label: "5. Research data models"

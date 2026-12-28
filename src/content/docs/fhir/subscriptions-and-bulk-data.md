@@ -1,6 +1,6 @@
 ---
 title: "Subscriptions and Bulk Data, hands-on"
-description: "Be told when data changes, with an R4 rest-hook Subscription and a receiver of your own; then export a population with Bulk Data's kick-off, poll and download, on the lab's server."
+description: "Get told when data changes with an R4 rest-hook Subscription, then export a population with Bulk Data's kick-off, poll and download."
 sidebar:
   order: 20
   label: "20. Subscriptions and Bulk Data"

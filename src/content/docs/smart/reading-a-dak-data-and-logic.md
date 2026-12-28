@@ -1,6 +1,6 @@
 ---
 title: "Reading a DAK, part 2: data and logic"
-description: "The DAK components you build from: data dictionary, decision tables, scheduling logic, indicators, requirements and test scenarios, followed through the immunisations DAK for measles."
+description: "The DAK components you build from, from data dictionary to test scenarios, followed through the immunisations DAK for measles."
 sidebar:
   order: 5
   label: "5. Reading a DAK: data and logic"

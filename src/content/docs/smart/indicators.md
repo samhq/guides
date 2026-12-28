@@ -1,6 +1,6 @@
 ---
 title: "Indicators: from DAK table to FHIR Measure"
-description: "How a DAK indicator becomes a FHIR Measure with CQL; initial population, denominator, numerator and stratifiers; what a MeasureReport is; and how indicator results reach an HMIS such as DHIS2."
+description: "How a DAK indicator becomes a FHIR Measure with CQL, what a MeasureReport is, and how indicator results reach an HMIS such as DHIS2."
 sidebar:
   order: 8
   label: "8. Indicators"

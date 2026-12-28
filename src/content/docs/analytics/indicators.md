@@ -1,6 +1,6 @@
 ---
 title: "Indicators"
-description: "Defining an indicator precisely (numerator, denominator, exclusions, stratifiers, period, attribution), expressing it as a FHIR Measure and MeasureReport, aggregating by place and period without mistakes, and reporting it to an HMIS such as DHIS2."
+description: "Defining an indicator precisely, expressing it as a FHIR Measure and MeasureReport, aggregating by place and period, and reporting it to an HMIS such as DHIS2."
 sidebar:
   order: 6
   label: "6. Indicators"

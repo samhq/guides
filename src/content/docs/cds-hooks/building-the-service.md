@@ -1,6 +1,6 @@
 ---
 title: "Building the service in Node.js"
-description: "A tour of the guide's CDS service: how a request flows through it, how each rule is a small module, how CQL runs inside it against the call's data, and how to add a service of your own."
+description: "A tour of the guide's CDS service: how a request flows through it, rules as small modules, CQL run against the call's data, and adding a service of your own."
 sidebar:
   order: 12
   label: "12. Building the service"

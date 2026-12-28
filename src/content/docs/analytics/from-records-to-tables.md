@@ -1,6 +1,6 @@
 ---
 title: "From records to tables"
-description: "Getting health records into tables you can analyse: extract, load and transform; keeping raw data; incremental updates with MERGE; files or databases; NDJSON, CSV and Parquet; and when to use DuckDB, PostgreSQL or Spark."
+description: "Getting health records into tables: extract, load and transform, keeping raw data, incremental MERGE, NDJSON, CSV and Parquet, and DuckDB, PostgreSQL or Spark."
 sidebar:
   order: 2
   label: "2. From records to tables"

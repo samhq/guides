@@ -1,6 +1,6 @@
 ---
 title: "Capstone: measles doses from FHIR to DHIS2"
-description: "End to end: compute first measles doses from FHIR immunisation records, in Python and in CQL, map them to DHIS2 cells, dry-run, send to your copy of the demo, read back, and tidy up."
+description: "End to end: compute first measles doses from FHIR records in Python and CQL, map them to DHIS2 cells, dry-run, send to your demo copy, read back and tidy up."
 sidebar:
   order: 14
   label: "14. Capstone"

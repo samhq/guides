@@ -1,6 +1,6 @@
 ---
 title: "Mediators"
-description: "Write an OpenHIM mediator in Python: registration, heartbeats and settings, OpenHIM's response format with orchestrations, and a first job: checking and tidying patient registrations before they reach the client registry."
+description: "Write an OpenHIM mediator in Python: registration, heartbeats, settings, the response format, and tidying patient registrations before the client registry."
 sidebar:
   order: 5
   label: "5. Mediators"

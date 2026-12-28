@@ -1,6 +1,6 @@
 ---
 title: "IODs, modules and SOP classes"
-description: "How the standard says what each kind of object must contain: information object definitions, modules, attribute types and conditions, SOP classes; how to read PS3.3; and how to read a vendor's conformance statement."
+description: "What each kind of DICOM object must contain: IODs, modules, attribute types and SOP classes; reading PS3.3 and a vendor's conformance statement."
 sidebar:
   order: 6
   label: "6. IODs, modules and SOP classes"

@@ -1,6 +1,6 @@
 ---
 title: "Why SMART Guidelines exist"
-description: "The gap between a WHO guideline on paper and what a digital system does, why every country and vendor used to fill it differently, and what SMART Guidelines change."
+description: "The gap between a WHO guideline on paper and what a digital system does, why everyone filled it differently, and what SMART Guidelines change."
 sidebar:
   order: 1
   label: "1. Why SMART Guidelines exist"

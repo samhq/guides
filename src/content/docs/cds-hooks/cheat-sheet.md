@@ -1,6 +1,6 @@
 ---
 title: "Cheat sheet"
-description: "Cheat sheet for the CDS Hooks guide: endpoints, request and response fields, cards, suggestions, links, feedback, prefetch tokens, the JWT, status codes, and the example's commands."
+description: "Cheat sheet for the CDS Hooks guide: endpoints, request and response fields, cards, suggestions, feedback, prefetch tokens, the JWT and status codes."
 sidebar:
   order: 18
   label: "Cheat sheet"

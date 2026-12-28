@@ -1,6 +1,6 @@
 ---
 title: "Building the client in Python"
-description: "What an EHR does to call CDS services, as a small Python client: keys and signing, discovery, prefetch, calling, showing cards, applying suggestions safely, and sending feedback."
+description: "What an EHR does to call CDS services, as a small Python client: signing, discovery, prefetch, calling, showing cards, applying suggestions and feedback."
 sidebar:
   order: 13
   label: "13. Building the client"

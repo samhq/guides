@@ -1,6 +1,6 @@
 ---
 title: "Mapping"
-description: "Mapping local codes to standard ones, and one standard to another: the process, saying how source and target relate, ConceptMap and $translate, SNOMED CT to ICD-10, and maintaining maps."
+description: "Mapping local codes to standard ones, and between standards: the process, relationship types, ConceptMap and $translate, SNOMED CT to ICD-10, and upkeep."
 sidebar:
   order: 9
   label: "9. Mapping"

@@ -1,6 +1,6 @@
 ---
 title: "Extensions, profiles and Implementation Guides"
-description: "Base FHIR is a loose, general model. Extensions add the data it lacks, profiles tighten its rules for a specific use, and Implementation Guides publish a set of profiles, extensions, value sets..."
+description: "Extensions add the data base FHIR lacks, profiles tighten its rules for a specific use, and Implementation Guides publish them together."
 sidebar:
   order: 10
   label: "10. Profiles and IGs"

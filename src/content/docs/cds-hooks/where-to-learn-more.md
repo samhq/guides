@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "Where to go next: the CDS Hooks specification and hook library, the sandbox, the clinical reasoning specifications, real-world uses, research on decision support, and the community."
+description: "Where to go next: the CDS Hooks specification and hook library, the sandbox, clinical reasoning specifications, real-world uses, research and the community."
 sidebar:
   order: 20
   label: "Where to learn more"

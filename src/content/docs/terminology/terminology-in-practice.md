@@ -1,6 +1,6 @@
 ---
 title: "Terminology in practice"
-description: "Terminology in real systems: coded forms, value sets in CQL decision support, codes and their context, languages, indicators over time, checks in a data pipeline, and grouping by hierarchy."
+description: "Terminology in real systems: coded forms, value sets in decision support, codes in context, languages, indicators over time and pipeline checks."
 sidebar:
   order: 12
   label: "12. Terminology in practice"

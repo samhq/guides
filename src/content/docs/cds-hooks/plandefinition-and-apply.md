@@ -1,6 +1,6 @@
 ---
 title: "Rules as FHIR content: PlanDefinition and $apply"
-description: "Keep a rule on a FHIR server as a PlanDefinition and a CQL Library, run it with $apply, and turn the result into cards: the same CQL in a second engine, and how to read its answer safely."
+description: "Keep a rule on a FHIR server as a PlanDefinition and CQL Library, run it with $apply, and turn the result into cards safely."
 sidebar:
   order: 15
   label: "15. PlanDefinition and $apply"

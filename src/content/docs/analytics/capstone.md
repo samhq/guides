@@ -1,6 +1,6 @@
 ---
 title: "Capstone: from records to a published table"
-description: "The whole pipeline end to end on synthetic data: generate patients with Synthea, flatten them with SQL-on-FHIR views, model cohorts and two indicators by district and month, check data quality on clean and faulty data, write a pseudonymised and a generalised extract, publish suppressed tables, and check every output in CI."
+description: "The whole pipeline on synthetic data: Synthea patients, SQL-on-FHIR views, cohorts and indicators, quality checks, de-identified extracts and suppressed tables."
 sidebar:
   order: 11
   label: "11. Capstone"

@@ -1,6 +1,6 @@
 ---
 title: "Versions in practice: R4, R4B, R5 and R6"
-description: "For new work in late 2026, R4 remains the safe default: it is what most servers, IGs, regulations and libraries support. R5 is the latest published release and is used where its new features matter."
+description: "For new work in late 2026, R4 remains the safe default that most servers, IGs and libraries support. R5 is used where its new features matter."
 sidebar:
   order: 26
   label: "26. Versions in practice"

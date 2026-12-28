@@ -1,6 +1,6 @@
 ---
 title: "Your exchange"
-description: "Start the whole Northbrook exchange: OpenHIM and its console, the shared health record and the client registry. Configure it with one command, make the district's records, start the mediator, and send a first request through the front door."
+description: "Start the whole Northbrook exchange: OpenHIM, the shared health record and the client registry. Configure it, start the mediator and send a first request."
 sidebar:
   order: 3
   label: "3. Your exchange"

@@ -1,6 +1,6 @@
 ---
 title: "Data capture: from data dictionary to forms and FHIR data"
-description: "How the DAK data dictionary becomes Questionnaires, how SDC extracts FHIR resources from the answers, and a lab that runs WHO's extraction map and feeds the result to the measles logic."
+description: "How the DAK data dictionary becomes Questionnaires, how SDC extracts FHIR resources from answers, and a lab that runs WHO's extraction map."
 sidebar:
   order: 9
   label: "9. Data capture"

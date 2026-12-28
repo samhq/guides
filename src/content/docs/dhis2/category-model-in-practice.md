@@ -1,6 +1,6 @@
 ---
 title: "The category model: worked examples and failure modes"
-description: "Real examples from the DHIS2 demo of how category mappings go wrong, what DHIS2 2.43 catches and what it silently accepts, and a mapping table that prevents the mistakes."
+description: "Real examples of category mappings going wrong in the DHIS2 demo, what 2.43 catches and silently accepts, and a mapping table that prevents the mistakes."
 sidebar:
   order: 6
   label: "6. The category model in practice"

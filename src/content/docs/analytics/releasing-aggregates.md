@@ -1,6 +1,6 @@
 ---
 title: "Releasing aggregates"
-description: "Publishing indicator tables without exposing patients: small-cell suppression on both the count and its complement, consistent suppression across periods, secondary suppression when totals let hidden cells be worked out, why rounding next to exact percentages fails, differencing across filters, periods, geographies and extracts, and dashboard pitfalls."
+description: "Publishing indicator tables without exposing patients: small-cell and secondary suppression, consistency across periods, rounding, differencing and dashboards."
 sidebar:
   order: 10
   label: "10. Releasing aggregates"

@@ -1,6 +1,6 @@
 ---
 title: "DICOMweb"
-description: "DICOM over HTTP: STOW-RS to store, QIDO-RS to search, WADO-RS to retrieve instances, metadata, frames and rendered pictures, and the DICOM JSON model. With curl and Python against Orthanc."
+description: "DICOM over HTTP: STOW-RS to store, QIDO-RS to search, WADO-RS to retrieve, and the DICOM JSON model. With curl and Python against Orthanc."
 sidebar:
   order: 9
   label: "9. DICOMweb"

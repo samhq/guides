@@ -1,6 +1,6 @@
 ---
 title: "What CQL is and why it exists"
-description: "CQL is an HL7 standard language for clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%,” written so that both people and computers can read it."
+description: "CQL is an HL7 standard language for clinical logic, such as “adults with diabetes whose latest HbA1c is above 9%”, readable by people and computers."
 sidebar:
   order: 1
   label: "1. What CQL is"

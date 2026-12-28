@@ -1,6 +1,6 @@
 ---
 title: "The five layers"
-description: "The five layers, from the narrative guideline (L1) and the Digital Adaptation Kit (L2) to the FHIR IG (L3), software (L4) and dynamic content (L5): what each is and who makes it."
+description: "The five layers, from the narrative guideline (L1) and the DAK (L2) to the FHIR IG (L3), software (L4) and dynamic content (L5)."
 sidebar:
   order: 2
   label: "2. The five layers"

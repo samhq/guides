@@ -1,6 +1,6 @@
 ---
 title: "Validation and FHIRPath"
-description: "Validation checks that a resource follows the base spec and any profiles it should conform to. Run it early and often: most interoperability bugs are invalid data that nobody checked."
+description: "Validation checks a resource against the base spec and its profiles. Run it early and often: most interoperability bugs are invalid data nobody checked."
 sidebar:
   order: 11
   label: "11. Validation and FHIRPath"

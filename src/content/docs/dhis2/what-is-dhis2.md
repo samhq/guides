@@ -1,6 +1,6 @@
 ---
 title: "What DHIS2 is"
-description: "DHIS2 is the software many countries use to run their national health information system. This part explains what it does, who runs it, and how a country instance is organised."
+description: "DHIS2 is the software many countries use to run their national health information system: what it does, who runs it, and how an instance is organised."
 sidebar:
   order: 1
   label: "1. What DHIS2 is"

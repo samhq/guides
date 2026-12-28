@@ -1,6 +1,6 @@
 ---
 title: "Reading a DAK, part 1: context"
-description: "How a Digital Adaptation Kit is laid out, and its first four components (interventions, personas, user scenarios and workflows), read from WHO's DAK for immunisations."
+description: "How a Digital Adaptation Kit is laid out, and its first four components, read from WHO's DAK for immunisations."
 sidebar:
   order: 4
   label: "4. Reading a DAK: context"

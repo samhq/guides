@@ -1,6 +1,6 @@
 ---
 title: "Cheat sheet"
-description: "Cheat sheet for the health data analytics guide: pipeline layers, ViewDefinition keys, DuckDB patterns, indicator definitions, data quality checks, privacy terms, de-identification techniques and release rules."
+description: "Cheat sheet for the analytics guide: pipeline layers, ViewDefinition keys, DuckDB patterns, indicators, data quality checks, privacy terms and release rules."
 sidebar:
   order: 21
   label: "Cheat sheet"

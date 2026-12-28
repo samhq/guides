@@ -1,6 +1,6 @@
 ---
 title: "Where to learn more"
-description: "Where to go after this guide: WHO's SMART Guidelines pages and IGs, the starter kit, the HL7 specifications SMART IGs build on, engines to try, and the community."
+description: "Where to go next: WHO's SMART Guidelines pages and IGs, the starter kit, the HL7 specifications they build on, engines to try, and the community."
 sidebar:
   order: 22
   label: "Where to learn more"

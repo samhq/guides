@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide takes you from “I have never heard of FHIR” to “I can build software that speaks FHIR.” It assumes you know a little programming and how a web API works."
+description: "From “I have never heard of FHIR” to building software that speaks FHIR. You need a little programming and to know how a web API works."
 sidebar:
   order: 0
   label: "How to use this guide"

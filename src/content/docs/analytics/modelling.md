@@ -1,6 +1,6 @@
 ---
 title: "Modelling"
-description: "From flat views to staging tables, patient-level cohorts and aggregate indicators: the layers, time windows and reporting periods, where people are counted, and how to test analytical models on small hand-made data."
+description: "From flat views to staging tables, patient-level cohorts and aggregate indicators: layers, time windows, where people are counted, and testing on small data."
 sidebar:
   order: 4
   label: "4. Modelling"

@@ -1,6 +1,6 @@
 ---
 title: "Data quality in DHIS2"
-description: "The checks DHIS2 offers for aggregate data: validation rules, outlier detection, min–max values, completeness and timeliness, and the WHO data-quality tools. And what an integration should run after it sends data."
+description: "DHIS2's checks for aggregate data: validation rules, outliers, min–max values, completeness, timeliness, WHO's tools, and what to run after sending data."
 sidebar:
   order: 11
   label: "11. Data quality"

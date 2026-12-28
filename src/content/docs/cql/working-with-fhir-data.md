@@ -1,6 +1,6 @@
 ---
 title: "Working with FHIR data"
-description: "Most CQL bugs with FHIR data come from one fact: FHIR’s types are not CQL’s types. FHIRHelpers bridges the two, and the translator usually inserts the conversions for you."
+description: "Most CQL bugs with FHIR data come from one fact: FHIR's types are not CQL's. FHIRHelpers bridges them, and the translator usually inserts the conversions."
 sidebar:
   order: 11
   label: "11. Working with FHIR data"

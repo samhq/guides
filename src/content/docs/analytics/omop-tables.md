@@ -1,6 +1,6 @@
 ---
 title: "The OMOP tables in practice"
-description: "Hands-on with an OMOP sample database: people and observation periods, where each kind of record goes, the three columns that hold a code, type concepts, eras, and what changed in CDM 5.5."
+description: "Hands-on with an OMOP sample database: people, observation periods, where each record goes, the three code columns, type concepts, eras and CDM 5.5."
 sidebar:
   order: 12
   label: "12. OMOP tables in practice"

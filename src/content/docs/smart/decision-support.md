@@ -1,6 +1,6 @@
 ---
 title: "Decision support: from decision table to PlanDefinition"
-description: "How a DAK decision table becomes a PlanDefinition with CQL conditions, what the CPG IG adds, what $apply does, and what comes out: a CarePlan with a RequestGroup, or a Bundle."
+description: "How a DAK decision table becomes a PlanDefinition with CQL conditions, what the CPG IG adds, what $apply does, and what comes out."
 sidebar:
   order: 7
   label: "7. Decision support"

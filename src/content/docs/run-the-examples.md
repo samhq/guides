@@ -1,6 +1,6 @@
 ---
 title: Run the examples without installing anything
-description: Every example, lab and exercise in these guides runs in one ready-made workbench, on your computer with Docker or in your browser with GitHub Codespaces. No Python, Node.js, Java or other tools to install.
+description: "Every example in these guides runs in one ready-made workbench, with Docker on your computer or in GitHub Codespaces. No other tools to install."
 template: splash
 ---
 

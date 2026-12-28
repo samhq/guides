@@ -1,6 +1,6 @@
 ---
 title: "Offline-first apps"
-description: "The ideas behind an app that works without a connection: a local store, an outbox, uploads that can be repeated, conflicts merged or handed to a person, deletes, and whose clock to trust; the Android FHIR SDK, which does this for you; and what to watch for."
+description: "Apps that work without a connection: a local store, an outbox, repeatable uploads, conflicts, deletes and clocks, and the Android FHIR SDK that does this."
 sidebar:
   order: 31
   label: "31. Offline-first apps"

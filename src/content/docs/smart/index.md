@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide takes you from “I have heard of WHO SMART Guidelines” to “I can open any DAK and L3 implementation guide, understand every part, and explain how it becomes working software.”"
+description: "From “I have heard of WHO SMART Guidelines” to understanding any DAK and L3 implementation guide, and how it becomes working software."
 sidebar:
   order: 0
   label: "How to use this guide"

@@ -1,6 +1,6 @@
 ---
 title: "DHIS2 and FHIR"
-description: "Where DHIS2 meets FHIR: org units as mCSD locations, data sets as Questionnaires, aggregate data as MeasureReports (mADX) and ADX, and WHO SMART Guidelines measures next to DHIS2 indicators."
+description: "Where DHIS2 meets FHIR: org units as mCSD locations, data sets as Questionnaires, aggregate data as MeasureReports and ADX, and SMART Guidelines measures."
 sidebar:
   order: 12
   label: "12. DHIS2 and FHIR"

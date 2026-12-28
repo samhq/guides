@@ -1,6 +1,6 @@
 ---
 title: "Cheat sheet"
-description: "Cheat sheet for the DICOM guide: the hierarchy and UIDs, common tags, VRs, transfer syntaxes, SOP classes, DIMSE services and status codes, DICOMweb requests, pydicom and pynetdicom snippets, de-identification actions, and the example's commands."
+description: "Cheat sheet for the DICOM guide: UIDs, common tags, VRs, transfer syntaxes, SOP classes, DIMSE and DICOMweb, pydicom snippets and de-identification."
 sidebar:
   order: 18
   label: "Cheat sheet"

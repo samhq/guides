@@ -1,6 +1,6 @@
 ---
 title: "SNOMED CT: the model"
-description: "How SNOMED CT is built: identifiers, descriptions, relationships and the hierarchy, the concept model and its attributes, defined and primitive concepts, and post-coordinated expressions."
+description: "How SNOMED CT is built: identifiers, descriptions, relationships, the concept model, defined and primitive concepts, and post-coordinated expressions."
 sidebar:
   order: 3
   label: "3. SNOMED CT: the model"

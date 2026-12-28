@@ -1,6 +1,6 @@
 ---
 title: "Forms: Questionnaire and SDC"
-description: "Build a clinical form in FHIR: Questionnaire and QuestionnaireResponse, item types, conditional questions, answer options, then Structured Data Capture: pre-filling from the record, calculated answers, checking a response, and extracting Observations from it. With a small form engine in Python and a browser renderer."
+description: "Clinical forms in FHIR: Questionnaire and QuestionnaireResponse, conditional questions, then SDC pre-filling, calculations and extracting Observations."
 sidebar:
   order: 27
   label: "27. Forms: Questionnaire and SDC"

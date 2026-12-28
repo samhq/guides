@@ -1,6 +1,6 @@
 ---
 title: "Capstone: two clinical questions, end to end"
-description: "The guide on two real problems, measles and pre-eclampsia: design and expand four value sets, validate coded records online and offline, map local codes, and use a value set in CQL."
+description: "Measles and pre-eclampsia: design and expand value sets, validate coded records online and offline, map local codes, and use a value set in CQL."
 sidebar:
   order: 13
   label: "13. Capstone"

@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "Glossary for the health data analytics guide: the terms used for pipelines, SQL-on-FHIR, cohorts and indicators, OMOP, data quality, privacy, de-identification and disclosure control."
+description: "Glossary for the analytics guide: pipelines, SQL-on-FHIR, cohorts and indicators, OMOP, data quality, privacy, de-identification and disclosure control."
 sidebar:
   order: 20
   label: "Glossary"

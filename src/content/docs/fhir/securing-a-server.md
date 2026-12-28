@@ -1,6 +1,6 @@
 ---
 title: "Securing a server"
-description: "What a FHIR server must check on every request: the token, its scopes and the patient compartment. Where those checks live (in the server, in a gateway, in a managed service), the tools to use for them, and what to watch for."
+description: "What a FHIR server must check on every request: the token, its scopes and the patient compartment. Where those checks live, and the tools to use."
 sidebar:
   order: 23
   label: "23. Securing a server"

@@ -1,6 +1,6 @@
 ---
 title: "Other code systems you will meet"
-description: "UCUM for units of measure, ATC for medicines, CVX for vaccines, and national and local code lists: what each is for, how its codes work, and where each fits next to SNOMED CT, LOINC and ICD."
+description: "UCUM for units, ATC for medicines, CVX for vaccines, and national and local code lists: what each is for and where it fits beside SNOMED CT, LOINC and ICD."
 sidebar:
   order: 7
   label: "7. Other code systems"

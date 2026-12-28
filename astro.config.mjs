@@ -6,16 +6,42 @@ import linkMarks from './plugins/link-marks.mjs';
 import legacyRedirects from './plugins/legacy-redirects.mjs';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import { guides } from './sidebar.config.mjs';
+import sitemap from '@astrojs/sitemap';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+// Last commit date of each page, for <lastmod> in the sitemap: one `git log` pass over the
+// content folder, newest first, so the first date seen for a file is its latest change.
+// Without git history (a shallow copy), pages simply have no <lastmod>.
+const SITE = 'https://healthdataguides.com';
+const lastmod = new Map();
+try {
+  const log = execFileSync('git', ['log', '--format=@%cI', '--name-only', '--', 'src/content/docs'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  let date = '';
+  for (const line of log.split('\n')) {
+    if (line.startsWith('@')) date = line.slice(1);
+    else if (line) {
+      const path = line.replace(/^src\/content\/docs\//, '').replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
+      const url = `${SITE}/${path}${path ? '/' : ''}`;
+      if (!lastmod.has(url)) lastmod.set(url, date);
+    }
+  }
+} catch {}
 
 // Reading progress: inlined in every page's head so its marks appear before the page is drawn.
 const progressHead = readFileSync(new URL('./src/scripts/progress-head.js', import.meta.url), 'utf8');
 const cqlGrammar = JSON.parse(readFileSync(new URL('./grammars/cql.tmLanguage.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
-  site: 'https://healthdataguides.com',
+  site: SITE,
   trailingSlash: 'always',
   integrations: [
+    // Set up here rather than by Starlight, to leave out the reader's own progress page and to
+    // add each page's last commit date.
+    sitemap({
+      filter: (page) => page !== `${SITE}/progress/`,
+      serialize: (item) => (lastmod.has(item.url) ? { ...item, lastmod: lastmod.get(item.url) } : item),
+    }),
     // Diagrams are drawn to SVG at build time; no Mermaid runs in readers' browsers.
     mermaidPrerender(),
     // Links are marked as external or internal at build time; see plugins/link-marks.mjs.

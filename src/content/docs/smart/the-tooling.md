@@ -1,6 +1,6 @@
 ---
 title: "The tooling"
-description: "How SMART Guidelines IGs are authored and published: the IG Publisher, SUSHI, the CQF tooling, the starter kit and its SOPs, where published IGs live, and how to build an IG on your own machine."
+description: "How SMART Guidelines IGs are authored and published: IG Publisher, SUSHI, CQF tooling, the starter kit, and building an IG on your own machine."
 sidebar:
   order: 11
   label: "11. The tooling"

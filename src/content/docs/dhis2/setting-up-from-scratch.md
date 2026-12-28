@@ -1,6 +1,6 @@
 ---
 title: "Setting up DHIS2 from scratch"
-description: "Configure a reporting programme on an empty DHIS2 from one metadata file: org units, a category model with fixed option combo UIDs, data elements, a data set, an indicator and a validation rule, imported through the API, then data entered, checked and analysed."
+description: "Configure a reporting programme on an empty DHIS2 from one metadata file through the API, then enter, check and analyse data."
 sidebar:
   order: 15
   label: "15. Setting up from scratch"

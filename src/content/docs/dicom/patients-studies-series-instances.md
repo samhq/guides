@@ -1,6 +1,6 @@
 ---
 title: "Patients, studies, series and instances"
-description: "The four levels every DICOM system organises images by, the UIDs that identify each level, how UIDs are made, and the other identifiers you will meet: patient ID, accession number, study ID."
+description: "The four levels DICOM organises images by, the UIDs for each level and how they are made, and other identifiers: patient ID, accession number, study ID."
 sidebar:
   order: 4
   label: "4. Patients, studies, series and instances"

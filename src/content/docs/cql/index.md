@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide teaches Clinical Quality Language (CQL) from scratch: first how to read and write it, then how engines run it, and finally what it takes to build CQL tooling yourself."
+description: "Learn Clinical Quality Language (CQL) from scratch: how to read and write it, how engines run it, and what it takes to build CQL tooling yourself."
 sidebar:
   order: 0
   label: "How to use this guide"

@@ -1,6 +1,6 @@
 ---
 title: "Building with existing tooling"
-description: "You can add CQL to an application in three ways: embed the reference translator and engine on the JVM, use a JavaScript engine in Node or the browser, or call a FHIR server that runs CQL for you."
+description: "Three ways to add CQL to an application: the reference translator and engine on the JVM, a JavaScript engine, or a FHIR server that runs CQL for you."
 sidebar:
   order: 18
   label: "18. Existing tooling"

@@ -1,6 +1,6 @@
 ---
 title: "Sources"
-description: "The architecture, profiles, specifications, codes, tools, papers and test runs this guide was written and checked against, in December 2026, with their versions and licences."
+description: "The architecture, profiles, specifications, tools, papers and test runs this guide was checked against in December 2026, with their versions and licences."
 sidebar:
   order: 22
   label: "Sources"

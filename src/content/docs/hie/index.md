@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide takes you from “what is a health information exchange?” to “I can build one: route and log every request, give each patient one identity, keep a shared record, share documents, send notifications, and enforce consent.”"
+description: "From “what is a health information exchange?” to building one: routing, one identity per patient, a shared record, documents, notifications and consent."
 sidebar:
   order: 0
   label: "How to use this guide"

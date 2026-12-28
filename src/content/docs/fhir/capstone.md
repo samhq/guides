@@ -1,6 +1,6 @@
 ---
 title: "Capstone: a clinic app"
-description: "Build the client side of the Part 13 IG and run it against a real FHIR server: check the server, register patients without duplicates, validate before sending, check codes against a value set, record visits in transactions, correct readings safely, page through results and handle errors."
+description: "Build the client side of the Part 13 IG against a real FHIR server: no duplicate patients, validation, value sets, transactions, safe corrections and paging."
 sidebar:
   order: 21
   label: "21. Capstone: a clinic app"

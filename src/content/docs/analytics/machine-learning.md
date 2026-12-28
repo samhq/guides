@@ -1,6 +1,6 @@
 ---
 title: "Machine learning on health data"
-description: "Build a prediction model from the pipeline's tables, then test it honestly: leaks, splits, baselines, calibration, subgroups, drift, what a model remembers, delivery to clinicians, and the law."
+description: "Build a prediction model from the pipeline's tables and test it honestly: leaks, splits, baselines, calibration, subgroups, drift, delivery and the law."
 sidebar:
   order: 16
   label: "16. Machine learning"

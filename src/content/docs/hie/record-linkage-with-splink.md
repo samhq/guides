@@ -1,6 +1,6 @@
 ---
 title: "Record linkage with Splink"
-description: "The same linkage with Splink 5 on DuckDB: settings, blocking rules, comparison levels, u by random sampling, m by expectation maximisation, prediction, clustering and vetoes, compared with the hand-built model."
+description: "The same linkage with Splink 5 on DuckDB: blocking, comparisons, u and m estimation, prediction, clustering and vetoes, compared with the hand-built model."
 sidebar:
   order: 8
   label: "8. Record linkage with Splink"

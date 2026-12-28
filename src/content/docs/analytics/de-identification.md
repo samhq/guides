@@ -1,6 +1,6 @@
 ---
 title: "De-identification"
-description: "Techniques for record-level data: keyed-hash pseudonyms and why a plain hash fails, date shifting, generalisation and suppression, removing free text, k-anonymity measured step by step and its limits, re-identification risk, and differential privacy in outline. Two extracts of the capstone cohort, one pseudonymised and one generalised."
+description: "De-identifying record-level data: keyed-hash pseudonyms, date shifting, generalisation and suppression, k-anonymity and its limits, and differential privacy."
 sidebar:
   order: 9
   label: "9. De-identification"

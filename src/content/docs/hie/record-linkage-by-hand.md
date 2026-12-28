@@ -1,6 +1,6 @@
 ---
 title: "Record linkage by hand"
-description: "Probabilistic record linkage from first principles, in plain Python: standardising, blocking, comparison levels, Jaro-Winkler, m and u probabilities, Fellegi-Sunter weights, a prior, a threshold, clusters, and the vetoes no score should outvote."
+description: "Probabilistic record linkage from first principles in Python: blocking, comparisons, Jaro-Winkler, Fellegi-Sunter weights, thresholds, clusters and vetoes."
 sidebar:
   order: 7
   label: "7. Record linkage by hand"

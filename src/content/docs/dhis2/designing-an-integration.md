@@ -1,6 +1,6 @@
 ---
 title: "Designing an integration"
-description: "Turning everything so far into a design: the questions to settle with the HMIS team, the mapping spec, periods and late data, idempotent sends, zeros and deletions, the run sequence, accounts and tokens, and monitoring."
+description: "Designing a DHIS2 integration: questions for the HMIS team, the mapping spec, late data, idempotent sends, zeros and deletions, accounts and monitoring."
 sidebar:
   order: 13
   label: "13. Designing an integration"

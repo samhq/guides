@@ -1,6 +1,6 @@
 ---
 title: "Writing an IG from scratch"
-description: "Build a small implementation guide from an empty folder with FHIR Shorthand: project settings, profiles with slicing, extensions, a code system and value set, an invariant, examples and pages, then compile with SUSHI, test with the validator and build the site with the IG Publisher."
+description: "Build a small IG from an empty folder with FHIR Shorthand: profiles, slicing, extensions, value sets and examples, then SUSHI, the validator and IG Publisher."
 sidebar:
   order: 12
   label: "12. Writing an IG"

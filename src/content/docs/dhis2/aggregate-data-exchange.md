@@ -1,6 +1,6 @@
 ---
 title: "Aggregate data exchange"
-description: "How to send aggregate data into DHIS2 with the dataValueSets API, read the import summary, use dry runs, id schemes and import strategies, and when to use ADX. With the behaviour changes in DHIS2 2.43."
+description: "Sending aggregate data to DHIS2 with dataValueSets: import summaries, dry runs, id schemes, import strategies, ADX, and changes in DHIS2 2.43."
 sidebar:
   order: 8
   label: "8. Aggregate data exchange"

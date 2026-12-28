@@ -1,6 +1,6 @@
 ---
 title: "In production"
-description: "What changes when the district is a country: choosing a client registry, running OpenHIM reliably, merges and unmerges in the shared record, facilities that go offline, governance of identity, testing facility systems, and rolling out one workflow at a time."
+description: "When the district is a country: choosing a client registry, running OpenHIM reliably, merges, offline facilities, identity governance and rolling out."
 sidebar:
   order: 18
   label: "18. In production"

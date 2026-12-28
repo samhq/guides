@@ -1,6 +1,6 @@
 ---
 title: "Launching an app with SMART"
-description: "Build a small app that gets its access token with SMART App Launch, step by step and without a library: discovery, the EHR and standalone launches, PKCE, state, the ID token, refresh and Backend Services, against a local test authorization server."
+description: "Build an app that gets its token with SMART App Launch, without a library: discovery, EHR and standalone launches, PKCE, the ID token and Backend Services."
 sidebar:
   order: 22
   label: "22. Launching an app with SMART"

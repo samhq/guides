@@ -1,6 +1,6 @@
 ---
 title: "Designing an IG for a real setting"
-description: "Grow the Part 12 IG into one designed for a real need: write the requirements, describe the data in a logical model, build on IPS, use SNOMED CT value sets, state what the server must support in a CapabilityStatement, and test the design on a real FHIR server."
+description: "Grow the Part 12 IG into one for a real need: requirements, a logical model, IPS, SNOMED CT value sets, a CapabilityStatement, and tests on a real server."
 sidebar:
   order: 13
   label: "13. Designing an IG"

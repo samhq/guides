@@ -1,6 +1,6 @@
 ---
 title: "DICOM in production"
-description: "What changes beyond the examples: real volumes and storage tiers, compression, archives and VNAs, cloud imaging services, scaling Orthanc, image sharing between organisations, AI in the workflow, conformance statements, testing with real-world quirks, and regulation."
+description: "Beyond the examples: storage tiers, compression, VNAs, cloud imaging, scaling Orthanc, image sharing, AI, conformance statements, testing and regulation."
 sidebar:
   order: 17
   label: "17. In production"

@@ -1,6 +1,6 @@
 ---
 title: "ETL: from records to OMOP"
-description: "Converting the capstone's FHIR views into OMOP tables, step by step: mapping codes, creating persons, routing records by domain, deriving observation periods and eras, and checking what was mapped, what was not, and what was left out."
+description: "Converting the capstone's FHIR views into OMOP tables: mapping codes, creating persons, routing records by domain, observation periods and eras, and checks."
 sidebar:
   order: 14
   label: "14. ETL: from records to OMOP"

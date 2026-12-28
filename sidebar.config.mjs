@@ -85,7 +85,7 @@ export const guides = [
     ],
   },
   {
-    label: 'Analytics',
+    label: 'Analytics and privacy',
     link: '/analytics/',
     icon: 'random',
     attrs: { 'data-guide': 'analytics' },

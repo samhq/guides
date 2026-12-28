@@ -1,6 +1,6 @@
 ---
 title: "The client registry"
-description: "Record linkage as a running service: HAPI FHIR's MDM, golden records and enterprise IDs, matching rules and their limits, a data steward helped by the Part 7 model, and IHE PIXm and PDQm queries."
+description: "Record linkage as a running service: HAPI FHIR's MDM, golden records and enterprise IDs, matching rules, a data steward, and IHE PIXm and PDQm queries."
 sidebar:
   order: 9
   label: "9. The client registry"

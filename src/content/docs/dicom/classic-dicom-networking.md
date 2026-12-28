@@ -1,6 +1,6 @@
 ---
 title: "Classic DICOM networking"
-description: "Application entities and AE titles, associations and presentation contexts, and the DIMSE commands: C-ECHO, C-STORE, C-FIND, C-MOVE and C-GET, run against Orthanc with pynetdicom, with their statuses and pitfalls."
+description: "AE titles, associations, presentation contexts and the DIMSE commands (C-ECHO, C-STORE, C-FIND, C-MOVE, C-GET), run against Orthanc with pynetdicom."
 sidebar:
   order: 8
   label: "8. Classic DICOM networking"

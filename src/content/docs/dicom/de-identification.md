@@ -1,6 +1,6 @@
 ---
 title: "De-identification"
-description: "Make research copies of DICOM studies that do not identify the patient but still work: PS3.15 Annex E profiles and options, consistent UID replacement, date shifting, private elements, burned-in text and other hiding places. With a tested de-identifier."
+description: "Research copies of DICOM studies that don't identify the patient but still work: PS3.15 Annex E profiles, UID replacement, date shifting and burned-in text."
 sidebar:
   order: 13
   label: "13. De-identification"

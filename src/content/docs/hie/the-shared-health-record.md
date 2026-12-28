@@ -1,6 +1,6 @@
 ---
 title: "The shared health record"
-description: "Records from several facilities, kept by person: how the mediator rewrites every patient reference to the enterprise ID, keeps a copy of the person in the shared record, stamps the sending facility, rewrites searches, and serves an International Patient Summary."
+description: "Records from several facilities, kept by person: rewriting patient references to the enterprise ID, stamping the source, and serving a patient summary."
 sidebar:
   order: 11
   label: "11. The shared health record"

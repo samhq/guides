@@ -1,6 +1,6 @@
 ---
 title: "Data elements, data sets and periods"
-description: "A data value answers five questions: what was counted, how it is split, where, when, and for which reporting stream. This part covers the “what” (data elements), the forms that group them (data sets) and the “when” (periods and their codes)."
+description: "What was counted and when: data elements, the data sets that group them into forms, and periods and their codes."
 sidebar:
   order: 4
   label: "4. Data elements, data sets and periods"

@@ -1,6 +1,6 @@
 ---
 title: "Why health data is hard to analyse"
-description: "Health records are nested, coded, full of time, incomplete, duplicated and spread across systems. Each problem shown on real synthetic records, with what a pipeline has to do about it."
+description: "Health records are nested, coded, full of time, incomplete, duplicated and spread out. Each problem shown on synthetic records, with what a pipeline must do."
 sidebar:
   order: 1
   label: "1. Why health data is hard"

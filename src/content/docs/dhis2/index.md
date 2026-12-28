@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide takes you from “I have never used DHIS2” to “I can design an integration that reports indicators into a national DHIS2 without getting the mapping wrong.”"
+description: "From “I have never used DHIS2” to designing an integration that reports indicators into a national DHIS2 without getting the mapping wrong."
 sidebar:
   order: 0
   label: "How to use this guide"

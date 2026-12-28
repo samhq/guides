@@ -1,6 +1,6 @@
 ---
 title: "Terminology in CQL"
-description: "CQL treats codes and value sets as part of the language. You declare them at the top of a library, then match data against them with in (membership in a value set) and ~ (equivalence with a code)."
+description: "Codes and value sets are part of CQL: declare them at the top of a library, then match data with in (value set membership) and ~ (code equivalence)."
 sidebar:
   order: 10
   label: "10. Terminology in CQL"

@@ -1,6 +1,6 @@
 ---
 title: "Sources"
-description: "The specifications, hook definitions, research, tools and test runs this guide was written and checked against, in December 2026, with their versions and licences."
+description: "The specifications, hooks, research, tools and test runs this guide was checked against in December 2026, with their versions and licences."
 sidebar:
   order: 21
   label: "Sources"

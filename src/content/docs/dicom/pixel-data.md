@@ -1,6 +1,6 @@
 ---
 title: "Pixel data"
-description: "How DICOM describes pixels, how CT values become Hounsfield units, windowing, monochrome and colour images, multi-frame objects, building a 3D volume from slices, and measuring in millimetres."
+description: "How DICOM describes pixels: Hounsfield units, windowing, monochrome and colour, multi-frame objects, 3D volumes from slices, and measuring in millimetres."
 sidebar:
   order: 7
   label: "7. Pixel data"

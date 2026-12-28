@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "Glossary for the HIE guide: exchange architecture, OpenHIM, patient identity and record linkage, the client registry, IHE profiles, documents, workflow, security and consent."
+description: "Glossary for the HIE guide: exchange architecture, OpenHIM, patient identity, the client registry, IHE profiles, documents, workflow, security and consent."
 sidebar:
   order: 20
   label: "Glossary"

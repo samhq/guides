@@ -1,6 +1,6 @@
 ---
 title: "Patient summaries: IPS"
-description: "The International Patient Summary: a document of the essentials about a patient, for care anywhere. Documents, Compositions and sections, the required and optional content, generating one with $summary, validating it (and fixing what a server gets wrong), reading one you receive, and storing it."
+description: "The International Patient Summary: Compositions and sections, required content, generating one with $summary, validating, reading and storing it."
 sidebar:
   order: 29
   label: "29. Patient summaries: IPS"

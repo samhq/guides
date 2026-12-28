@@ -1,6 +1,6 @@
 ---
 title: "Hands-on labs: curl"
-description: "These labs turn the earlier parts into practice. Lab A uses only curl, so anyone can follow it. Lab B does the same in Python, and Lab C in Java and Kotlin with HAPI FHIR."
+description: "Hands-on labs: Lab A with only curl, Lab B in Python, and Lab C in Java and Kotlin with HAPI FHIR."
 sidebar:
   order: 16
   label: "16. Labs: curl"

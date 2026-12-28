@@ -1,6 +1,6 @@
 ---
 title: "Why FHIR exists"
-description: "FHIR exists because health data is scattered across many systems that were never designed to talk to each other. FHIR gives them a shared, web-friendly way to exchange that data."
+description: "Health data is scattered across systems never designed to talk to each other. FHIR gives them a shared, web-friendly way to exchange it."
 sidebar:
   order: 1
   label: "1. Why FHIR exists"

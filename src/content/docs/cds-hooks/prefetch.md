@@ -1,6 +1,6 @@
 ---
 title: "Prefetch"
-description: "How a service asks for data ahead of each call, the tokens a template may use, what the client may and may not fill, and what the service does with the gaps: fetch it, or answer 412."
+description: "How a service asks for data ahead of each call, the tokens a template may use, what the client may fill, and handling gaps: fetch it, or answer 412."
 sidebar:
   order: 6
   label: "6. Prefetch"

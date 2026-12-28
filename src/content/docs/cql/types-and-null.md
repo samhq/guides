@@ -1,6 +1,6 @@
 ---
 title: "Types, literals, operators and null"
-description: "CQL is strongly typed: every value has a type, and the compiler checks that operators fit their operands. It also treats missing data as a first-class idea, using null and a three-valued logic."
+description: "CQL is strongly typed, and the compiler checks that operators fit their operands. Missing data is a first-class idea, with null and three-valued logic."
 sidebar:
   order: 5
   label: "5. Types, operators and null"

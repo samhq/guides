@@ -1,6 +1,6 @@
 ---
 title: "Designing safe, useful cards"
-description: "Why most alerts are ignored, the five rights of decision support, when a card should appear and how loud, failing safely, governance, regulation, and watching a live service."
+description: "Why most alerts are ignored, the five rights of decision support, when a card should appear and how loud, failing safely, governance and monitoring."
 sidebar:
   order: 11
   label: "11. Designing safe cards"

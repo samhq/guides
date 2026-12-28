@@ -1,6 +1,6 @@
 ---
 title: "How to use this guide"
-description: "This guide takes you from “I can write SQL” to “I can turn health records into trustworthy tables and indicators, check their quality, and share results without exposing patients.”"
+description: "From “I can write SQL” to turning health records into trustworthy tables and indicators, checking their quality, and sharing results without exposing patients."
 sidebar:
   order: 0
   label: "How to use this guide"

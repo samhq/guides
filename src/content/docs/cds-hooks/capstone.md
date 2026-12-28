@@ -1,6 +1,6 @@
 ---
 title: "Capstone: Riverside Clinic, end to end"
-description: "Run the whole system from scratch: FHIR server, patients, CDS service and EHR. Work through a clinic morning, check everything, then extend it. With an optional section on the CDS Hooks sandbox."
+description: "Run the whole system from scratch: FHIR server, patients, CDS service and EHR. Work through a clinic morning, check everything, then extend it."
 sidebar:
   order: 16
   label: "16. Capstone"

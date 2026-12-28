@@ -1,6 +1,6 @@
 ---
 title: "What DICOM is"
-description: "What the DICOM standard covers, the systems in an imaging department, how DICOM differs from FHIR and how the two meet, and how the standard is published and changes."
+description: "What DICOM covers, the systems in an imaging department, how DICOM differs from FHIR and where they meet, and how the standard is published."
 sidebar:
   order: 1
   label: "1. What DICOM is"

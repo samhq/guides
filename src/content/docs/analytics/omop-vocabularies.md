@@ -1,6 +1,6 @@
 ---
 title: "OMOP vocabularies in practice"
-description: "The concept table, standard and non-standard concepts, following “Maps to” from a source code, finding descendants in the hierarchy, rolling drugs up to ingredients, mapping local codes, and getting the vocabularies from Athena."
+description: "OMOP's concept table: standard and non-standard concepts, “Maps to”, descendants in the hierarchy, drug ingredients, local codes, and vocabularies from Athena."
 sidebar:
   order: 13
   label: "13. OMOP vocabularies in practice"

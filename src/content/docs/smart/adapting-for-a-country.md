@@ -1,6 +1,6 @@
 ---
 title: "Adapting WHO's logic for a country"
-description: "Build a national adaptation of WHO's measles logic: an IG that depends on WHO's, a library and PlanDefinition that change the MCV2 age, and tests that run WHO's patients through both."
+description: "Build a national adaptation of WHO's measles logic: an IG that depends on WHO's, a changed MCV2 age, and tests that run WHO's patients through both."
 sidebar:
   order: 14
   label: "14. Adapting for a country"

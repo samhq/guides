@@ -1,6 +1,6 @@
 ---
 title: "Building FHIR applications and libraries"
-description: "Good FHIR software agrees on version and profiles first, treats incoming data generously and outgoing data strictly, and never loses data it does not understand."
+description: "Good FHIR software agrees on version and profiles first, is generous with incoming data and strict with outgoing, and never loses data it doesn't understand."
 sidebar:
   order: 25
   label: "25. Building apps and libraries"

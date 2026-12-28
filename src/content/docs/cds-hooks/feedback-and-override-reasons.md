@@ -1,6 +1,6 @@
 ---
 title: "Feedback and override reasons"
-description: "How the client reports what happened to each card, how override reasons say why a card was dismissed, how the service checks and stores feedback without patient data, and what to measure."
+description: "How the client reports what happened to each card, override reasons, storing feedback without patient data, and what to measure."
 sidebar:
   order: 9
   label: "9. Feedback and override reasons"

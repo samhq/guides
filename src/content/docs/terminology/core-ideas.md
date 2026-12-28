@@ -1,6 +1,6 @@
 ---
 title: "Core ideas"
-description: "The ideas every later part uses: codes and displays, hierarchies and subsumption, pre- and post-coordination, versions, value sets, expansions, mappings, terminologies and classifications."
+description: "The ideas every later part uses: codes and displays, hierarchies, pre- and post-coordination, versions, value sets, expansions, mappings and classifications."
 sidebar:
   order: 2
   label: "2. Core ideas"
