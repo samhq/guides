@@ -117,3 +117,5 @@ date,path,referrer_host,referrer_path,pageviews
 2026-12-26,/dicom/,healthdataguides.com,/,1
 2026-12-26,/dicom/dicomweb/,healthdataguides.com,/dicom/viewers/,1
 2026-12-26,/dicom/viewers/,healthdataguides.com,/dicom/,1
+2026-12-27,/,,,3
+2026-12-27,/,healthdataguides.com,/dicom/dicomweb/,11
