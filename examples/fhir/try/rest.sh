@@ -22,7 +22,7 @@ curl -s -o /dev/null -w "update with If-Match W/\"1\" again: %{http_code}\n" -X 
   -d "{\"resourceType\":\"Patient\",\"id\":\"$ID\",\"name\":[{\"family\":\"Rahman\",\"given\":[\"Amina\"]}],\"birthDate\":\"1988-04-12\"}"
 
 echo "== The REST API: conditional create, twice"
-N=try-$(date +%s)
+N=try-$(date +%s)-$$
 for attempt in first second; do
   curl -s -i -X POST "$B/Patient" -H "$H" -H "If-None-Exist: identifier=http://example.org/national-id|$N" \
     -d "{\"resourceType\":\"Patient\",\"identifier\":[{\"system\":\"http://example.org/national-id\",\"value\":\"$N\"}]}" \

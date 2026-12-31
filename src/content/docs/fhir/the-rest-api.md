@@ -258,7 +258,7 @@ The second update is refused: the patient is at version 2 now. The specification
 Then a conditional create, twice, with an identifier no other patient has:
 
 ```bash
-N=try-$(date +%s)
+N=try-$(date +%s)-$$
 curl -s -i -X POST "$B/Patient" -H "$H" -H "If-None-Exist: identifier=http://example.org/national-id|$N" \
   -d "{\"resourceType\":\"Patient\",\"identifier\":[{\"system\":\"http://example.org/national-id\",\"value\":\"$N\"}]}"
 ```
