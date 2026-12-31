@@ -105,8 +105,8 @@ Opening paragraph: what this part does and why it matters, in two to four senten
 - **Search engines** read the `description` (search results cut it after about 160 characters)
   and the title. When a title is used by more than one page, such as "Glossary", `src/routeData.ts`
   adds the guide's name to the page's `<title>` ("Glossary · FHIR"); the heading is unchanged.
-  It also adds schema.org data to every page. The sitemap leaves out `/progress/` and dates each
-  page by its last commit (`astro.config.mjs`).
+  It also adds schema.org data to every page. The sitemap leaves out `/progress/` (which is also
+  marked `noindex`) and dates each page by its last commit (`astro.config.mjs`).
 - **Every part ends with "Sources"**, even if short.
 
 ## Labs
