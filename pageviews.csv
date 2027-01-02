@@ -127,3 +127,5 @@ date,path,referrer_host,referrer_path,pageviews
 2026-12-30,/dhis2/data-quality/,www.google.com,,1
 2026-12-31,/,,,2
 2026-12-31,/,healthdataguides.com,/dicom/dicomweb/,1
+2027-01-01,/,,,3
+2027-01-01,/dicom/patients-studies-series-instances/,,,1

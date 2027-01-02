@@ -1,10 +1,10 @@
 {
-  "generated": "2027-01-01T09:42:43+00:00",
+  "generated": "2027-01-02T09:04:19+00:00",
   "first_day": "2026-12-18",
-  "last_day": "2026-12-31",
+  "last_day": "2027-01-01",
   "site": {
-    "pageviews": 258,
-    "visits": 98
+    "pageviews": 262,
+    "visits": 102
   },
   "guides": {
     "fhir": {
